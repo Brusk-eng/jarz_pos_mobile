@@ -23,6 +23,20 @@ class _ChargeRow {
   }
 }
 
+/// One calendar day's unsettled trips, for the day-grouped list.
+class _TripDay {
+  _TripDay(this.key, this.trips);
+
+  /// `yyyy-MM-dd`, or empty for a row with no date.
+  final String key;
+  final List<Map<String, dynamic>> trips;
+
+  double get total => trips.fold(
+    0.0,
+    (sum, t) => sum + _DeliveryPartnerSettleScreenState._tripFee(t),
+  );
+}
+
 /// The reconciliation screen for one Delivery Partner's weekly bank
 /// transfer: tick only the trips whose fee matches the partner's own
 /// invoice, add whatever fixed charges are on it, confirm, and post.
@@ -101,7 +115,8 @@ class _DeliveryPartnerSettleScreenState
     for (final trip in _trips) {
       final name = (trip['name'] ?? '').toString();
       if (!_selected.contains(name)) continue;
-      sum += (trip['fee'] as num?)?.toDouble() ??
+      sum +=
+          (trip['fee'] as num?)?.toDouble() ??
           (trip['partner_fee'] as num?)?.toDouble() ??
           0.0;
     }
@@ -110,10 +125,12 @@ class _DeliveryPartnerSettleScreenState
 
   List<Map<String, dynamic>> get _extraChargesPayload => _charges
       .where((c) => c.amountValue != 0)
-      .map((c) => {
-            'description': c.description.text.trim(),
-            'amount': c.amountValue,
-          })
+      .map(
+        (c) => {
+          'description': c.description.text.trim(),
+          'amount': c.amountValue,
+        },
+      )
       .toList();
 
   double get _chargesTotal =>
@@ -129,6 +146,57 @@ class _DeliveryPartnerSettleScreenState
 
   void _removeCharge(int index) {
     setState(() => _charges.removeAt(index).dispose());
+  }
+
+  static String _tripName(Map<String, dynamic> trip) =>
+      (trip['name'] ?? '').toString();
+
+  static double _tripFee(Map<String, dynamic> trip) =>
+      (trip['fee'] as num?)?.toDouble() ??
+      (trip['partner_fee'] as num?)?.toDouble() ??
+      0.0;
+
+  /// The trips grouped by calendar day (the server's local date, i.e. the
+  /// first 10 characters of the Datetime), oldest day first, so the operator
+  /// can tick the list off one day at a time against the partner's invoice.
+  List<_TripDay> get _tripsByDay {
+    final byDay = <String, List<Map<String, dynamic>>>{};
+    for (final trip in _trips) {
+      final raw = (trip['date'] ?? '').toString().trim();
+      final key = raw.length >= 10 ? raw.substring(0, 10) : raw;
+      byDay.putIfAbsent(key, () => []).add(trip);
+    }
+    final keys = byDay.keys.toList()
+      ..sort((a, b) {
+        // Undated rows (should not happen) sink to the bottom.
+        if (a.isEmpty) return b.isEmpty ? 0 : 1;
+        if (b.isEmpty) return -1;
+        return a.compareTo(b);
+      });
+    return [
+      for (final key in keys)
+        _TripDay(
+          key,
+          byDay[key]!..sort(
+            (a, b) => (a['date'] ?? '').toString().compareTo(
+              (b['date'] ?? '').toString(),
+            ),
+          ),
+        ),
+    ];
+  }
+
+  void _toggleDay(_TripDay day, bool select) {
+    setState(() {
+      for (final trip in day.trips) {
+        final name = _tripName(trip);
+        if (select) {
+          _selected.add(name);
+        } else {
+          _selected.remove(name);
+        }
+      }
+    });
   }
 
   void _toggleAll(bool select) {
@@ -163,12 +231,14 @@ class _DeliveryPartnerSettleScreenState
             children: [
               Text(dialogL10n.partnerSettlementConfirmMessage),
               const SizedBox(height: 12),
-              Text(dialogL10n.partnerSettlementConfirmTripsLine(
-                _selected.length,
-              )),
-              Text(dialogL10n.partnerSettlementConfirmChargesLine(
-                _extraChargesPayload.length,
-              )),
+              Text(
+                dialogL10n.partnerSettlementConfirmTripsLine(_selected.length),
+              ),
+              Text(
+                dialogL10n.partnerSettlementConfirmChargesLine(
+                  _extraChargesPayload.length,
+                ),
+              ),
               const Divider(height: 20),
               _summaryLine(
                 dialogL10n.partnerSettlementFeesSubtotal,
@@ -261,20 +331,20 @@ class _DeliveryPartnerSettleScreenState
       body: _loading
           ? const Center(child: CircularProgressIndicator())
           : _error != null
-              ? Center(
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Text(context.userErrorMessage(_error.toString())),
-                      const SizedBox(height: 8),
-                      OutlinedButton(
-                        onPressed: _load,
-                        child: Text(l10n.commonRetry),
-                      ),
-                    ],
+          ? Center(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(context.userErrorMessage(_error.toString())),
+                  const SizedBox(height: 8),
+                  OutlinedButton(
+                    onPressed: _load,
+                    child: Text(l10n.commonRetry),
                   ),
-                )
-              : _buildContent(context, l10n),
+                ],
+              ),
+            )
+          : _buildContent(context, l10n),
       bottomNavigationBar: (_loading || _error != null)
           ? null
           : SafeArea(
@@ -323,7 +393,117 @@ class _DeliveryPartnerSettleScreenState
     );
   }
 
+  /// One collapsible day: the header carries a day-level checkbox, the day's
+  /// date, its order count and how many are ticked, and the day's total fee
+  /// (all trips of the day, ticked or not — the figure to match against the
+  /// partner's invoice line for that day). Expanding shows the trips.
+  Widget _buildDayGroup(
+    BuildContext context,
+    AppLocalizations l10n,
+    _TripDay day, {
+    required bool initiallyExpanded,
+  }) {
+    final theme = Theme.of(context);
+    final selectedCount = day.trips
+        .where((t) => _selected.contains(_tripName(t)))
+        .length;
+    final selectedTotal = day.trips
+        .where((t) => _selected.contains(_tripName(t)))
+        .fold(0.0, (sum, t) => sum + _tripFee(t));
+    final bool? dayValue = selectedCount == 0
+        ? false
+        : selectedCount == day.trips.length
+        ? true
+        : null;
+    final dayLabel = day.key.isEmpty
+        ? l10n.commonNotSpecified
+        : formatDateString(context, day.key, pattern: 'EEE, MMM d, yyyy');
+
+    return Card(
+      key: ValueKey('day-${day.key}'),
+      margin: const EdgeInsets.only(bottom: 8),
+      clipBehavior: Clip.antiAlias,
+      child: ExpansionTile(
+        key: PageStorageKey('partner-settle-day-${day.key}'),
+        initiallyExpanded: initiallyExpanded,
+        tilePadding: const EdgeInsetsDirectional.only(start: 4, end: 12),
+        leading: Checkbox(
+          tristate: true,
+          value: dayValue,
+          // Any tap on a day that is not fully ticked ticks the whole day;
+          // a fully ticked day clears.
+          onChanged: (_) => _toggleDay(day, dayValue != true),
+        ),
+        title: Row(
+          children: [
+            Expanded(
+              child: Text(
+                dayLabel,
+                style: const TextStyle(fontWeight: FontWeight.w600),
+              ),
+            ),
+            Text(
+              formatCurrency(context, day.total),
+              style: const TextStyle(fontWeight: FontWeight.w700),
+            ),
+          ],
+        ),
+        subtitle: Text(
+          '${l10n.partnerSettlementOrderCount(day.trips.length)} • '
+          '${l10n.partnerSettlementSelectedOfTotal(selectedCount, day.trips.length)}'
+          '${selectedCount > 0 && selectedCount < day.trips.length ? ' (${formatCurrency(context, selectedTotal)})' : ''}',
+          style: TextStyle(color: theme.hintColor, fontSize: 12),
+        ),
+        children: [
+          const Divider(height: 1),
+          for (final trip in day.trips) _buildTripTile(context, l10n, trip),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildTripTile(
+    BuildContext context,
+    AppLocalizations l10n,
+    Map<String, dynamic> trip,
+  ) {
+    final name = _tripName(trip);
+    final invoice = (trip['invoice'] ?? trip['reference_invoice'] ?? '')
+        .toString();
+    final fee = _tripFee(trip);
+    final rawDate = (trip['date'] ?? '').toString().trim();
+    // The day is already in the header; show only the time when there is one.
+    final time = rawDate.length > 10
+        ? formatDateString(context, rawDate, pattern: 'h:mm a')
+        : null;
+    return CheckboxListTile(
+      key: ValueKey(name),
+      dense: true,
+      value: _selected.contains(name),
+      onChanged: (checked) {
+        setState(() {
+          if (checked == true) {
+            _selected.add(name);
+          } else {
+            _selected.remove(name);
+          }
+        });
+      },
+      title: Text(
+        invoice.isEmpty
+            ? l10n.partnerSettlementTripNoInvoice
+            : l10n.partnerSettlementTripInvoiceLabel(invoice),
+      ),
+      subtitle: time == null ? null : Text(time),
+      secondary: Text(
+        formatCurrency(context, fee),
+        style: const TextStyle(fontWeight: FontWeight.w600),
+      ),
+    );
+  }
+
   Widget _buildContent(BuildContext context, AppLocalizations l10n) {
+    final days = _tripsByDay;
     return ListView(
       padding: const EdgeInsets.all(12),
       children: [
@@ -372,42 +552,13 @@ class _DeliveryPartnerSettleScreenState
             child: Center(child: Text(l10n.partnerSettlementTripsEmpty)),
           )
         else
-          ..._trips.map((trip) {
-            final name = (trip['name'] ?? '').toString();
-            final invoice = (trip['invoice'] ??
-                    trip['reference_invoice'] ??
-                    '')
-                .toString();
-            final fee = (trip['fee'] as num?)?.toDouble() ??
-                (trip['partner_fee'] as num?)?.toDouble() ??
-                0.0;
-            final date = trip['date']?.toString();
-            return CheckboxListTile(
-              key: ValueKey(name),
-              value: _selected.contains(name),
-              onChanged: (checked) {
-                setState(() {
-                  if (checked == true) {
-                    _selected.add(name);
-                  } else {
-                    _selected.remove(name);
-                  }
-                });
-              },
-              title: Text(
-                invoice.isEmpty
-                    ? l10n.partnerSettlementTripNoInvoice
-                    : l10n.partnerSettlementTripInvoiceLabel(invoice),
-              ),
-              subtitle: date == null
-                  ? null
-                  : Text(formatDateString(context, date)),
-              secondary: Text(
-                formatCurrency(context, fee),
-                style: const TextStyle(fontWeight: FontWeight.w600),
-              ),
-            );
-          }),
+          for (final day in days)
+            _buildDayGroup(
+              context,
+              l10n,
+              day,
+              initiallyExpanded: days.length == 1,
+            ),
         const Divider(height: 24),
         Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -462,8 +613,9 @@ class _DeliveryPartnerSettleScreenState
                         border: const OutlineInputBorder(),
                         isDense: true,
                       ),
-                      keyboardType:
-                          const TextInputType.numberWithOptions(decimal: true),
+                      keyboardType: const TextInputType.numberWithOptions(
+                        decimal: true,
+                      ),
                       onChanged: (_) => setState(() {}),
                     ),
                   ),

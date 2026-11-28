@@ -54,9 +54,7 @@ Future<void> _pumpDeliveryTab(
 ) async {
   await tester.pumpWidget(
     ProviderScope(
-      overrides: [
-        partnerSettlementsServiceProvider.overrideWithValue(service),
-      ],
+      overrides: [partnerSettlementsServiceProvider.overrideWithValue(service)],
       child: const MaterialApp(
         locale: Locale('en'),
         localizationsDelegates: [
@@ -102,10 +100,7 @@ void main() {
 
       await _pumpDeliveryTab(tester, service);
 
-      expect(
-        find.text('No unbilled delivery partner fees.'),
-        findsOneWidget,
-      );
+      expect(find.text('No unbilled delivery partner fees.'), findsOneWidget);
     });
 
     testWidgets(
@@ -152,7 +147,10 @@ void main() {
         ElevatedButton settleButton = tester.widget(settleButtonFinder);
         expect(settleButton.onPressed, isNull);
 
-        // Tick the first trip only.
+        // Trips are grouped by day and collapsed when there are several
+        // days: open 1 Sep, then tick the first trip only.
+        await tester.tap(find.text('Tue, Sep 1, 2026'));
+        await tester.pumpAndSettle();
         await tester.tap(find.byKey(const ValueKey('CT-0001')));
         await tester.pumpAndSettle();
 
