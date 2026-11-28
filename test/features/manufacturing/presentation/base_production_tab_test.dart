@@ -572,6 +572,61 @@ void main() {
       );
       expect(button.onPressed, isNull);
       expect(find.text('jelly is short by 0.8 Kg'), findsOneWidget);
+      // No back-dating right, no correction: the Plan tab's gate.
+      expect(
+        find.text('Add missing stock (it was counted wrong)'),
+        findsNothing,
+      );
+    });
+
+    testWidgets('a manager can add the missing stock from the Bases tab', (
+      tester,
+    ) async {
+      const previewFix =
+          '/api/method/jarz_pos.api.production.preview_shortage_count_fix';
+      final dio = await _pump(
+        tester,
+        BaseItemsPage(items: [_mix()]),
+        policy: ProductionPolicy(
+          canBackDate: true,
+          maxBackDateDays: 3,
+          serverDate: DateTime.now(),
+        ),
+        preview: _preview(
+          itemQty: 2.0,
+          hasShortage: true,
+          components: [
+            {
+              'item_code': 'jelly',
+              'item_name': 'jelly',
+              'uom': 'Kg',
+              'required_qty': 1.0,
+              'available_qty': 0.2,
+              'shortfall': 0.8,
+            },
+          ],
+        ),
+      );
+      dio.setResponse(previewFix, {
+        'message': {'items': <Map<String, dynamic>>[]},
+      });
+      await _open(tester, 'Blueberry mix');
+
+      final fix = find.text('Add missing stock (it was counted wrong)');
+      expect(fix, findsOneWidget);
+      await tester.tap(fix);
+      await tester.pumpAndSettle();
+
+      final body = _lastBody(dio, previewFix);
+      final lines = (body['lines'] as List).cast<Map>();
+      expect(lines.single['item_code'], 'Blueberry mix');
+      expect(lines.single['item_qty'], 2.0);
+      // Today with no chosen moment: the server's clock decides.
+      expect(body.containsKey('scheduled_at'), isFalse);
+      expect(
+        find.text('Nothing to add: the materials already cover this batch.'),
+        findsOneWidget,
+      );
     });
 
     testWidgets('a pick with no amount is named rather than silently dropped', (

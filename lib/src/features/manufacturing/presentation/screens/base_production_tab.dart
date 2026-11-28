@@ -6,8 +6,10 @@ import '../../../../core/localization/user_error_message.dart';
 import '../../../../core/ui/loading_overlay.dart';
 import '../../../../core/utils/responsive_utils.dart';
 import '../../../../core/widgets/posting_date_confirmation_dialog.dart';
+import '../../data/manufacturing_service.dart';
 import '../../data/models/base_item.dart';
 import '../../data/models/production_policy.dart';
+import '../../data/models/shortage_count_plan.dart';
 import '../../data/models/production_suggestion.dart' show ProductionStatus;
 import '../../state/base_production_providers.dart';
 import '../../state/production_providers.dart';
@@ -18,6 +20,8 @@ import '../production_timestamp.dart';
 import '../widgets/base_run_row.dart';
 import '../widgets/batch_date_bar.dart';
 import '../widgets/recipe_sheet_card.dart';
+import '../widgets/shortage_count_fix_dialog.dart';
+import '../widgets/shortage_fix_strings.dart';
 
 /// "Make the bases the jars are built from."
 ///
@@ -307,6 +311,7 @@ class _MakeBar extends ConsumerWidget {
 
     final total = mixCount + cakeCount;
     final submitting = ref.watch(baseMakeProvider);
+    final policy = ref.watch(productionPolicyOrFallbackProvider);
     final canMake = total > 0 && shortCount == 0 && !submitting;
 
     final String label;
@@ -353,6 +358,21 @@ class _MakeBar extends ConsumerWidget {
                           : scheme.onSurfaceVariant,
                       fontWeight: FontWeight.w600,
                     ),
+                  ),
+                ),
+              // The Plan tab's "counted wrong" correction, for the same
+              // reason: a base is recorded after it is made, so a shortage on
+              // a ticked row is a count that was wrong. Same gate as the Plan
+              // tab (back-dating managers only).
+              if (shortCount > 0 && policy.canBackDate)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 6),
+                  child: OutlinedButton.icon(
+                    onPressed: submitting
+                        ? null
+                        : () => _addMissingStock(context, ref),
+                    icon: const Icon(Icons.playlist_add_check, size: 18),
+                    label: Text(ShortageFixStrings.of(context).button),
                   ),
                 ),
               Row(
@@ -471,6 +491,125 @@ class _MakeBar extends ConsumerWidget {
     if (report.hasRunningWork) {
       ref.read(productionTabRequestProvider.notifier).state =
           kProductionRunningTabIndex;
+    }
+  }
+
+  /// "Insufficient inventory" on the ticked bases, answered the way the Plan
+  /// tab answers it: the server works out the missing items and counts for
+  /// the whole ticked basket at the production moment, the user confirms them
+  /// (and that it was a miscount), and a Stock Reconciliation adds them a few
+  /// minutes before production. The same two endpoints as the Plan tab.
+  Future<void> _addMissingStock(BuildContext context, WidgetRef ref) async {
+    final t = ShortageFixStrings.of(context);
+    final l10n = context.l10n;
+    final messenger = ScaffoldMessenger.of(context);
+    final service = ref.read(manufacturingServiceProvider);
+    final overlay = ref.read(loadingOverlayProvider.notifier);
+    final policy = ref.read(productionPolicyOrFallbackProvider);
+    final chosen = ref.read(baseProductionDateProvider);
+    final date = chosen ?? policy.today();
+
+    final refusal = backDateRefusal(l10n, policy, date);
+    if (refusal != null) {
+      messenger.showSnackBar(SnackBar(content: Text(refusal)));
+      return;
+    }
+
+    // Today with no chosen moment: the server's own clock, so a tablet a few
+    // minutes fast can never post the count in the future.
+    final explicitTime = hasExplicitPostingTime(chosen);
+    final today = policy.today();
+    final isPastDay = DateTime(
+      date.year,
+      date.month,
+      date.day,
+    ).isBefore(DateTime(today.year, today.month, today.day));
+    final scheduledAt = (explicitTime || isPastDay)
+        ? startScheduledAt(date, explicitTime: explicitTime)
+        : null;
+
+    final lines = ref
+        .read(baseMakeProvider.notifier)
+        .selectedLines(scheduledAt: scheduledAt);
+    if (lines == null) {
+      messenger.showSnackBar(SnackBar(content: Text(l10n.basesCatalogueStale)));
+      return;
+    }
+    if (lines.isEmpty) return;
+
+    ShortageCountPlan plan;
+    overlay.show();
+    try {
+      plan = await service.previewShortageCountFix(
+        lines,
+        scheduledAt: scheduledAt,
+      );
+    } catch (error) {
+      overlay.hide();
+      if (!context.mounted) return;
+      messenger.showSnackBar(
+        SnackBar(
+          content: Text(
+            context.userErrorMessage(error, fallback: l10n.commonError),
+          ),
+        ),
+      );
+      return;
+    }
+    overlay.hide();
+    if (!context.mounted) return;
+    if (plan.items.isEmpty) {
+      messenger.showSnackBar(SnackBar(content: Text(t.nothing)));
+      _refreshPreviews(ref, lines);
+      return;
+    }
+
+    final choice = await confirmShortageCountFix(
+      context,
+      plan,
+      recount: (countAt) => service.previewShortageCountFix(
+        lines,
+        scheduledAt: scheduledAt,
+        countAt: countAt,
+      ),
+    );
+    if (choice == null || !context.mounted) return;
+
+    overlay.show();
+    try {
+      final done = await service.fixShortageByCount(
+        lines,
+        scheduledAt: scheduledAt,
+        countAt: choice.countAt,
+      );
+      overlay.hide();
+      if (!context.mounted) return;
+      messenger.showSnackBar(
+        SnackBar(content: Text(t.done(done.stockReconciliations.join(', ')))),
+      );
+    } catch (error) {
+      overlay.hide();
+      if (!context.mounted) return;
+      messenger.showSnackBar(
+        SnackBar(
+          content: Text(
+            context.userErrorMessage(error, fallback: l10n.commonError),
+          ),
+        ),
+      );
+    } finally {
+      // Either way the rows re-ask: after a success the shortage is gone and
+      // Make unblocks; after a failure they show the truth.
+      _refreshPreviews(ref, lines);
+    }
+  }
+
+  void _refreshPreviews(WidgetRef ref, List<Map<String, dynamic>> lines) {
+    for (final line in lines) {
+      final code = line['item_code'];
+      if (code is String) {
+        ref.read(baseRunDraftProvider(code).notifier).invalidatePreview();
+      }
     }
   }
 

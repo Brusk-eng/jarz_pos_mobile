@@ -534,6 +534,39 @@ class BaseMakeNotifier extends Notifier<bool> {
     final selected = ref.read(baseSelectionProvider);
     if (selected.isEmpty) return const BaseMakeReport(nothingToDo: true);
 
+    final (:mixLines, :cakeLines, :unresolved) = _collectLines(scheduledAt);
+
+    // An unnameable row aborts the whole Make rather than shrinking it. A
+    // partial run reported as "3 of 3 done" is the failure mode worth being
+    // strict about; every number stays where it was typed.
+    if (unresolved.isNotEmpty) {
+      return BaseMakeReport(unresolved: unresolved);
+    }
+    if (mixLines.isEmpty && cakeLines.isEmpty) {
+      return const BaseMakeReport(nothingToDo: true);
+    }
+    return _post(mixLines, cakeLines);
+  }
+
+  /// The ticked, runnable rows as API lines, mixes and cakes together — the
+  /// whole basket [make] would post. Used by "Add missing stock", which must
+  /// measure the same basket the server's all-or-nothing check refuses.
+  ///
+  /// [scheduledAt] null leaves the moment to the server's clock. Returns null
+  /// when a ticked row no longer resolves to a catalogue item.
+  List<Map<String, dynamic>>? selectedLines({String? scheduledAt}) {
+    final (:mixLines, :cakeLines, :unresolved) = _collectLines(scheduledAt);
+    if (unresolved.isNotEmpty) return null;
+    return [...mixLines, ...cakeLines];
+  }
+
+  ({
+    List<Map<String, dynamic>> mixLines,
+    List<Map<String, dynamic>> cakeLines,
+    List<String> unresolved,
+  })
+  _collectLines(String? scheduledAt) {
+    final selected = ref.read(baseSelectionProvider);
     final page = ref.read(baseItemsProvider).valueOrNull;
     final byCode = <String, BaseItem>{
       for (final item in page?.items ?? const <BaseItem>[]) item.itemCode: item,
@@ -557,23 +590,19 @@ class BaseMakeNotifier extends Notifier<bool> {
         'item_code': item.itemCode,
         if (item.defaultBom.isNotEmpty) 'bom_name': item.defaultBom,
         'item_qty': draft.qty,
-        'scheduled_at': scheduledAt,
+        if (scheduledAt != null) 'scheduled_at': scheduledAt,
         if (draft.materialSelections.isNotEmpty)
           'material_selections': draft.materialSelections,
       };
       (item.isMadeByQuantity ? mixLines : cakeLines).add(line);
     }
+    return (mixLines: mixLines, cakeLines: cakeLines, unresolved: unresolved);
+  }
 
-    // An unnameable row aborts the whole Make rather than shrinking it. A
-    // partial run reported as "3 of 3 done" is the failure mode worth being
-    // strict about; every number stays where it was typed.
-    if (unresolved.isNotEmpty) {
-      return BaseMakeReport(unresolved: unresolved);
-    }
-    if (mixLines.isEmpty && cakeLines.isEmpty) {
-      return const BaseMakeReport(nothingToDo: true);
-    }
-
+  Future<BaseMakeReport> _post(
+    List<Map<String, dynamic>> mixLines,
+    List<Map<String, dynamic>> cakeLines,
+  ) async {
     state = true;
     final service = ref.read(manufacturingServiceProvider);
     var report = BaseMakeReport(attempted: mixLines.length + cakeLines.length);
