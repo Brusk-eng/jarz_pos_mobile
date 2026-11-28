@@ -599,8 +599,9 @@ class _MakeBar extends ConsumerWidget {
       );
     } finally {
       // Either way the rows re-ask: after a success the shortage is gone and
-      // Make unblocks; after a failure they show the truth.
-      _refreshPreviews(ref, lines);
+      // Make unblocks; after a failure they show the truth. Not after the
+      // screen has closed (Android back mid-call): `ref` is gone by then.
+      if (context.mounted) _refreshPreviews(ref, lines);
     }
   }
 
