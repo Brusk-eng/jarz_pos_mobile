@@ -21,7 +21,28 @@ class _FakeService extends PartnerSettlementsService {
   Future<List<Map<String, dynamic>>> getDeliveryPartnerUnsettledDetails(
     String deliveryPartner,
   ) async => trips;
+
+  List<String>? settled;
+
+  @override
+  Future<Map<String, dynamic>> settleDeliveryPartner({
+    required String deliveryPartner,
+    String? bankAccount,
+    required List<String> courierTransactions,
+    List<Map<String, dynamic>> extraCharges = const [],
+  }) async {
+    settled = List.of(courierTransactions);
+    return {'journal_entry': 'ACC-JV-0001'};
+  }
 }
+
+Map<String, dynamic> _weeklyFee(String name, String date, double fee) => {
+  'name': name,
+  'row_type': 'recurring_fee',
+  'invoice': 'Weekly fee $date',
+  'date': date,
+  'fee': fee,
+};
 
 Map<String, dynamic> _trip(String name, String date, double fee) => {
   'name': name,
@@ -32,8 +53,9 @@ Map<String, dynamic> _trip(String name, String date, double fee) => {
 
 Future<void> _pump(
   WidgetTester tester,
-  List<Map<String, dynamic>> trips,
-) async {
+  List<Map<String, dynamic>> trips, {
+  _FakeService? service,
+}) async {
   tester.view.physicalSize = const Size(1080, 2400);
   tester.view.devicePixelRatio = 1.0;
   addTearDown(tester.view.reset);
@@ -41,7 +63,7 @@ Future<void> _pump(
     ProviderScope(
       overrides: [
         partnerSettlementsServiceProvider.overrideWithValue(
-          _FakeService(trips),
+          service ?? _FakeService(trips),
         ),
       ],
       child: const MaterialApp(
@@ -120,4 +142,40 @@ void main() {
     expect(find.byType(ExpansionTile), findsOneWidget);
     expect(find.textContaining('INV-T1'), findsOneWidget);
   });
+
+  testWidgets(
+    'a weekly fee dated on a trip day stays out of that day: not in its '
+    'total, not ticked by its checkbox; settle sends exactly the day trips',
+    (tester) async {
+      final rows = [...trips, _weeklyFee('RF-1', '2026-11-20', 500)];
+      final service = _FakeService(rows);
+      await _pump(tester, rows, service: service);
+
+      // Still two day groups; Nov 20 totals the two trips only (75, not 575).
+      expect(find.byType(ExpansionTile), findsNWidgets(2));
+      expect(find.textContaining('575.00'), findsNothing);
+      expect(find.textContaining('75.00'), findsOneWidget);
+      // The fee is its own row, visible without opening any day.
+      expect(find.text('Weekly fee 2026-11-20'), findsOneWidget);
+
+      // Tick the Nov 20 day: its two trips, not the fee.
+      await tester.tap(
+        find
+            .descendant(
+              of: find.byType(ExpansionTile).first,
+              matching: find.byType(Checkbox),
+            )
+            .first,
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('2 of 4 selected'), findsOneWidget);
+
+      await tester.tap(find.widgetWithText(ElevatedButton, 'Settle'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.widgetWithText(FilledButton, 'Confirm'));
+      await tester.pumpAndSettle();
+
+      expect(service.settled, unorderedEquals(['T1', 'T2']));
+    },
+  );
 }

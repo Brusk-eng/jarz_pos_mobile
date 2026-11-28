@@ -156,12 +156,28 @@ class _DeliveryPartnerSettleScreenState
       (trip['partner_fee'] as num?)?.toDouble() ??
       0.0;
 
+  /// Recurring partner fees (daily/weekly/monthly) ride in the same list as
+  /// trips, dated by their period start. A weekly or monthly fee is its own
+  /// line on the partner's invoice, not part of that day's trips, so these
+  /// rows stay out of the day groups: they never inflate a day's total and a
+  /// day checkbox never ticks one. They are listed on their own below.
+  static bool _isRecurringFee(Map<String, dynamic> row) =>
+      row['row_type'] == 'recurring_fee';
+
+  List<Map<String, dynamic>> get _recurringFees =>
+      _trips.where(_isRecurringFee).toList()..sort(
+        (a, b) => (a['date'] ?? '').toString().compareTo(
+          (b['date'] ?? '').toString(),
+        ),
+      );
+
   /// The trips grouped by calendar day (the server's local date, i.e. the
   /// first 10 characters of the Datetime), oldest day first, so the operator
   /// can tick the list off one day at a time against the partner's invoice.
   List<_TripDay> get _tripsByDay {
     final byDay = <String, List<Map<String, dynamic>>>{};
     for (final trip in _trips) {
+      if (_isRecurringFee(trip)) continue;
       final raw = (trip['date'] ?? '').toString().trim();
       final key = raw.length >= 10 ? raw.substring(0, 10) : raw;
       byDay.putIfAbsent(key, () => []).add(trip);
@@ -449,7 +465,7 @@ class _DeliveryPartnerSettleScreenState
           ],
         ),
         subtitle: Text(
-          '${l10n.partnerSettlementOrderCount(day.trips.length)} • '
+          '${l10n.partnerSettlementTripCount(day.trips.length)} • '
           '${l10n.partnerSettlementSelectedOfTotal(selectedCount, day.trips.length)}'
           '${selectedCount > 0 && selectedCount < day.trips.length ? ' (${formatCurrency(context, selectedTotal)})' : ''}',
           style: TextStyle(color: theme.hintColor, fontSize: 12),
@@ -492,6 +508,10 @@ class _DeliveryPartnerSettleScreenState
       title: Text(
         invoice.isEmpty
             ? l10n.partnerSettlementTripNoInvoice
+            // A recurring fee's ``invoice`` is its human label ("Weekly fee
+            // 2026-11-20"), not an invoice number.
+            : _isRecurringFee(trip)
+            ? invoice
             : l10n.partnerSettlementTripInvoiceLabel(invoice),
       ),
       subtitle: time == null ? null : Text(time),
@@ -504,6 +524,7 @@ class _DeliveryPartnerSettleScreenState
 
   Widget _buildContent(BuildContext context, AppLocalizations l10n) {
     final days = _tripsByDay;
+    final recurringFees = _recurringFees;
     return ListView(
       padding: const EdgeInsets.all(12),
       children: [
@@ -551,7 +572,7 @@ class _DeliveryPartnerSettleScreenState
             padding: const EdgeInsets.symmetric(vertical: 24),
             child: Center(child: Text(l10n.partnerSettlementTripsEmpty)),
           )
-        else
+        else ...[
           for (final day in days)
             _buildDayGroup(
               context,
@@ -559,6 +580,20 @@ class _DeliveryPartnerSettleScreenState
               day,
               initiallyExpanded: days.length == 1,
             ),
+          // Recurring fees: one row each, ticked on their own (the title
+          // already reads e.g. "Weekly fee 2026-11-20").
+          if (recurringFees.isNotEmpty)
+            Card(
+              margin: const EdgeInsets.only(bottom: 8),
+              clipBehavior: Clip.antiAlias,
+              child: Column(
+                children: [
+                  for (final fee in recurringFees)
+                    _buildTripTile(context, l10n, fee),
+                ],
+              ),
+            ),
+        ],
         const Divider(height: 24),
         Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
