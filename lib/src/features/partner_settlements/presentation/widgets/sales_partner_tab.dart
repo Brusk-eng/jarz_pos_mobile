@@ -5,6 +5,7 @@ import '../../../../core/localization/localization_extensions.dart';
 import '../../../../core/localization/localized_formatters.dart';
 import '../../../../core/localization/user_error_message.dart';
 import '../../data/partner_settlements_service.dart';
+import 'sales_partner_settle_screen.dart';
 
 /// One row per Sales Partner's unsettled commission. Settling posts the
 /// batch commission + VAT recognition journal entry for EVERY unsettled
@@ -197,14 +198,27 @@ class _SalesPartnerTabState extends ConsumerState<SalesPartnerTab> {
               final totalFees = (row['total_fees'] as num?)?.toDouble() ?? 0.0;
 
               return ListTile(
+                // Tap the row to review the orders grouped by day before
+                // settling; the quick settle button below is unchanged.
+                onTap: _submitting
+                    ? null
+                    : () async {
+                        final settled = await Navigator.of(context).push<bool>(
+                          MaterialPageRoute(
+                            builder: (_) => SalesPartnerSettleScreen(
+                              salesPartner: salesPartner,
+                            ),
+                          ),
+                        );
+                        if (settled == true) {
+                          await _load();
+                        }
+                      },
                 leading: const Icon(Icons.handshake_outlined),
                 title: Text(salesPartner),
                 subtitle: Text(
                   '${l10n.partnerSettlementOrderCount(orderCount)} • '
-                  '${l10n.partnerSettlementOnlineCashSplit(
-                    formatCurrency(context, onlineFees),
-                    formatCurrency(context, cashFees),
-                  )}',
+                  '${l10n.partnerSettlementOnlineCashSplit(formatCurrency(context, onlineFees), formatCurrency(context, cashFees))}',
                 ),
                 trailing: Column(
                   mainAxisSize: MainAxisSize.min,
@@ -215,8 +229,9 @@ class _SalesPartnerTabState extends ConsumerState<SalesPartnerTab> {
                       style: const TextStyle(fontWeight: FontWeight.w600),
                     ),
                     TextButton(
-                      onPressed:
-                          _submitting ? null : () => _confirmAndSettle(row),
+                      onPressed: _submitting
+                          ? null
+                          : () => _confirmAndSettle(row),
                       style: TextButton.styleFrom(
                         padding: EdgeInsets.zero,
                         minimumSize: const Size(0, 0),

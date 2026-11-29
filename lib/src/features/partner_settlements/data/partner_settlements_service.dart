@@ -6,8 +6,15 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/constants/api_endpoints.dart';
 import '../../../core/network/dio_provider.dart';
 
-final partnerSettlementsServiceProvider =
-    Provider<PartnerSettlementsService>((ref) {
+/// Kept here rather than in `core/constants/api_endpoints.dart`: a change under
+/// `lib/src/core` classifies as a full APK, and this screen ships as a
+/// Shorebird patch.
+const salesPartnerUnsettledDetailsEndpoint =
+    '/api/method/jarz_pos.api.sales_partners.get_sales_partner_unsettled_details';
+
+final partnerSettlementsServiceProvider = Provider<PartnerSettlementsService>((
+  ref,
+) {
   final dio = ref.watch(dioProvider);
   return PartnerSettlementsService(dio);
 });
@@ -29,8 +36,10 @@ class PartnerSettlementsService {
 
   /// Unbilled fee total + trip count per Delivery Partner.
   Future<List<Map<String, dynamic>>> getDeliveryPartnerBalances() async {
-    final resp =
-        await _dio.post(ApiEndpoints.deliveryPartnerBalances, data: {});
+    final resp = await _dio.post(
+      ApiEndpoints.deliveryPartnerBalances,
+      data: {},
+    );
     return _unwrapList(resp.data);
   }
 
@@ -77,6 +86,19 @@ class PartnerSettlementsService {
   /// Unsettled commission totals per Sales Partner.
   Future<List<Map<String, dynamic>>> getSalesPartnerBalances() async {
     final resp = await _dio.post(ApiEndpoints.salesPartnerBalances, data: {});
+    return _unwrapList(resp.data);
+  }
+
+  /// The individual unsettled orders behind one Sales Partner's balance, each
+  /// with the same `base` / `vat` / `fee` split the settlement posts — the
+  /// list the review screen groups by day.
+  Future<List<Map<String, dynamic>>> getSalesPartnerUnsettledDetails(
+    String salesPartner,
+  ) async {
+    final resp = await _dio.post(
+      salesPartnerUnsettledDetailsEndpoint,
+      data: {'sales_partner': salesPartner},
+    );
     return _unwrapList(resp.data);
   }
 
