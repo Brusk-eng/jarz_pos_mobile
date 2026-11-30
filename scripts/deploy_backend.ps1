@@ -188,6 +188,12 @@ function Invoke-Remote {
         [switch]$IgnoreExitCode
     )
 
+    # Windows PowerShell 5.1 wraps a native command's stderr lines in ErrorRecords when
+    # `2>&1` is used, and under the script-wide $ErrorActionPreference='Stop' the first
+    # one becomes a terminating error -- even for -IgnoreExitCode probes, which exist to
+    # tolerate a failing remote command (e.g. "fatal: not a git repository"). Relax it
+    # inside this function only; the exit-code check below is the real failure signal.
+    $ErrorActionPreference = 'Continue'
     $output = ssh -q -o StrictHostKeyChecking=no -o ConnectTimeout=10 -i $SshKeyPath $sshTarget $Command 2>&1
     $exitCode = $LASTEXITCODE
 
@@ -990,7 +996,8 @@ if ($PlanOnly) {
         Write-Host "        current: $($gitTarget.HeadBefore)"
         Write-Host "        target : $($gitTarget.RemoteHead)"
     }
-    foreach ($skipped in @($skippedApps)) {
+    # @($null) has one element, so drop empties: without -OnlyApps there is nothing skipped.
+    foreach ($skipped in @($skippedApps | Where-Object { $_ })) {
         $skippedHead = (Invoke-Remote "sudo git -c safe.directory=$remoteAppsDir/$skipped -C $remoteAppsDir/$skipped rev-parse HEAD" -IgnoreExitCode)
         Write-Info "${skipped}: skipped (OnlyApps)"
         Write-Host "        deployed: $(([string]$skippedHead).Trim()) (left as is)"
