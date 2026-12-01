@@ -641,14 +641,28 @@ class _PurchaseScreenState extends ConsumerState<PurchaseScreen> {
       subtitle: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(children: [
+          // UOM picker + qty stepper. A long UOM label ("Carton 10 Kg Flechard
+          // (x10 Kg)") used to size the dropdown to its full text and push the
+          // qty field off a phone screen, so the quantity could not be typed.
+          // The dropdown now fills only the room it is given (ellipsized), and
+          // on narrow widths the stepper drops to its own line.
+          LayoutBuilder(builder: (context, constraints) {
+          final uomRow = Row(children: [
             Text(l10n.commonUomLabel),
             const SizedBox(width: 6),
-            DropdownButton<String>(
+            Expanded(child: DropdownButton<String>(
               value: uom.isEmpty && uoms.isNotEmpty ? uoms.first['uom'] : uom,
+              isExpanded: true,
               items: [
                 for (final u in uoms)
-                  DropdownMenuItem(value: u['uom'] as String, child: Text(_uomLabel(u, line['stock_uom'] as String?))),
+                  DropdownMenuItem(
+                    value: u['uom'] as String,
+                    child: Text(
+                      _uomLabel(u, line['stock_uom'] as String?),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
               ],
               onChanged: (v) async {
                 if (v == null) return;
@@ -681,8 +695,9 @@ class _PurchaseScreenState extends ConsumerState<PurchaseScreen> {
                 }
                 onChanged();
               },
-            ),
-            const SizedBox(width: 8),
+            )),
+          ]);
+          final stepper = Row(mainAxisSize: MainAxisSize.min, children: [
             SizedBox(width: 28, height: 28, child: IconButton(
               padding: EdgeInsets.zero, iconSize: 18, visualDensity: VisualDensity.compact,
               icon: const Icon(Icons.remove),
@@ -709,7 +724,20 @@ class _PurchaseScreenState extends ConsumerState<PurchaseScreen> {
                 onChanged();
               },
             )),
-          ]),
+          ]);
+          // Stepper is 144 dp; keep ~200 dp for "UOM:" + a readable label.
+          if (constraints.maxWidth >= 360) {
+            return Row(children: [
+              Expanded(child: uomRow),
+              const SizedBox(width: 8),
+              stepper,
+            ]);
+          }
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [uomRow, stepper],
+          );
+          }),
           const SizedBox(height: 4),
           Row(children: [
             Text(l10n.commonRateLabel),
@@ -724,7 +752,11 @@ class _PurchaseScreenState extends ConsumerState<PurchaseScreen> {
               onChanged: (r) { setState(() => line['rate'] = r); onChanged(); },
             )),
             const SizedBox(width: 12),
-            Text(l10n.commonAmountValue(amount.toStringAsFixed(2))),
+            Flexible(child: Text(
+              l10n.commonAmountValue(amount.toStringAsFixed(2)),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+            )),
           ]),
           _buildLineTaxRow(line, onChanged: onChanged),
           if (line['requested_qty'] != null)
@@ -804,6 +836,7 @@ class _PurchaseScreenState extends ConsumerState<PurchaseScreen> {
           child: DropdownButton<String?>(
             value: value,
             isDense: true,
+            isExpanded: true,
             underline: const SizedBox.shrink(),
             style: theme.textTheme.bodySmall,
             items: [

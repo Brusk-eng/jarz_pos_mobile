@@ -1065,6 +1065,7 @@ class _MonthSelector extends StatelessWidget {
         const SizedBox(width: 12),
         Expanded(
           child: DropdownButtonFormField<String>(
+            isExpanded: true,
             key: ValueKey<String>(selectedMonth),
             initialValue: effectiveMonths.any((m) => m.id == selectedMonth) ? selectedMonth : effectiveMonths.first.id,
             items: effectiveMonths

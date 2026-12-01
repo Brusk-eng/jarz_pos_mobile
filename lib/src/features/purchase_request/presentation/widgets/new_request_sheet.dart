@@ -607,6 +607,7 @@ class _DraftLineTileState extends State<_DraftLineTile> {
                       child: DropdownButton<String>(
                         value: line.uom,
                         isDense: true,
+                        isExpanded: true,
                         style: theme.textTheme.bodySmall?.copyWith(
                           color: theme.colorScheme.primary,
                           fontWeight: FontWeight.w600,
@@ -616,7 +617,11 @@ class _DraftLineTileState extends State<_DraftLineTile> {
                           for (final option in options)
                             DropdownMenuItem(
                               value: option.uom,
-                              child: Text(option.uom),
+                              child: Text(
+                                option.uom,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                              ),
                             ),
                         ],
                         onChanged: (uom) {

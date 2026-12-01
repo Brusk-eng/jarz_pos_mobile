@@ -241,6 +241,7 @@ class _ShiftMonitorFilterBar extends ConsumerWidget {
                   SizedBox(
                     width: 240,
                     child: DropdownButtonFormField<String?>(
+                      isExpanded: true,
                       initialValue: selectedProfile,
                       decoration: InputDecoration(
                         labelText: l10n.shiftMonitorProfileFilter,
@@ -254,7 +255,11 @@ class _ShiftMonitorFilterBar extends ConsumerWidget {
                         for (final profile in response?.profiles ?? const [])
                           DropdownMenuItem<String?>(
                             value: profile.name,
-                            child: Text(profile.title),
+                            child: Text(
+                              profile.title,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                            ),
                           ),
                       ],
                       onChanged: (value) {

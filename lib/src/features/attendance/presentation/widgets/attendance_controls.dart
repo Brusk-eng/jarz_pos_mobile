@@ -287,21 +287,36 @@ class AttendanceBranchFilter extends ConsumerWidget {
 
     if (branches.length < 2) return const SizedBox.shrink();
 
-    return DropdownButtonHideUnderline(
-      child: DropdownButton<String?>(
-        value: selected,
-        hint: Text(l10n.attendanceAllBranches),
-        items: <DropdownMenuItem<String?>>[
-          DropdownMenuItem<String?>(
-            value: null,
-            child: Text(l10n.attendanceAllBranches),
+    return ConstrainedBox(
+      constraints: const BoxConstraints(maxWidth: 140),
+      child: DropdownButtonHideUnderline(
+        child: DropdownButton<String?>(
+          isExpanded: true,
+          value: selected,
+          hint: Text(
+            l10n.attendanceAllBranches,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
           ),
-          ...branches.map(
-            (b) => DropdownMenuItem<String?>(value: b, child: Text(b)),
-          ),
-        ],
-        onChanged: (value) =>
-            ref.read(attendanceLocationFilterProvider.notifier).state = value,
+          items: <DropdownMenuItem<String?>>[
+            DropdownMenuItem<String?>(
+              value: null,
+              child: Text(
+                l10n.attendanceAllBranches,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
+            ),
+            ...branches.map(
+              (b) => DropdownMenuItem<String?>(
+                value: b,
+                child: Text(b, maxLines: 1, overflow: TextOverflow.ellipsis),
+              ),
+            ),
+          ],
+          onChanged: (value) =>
+              ref.read(attendanceLocationFilterProvider.notifier).state = value,
+        ),
       ),
     );
   }

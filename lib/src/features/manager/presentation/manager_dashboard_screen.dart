@@ -490,7 +490,9 @@ class _StateFilter extends ConsumerWidget {
       children: [
         Text(l10n.managerFilterByState),
         const SizedBox(width: 8),
-        DropdownButton<String>(
+        Expanded(
+          child: DropdownButton<String>(
+          isExpanded: true,
           value: items.contains(selected) ? selected : 'all',
           onChanged: (v) {
             ref.read(selectedStateProvider.notifier).state = v;
@@ -500,9 +502,14 @@ class _StateFilter extends ConsumerWidget {
             for (final s in items)
               DropdownMenuItem<String>(
                 value: s,
-                child: Text(s == 'all' ? l10n.managerAll : s),
+                child: Text(
+                  s == 'all' ? l10n.managerAll : s,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
               ),
           ],
+          ),
         ),
       ],
     );

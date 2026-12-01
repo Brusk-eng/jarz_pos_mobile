@@ -1019,18 +1019,28 @@ class _GroupPickerState extends ConsumerState<_GroupPicker> {
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
-    return DropdownButton<String?>(
-      hint: Text(l10n.stockTransferItemGroup),
-      value: selected,
-      items: [
-        DropdownMenuItem<String?>(value: null, child: Text(l10n.stockTransferAllGroups)),
-        for (final g in groups)
-          DropdownMenuItem<String?>(value: g['name'] as String, child: Text(g['name'] as String)),
-      ],
-      onChanged: (v) {
-        setState(() => selected = v);
-        widget.onPicked(v);
-      },
+    return ConstrainedBox(
+      constraints: const BoxConstraints(maxWidth: 140),
+      child: DropdownButton<String?>(
+        isExpanded: true,
+        hint: Text(l10n.stockTransferItemGroup, maxLines: 1, overflow: TextOverflow.ellipsis),
+        value: selected,
+        items: [
+          DropdownMenuItem<String?>(
+            value: null,
+            child: Text(l10n.stockTransferAllGroups, maxLines: 1, overflow: TextOverflow.ellipsis),
+          ),
+          for (final g in groups)
+            DropdownMenuItem<String?>(
+              value: g['name'] as String,
+              child: Text(g['name'] as String, maxLines: 1, overflow: TextOverflow.ellipsis),
+            ),
+        ],
+        onChanged: (v) {
+          setState(() => selected = v);
+          widget.onPicked(v);
+        },
+      ),
     );
   }
 }

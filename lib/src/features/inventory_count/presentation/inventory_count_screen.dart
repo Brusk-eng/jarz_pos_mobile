@@ -2171,12 +2171,20 @@ class _BlindEntryComponentRowState extends State<_BlindEntryComponentRow> {
         SizedBox(
           width: 180,
           child: DropdownButtonFormField<String>(
+            isExpanded: true,
             initialValue: widget.selectedUom,
             decoration: InputDecoration(labelText: l10n.commonUomLabel),
             items: widget.uomOptions
                 .map(
                   (uom) =>
-                      DropdownMenuItem<String>(value: uom, child: Text(uom)),
+                      DropdownMenuItem<String>(
+                        value: uom,
+                        child: Text(
+                          uom,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
                 )
                 .toList(),
             onChanged: widget.uomOptions.length <= 1
