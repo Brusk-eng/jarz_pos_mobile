@@ -56,7 +56,8 @@ goto :eof
 
 :build_apk
 echo [build_release] Building APK for %ENV_DEFINE% using %ENV_FILE%
-call flutter build apk --release --flavor %FLAVOR% --dart-define=ENV=%ENV_DEFINE% %SENTRY_ARGS% --dart-define-from-file=%ENV_FILE%
+rem arm64 only, like every CI release (see scripts\shorebird_android.ps1).
+call flutter build apk --release --target-platform android-arm64 --flavor %FLAVOR% --dart-define=ENV=%ENV_DEFINE% %SENTRY_ARGS% --dart-define-from-file=%ENV_FILE%
 if exist "build\app\outputs\flutter-apk\app-%FLAVOR%-release.apk" (
   copy /Y "build\app\outputs\flutter-apk\app-%FLAVOR%-release.apk" "build\app\outputs\flutter-apk\jarz-pos-%FLAVOR%-release.apk" >nul
   echo [build_release] Named APK copied to build\app\outputs\flutter-apk\jarz-pos-%FLAVOR%-release.apk

@@ -500,6 +500,26 @@ jobs:
           cp "$BUILT_APK" "$artifact_path"
           echo "artifact_path=$artifact_path" >> "$GITHUB_OUTPUT"
 
+      # Release APKs are arm64 only (2026-12-01, every staff phone runs arm64-v8a). This
+      # stops a build that slipped back to all three CPU types (121 MB instead of ~46 MB)
+      # before it is distributed. Small plugin libraries for other CPU types are allowed;
+      # the app code (libapp.so) and Flutter engine (libflutter.so) are not.
+      - name: Verify APK is arm64 only
+        if: steps.plan.outputs.release_type == 'full_apk'
+        shell: bash
+        env:
+          APK: ${{ steps.artifact.outputs.artifact_path }}
+        run: |
+          listing=$(unzip -Z1 "$APK")
+          if ! grep -qx 'lib/arm64-v8a/libapp.so' <<<"$listing"; then
+            echo "::error::$APK has no lib/arm64-v8a/libapp.so"; exit 1
+          fi
+          extra=$(grep -E '^lib/(armeabi-v7a|x86_64|x86)/lib(app|flutter)\.so$' <<<"$listing" || true)
+          if [ -n "$extra" ]; then
+            echo "::error::Release APK must be arm64 only (pass --target-platform android-arm64). Found:"; echo "$extra"; exit 1
+          fi
+          echo "APK is arm64 only: $(du -m "$APK" | cut -f1) MB"
+
       - name: Upload APK artifact
         if: steps.plan.outputs.release_type == 'full_apk'
         uses: actions/upload-artifact@v7

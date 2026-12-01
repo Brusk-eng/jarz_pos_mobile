@@ -143,6 +143,23 @@ jobs:
           test -f "$apk"
           echo "apk_path=$apk" >> "$GITHUB_OUTPUT"
 
+      # Same guard as the POS release: fail before distribution if the app code or the
+      # Flutter engine was built for any CPU type other than arm64.
+      - name: Verify APK is arm64 only
+        shell: bash
+        env:
+          APK: ${{ steps.build.outputs.apk_path }}
+        run: |
+          listing=$(unzip -Z1 "$APK")
+          if ! grep -qx 'lib/arm64-v8a/libapp.so' <<<"$listing"; then
+            echo "::error::$APK has no lib/arm64-v8a/libapp.so"; exit 1
+          fi
+          extra=$(grep -E '^lib/(armeabi-v7a|x86_64|x86)/lib(app|flutter)\.so$' <<<"$listing" || true)
+          if [ -n "$extra" ]; then
+            echo "::error::Release APK must be arm64 only (pass --target-platform android-arm64). Found:"; echo "$extra"; exit 1
+          fi
+          echo "APK is arm64 only: $(du -m "$APK" | cut -f1) MB"
+
       - name: Distribute Studio APK
         uses: wzieba/Firebase-Distribution-Github-Action@v1
         with:

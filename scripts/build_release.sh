@@ -80,7 +80,9 @@ build_web() {
 
 build_apk() {
   echo "[build_release] Building APK for $env_define using $env_file"
+  # arm64 only, like every CI release (see scripts/shorebird_android.ps1).
   flutter build apk --release \
+    --target-platform android-arm64 \
     --flavor "$flavor" \
     "${build_args[@]}"
 
