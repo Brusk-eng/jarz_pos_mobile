@@ -456,6 +456,18 @@ else {
 Write-Host ''
 }
 
+Write-Step 'Pre-compressing the web bundle (gzip -9)...'
+# nginx serves these .gz copies through `gzip_static on` (nginx.conf). Compressing once here at
+# level 9 sends main.dart.js as ~3.0 MB instead of the 3.7 MB that on-the-fly gzip (level 1)
+# produced, costs the server no CPU per request, and also compresses the Inter fonts, which nginx
+# labels application/octet-stream and so never gzipped (830 KB -> ~400 KB). The upload above wiped
+# this directory, so every .gz here is made from the files just uploaded and cannot be stale.
+# download/ (the APK) is skipped.
+$precompressCommand = "cd $remoteWebDir && find . -path ./download -prune -o -type f -size +1k \( -name '*.js' -o -name '*.mjs' -o -name '*.json' -o -name '*.wasm' -o -name '*.ttf' -o -name '*.otf' -o -name '*.css' -o -name '*.html' -o -name '*.svg' -o -name 'NOTICES' \) -print0 | xargs -0 -r gzip -9 -k -f && find . -name '*.gz' | wc -l"
+$gzCount = Invoke-Remote $precompressCommand
+Write-Info "precompressed_files=$gzCount"
+Write-Host ''
+
 Write-Step 'Uploading POS web server config...'
 & scp -o StrictHostKeyChecking=no -i $SshKeyPath "$localNginxConfigPath" "${sshTarget}:$remoteNginxConfigPath" 2>&1 | ForEach-Object { Write-Host $_ }
 if ($LASTEXITCODE -ne 0) {
