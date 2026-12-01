@@ -91,7 +91,8 @@ case "${action,,}" in
     fi
 
     echo "[shorebird_android] Creating $environment Shorebird Android release for flavor $flavor"
-    shorebird release android --artifact apk --flavor "$flavor" -- "${build_args[@]}"
+    # arm64 only: every staff device runs arm64-v8a (see shorebird_android.ps1).
+    shorebird release android --artifact apk --target-platform android-arm64 --flavor "$flavor" -- "${build_args[@]}"
     if [ -f "$built_apk" ]; then
       cp "$built_apk" "$named_apk"
       echo "[shorebird_android] Named APK copied to $named_apk"

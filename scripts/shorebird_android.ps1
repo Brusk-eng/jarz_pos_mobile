@@ -101,7 +101,11 @@ if ($Action -eq 'release') {
     # lower than Flutter's minimum supported version of 8.14.0" while every patch
     # kept building - a patch inherits the Flutter of the release it targets, so
     # only the release path ever saw the newer toolchain.
-    $releaseArgs = @('release', 'android', '--artifact', 'apk', '--flavor', $config.Flavor)
+    # arm64 only. Every staff device Sentry has seen (2026-12-01: 21 users, 10 models)
+    # runs arm64-v8a, and two of them cannot run 32-bit code at all. The default build
+    # also carried armeabi-v7a and x86_64, 76 MB of the 121 MB APK that no phone loaded.
+    # A patch follows the architectures of the release it targets, so `patch` needs no flag.
+    $releaseArgs = @('release', 'android', '--artifact', 'apk', '--target-platform', 'android-arm64', '--flavor', $config.Flavor)
     if ($FlutterVersion) {
         $releaseArgs += @('--flutter-version', $FlutterVersion)
         Write-Host "[shorebird_android] Pinning release to Flutter $FlutterVersion"

@@ -430,6 +430,7 @@ jobs:
           ANDROID_UPLOAD_KEY_PASSWORD: ${{ secrets.ANDROID_UPLOAD_KEY_PASSWORD }}
         run: |
           flutter build apk --release \
+            --target-platform android-arm64 \
             --flavor ${{ steps.plan.outputs.flavor }} \
             --dart-define=ENV=${{ steps.plan.outputs.env_define }} \
             --dart-define=SENTRY_ENVIRONMENT=${{ steps.plan.outputs.sentry_environment }} \
