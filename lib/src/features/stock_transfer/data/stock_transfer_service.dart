@@ -192,6 +192,25 @@ class StockTransferService {
     return StockHandoverLists.fromJson(unwrapFrappeMap(resp.data));
   }
 
+  /// Before/after history of one handover (who changed what, in order).
+  ///
+  /// The path is local on purpose: `ApiEndpoints` lives under `core/`, and a
+  /// `core/**` edit forces a full APK instead of a Shorebird patch.
+  Future<HandoverHistory> getHandoverHistory(
+    String name, {
+    String? posProfile,
+  }) async {
+    final resp = await _dio.post(
+      '/api/method/jarz_pos.api.stock_handover.get_handover_history',
+      data: {
+        'name': name,
+        if (posProfile != null && posProfile.isNotEmpty)
+          'pos_profile': posProfile,
+      },
+    );
+    return HandoverHistory.fromJson(unwrapFrappeMap(resp.data));
+  }
+
   /// [action] is `confirm`, `change` (with [lines]) or `reject` (optional
   /// [reason]).
   Future<StockHandover?> respondToHandover({

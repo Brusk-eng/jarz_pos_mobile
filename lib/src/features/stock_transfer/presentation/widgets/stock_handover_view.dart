@@ -409,6 +409,7 @@ class _StockHandoverViewState extends ConsumerState<StockHandoverView>
             children.add(StockHandoverCard(
               handover: h,
               highlight: true,
+              posProfile: profile,
               busy: _busy.contains(h.name),
               handled: _handled.contains(h.name),
               onConfirm: () => _confirm(h, profile),
@@ -453,6 +454,7 @@ class _StockHandoverViewState extends ConsumerState<StockHandoverView>
             for (final h in lists.waitingForThem) {
               children.add(StockHandoverCard(
                 handover: h,
+                posProfile: profile,
                 busy: _busy.contains(h.name),
                 handled: _handled.contains(h.name),
                 onConfirm: () => _confirm(h, profile),
@@ -473,7 +475,7 @@ class _StockHandoverViewState extends ConsumerState<StockHandoverView>
                 leading: const Icon(Icons.history),
                 title: Text(l10n.stockHandoverRecent(lists.recent.length)),
                 children: [
-                  for (final h in lists.recent) StockHandoverCard(handover: h),
+                  for (final h in lists.recent) StockHandoverCard(handover: h, posProfile: profile),
                 ],
               ),
             ));

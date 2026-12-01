@@ -873,3 +873,212 @@ class TransferSubmitOutcome {
     );
   }
 }
+
+double? _toOptDouble(Object? value) {
+  if (value == null) return null;
+  if (value is num) return value.toDouble();
+  if (value is String) return double.tryParse(value.trim());
+  return null;
+}
+
+/// One item line of the declared block (what the first declaration said).
+class HandoverHistoryDeclaredLine {
+  const HandoverHistoryDeclaredLine({
+    required this.itemCode,
+    required this.itemName,
+    this.stockUom = '',
+    this.qty = 0,
+  });
+
+  final String itemCode;
+  final String itemName;
+  final String stockUom;
+  final double qty;
+
+  factory HandoverHistoryDeclaredLine.fromJson(Map<String, dynamic> json) {
+    final code = _toStr(json['item_code']);
+    final name = _toStr(json['item_name']);
+    return HandoverHistoryDeclaredLine(
+      itemCode: code,
+      itemName: name.isEmpty ? code : name,
+      stockUom: _toStr(json['stock_uom']),
+      qty: _toDouble(json['qty']),
+    );
+  }
+}
+
+/// The first declaration: who, for which side, when, and what.
+class HandoverHistoryDeclared {
+  const HandoverHistoryDeclared({
+    this.byName = '',
+    this.sideLabel,
+    this.at,
+    this.items = const [],
+  });
+
+  final String byName;
+  final String? sideLabel;
+  final DateTime? at;
+  final List<HandoverHistoryDeclaredLine> items;
+
+  factory HandoverHistoryDeclared.fromJson(Map<String, dynamic> json) {
+    return HandoverHistoryDeclared(
+      byName: _toStr(json['by_name']),
+      sideLabel: _toOptStr(json['side_label']),
+      at: DateTime.tryParse(_toStr(json['at'])),
+      items: _maps(json['items'])
+          .map(HandoverHistoryDeclaredLine.fromJson)
+          .toList(),
+    );
+  }
+}
+
+/// One line of an event. [before] null = the item was added; [after] null =
+/// the item was removed.
+class HandoverHistoryLine {
+  const HandoverHistoryLine({
+    required this.itemCode,
+    required this.itemName,
+    this.stockUom = '',
+    this.before,
+    this.after,
+  });
+
+  final String itemCode;
+  final String itemName;
+  final String stockUom;
+  final double? before;
+  final double? after;
+
+  bool get isAdded => before == null && after != null;
+  bool get isRemoved => before != null && after == null;
+
+  factory HandoverHistoryLine.fromJson(Map<String, dynamic> json) {
+    final code = _toStr(json['item_code']);
+    final name = _toStr(json['item_name']);
+    return HandoverHistoryLine(
+      itemCode: code,
+      itemName: name.isEmpty ? code : name,
+      stockUom: _toStr(json['stock_uom']),
+      before: _toOptDouble(json['before']),
+      after: _toOptDouble(json['after']),
+    );
+  }
+}
+
+/// A step in the handover's life: `changed`, `corrected`, `confirmed`,
+/// `rejected` or `cancelled`.
+class HandoverHistoryEvent {
+  const HandoverHistoryEvent({
+    required this.type,
+    this.byName = '',
+    this.sideLabel,
+    this.at,
+    this.reason,
+    this.lines = const [],
+  });
+
+  final String type;
+  final String byName;
+  final String? sideLabel;
+  final DateTime? at;
+  final String? reason;
+  final List<HandoverHistoryLine> lines;
+
+  factory HandoverHistoryEvent.fromJson(Map<String, dynamic> json) {
+    return HandoverHistoryEvent(
+      type: _toStr(json['type']),
+      byName: _toStr(json['by_name']),
+      sideLabel: _toOptStr(json['side_label']),
+      at: DateTime.tryParse(_toStr(json['at'])),
+      reason: _toOptStr(json['reason']),
+      lines: _maps(json['lines']).map(HandoverHistoryLine.fromJson).toList(),
+    );
+  }
+}
+
+/// One row of "declared vs received". [declared] null = not on the first
+/// declaration; [finalQty] null = no longer on the handover.
+class HandoverHistoryFinalRow {
+  const HandoverHistoryFinalRow({
+    required this.itemCode,
+    required this.itemName,
+    this.stockUom = '',
+    this.declared,
+    this.finalQty,
+  });
+
+  final String itemCode;
+  final String itemName;
+  final String stockUom;
+  final double? declared;
+  final double? finalQty;
+
+  bool get isChanged {
+    final d = declared;
+    final f = finalQty;
+    if (d == null || f == null) return d != f;
+    return (d - f).abs() > 1e-9;
+  }
+
+  factory HandoverHistoryFinalRow.fromJson(Map<String, dynamic> json) {
+    final code = _toStr(json['item_code']);
+    final name = _toStr(json['item_name']);
+    return HandoverHistoryFinalRow(
+      itemCode: code,
+      itemName: name.isEmpty ? code : name,
+      stockUom: _toStr(json['stock_uom']),
+      declared: _toOptDouble(json['declared']),
+      finalQty: _toOptDouble(json['final']),
+    );
+  }
+}
+
+/// The before/after history of one handover (`get_handover_history`).
+class HandoverHistory {
+  const HandoverHistory({
+    required this.name,
+    this.status = '',
+    this.kind = 'Handover',
+    this.fromLabel = '',
+    this.toLabel = '',
+    this.complete = true,
+    this.declared = const HandoverHistoryDeclared(),
+    this.events = const [],
+    this.finalRows = const [],
+  });
+
+  final String name;
+  final String status;
+  final String kind;
+  final String fromLabel;
+  final String toLabel;
+
+  /// False when the intermediate steps were not recorded: only the start and
+  /// the end are known.
+  final bool complete;
+  final HandoverHistoryDeclared declared;
+  final List<HandoverHistoryEvent> events;
+  final List<HandoverHistoryFinalRow> finalRows;
+
+  factory HandoverHistory.fromJson(Map<String, dynamic> json) {
+    final declared = json['declared'];
+    final kind = _toStr(json['kind']);
+    return HandoverHistory(
+      name: _toStr(json['name']),
+      status: _toStr(json['status']),
+      kind: kind.isEmpty ? 'Handover' : kind,
+      fromLabel: _toStr(json['from_label']),
+      toLabel: _toStr(json['to_label']),
+      // Absent means complete: only an explicit false shows the note.
+      complete: json.containsKey('complete') ? _toBool(json['complete']) : true,
+      declared: declared is Map
+          ? HandoverHistoryDeclared.fromJson(Map<String, dynamic>.from(declared))
+          : const HandoverHistoryDeclared(),
+      events:
+          _maps(json['events']).map(HandoverHistoryEvent.fromJson).toList(),
+      finalRows:
+          _maps(json['final']).map(HandoverHistoryFinalRow.fromJson).toList(),
+    );
+  }
+}

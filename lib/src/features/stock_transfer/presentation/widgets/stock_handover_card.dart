@@ -4,6 +4,7 @@ import '../../../../core/localization/localization_extensions.dart';
 import '../../data/stock_handover_models.dart';
 import 'handover_carton_plan.dart';
 import 'handover_format.dart';
+import 'handover_history_sheet.dart';
 
 /// One handover: who → who, who declared it and when, its lines, and the
 /// actions the server says this user may take on it.
@@ -18,6 +19,7 @@ class StockHandoverCard extends StatelessWidget {
     this.busy = false,
     this.handled = false,
     this.highlight = false,
+    this.posProfile,
   });
 
   final StockHandover handover;
@@ -33,6 +35,9 @@ class StockHandoverCard extends StatelessWidget {
 
   /// Draw it as the thing waiting for this user.
   final bool highlight;
+
+  /// The POS profile the history call is scoped by (null for a manager).
+  final String? posProfile;
 
   @override
   Widget build(BuildContext context) {
@@ -129,6 +134,23 @@ class StockHandoverCard extends StatelessWidget {
               const Divider(height: 16),
             ],
             for (final line in h.items) _LineRow(line: line, showDeclared: h.changed),
+            if (h.changed)
+              Align(
+                alignment: AlignmentDirectional.centerStart,
+                child: TextButton(
+                  onPressed: () => showHandoverHistorySheet(
+                    context,
+                    name: h.name,
+                    posProfile: posProfile,
+                  ),
+                  style: TextButton.styleFrom(
+                    padding: const EdgeInsets.symmetric(horizontal: 4),
+                    minimumSize: const Size(0, 32),
+                    visualDensity: VisualDensity.compact,
+                  ),
+                  child: Text(handoverSeeChangesLabel(context)),
+                ),
+              ),
             if (h.isRejected && (h.rejectReason ?? '').isNotEmpty)
               Padding(
                 padding: const EdgeInsets.only(top: 6),
