@@ -77,6 +77,59 @@ void main() {
       final r = packCartons([_line('Lotus', 'medium', 0)]);
       expect(r.isEmpty, isTrue);
     });
+
+    test('full single-flavour cartons come first, mixes at the end', () {
+      final r = packCartons([
+        _line('Lotus', 'medium', 30),
+        _line('Molten', 'medium', 15),
+        _line('Mango', 'medium', 5),
+      ]);
+      // Lotus 12+12, Molten 12 full; leftovers Lotus 6, Mango 5, Molten 3.
+      expect(r.cartons.length, 5);
+      final full = r.cartons.take(3).toList();
+      expect(full.every((c) => c.lines.length == 1 && c.fillPercent == 100),
+          isTrue);
+      expect(full.map((c) => c.lines.single.name), ['Lotus', 'Lotus', 'Molten']);
+      // Biggest leftovers first: Lotus 6 + Mango 5 share one, Molten 3 alone.
+      expect(r.cartons[3].lines.map((l) => '${l.name}x${l.qty}'),
+          ['Lotusx6', 'Mangox5']);
+      expect(r.cartons[4].lines.single.name, 'Molten');
+      expect(r.cartons[4].lines.single.qty, 3);
+      expect(r.cartons.map((c) => c.number), [1, 2, 3, 4, 5]);
+      expect(r.totalJars, 50);
+    });
+
+    test('an item never splits across two mixed cartons when it fits one', () {
+      final r = packCartons([
+        _line('A', 'medium', 7),
+        _line('B', 'medium', 7),
+        _line('C', 'medium', 5),
+        _line('D', 'medium', 5),
+      ]);
+      // 7+5 and 7+5: two cartons, every leftover whole in one carton.
+      expect(r.cartons.length, 2);
+      for (final name in ['A', 'B', 'C', 'D']) {
+        expect(
+          r.cartons.where((c) => c.lines.any((l) => l.name == name)).length,
+          1,
+          reason: name,
+        );
+      }
+    });
+
+    test('a leftover bigger than a B2B carton spills once Large run out', () {
+      // 1 Large in hand: Lotus 20 fills it; Molten 15 medium then goes to
+      // B2B (12 a carton): one full B2B, the 3 left over alone at the end.
+      final r = packCartons([
+        _line('Lotus', 'medium', 20),
+        _line('Molten', 'medium', 15),
+      ], largeInHand: 1);
+      expect(r.cartons.first.type, CartonType.large);
+      expect(r.cartons.first.lines.single.qty, 20);
+      expect(r.cartons[1].lines.single.qty, 12);
+      expect(r.cartons.last.lines.single.qty, 3);
+      expect(r.totalJars, 35);
+    });
   });
 
   group('cartonPackKey', () {
