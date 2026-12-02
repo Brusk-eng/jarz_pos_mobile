@@ -162,6 +162,8 @@ void main() {
       );
       final c = await pumpStudioWith(tester, api);
       await goTo(tester, c, '/calendar');
+      await tester.tap(find.byKey(const ValueKey('calendar-menu')));
+      await tester.pumpAndSettle();
       await tester.tap(find.byKey(const ValueKey('calendar-skipped')));
       await tester.pumpAndSettle();
       expect(find.byKey(const ValueKey('skipped-SP-IN')), findsOneWidget);
@@ -207,6 +209,8 @@ void main() {
       final handle = tester.ensureSemantics();
       final c = await pumpStudio(tester);
       await goTo(tester, c, '/calendar');
+      await tester.tap(find.byKey(const ValueKey('calendar-filter')));
+      await tester.pumpAndSettle();
       final node = tester.getSemantics(
         find.byKey(const ValueKey('status-all')),
       );

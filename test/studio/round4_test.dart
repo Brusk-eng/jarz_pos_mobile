@@ -297,6 +297,8 @@ void main() {
       final c = await pumpStudioWith(tester, RecordingApi(),
         today: DateTime(2026, 11, 25));
       await goTo(tester, c, '/calendar');
+      await tester.tap(_key('calendar-filter'));
+      await tester.pumpAndSettle();
       expect(_key('status-filter'), findsOneWidget);
       await tester.tap(_key('status-Published'));
       await tester.pumpAndSettle();
@@ -309,6 +311,8 @@ void main() {
       final api = RecordingApi();
       final c = await pumpStudioWith(tester, api);
       await goTo(tester, c, '/calendar');
+      await tester.tap(find.byKey(const ValueKey('calendar-menu')));
+      await tester.pumpAndSettle();
       await tester.tap(_key('calendar-changes'));
       await tester.pumpAndSettle();
       expect(api.last('calendar.changes')!['days'], 7);
@@ -341,6 +345,8 @@ void main() {
       final api = RecordingApi(fixtures: skipped);
       final c = await pumpStudioWith(tester, api);
       await goTo(tester, c, '/calendar');
+      await tester.tap(find.byKey(const ValueKey('calendar-menu')));
+      await tester.pumpAndSettle();
       await tester.tap(_key('calendar-skipped'));
       await tester.pumpAndSettle();
       expect(api.calls_('calendar.range').any((p) => p['status'] == 'Cancelled'),

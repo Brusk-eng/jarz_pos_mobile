@@ -28,6 +28,7 @@ class ViewEditScaffold extends StatelessWidget {
     this.rootTab = false,
     this.contentWidth = StudioContentWidth.reading,
     this.titleExtra,
+    this.trailingActions = const [],
   });
 
   final String title;
@@ -56,6 +57,9 @@ class ViewEditScaffold extends StatelessWidget {
   /// A widget next to the title on one line (wide windows, e.g. Today's day
   /// switcher). It takes the room between the title and the actions.
   final Widget? titleExtra;
+
+  /// Extra app-bar widgets after the "?" (a screen's own overflow menu).
+  final List<Widget> trailingActions;
 
   @override
   Widget build(BuildContext context) {
@@ -112,6 +116,7 @@ class ViewEditScaffold extends StatelessWidget {
                 );
               },
             ),
+          ...trailingActions,
           if (onEdit != null)
             IconButton(
               key: const ValueKey('edit'),

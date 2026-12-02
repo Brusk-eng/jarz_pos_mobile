@@ -73,6 +73,8 @@ void main() {
       await pumpFeature(tester, location: '/calendar', height: 4000);
       final channel = inWeek.first['channel'] as String;
       final expected = inWeek.where((p) => p['channel'] == channel).length;
+      await tester.tap(find.byKey(const ValueKey('calendar-filter')));
+      await tester.pumpAndSettle();
       await tester.tap(find.byKey(ValueKey('channel-$channel')));
       await tester.pumpAndSettle();
       expect(_tiles(), expected);
@@ -145,7 +147,6 @@ void main() {
         height: 3000,
         locale: 'ar',
       );
-      expect(find.text('أسبوع'), findsOneWidget);
       expect(find.text('النهارده'), findsWidgets);
       expect(find.text('21 نوفمبر – 27 نوفمبر'), findsOneWidget);
     });
@@ -154,7 +155,7 @@ void main() {
   group('Calendar: month', () {
     testWidgets('month overview, and a day opens its week', (tester) async {
       await pumpFeature(tester, location: '/calendar', height: 3000);
-      await tester.tap(find.text('Month'));
+      await tester.tap(find.byKey(const ValueKey('calendar-mode')));
       await tester.pumpAndSettle();
       expect(find.byKey(const ValueKey('month-grid')), findsOneWidget);
       expect(find.text('Nov 2026'), findsOneWidget);
@@ -166,7 +167,7 @@ void main() {
 
     testWidgets('next month moves by a month', (tester) async {
       await pumpFeature(tester, location: '/calendar', height: 3000);
-      await tester.tap(find.text('Month'));
+      await tester.tap(find.byKey(const ValueKey('calendar-mode')));
       await tester.pumpAndSettle();
       await tester.tap(find.byKey(const ValueKey('calendar-next')));
       await tester.pumpAndSettle();
@@ -203,12 +204,8 @@ void main() {
         }),
       );
       expect(find.byKey(const ValueKey('calendar-banner')), findsOneWidget);
-      expect(find.text('2 posts did not go out'), findsOneWidget);
-      expect(
-        find.text('1 post went out that is not in the calendar'),
-        findsOneWidget,
-      );
-      expect(find.text('1 must fix, 3 to check'), findsOneWidget);
+      // One line: the total and the most pressing part.
+      expect(find.text('7 need a look · 2 didn\'t go out'), findsOneWidget);
       await tester.tap(find.byKey(const ValueKey('calendar-banner')));
       await tester.pumpAndSettle();
       // Posts to clear open the clearing screen, not a read-only sheet.

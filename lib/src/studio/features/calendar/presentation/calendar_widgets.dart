@@ -29,17 +29,20 @@ IconData channelIcon(PostChannel? c) => switch (c) {
 
 /// The status of a post as a coloured pill with its plain word.
 class PostStatusChip extends StatelessWidget {
-  const PostStatusChip({super.key, required this.status});
+  const PostStatusChip({super.key, required this.status, this.dense = false});
 
   final PostStatus status;
+
+  /// Slimmer pill for the dense calendar list.
+  final bool dense;
 
   @override
   Widget build(BuildContext context) {
     final colors = theme.postStatusColors[status]!;
     return Container(
-      padding: const EdgeInsets.symmetric(
-        horizontal: StudioSpacing.md,
-        vertical: StudioSpacing.xs,
+      padding: EdgeInsets.symmetric(
+        horizontal: dense ? StudioSpacing.sm : StudioSpacing.md,
+        vertical: dense ? StudioSpacing.xxs : StudioSpacing.xs,
       ),
       decoration: BoxDecoration(
         color: colors.background,
@@ -63,6 +66,7 @@ class PostTile extends StatelessWidget {
     required this.post,
     this.showDate = false,
     this.stacked = false,
+    this.dense = false,
   });
 
   final PostSummary post;
@@ -72,6 +76,10 @@ class PostTile extends StatelessWidget {
   /// column of the wide week grid).
   final bool stacked;
 
+  /// Tighter card for the phone week list: less padding, one-line title, the
+  /// status and platforms (and what it waits on) on a single line.
+  final bool dense;
+
   @override
   Widget build(BuildContext context) {
     final s = PiecesStrings.of(context);
@@ -79,14 +87,19 @@ class PostTile extends StatelessWidget {
     final when = CairoTime.parse(post.slotTime);
     final ar = isArabic(context);
     final stop = post.level == NoteLevel.stop;
+    final waits = post.waitsOn != null && post.waitsOn!.isNotEmpty
+        ? s.waitingOn(personName(post.waitsOn))
+        : null;
     return Card(
-      margin: const EdgeInsets.only(bottom: StudioSpacing.sm),
+      margin: EdgeInsets.only(
+        bottom: dense ? StudioSpacing.xs : StudioSpacing.sm,
+      ),
       child: InkWell(
         key: ValueKey('post-tile-${post.id}'),
         borderRadius: BorderRadius.circular(StudioRadii.md),
         onTap: () => context.push('/calendar/post/${post.id}'),
         child: Padding(
-          padding: const EdgeInsets.all(StudioSpacing.md),
+          padding: EdgeInsets.all(dense ? StudioSpacing.sm : StudioSpacing.md),
           child: _layout(
             stacked: stacked,
             thumb: StudioThumb(
@@ -120,17 +133,17 @@ class PostTile extends StatelessWidget {
                 const SizedBox(height: StudioSpacing.xxs),
                 PersonText(
                   post.title,
-                  maxLines: 2,
+                  maxLines: dense ? 1 : 2,
                   overflow: TextOverflow.ellipsis,
                   style: textTheme.titleSmall,
                 ),
-                const SizedBox(height: StudioSpacing.xs),
+                SizedBox(height: dense ? StudioSpacing.xxs : StudioSpacing.xs),
                 Wrap(
                   spacing: StudioSpacing.sm,
                   runSpacing: StudioSpacing.xs,
                   crossAxisAlignment: WrapCrossAlignment.center,
                   children: [
-                    PostStatusChip(status: post.status),
+                    PostStatusChip(status: post.status, dense: dense),
                     if (platformsOf(post.platforms).isNotEmpty)
                       PlatformMarks(
                         platforms: post.platforms,
@@ -142,9 +155,23 @@ class PostTile extends StatelessWidget {
                         CairoFormat.dayMonth(when, ar),
                         style: StudioTextStyles.caption,
                       ),
+                    if (dense && waits != null)
+                      ConstrainedBox(
+                        constraints: const BoxConstraints(maxWidth: 150),
+                        child: Text(
+                          waits,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: textTheme.bodySmall?.copyWith(
+                            color: stop
+                                ? StudioColors.danger
+                                : StudioColors.warning,
+                          ),
+                        ),
+                      ),
                   ],
                 ),
-                if (post.waitsOn != null && post.waitsOn!.isNotEmpty)
+                if (!dense && post.waitsOn != null && post.waitsOn!.isNotEmpty)
                   Padding(
                     padding: const EdgeInsets.only(top: StudioSpacing.xs),
                     child: Text(

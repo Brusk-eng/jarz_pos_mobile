@@ -44,6 +44,27 @@ class CalendarStrings {
   );
   String get noTime => tr('No time', 'من غير ميعاد');
 
+  // Compact toolbar, filter sheet and one-line banner.
+  String get switchToMonth => tr('Month view', 'عرض الشهر');
+  String get switchToWeek => tr('Week view', 'عرض الأسبوع');
+  String get filters => tr('Filter', 'فلتر');
+  String get clearFilters => tr('Clear filters', 'امسح الفلاتر');
+  String get channelSection => tr('Channel', 'القناة');
+  String get statusSection => tr('Status', 'الحالة');
+  String get moreMenu => tr('More', 'المزيد');
+  String bannerNeedLook(int n) => tr(
+    n == 1 ? '1 needs a look' : '$n need a look',
+    n == 1 ? 'واحد محتاج نظرة' : '$n محتاج نظرة',
+  );
+  String bannerDidntGoOut(int n) => tr(
+    n == 1 ? '1 didn\'t go out' : '$n didn\'t go out',
+    n == 1 ? 'واحد مانزلش' : '$n مانزلوش',
+  );
+  String bannerNotInCalendar(int n) =>
+      tr('$n not in the calendar', '$n مش في الكالندر');
+  String bannerMustFix(int n) => tr('$n must fix', '$n لازم يتصلّح');
+  String bannerToCheck(int n) => tr('$n to check', '$n محتاج مراجعة');
+
   // Banner.
   String get bannerTitle => tr('Needs a look', 'محتاج نظرة');
   String missingPosts(int n) => tr(

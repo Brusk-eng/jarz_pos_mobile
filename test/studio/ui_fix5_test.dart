@@ -133,6 +133,8 @@ void main() {
       usePhone(tester, height: 1800);
       final c = await pumpStudio(tester, today: _fixtureToday);
       await goTo(tester, c, '/calendar');
+      await tester.tap(find.byKey(const ValueKey('calendar-menu')));
+      await tester.pumpAndSettle();
       await tester.tap(find.byKey(const ValueKey('calendar-skipped')));
       await tester.pumpAndSettle();
       expect(find.byKey(const ValueKey('skipped-empty')), findsNothing);
@@ -166,6 +168,8 @@ void main() {
       await tester.tap(find.byKey(const ValueKey('ask-confirm')));
       await tester.pumpAndSettle();
       await goTo(tester, c, '/calendar');
+      await tester.tap(find.byKey(const ValueKey('calendar-menu')));
+      await tester.pumpAndSettle();
       await tester.tap(find.byKey(const ValueKey('calendar-skipped')));
       await tester.pumpAndSettle();
       expect(
@@ -223,7 +227,7 @@ void main() {
       usePhone(tester, height: 2400);
       final c = await pumpStudio(tester);
       await goTo(tester, c, '/calendar');
-      await tester.tap(find.text('Month'));
+      await tester.tap(find.byKey(const ValueKey('calendar-mode')));
       await tester.pumpAndSettle();
       expect(
         find.byKey(const ValueKey('month-moment-2026-11-28')),

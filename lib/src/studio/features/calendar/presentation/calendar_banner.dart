@@ -78,6 +78,16 @@ class CalendarBanner extends ConsumerWidget {
       if (unplanned > 0) c.unplannedPosts(unplanned),
       if (block + warn > 0) c.checkProblems(block, warn),
     ];
+    final total = missing + unplanned + block + warn;
+    // One line: the total, then the most pressing part of it.
+    final top = missing > 0
+        ? c.bannerDidntGoOut(missing)
+        : block > 0
+        ? c.bannerMustFix(block)
+        : unplanned > 0
+        ? c.bannerNotInCalendar(unplanned)
+        : c.bannerToCheck(warn);
+    final summary = '${c.bannerNeedLook(total)} · $top';
     final stop = block > 0 || missing > 0;
     final color = stop ? StudioColors.danger : StudioColors.warning;
     return Padding(
@@ -99,33 +109,38 @@ class CalendarBanner extends ConsumerWidget {
           onTap: () => missing + unplanned > 0
               ? context.push('/calendar/drift')
               : _showDetails(context, drift, checks),
-          child: Padding(
-            padding: const EdgeInsets.all(StudioSpacing.md),
-            child: Row(
-              children: [
-                Icon(Icons.warning_amber_rounded, color: color),
-                const SizedBox(width: StudioSpacing.sm),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        c.bannerTitle,
+          child: Tooltip(
+            message: lines.join(' · '),
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(minHeight: 40),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: StudioSpacing.md,
+                  vertical: StudioSpacing.xs,
+                ),
+                child: Row(
+                  children: [
+                    Icon(Icons.warning_amber_rounded, color: color, size: 20),
+                    const SizedBox(width: StudioSpacing.sm),
+                    Expanded(
+                      child: Text(
+                        summary,
+                        key: const ValueKey('calendar-banner-summary'),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
                         style: Theme.of(context).textTheme.titleSmall,
                       ),
-                      for (final l in lines) Text(l),
-                    ],
-                  ),
+                    ),
+                    const SizedBox(width: StudioSpacing.xs),
+                    Icon(
+                      Directionality.of(context) == TextDirection.rtl
+                          ? Icons.chevron_left
+                          : Icons.chevron_right,
+                      color: StudioColors.berryPink,
+                    ),
+                  ],
                 ),
-                Text(
-                  c.bannerOpen,
-                  style: const TextStyle(
-                    fontSize: 12,
-                    fontWeight: FontWeight.w700,
-                    color: StudioColors.berryPink,
-                  ),
-                ),
-              ],
+              ),
             ),
           ),
         ),

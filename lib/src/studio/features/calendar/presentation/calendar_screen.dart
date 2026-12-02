@@ -5,17 +5,16 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../core/l10n/plural.dart';
+import '../../../core/l10n/studio_locale.dart';
 import '../../../core/l10n/studio_strings.dart';
 import '../../../core/roles/studio_role.dart';
 import '../../../core/router/studio_screen.dart';
 import '../../../core/theme/studio_status_colors.dart';
 import '../../../core/theme/studio_theme.dart';
 import '../../../core/theme/studio_tokens.dart';
-import '../../../data/models/studio_enums.dart';
 import '../../../data/models/studio_models.dart';
 import '../../../shared/studio_async_view.dart';
 import '../../../shared/view_edit_scaffold.dart';
-import '../../pieces/pieces_strings.dart';
 import '../../pieces/presentation/piece_widgets.dart';
 import '../../session/state/studio_session_notifier.dart';
 import '../calendar_strings.dart';
@@ -62,20 +61,8 @@ class CalendarScreen extends ConsumerWidget {
       title: t.tabCalendar,
       rootTab: true,
       screen: StudioScreen.calendar,
-      showLanguageSwitch: true,
+      showLanguageSwitch: false,
       actions: [
-        IconButton(
-          key: const ValueKey('calendar-changes'),
-          tooltip: context.tr('What changed', 'إيه اللي اتغيّر'),
-          icon: const Icon(Icons.history),
-          onPressed: () => CalendarChangesSheet.show(context),
-        ),
-        IconButton(
-          key: const ValueKey('calendar-skipped'),
-          tooltip: context.tr('Won\'t post', 'مش هيتنشر'),
-          icon: const Icon(Icons.event_busy_outlined),
-          onPressed: () => SkippedPostsSheet.show(context, window),
-        ),
         if (canSet)
           IconButton(
             key: const ValueKey('add-post'),
@@ -84,11 +71,16 @@ class CalendarScreen extends ConsumerWidget {
             onPressed: () => addPost(null),
           ),
       ],
+      trailingActions: [_OverflowMenu(window: window)],
       body: Column(
         children: [
-          _Toolbar(mode: mode, anchor: anchor, today: today),
-          _ChannelFilter(selected: channel),
-          StatusFilter(selected: status),
+          _Toolbar(
+            mode: mode,
+            anchor: anchor,
+            today: today,
+            filterCount: (channel == null ? 0 : 1) + (status == null ? 0 : 1),
+          ),
+          ActiveFilterPills(channel: channel, status: status),
           CalendarBanner(window: window),
           Expanded(
             child: StudioAsyncView<CalendarRange>(
@@ -145,11 +137,13 @@ class _Toolbar extends ConsumerWidget {
     required this.mode,
     required this.anchor,
     required this.today,
+    required this.filterCount,
   });
 
   final CalendarMode mode;
   final DateTime anchor;
   final DateTime today;
+  final int filterCount;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -170,68 +164,79 @@ class _Toolbar extends ConsumerWidget {
         ? CairoTime.addDays(anchor, 7 * n)
         : DateTime(anchor.year, anchor.month + n, 1);
 
+    const tight = BoxConstraints.tightFor(width: 36, height: 40);
+    final week = mode == CalendarMode.week;
     return Padding(
-      padding: const EdgeInsets.fromLTRB(
-        StudioSpacing.gutter,
-        StudioSpacing.sm,
-        StudioSpacing.sm,
-        0,
-      ),
-      child: Column(
+      padding: const EdgeInsets.symmetric(horizontal: StudioSpacing.xs),
+      child: Row(
         children: [
-          Row(
-            children: [
-              Expanded(
-                child: SegmentedButton<CalendarMode>(
-                  key: const ValueKey('calendar-mode'),
-                  showSelectedIcon: false,
-                  segments: [
-                    ButtonSegment(
-                      value: CalendarMode.week,
-                      label: Text(c.viewWeek),
-                    ),
-                    ButtonSegment(
-                      value: CalendarMode.month,
-                      label: Text(c.viewMonth),
-                    ),
-                  ],
-                  selected: {mode},
-                  onSelectionChanged: (v) =>
-                      ref.read(calendarModeProvider.notifier).state = v.first,
-                ),
-              ),
-              const SizedBox(width: StudioSpacing.sm),
-              TextButton(
-                key: const ValueKey('calendar-today'),
-                onPressed: () =>
-                    ref.read(calendarAnchorProvider.notifier).state = null,
-                child: Text(c.today),
-              ),
-            ],
+          IconButton(
+            key: const ValueKey('calendar-prev'),
+            tooltip: c.previous,
+            visualDensity: VisualDensity.compact,
+            padding: EdgeInsets.zero,
+            constraints: tight,
+            icon: const Icon(Icons.chevron_left),
+            onPressed: () => go(step(-1)),
           ),
-          Row(
-            children: [
-              IconButton(
-                key: const ValueKey('calendar-prev'),
-                tooltip: c.previous,
-                icon: const Icon(Icons.chevron_left),
-                onPressed: () => go(step(-1)),
+          Expanded(
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Text(
+                label,
+                key: const ValueKey('calendar-label'),
+                maxLines: 1,
+                textAlign: TextAlign.center,
+                style: Theme.of(context).textTheme.titleSmall,
               ),
-              Expanded(
-                child: Text(
-                  label,
-                  key: const ValueKey('calendar-label'),
-                  textAlign: TextAlign.center,
-                  style: Theme.of(context).textTheme.titleSmall,
-                ),
-              ),
-              IconButton(
-                key: const ValueKey('calendar-next'),
-                tooltip: c.next,
-                icon: const Icon(Icons.chevron_right),
-                onPressed: () => go(step(1)),
-              ),
-            ],
+            ),
+          ),
+          IconButton(
+            key: const ValueKey('calendar-next'),
+            tooltip: c.next,
+            visualDensity: VisualDensity.compact,
+            padding: EdgeInsets.zero,
+            constraints: tight,
+            icon: const Icon(Icons.chevron_right),
+            onPressed: () => go(step(1)),
+          ),
+          TextButton(
+            key: const ValueKey('calendar-today'),
+            style: TextButton.styleFrom(
+              visualDensity: VisualDensity.compact,
+              padding: const EdgeInsets.symmetric(horizontal: StudioSpacing.sm),
+              minimumSize: const Size(0, 40),
+              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+            ),
+            onPressed: () =>
+                ref.read(calendarAnchorProvider.notifier).state = null,
+            child: Text(c.today),
+          ),
+          IconButton(
+            key: const ValueKey('calendar-mode'),
+            tooltip: week ? c.switchToMonth : c.switchToWeek,
+            visualDensity: VisualDensity.compact,
+            padding: EdgeInsets.zero,
+            constraints: tight,
+            icon: Icon(
+              week ? Icons.calendar_month_outlined : Icons.view_week_outlined,
+            ),
+            onPressed: () => ref.read(calendarModeProvider.notifier).state =
+                week ? CalendarMode.month : CalendarMode.week,
+          ),
+          IconButton(
+            key: const ValueKey('calendar-filter'),
+            tooltip: c.filters,
+            visualDensity: VisualDensity.compact,
+            padding: EdgeInsets.zero,
+            constraints: tight,
+            icon: Badge(
+              key: const ValueKey('calendar-filter-badge'),
+              isLabelVisible: filterCount > 0,
+              label: Text('$filterCount'),
+              child: const Icon(Icons.filter_list),
+            ),
+            onPressed: () => CalendarFilterSheet.show(context),
           ),
         ],
       ),
@@ -239,51 +244,65 @@ class _Toolbar extends ConsumerWidget {
   }
 }
 
-class _ChannelFilter extends ConsumerWidget {
-  const _ChannelFilter({required this.selected});
+/// The "more" menu: what changed, won't post, and the language switch.
+class _OverflowMenu extends ConsumerWidget {
+  const _OverflowMenu({required this.window});
 
-  final PostChannel? selected;
+  final ({String from, String to}) window;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final t = StudioStrings.of(context);
     final c = CalendarStrings.of(context);
-    final names = PiecesStrings.of(context);
-    void set(PostChannel? v) =>
-        ref.read(calendarChannelFilterProvider.notifier).state = v;
-    return SizedBox(
-      height: 44,
-      child: SingleChildScrollView(
-        key: const ValueKey('channel-filter'),
-        scrollDirection: Axis.horizontal,
-        padding: const EdgeInsets.symmetric(horizontal: StudioSpacing.gutter),
-        child: Row(
-          children: [
-            Padding(
-              padding: const EdgeInsetsDirectional.only(end: StudioSpacing.sm),
-              child: StudioChoiceChip(
-                key: const ValueKey('channel-all'),
-                label: Text(c.allChannels),
-                selected: selected == null,
-                onSelected: (_) => set(null),
-              ),
-            ),
-            for (final ch in PostChannel.values)
-              if (ch != PostChannel.unknown)
-                Padding(
-                  padding: const EdgeInsetsDirectional.only(
-                    end: StudioSpacing.sm,
-                  ),
-                  child: StudioChoiceChip(
-                    key: ValueKey('channel-${ch.wire}'),
-                    avatar: Icon(channelIcon(ch), size: 16),
-                    label: Text(names.channel(ch)),
-                    selected: selected == ch,
-                    onSelected: (_) => set(selected == ch ? null : ch),
-                  ),
-                ),
-          ],
+    Widget row(IconData icon, String label) => Row(
+      children: [
+        Icon(icon, size: 20, color: StudioColors.deepPlum),
+        const SizedBox(width: StudioSpacing.md),
+        Flexible(child: Text(label)),
+      ],
+    );
+    return PopupMenuButton<String>(
+      key: const ValueKey('calendar-menu'),
+      tooltip: c.moreMenu,
+      icon: const Icon(Icons.more_vert),
+      onSelected: (v) {
+        switch (v) {
+          case 'changes':
+            CalendarChangesSheet.show(context);
+          case 'skipped':
+            SkippedPostsSheet.show(context, window);
+          case 'language':
+            final current = ref.read(studioLocaleProvider);
+            ref
+                .read(studioLocaleProvider.notifier)
+                .state = current.languageCode == 'ar'
+                ? const Locale('en')
+                : const Locale('ar');
+        }
+      },
+      itemBuilder: (_) => [
+        PopupMenuItem(
+          key: const ValueKey('calendar-changes'),
+          value: 'changes',
+          child: row(
+            Icons.history,
+            context.tr('What changed', 'إيه اللي اتغيّر'),
+          ),
         ),
-      ),
+        PopupMenuItem(
+          key: const ValueKey('calendar-skipped'),
+          value: 'skipped',
+          child: row(
+            Icons.event_busy_outlined,
+            context.tr('Won\'t post', 'مش هيتنشر'),
+          ),
+        ),
+        PopupMenuItem(
+          key: const ValueKey('calendar-language'),
+          value: 'language',
+          child: row(Icons.translate, t.languageSwitchTarget),
+        ),
+      ],
     );
   }
 }
@@ -399,7 +418,12 @@ class _WeekViewState extends State<_WeekView> {
         // be scrolled into view.
         return SingleChildScrollView(
           key: const ValueKey('week-days'),
-          padding: const EdgeInsets.all(StudioSpacing.gutter),
+          padding: const EdgeInsets.fromLTRB(
+            StudioSpacing.gutter,
+            StudioSpacing.xs,
+            StudioSpacing.gutter,
+            StudioSpacing.gutter,
+          ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
@@ -445,7 +469,9 @@ class _DayBlock extends StatelessWidget {
     final dateKey = CairoTime.date(day);
     return Container(
       key: ValueKey('day-$dateKey'),
-      margin: const EdgeInsets.only(bottom: StudioSpacing.md),
+      margin: EdgeInsets.only(
+        bottom: column ? StudioSpacing.md : StudioSpacing.sm,
+      ),
       child: Column(
         crossAxisAlignment: column
             ? CrossAxisAlignment.stretch
@@ -486,6 +512,11 @@ class _DayBlock extends StatelessWidget {
                   key: ValueKey('day-add-$dateKey'),
                   tooltip: c.addPost,
                   visualDensity: VisualDensity.compact,
+                  padding: EdgeInsets.zero,
+                  constraints: const BoxConstraints.tightFor(
+                    width: 36,
+                    height: 32,
+                  ),
                   icon: const Icon(Icons.add, size: 20),
                   onPressed: onAdd,
                 ),
@@ -521,7 +552,8 @@ class _DayBlock extends StatelessWidget {
               padding: const EdgeInsets.symmetric(vertical: StudioSpacing.xs),
               child: Text(c.nothingPlanned, style: textTheme.bodySmall),
             ),
-          for (final p in posts) PostTile(post: p, stacked: column),
+          for (final p in posts)
+            PostTile(post: p, stacked: column, dense: !column),
         ],
       ),
     );

@@ -7,6 +7,9 @@ import '../../../core/l10n/studio_labels.dart';
 import '../../../core/theme/studio_tokens.dart';
 import '../../../data/models/studio_enums.dart';
 import '../../../data/models/studio_models.dart';
+import '../../pieces/pieces_strings.dart';
+import '../calendar_strings.dart';
+import 'calendar_widgets.dart';
 import '../../../shared/media/studio_media_widgets.dart';
 import '../../../shared/person_text.dart';
 import '../../../shared/studio_error_text.dart';
@@ -20,8 +23,46 @@ import '../state/cairo_format.dart';
 import '../state/cairo_time.dart';
 import '../state/calendar_state.dart';
 
-/// The status chips beside the channel chips. Posts are filtered by their
-/// status (the wire names, worded by [StudioLabels.postStatus]).
+/// The channel chips, as a wrapped block inside the filter sheet.
+class ChannelFilter extends ConsumerWidget {
+  const ChannelFilter({super.key, required this.selected});
+
+  final PostChannel? selected;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final c = CalendarStrings.of(context);
+    final names = PiecesStrings.of(context);
+    void set(PostChannel? v) =>
+        ref.read(calendarChannelFilterProvider.notifier).state = v;
+    return Wrap(
+      key: const ValueKey('channel-filter'),
+      spacing: StudioSpacing.sm,
+      runSpacing: StudioSpacing.xs,
+      children: [
+        StudioChoiceChip(
+          key: const ValueKey('channel-all'),
+          label: Text(c.allChannels),
+          selected: selected == null,
+          onSelected: (_) => set(null),
+        ),
+        for (final ch in PostChannel.values)
+          if (ch != PostChannel.unknown)
+            StudioChoiceChip(
+              key: ValueKey('channel-${ch.wire}'),
+              avatar: Icon(channelIcon(ch), size: 16),
+              label: Text(names.channel(ch)),
+              selected: selected == ch,
+              onSelected: (_) => set(selected == ch ? null : ch),
+            ),
+      ],
+    );
+  }
+}
+
+/// The status chips, as a wrapped block inside the filter sheet. Posts are
+/// filtered by their status (the wire names, worded by
+/// [StudioLabels.postStatus]).
 class StatusFilter extends ConsumerWidget {
   const StatusFilter({super.key, required this.selected});
 
@@ -32,41 +73,157 @@ class StatusFilter extends ConsumerWidget {
     final labels = StudioLabels.of(context);
     void set(PostStatus? v) =>
         ref.read(calendarStatusFilterProvider.notifier).state = v;
-    return SizedBox(
-      height: 44,
-      child: SingleChildScrollView(
-        key: const ValueKey('status-filter'),
-        scrollDirection: Axis.horizontal,
-        padding: const EdgeInsets.symmetric(horizontal: StudioSpacing.gutter),
-        child: Row(
+    return Wrap(
+      key: const ValueKey('status-filter'),
+      spacing: StudioSpacing.sm,
+      runSpacing: StudioSpacing.xs,
+      children: [
+        StudioChoiceChip(
+          key: const ValueKey('status-all'),
+          label: Text(context.tr('Any status', 'أي حالة')),
+          selected: selected == null,
+          onSelected: (_) => set(null),
+        ),
+        for (final s in PostStatus.values)
+          if (s != PostStatus.unknown)
+            StudioChoiceChip(
+              key: ValueKey('status-${s.wire}'),
+              label: Text(labels.postStatus(s)),
+              selected: selected == s,
+              onSelected: (_) => set(selected == s ? null : s),
+            ),
+      ],
+    );
+  }
+}
+
+/// The filter sheet: channel and status chips, applied at once, and a button
+/// that clears both.
+class CalendarFilterSheet extends ConsumerWidget {
+  const CalendarFilterSheet({super.key});
+
+  static Future<void> show(BuildContext context) => showModalBottomSheet<void>(
+    context: context,
+    isScrollControlled: true,
+    showDragHandle: true,
+    backgroundColor: Colors.white,
+    builder: (_) => const CalendarFilterSheet(),
+  );
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final c = CalendarStrings.of(context);
+    final channel = ref.watch(calendarChannelFilterProvider);
+    final status = ref.watch(calendarStatusFilterProvider);
+    final heading = Theme.of(context).textTheme.titleSmall;
+    return SafeArea(
+      child: ConstrainedBox(
+        constraints: BoxConstraints(
+          maxHeight: MediaQuery.of(context).size.height * 0.8,
+        ),
+        child: ListView(
+          key: const ValueKey('filter-sheet'),
+          shrinkWrap: true,
+          padding: const EdgeInsets.fromLTRB(
+            StudioSpacing.gutter,
+            0,
+            StudioSpacing.gutter,
+            StudioSpacing.xl,
+          ),
           children: [
-            Padding(
-              padding: const EdgeInsetsDirectional.only(end: StudioSpacing.sm),
-              child: StudioChoiceChip(
-                key: const ValueKey('status-all'),
-                label: Text(context.tr('Any status', 'أي حالة')),
-                selected: selected == null,
-                onSelected: (_) => set(null),
+            Text(c.channelSection, style: heading),
+            const SizedBox(height: StudioSpacing.sm),
+            ChannelFilter(selected: channel),
+            const SizedBox(height: StudioSpacing.xl),
+            Text(c.statusSection, style: heading),
+            const SizedBox(height: StudioSpacing.sm),
+            StatusFilter(selected: status),
+            const SizedBox(height: StudioSpacing.xl),
+            Align(
+              alignment: AlignmentDirectional.centerStart,
+              child: OutlinedButton(
+                key: const ValueKey('filters-clear'),
+                onPressed: channel == null && status == null
+                    ? null
+                    : () {
+                        ref.read(calendarChannelFilterProvider.notifier).state =
+                            null;
+                        ref.read(calendarStatusFilterProvider.notifier).state =
+                            null;
+                      },
+                child: Text(c.clearFilters),
               ),
             ),
-            for (final s in PostStatus.values)
-              if (s != PostStatus.unknown)
-                Padding(
-                  padding: const EdgeInsetsDirectional.only(
-                    end: StudioSpacing.sm,
-                  ),
-                  child: StudioChoiceChip(
-                    key: ValueKey('status-${s.wire}'),
-                    label: Text(labels.postStatus(s)),
-                    selected: selected == s,
-                    onSelected: (_) => set(selected == s ? null : s),
-                  ),
-                ),
           ],
         ),
       ),
     );
   }
+}
+
+/// One thin row of deletable chips for the filters that are on. Nothing when
+/// no filter is on.
+class ActiveFilterPills extends ConsumerWidget {
+  const ActiveFilterPills({
+    super.key,
+    required this.channel,
+    required this.status,
+  });
+
+  final PostChannel? channel;
+  final PostStatus? status;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    if (channel == null && status == null) return const SizedBox.shrink();
+    final names = PiecesStrings.of(context);
+    final labels = StudioLabels.of(context);
+    return SizedBox(
+      height: 40,
+      child: ListView(
+        key: const ValueKey('filter-pills'),
+        scrollDirection: Axis.horizontal,
+        padding: const EdgeInsets.symmetric(horizontal: StudioSpacing.gutter),
+        children: [
+          if (channel != null)
+            _Pill(
+              key: const ValueKey('pill-channel'),
+              label: names.channel(channel!),
+              onDeleted: () =>
+                  ref.read(calendarChannelFilterProvider.notifier).state = null,
+            ),
+          if (status != null)
+            _Pill(
+              key: const ValueKey('pill-status'),
+              label: labels.postStatus(status!),
+              onDeleted: () =>
+                  ref.read(calendarStatusFilterProvider.notifier).state = null,
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+class _Pill extends StatelessWidget {
+  const _Pill({super.key, required this.label, required this.onDeleted});
+
+  final String label;
+  final VoidCallback onDeleted;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsetsDirectional.only(end: StudioSpacing.sm),
+    child: Center(
+      child: InputChip(
+        label: Text(label),
+        visualDensity: VisualDensity.compact,
+        materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+        onDeleted: onDeleted,
+        deleteButtonTooltipMessage: CalendarStrings.of(context).clearFilters,
+      ),
+    ),
+  );
 }
 
 /// "What changed": moved, skipped, put back and added posts of the last days,
