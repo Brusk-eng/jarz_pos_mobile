@@ -53,7 +53,9 @@ class _RevenueDashboardScreenState
     final l10n = context.l10n;
     final q = ref.watch(revenueQueryProvider);
     final async = ref.watch(revenueDashboardProvider(q));
-    final showBranchCash = ref.watch(managerHomeProvider);
+    // Everyone who can open this dashboard sees the branch cash, not only the
+    // users with the manager home switched on (owner's call, 2026-12-02).
+    final showBranchCash = ref.watch(canViewAllReportsProvider);
     final loaded = async.valueOrNull;
     if (loaded != null && !loaded.isEmpty) {
       _lastSnapshot = loaded.snapshot;
@@ -167,7 +169,8 @@ class RevenueDashboardContent extends StatelessWidget {
   final String? selectedBranch;
   final ValueChanged<String>? onBranchTap;
 
-  /// Adds [BranchCashCard] under the hero (the manager home only).
+  /// Adds [BranchCashCard] under the hero (every user who can open the
+  /// dashboard, i.e. `canViewAllReports`).
   final bool showBranchCash;
 
   const RevenueDashboardContent({
@@ -1379,7 +1382,7 @@ class _LinkButton extends StatelessWidget {
 // ─────────────────────────────────────────────────────────────────────────
 
 /// The cash sitting in each branch's drawer account right now, under the
-/// hero, for a user with the manager home switched on. Read from the
+/// hero, for every user who can open the dashboard. Read from the
 /// Manager Dashboard summary (`get_manager_dashboard_summary`), so it is the
 /// same figure that screen shows; it ignores the date range and the branch
 /// filter, because a drawer balance is "now", not a period. A failure stays
