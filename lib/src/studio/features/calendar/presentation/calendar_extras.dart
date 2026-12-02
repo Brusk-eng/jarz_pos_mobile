@@ -216,9 +216,18 @@ class _Pill extends StatelessWidget {
     padding: const EdgeInsetsDirectional.only(end: StudioSpacing.sm),
     child: Center(
       child: InputChip(
-        label: Text(label),
+        label: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 104),
+          child: Text(label, maxLines: 1, overflow: TextOverflow.ellipsis),
+        ),
         visualDensity: VisualDensity.compact,
         materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+        padding: EdgeInsets.zero,
+        labelPadding: const EdgeInsetsDirectional.only(start: 8, end: 2),
+        deleteIconBoxConstraints: const BoxConstraints.tightFor(
+          width: 24,
+          height: 24,
+        ),
         onDeleted: onDeleted,
         deleteButtonTooltipMessage: CalendarStrings.of(context).clearFilters,
       ),

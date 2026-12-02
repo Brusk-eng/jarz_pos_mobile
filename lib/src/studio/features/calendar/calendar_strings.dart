@@ -54,7 +54,7 @@ class CalendarStrings {
   String get moreMenu => tr('More', 'المزيد');
   String bannerNeedLook(int n) => tr(
     n == 1 ? '1 needs a look' : '$n need a look',
-    n == 1 ? 'واحد محتاج نظرة' : '$n محتاج نظرة',
+    n == 1 ? 'واحد محتاج نظرة' : '$n محتاجين نظرة',
   );
   String bannerDidntGoOut(int n) => tr(
     n == 1 ? '1 didn\'t go out' : '$n didn\'t go out',
@@ -63,7 +63,8 @@ class CalendarStrings {
   String bannerNotInCalendar(int n) =>
       tr('$n not in the calendar', '$n مش في الكالندر');
   String bannerMustFix(int n) => tr('$n must fix', '$n لازم يتصلّح');
-  String bannerToCheck(int n) => tr('$n to check', '$n محتاج مراجعة');
+  String bannerToCheck(int n) =>
+      tr('$n to check', n == 1 ? '$n محتاج مراجعة' : '$n محتاجين مراجعة');
 
   // Banner.
   String get bannerTitle => tr('Needs a look', 'محتاج نظرة');

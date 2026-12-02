@@ -143,5 +143,32 @@ void main() {
           .first;
       expect(tester.getSize(tile).height, lessThan(90));
     });
+
+    for (final loc in ['en', 'ar']) {
+      testWidgets('two pills fit side by side at 360 dp ($loc)', (
+        tester,
+      ) async {
+        await pumpFeature(
+          tester,
+          location: '/calendar',
+          height: 3000,
+          locale: loc,
+        );
+        await _openFilters(tester);
+        await tester.tap(find.byKey(const ValueKey('status-Scheduled')));
+        await tester.tap(find.byKey(const ValueKey('channel-Feed reel')));
+        await tester.pumpAndSettle();
+        await tester.tapAt(const Offset(10, 10));
+        await tester.pumpAndSettle();
+        final a = tester.getRect(find.byKey(const ValueKey('pill-channel')));
+        final b = tester.getRect(find.byKey(const ValueKey('pill-status')));
+        // Both pills fit in the 360 dp row, one after the other.
+        expect(a.width + b.width, lessThan(360 - 32));
+        for (final r in [a, b]) {
+          expect(r.left, greaterThanOrEqualTo(0));
+          expect(r.right, lessThanOrEqualTo(360));
+        }
+      });
+    }
   });
 }
