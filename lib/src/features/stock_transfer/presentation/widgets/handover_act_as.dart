@@ -70,7 +70,7 @@ class HandoverActAsPicker extends ConsumerWidget {
       key: const ValueKey('handover-act-as-picker'),
       tooltip: _actingAsTitle(context),
       icon: Icon(
-        Icons.switch_account_outlined,
+        Icons.swap_horiz,
         color: actAs.isSwitched ? Colors.deepOrange.shade700 : null,
       ),
       onSelected: (option) {
