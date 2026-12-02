@@ -19,6 +19,7 @@ import '../../manufacturing/state/production_basket_notifier.dart';
 import '../../manufacturing/state/production_providers.dart';
 import '../../manufacturing/state/production_today_providers.dart';
 import '../../shift/state/shift_notifier.dart';
+import '../../stock_transfer/data/stock_transfer_service.dart';
 import '../../pos/state/pos_notifier.dart';
 import '../../pos/data/repositories/draft_cart_repository.dart';
 import '../../reports/state/reports_providers.dart';
@@ -209,6 +210,9 @@ class LoginNotifier extends AsyncNotifier<bool> {
     // Attendance bootstrap carries can_approve_device: a manager's "Approve
     // this phone" must not show for the next user on a shared device.
     ref.invalidate(attendanceBootstrapProvider);
+    // Stock handover "Acting as" test switch: keep-alive. A tester's switch must
+    // not ride into the next user's session (every call would send act_as).
+    ref.invalidate(handoverActAsProvider);
     // Per-user Hive caches (async; non-fatal on failure).
     unawaited(_clearUserScopedCaches());
   }

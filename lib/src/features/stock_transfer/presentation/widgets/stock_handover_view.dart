@@ -368,6 +368,7 @@ class _StockHandoverViewState extends ConsumerState<StockHandoverView>
         final query = handoverListQueryFor(ctx, profile);
         final listsAsync = ref.watch(stockHandoverListsProvider(query));
         final side = _selectedSide(ctx);
+        final sideKinds = ctx.sideKinds;
 
         // A fresh list means every pending "handled" mark has been resolved.
         ref.listen(stockHandoverListsProvider(query), (prev, next) {
@@ -410,6 +411,7 @@ class _StockHandoverViewState extends ConsumerState<StockHandoverView>
               handover: h,
               highlight: true,
               posProfile: profile,
+              sideKinds: sideKinds,
               busy: _busy.contains(h.name),
               handled: _handled.contains(h.name),
               onConfirm: () => _confirm(h, profile),
@@ -455,6 +457,7 @@ class _StockHandoverViewState extends ConsumerState<StockHandoverView>
               children.add(StockHandoverCard(
                 handover: h,
                 posProfile: profile,
+                sideKinds: sideKinds,
                 busy: _busy.contains(h.name),
                 handled: _handled.contains(h.name),
                 onConfirm: () => _confirm(h, profile),

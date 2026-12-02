@@ -6,6 +6,27 @@ import 'handover_carton_plan.dart';
 import 'handover_format.dart';
 import 'handover_history_sheet.dart';
 
+// Strings added for the one-side rule are inline (not `.arb`): a new `.arb`
+// key forces a full APK release instead of a Shorebird patch.
+bool _isArabic(BuildContext context) =>
+    Localizations.localeOf(context).languageCode == 'ar';
+
+/// `<names> on shift` / `No one on shift` for a row awaiting a branch.
+String handoverOnShiftText(BuildContext context, List<String> names) {
+  final ar = _isArabic(context);
+  if (names.isEmpty) {
+    return ar ? 'لا يوجد أحد في الوردية' : 'No one on shift';
+  }
+  final joined = names.join(ar ? '، ' : ', ');
+  return ar ? 'في الوردية: $joined' : '$joined on shift';
+}
+
+/// `<user_name>, acting as <side_label>` for one tester action.
+String handoverTestActionText(BuildContext context, HandoverTestAction a) =>
+    _isArabic(context)
+        ? '${a.userName}، بصفة ${a.sideLabel}'
+        : '${a.userName}, acting as ${a.sideLabel}';
+
 /// One handover: who → who, who declared it and when, its lines, and the
 /// actions the server says this user may take on it.
 class StockHandoverCard extends StatelessWidget {
@@ -20,6 +41,7 @@ class StockHandoverCard extends StatelessWidget {
     this.handled = false,
     this.highlight = false,
     this.posProfile,
+    this.sideKinds = const {},
   });
 
   final StockHandover handover;
@@ -39,6 +61,10 @@ class StockHandoverCard extends StatelessWidget {
   /// The POS profile the history call is scoped by (null for a manager).
   final String? posProfile;
 
+  /// Warehouse -> `branch` / `factory` (`HandoverContext.sideKinds`): tells
+  /// whether the awaited side is a branch, for the "on shift" line.
+  final Map<String, String> sideKinds;
+
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
@@ -51,6 +77,12 @@ class StockHandoverCard extends StatelessWidget {
     final rejectOnly = h.isDispatch;
     final proposedByOther = h.lastProposedByName.isNotEmpty &&
         h.lastProposedByName != h.declaredByName;
+    // Who could answer it: only for a row this user cannot answer that waits
+    // on a branch, and only when the server sends `awaiting_on_shift`.
+    final onShift = h.awaitingOnShift;
+    final showOnShift = onShift != null &&
+        !h.canRespond &&
+        h.awaitsBranch(sideKinds: sideKinds);
 
     return Card(
       margin: const EdgeInsets.only(bottom: 10),
@@ -123,6 +155,45 @@ class StockHandoverCard extends StatelessWidget {
                 l10n.stockHandoverAwaiting(h.awaitingLabel),
                 style: theme.textTheme.bodySmall
                     ?.copyWith(color: theme.colorScheme.outline),
+              ),
+            if (showOnShift)
+              Padding(
+                padding: const EdgeInsets.only(top: 2),
+                child: Row(
+                  children: [
+                    Icon(
+                      onShift.isEmpty
+                          ? Icons.person_off_outlined
+                          : Icons.badge_outlined,
+                      size: 14,
+                      color: onShift.isEmpty
+                          ? Colors.orange.shade800
+                          : theme.colorScheme.outline,
+                    ),
+                    const SizedBox(width: 4),
+                    Expanded(
+                      child: Text(
+                        handoverOnShiftText(context, onShift),
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          color: onShift.isEmpty
+                              ? Colors.orange.shade800
+                              : theme.colorScheme.outline,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            if (h.testActions.isNotEmpty)
+              Padding(
+                padding: const EdgeInsets.only(top: 6),
+                child: Wrap(
+                  spacing: 6,
+                  runSpacing: 4,
+                  children: [
+                    for (final a in h.testActions) _TestActionChip(action: a),
+                  ],
+                ),
               ),
             const Divider(height: 16),
             // Only while it waits to be received: the recent list stays compact.
@@ -308,6 +379,43 @@ class _StatusChip extends StatelessWidget {
           color: color,
           fontWeight: FontWeight.w600,
         ),
+      ),
+    );
+  }
+}
+
+/// A small chip marking one action taken under a tester's side switch.
+class _TestActionChip extends StatelessWidget {
+  const _TestActionChip({required this.action});
+
+  final HandoverTestAction action;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final color = Colors.deepOrange.shade700;
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+      decoration: BoxDecoration(
+        color: color.withValues(alpha: 0.10),
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: color.withValues(alpha: 0.4)),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(Icons.science_outlined, size: 12, color: color),
+          const SizedBox(width: 4),
+          Flexible(
+            child: Text(
+              handoverTestActionText(context, action),
+              style: theme.textTheme.labelSmall?.copyWith(
+                color: color,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }

@@ -4,14 +4,66 @@ import '../../../core/network/dio_provider.dart';
 import '../../../core/constants/api_endpoints.dart';
 import 'stock_handover_models.dart';
 
+/// The tester's side switch, read by every stock-handover call. Lives here
+/// (not under `state/`) so the service provider can watch it without an
+/// import cycle; `state/stock_handover_providers.dart` re-exports it.
+///
+/// In memory only: an app restart is back to [HandoverSwitchOption.manager].
+final handoverActAsProvider =
+    NotifierProvider<HandoverActAsNotifier, HandoverSwitchOption>(
+  HandoverActAsNotifier.new,
+);
+
+class HandoverActAsNotifier extends Notifier<HandoverSwitchOption> {
+  @override
+  HandoverSwitchOption build() => HandoverSwitchOption.manager;
+
+  void select(HandoverSwitchOption option) {
+    final next = option.isSwitched ? option : HandoverSwitchOption.manager;
+    if (next == state && next.label == state.label) return;
+    state = next;
+  }
+
+  void reset() => select(HandoverSwitchOption.manager);
+}
+
 final stockTransferServiceProvider = Provider<StockTransferService>((ref) {
   final dio = ref.watch(dioProvider);
-  return StockTransferService(dio);
+  final actAs = ref.watch(handoverActAsProvider.select((o) => o.key));
+  return StockTransferService(dio, actAs: actAs);
 });
 
 class StockTransferService {
   final Dio _dio;
-  StockTransferService(this._dio);
+
+  /// Default `act_as` for every stock-handover call (`manager` / null = no
+  /// switch). A per-call `actAs` overrides it.
+  final String? actAs;
+
+  StockTransferService(this._dio, {this.actAs});
+
+  /// The `act_as` a call sends, or null to send nothing (no switch), so an
+  /// older server sees exactly the request it always did.
+  String? effectiveActAs([String? override]) {
+    final value = (override ?? actAs)?.trim();
+    if (value == null || value.isEmpty || value == kHandoverActAsManager) {
+      return null;
+    }
+    return value;
+  }
+
+  /// `pos_profile` + `act_as` for one stock-handover call. Under a side
+  /// switch `pos_profile` is left out: the server then uses the switched
+  /// branch's own profile, rather than the tester's selected one (which may
+  /// belong to another branch).
+  Map<String, dynamic> _handoverScope({String? posProfile, String? actAs}) {
+    final switched = effectiveActAs(actAs);
+    return {
+      if (switched == null && posProfile != null && posProfile.isNotEmpty)
+        'pos_profile': posProfile,
+      if (switched != null) 'act_as': switched,
+    };
+  }
 
   Future<List<Map<String, dynamic>>> listPosProfiles() async {
     final resp = await _dio.post(ApiEndpoints.transferListPosProfiles, data: {});
@@ -113,9 +165,12 @@ class StockTransferService {
   /// Who the user is for handovers. [posProfile] is the branch of the open
   /// shift; the server derives the branch side from it — the user never
   /// picks their own branch.
-  Future<HandoverContext> getHandoverContext({String? posProfile}) async {
+  Future<HandoverContext> getHandoverContext({
+    String? posProfile,
+    String? actAs,
+  }) async {
     final resp = await _dio.post(ApiEndpoints.stockHandoverGetContext, data: {
-      if (posProfile != null && posProfile.isNotEmpty) 'pos_profile': posProfile,
+      ..._handoverScope(posProfile: posProfile, actAs: actAs),
     });
     return HandoverContext.fromJson(unwrapFrappeMap(resp.data));
   }
@@ -130,6 +185,7 @@ class StockTransferService {
     String? counterpartWarehouse,
     String? direction,
     String? search,
+    String? actAs,
   }) async {
     final resp = await _dio.post(ApiEndpoints.stockHandoverListItems, data: {
       'my_warehouse': myWarehouse,
@@ -137,6 +193,7 @@ class StockTransferService {
         'counterpart_warehouse': counterpartWarehouse,
       if (direction != null && direction.isNotEmpty) 'direction': direction,
       if (search != null && search.trim().isNotEmpty) 'search': search.trim(),
+      ..._handoverScope(actAs: actAs),
     });
     final message = unwrapFrappeMessage(resp.data);
     final rows = message is Map
@@ -163,6 +220,7 @@ class StockTransferService {
     required String direction,
     required List<Map<String, dynamic>> lines,
     String? posProfile,
+    String? actAs,
     String? clientRequestId,
   }) async {
     final resp = await _dio.post(ApiEndpoints.stockHandoverDeclare, data: {
@@ -171,7 +229,7 @@ class StockTransferService {
         'counterpart_warehouse': counterpartWarehouse,
       'direction': direction,
       'lines': positiveHandoverLines(lines),
-      if (posProfile != null && posProfile.isNotEmpty) 'pos_profile': posProfile,
+      ..._handoverScope(posProfile: posProfile, actAs: actAs),
       if (clientRequestId != null && clientRequestId.isNotEmpty)
         'client_request_id': clientRequestId,
     });
@@ -181,12 +239,13 @@ class StockTransferService {
   Future<StockHandoverLists> listHandovers({
     String? myWarehouse,
     String? posProfile,
+    String? actAs,
     int limit = 30,
   }) async {
     final resp = await _dio.post(ApiEndpoints.stockHandoverList, data: {
       if (myWarehouse != null && myWarehouse.isNotEmpty)
         'my_warehouse': myWarehouse,
-      if (posProfile != null && posProfile.isNotEmpty) 'pos_profile': posProfile,
+      ..._handoverScope(posProfile: posProfile, actAs: actAs),
       'limit': limit,
     });
     return StockHandoverLists.fromJson(unwrapFrappeMap(resp.data));
@@ -199,13 +258,13 @@ class StockTransferService {
   Future<HandoverHistory> getHandoverHistory(
     String name, {
     String? posProfile,
+    String? actAs,
   }) async {
     final resp = await _dio.post(
       '/api/method/jarz_pos.api.stock_handover.get_handover_history',
       data: {
         'name': name,
-        if (posProfile != null && posProfile.isNotEmpty)
-          'pos_profile': posProfile,
+        ..._handoverScope(posProfile: posProfile, actAs: actAs),
       },
     );
     return HandoverHistory.fromJson(unwrapFrappeMap(resp.data));
@@ -219,13 +278,14 @@ class StockTransferService {
     List<Map<String, dynamic>>? lines,
     String? reason,
     String? posProfile,
+    String? actAs,
   }) async {
     final resp = await _dio.post(ApiEndpoints.stockHandoverRespond, data: {
       'name': name,
       'action': action,
       if (lines != null) 'lines': positiveHandoverLines(lines),
       if (reason != null && reason.trim().isNotEmpty) 'reason': reason.trim(),
-      if (posProfile != null && posProfile.isNotEmpty) 'pos_profile': posProfile,
+      ..._handoverScope(posProfile: posProfile, actAs: actAs),
     });
     return _handoverFrom(resp.data);
   }
@@ -233,10 +293,11 @@ class StockTransferService {
   Future<StockHandover?> cancelHandover({
     required String name,
     String? posProfile,
+    String? actAs,
   }) async {
     final resp = await _dio.post(ApiEndpoints.stockHandoverCancel, data: {
       'name': name,
-      if (posProfile != null && posProfile.isNotEmpty) 'pos_profile': posProfile,
+      ..._handoverScope(posProfile: posProfile, actAs: actAs),
     });
     return _handoverFrom(resp.data);
   }
@@ -245,9 +306,12 @@ class StockTransferService {
 
   /// Open sends, receipts to approve with the engine's suggestions, and the
   /// sides a sender can be picked from.
-  Future<TransitBoard> getTransitBoard({String? posProfile}) async {
+  Future<TransitBoard> getTransitBoard({
+    String? posProfile,
+    String? actAs,
+  }) async {
     final resp = await _dio.post(ApiEndpoints.stockHandoverTransitBoard, data: {
-      if (posProfile != null && posProfile.isNotEmpty) 'pos_profile': posProfile,
+      ..._handoverScope(posProfile: posProfile, actAs: actAs),
     });
     return TransitBoard.fromJson(unwrapFrappeMap(resp.data));
   }
@@ -264,6 +328,7 @@ class StockTransferService {
     String? note,
     String? version,
     String? posProfile,
+    String? actAs,
   }) async {
     final resp = await _dio.post(ApiEndpoints.stockHandoverApproveReceipt, data: {
       'receipt': receipt,
@@ -271,7 +336,7 @@ class StockTransferService {
       if (received != null && received.isNotEmpty) 'received': received,
       if (note != null && note.trim().isNotEmpty) 'note': note.trim(),
       if (version != null && version.isNotEmpty) 'version': version,
-      if (posProfile != null && posProfile.isNotEmpty) 'pos_profile': posProfile,
+      ..._handoverScope(posProfile: posProfile, actAs: actAs),
     });
     return TransitApproveOutcome.fromJson(unwrapFrappeMap(resp.data));
   }
@@ -280,11 +345,12 @@ class StockTransferService {
     required String receipt,
     required String reason,
     String? posProfile,
+    String? actAs,
   }) async {
     final resp = await _dio.post(ApiEndpoints.stockHandoverRejectReceipt, data: {
       'receipt': receipt,
       'reason': reason.trim(),
-      if (posProfile != null && posProfile.isNotEmpty) 'pos_profile': posProfile,
+      ..._handoverScope(posProfile: posProfile, actAs: actAs),
     });
     return TransitActionOutcome.fromJson(unwrapFrappeMap(resp.data));
   }
@@ -296,13 +362,14 @@ class StockTransferService {
     required List<Map<String, dynamic>> lines,
     required String reason,
     String? posProfile,
+    String? actAs,
   }) async {
     final resp =
         await _dio.post(ApiEndpoints.stockHandoverWriteOffTransit, data: {
       'dispatch': dispatch,
       'lines': positiveHandoverLines(lines),
       'reason': reason.trim(),
-      if (posProfile != null && posProfile.isNotEmpty) 'pos_profile': posProfile,
+      ..._handoverScope(posProfile: posProfile, actAs: actAs),
     });
     return TransitActionOutcome.fromJson(unwrapFrappeMap(resp.data));
   }
@@ -313,13 +380,14 @@ class StockTransferService {
     required List<Map<String, dynamic>> lines,
     String? reason,
     String? posProfile,
+    String? actAs,
   }) async {
     final resp =
         await _dio.post(ApiEndpoints.stockHandoverReturnToSender, data: {
       'dispatch': dispatch,
       'lines': positiveHandoverLines(lines),
       if (reason != null && reason.trim().isNotEmpty) 'reason': reason.trim(),
-      if (posProfile != null && posProfile.isNotEmpty) 'pos_profile': posProfile,
+      ..._handoverScope(posProfile: posProfile, actAs: actAs),
     });
     return TransitActionOutcome.fromJson(unwrapFrappeMap(resp.data));
   }

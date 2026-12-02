@@ -89,6 +89,60 @@ class HandoverSide {
   }
 }
 
+/// The wire value of "no side switch": the caller's own roles.
+const String kHandoverActAsManager = 'manager';
+
+/// One entry of the tester's "Acting as" switch (`switch_options`), and the
+/// `acting_as` the server echoes back while switched.
+class HandoverSwitchOption {
+  const HandoverSwitchOption({
+    required this.key,
+    required this.label,
+    required this.kind,
+  });
+
+  /// The default: no switch, the caller's real roles.
+  static const HandoverSwitchOption manager = HandoverSwitchOption(
+    key: kHandoverActAsManager,
+    label: '',
+    kind: kHandoverActAsManager,
+  );
+
+  /// `manager` or a warehouse; sent as `act_as`.
+  final String key;
+  final String label;
+
+  /// `manager`, `factory` or `branch`.
+  final String kind;
+
+  /// True for any real side switch (factory or a branch).
+  bool get isSwitched => key.isNotEmpty && key != kHandoverActAsManager;
+
+  /// Null for an absent or malformed entry (no `key`).
+  static HandoverSwitchOption? tryParse(Object? raw) {
+    if (raw is! Map) return null;
+    final json = Map<String, dynamic>.from(raw);
+    final key = _toStr(json['key']);
+    if (key.isEmpty) return null;
+    final label = _toStr(json['label']);
+    final kind = _toStr(json['kind']);
+    return HandoverSwitchOption(
+      key: key,
+      label: label.isEmpty ? key : label,
+      kind: kind.isEmpty
+          ? (key == kHandoverActAsManager ? kHandoverActAsManager : 'branch')
+          : kind,
+    );
+  }
+
+  @override
+  bool operator ==(Object other) =>
+      other is HandoverSwitchOption && other.key == key;
+
+  @override
+  int get hashCode => key.hashCode;
+}
+
 /// Who the user is for handovers (`get_context`).
 class HandoverContext {
   const HandoverContext({
@@ -97,6 +151,9 @@ class HandoverContext {
     this.canManage = false,
     this.canPostDirect = false,
     this.canMatchTransit = false,
+    this.canSwitchSide = false,
+    this.actingAs,
+    this.switchOptions = const [],
   });
 
   final List<HandoverSide> mySides;
@@ -112,7 +169,27 @@ class HandoverContext {
   /// `can_match_transit`: a manager, who gets the Transit board.
   final bool canMatchTransit;
 
+  /// `can_switch_side`: the caller holds `JARZ Side Tester` and may act as
+  /// one side at a time (`act_as`). False on servers that predate it.
+  final bool canSwitchSide;
+
+  /// `acting_as`: the side the server applied, null when not switched.
+  final HandoverSwitchOption? actingAs;
+
+  /// `switch_options`: empty unless [canSwitchSide].
+  final List<HandoverSwitchOption> switchOptions;
+
   bool get canDeclare => mySides.isNotEmpty;
+
+  /// True while the server applied a side switch for this caller.
+  bool get isSwitched => actingAs?.isSwitched ?? false;
+
+  /// Warehouse -> `kind` (`branch` / `factory`) for every side this context
+  /// names; tells a card whether the awaited side is a branch.
+  Map<String, String> get sideKinds => {
+        for (final s in [...counterparts, ...mySides])
+          if (s.warehouse.isNotEmpty && s.kind.isNotEmpty) s.warehouse: s.kind,
+      };
 
   /// Everyone this [side] can hand stock to/from: never itself, factory first,
   /// then the branches in the server's order.
@@ -133,6 +210,40 @@ class HandoverContext {
       canManage: _toBool(json['can_manage']),
       canPostDirect: _toBool(json['can_post_direct']),
       canMatchTransit: _toBool(json['can_match_transit']),
+      canSwitchSide: _toBool(json['can_switch_side']),
+      actingAs: HandoverSwitchOption.tryParse(json['acting_as']),
+      switchOptions: (json['switch_options'] is List)
+          ? (json['switch_options'] as List)
+              .map(HandoverSwitchOption.tryParse)
+              .whereType<HandoverSwitchOption>()
+              .toList()
+          : const [],
+    );
+  }
+}
+
+/// One action taken under a tester's side switch (`test_actions`).
+class HandoverTestAction {
+  const HandoverTestAction({
+    required this.userName,
+    required this.sideLabel,
+    this.action = '',
+    this.at,
+  });
+
+  final String userName;
+  final String sideLabel;
+
+  /// `declare` | `change` | `confirm` | `reject` | `cancel`.
+  final String action;
+  final DateTime? at;
+
+  factory HandoverTestAction.fromJson(Map<String, dynamic> json) {
+    return HandoverTestAction(
+      userName: _toStr(json['user_name']),
+      sideLabel: _toStr(json['side_label']),
+      action: _toStr(json['action']),
+      at: DateTime.tryParse(_toStr(json['at'])),
     );
   }
 }
@@ -322,6 +433,8 @@ class StockHandover {
     this.rejectReason,
     this.items = const [],
     this.cartonPlan,
+    this.awaitingOnShift,
+    this.testActions = const [],
   });
 
   final String name;
@@ -358,6 +471,28 @@ class StockHandover {
 
   /// The sender's carton packing plan, when the server sent one.
   final HandoverCartonPlan? cartonPlan;
+
+  /// `awaiting_on_shift`: full names of the users with an open shift on the
+  /// awaited branch; empty when the factory/manager is awaited or nobody is
+  /// on shift. Null when the server predates the field, so the card says
+  /// nothing rather than a false "No one on shift".
+  final List<String>? awaitingOnShift;
+
+  /// `test_actions`: what a tester did on this row under a side switch.
+  final List<HandoverTestAction> testActions;
+
+  /// Pending and waiting on a branch (not the factory, not a manager match).
+  /// [sideKinds] maps a warehouse to its `kind` (from `get_context`); a
+  /// warehouse it does not know counts as a branch.
+  bool awaitsBranch({Map<String, String> sideKinds = const {}}) {
+    if (!isPending || isDispatch || inGroup || isUnsourced || awaitsManager) {
+      return false;
+    }
+    final wh = awaitingWarehouse;
+    if (wh.isEmpty) return false;
+    final kind = sideKinds[wh];
+    return kind == null ? true : kind == 'branch';
+  }
 
   bool get isPending => status == 'Pending';
   bool get isConfirmed => status == 'Confirmed';
@@ -419,6 +554,11 @@ class StockHandover {
       rejectReason: _toOptStr(json['reject_reason']),
       items: _maps(json['items']).map(StockHandoverLine.fromJson).toList(),
       cartonPlan: HandoverCartonPlan.tryParse(json['carton_plan']),
+      awaitingOnShift: json['awaiting_on_shift'] is List
+          ? _strings(json['awaiting_on_shift'])
+          : null,
+      testActions:
+          _maps(json['test_actions']).map(HandoverTestAction.fromJson).toList(),
     );
   }
 }

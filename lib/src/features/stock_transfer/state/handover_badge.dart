@@ -12,9 +12,15 @@ bool sameQty(double a, double b) => round3(a) == round3(b);
 /// Transit board (`transit_to_match`). `can_respond` alone is not enough: it
 /// is true on every side for a manager, so it would count every branch's own
 /// row.
+///
+/// Under a tester's side switch (`act_as`, see `handoverActAsProvider`) the
+/// lists already come from the switched side and [myWarehouses] is that one
+/// side; pass [includeTransit] false then, since a branch or the factory has
+/// no Transit board to clear.
 int handoverBadgeCount(
   StockHandoverLists? lists, {
   Iterable<String> myWarehouses = const [],
+  bool includeTransit = true,
 }) {
   if (lists == null) return 0;
   final mine = myWarehouses.toSet();
@@ -24,5 +30,5 @@ int handoverBadgeCount(
           !h.awaitsManager &&
           mine.contains(h.awaitingWarehouse))
       .length;
-  return rows + lists.transitToMatch;
+  return rows + (includeTransit ? lists.transitToMatch : 0);
 }

@@ -6,6 +6,18 @@ import '../../shift/state/shift_notifier.dart';
 import '../data/stock_handover_models.dart';
 import '../data/stock_transfer_service.dart';
 
+// The tester's "Acting as" switch is declared next to the service (whose
+// provider watches it, so every handover call sends `act_as`); re-exported
+// here so screens find it with the other handover providers.
+export '../data/stock_transfer_service.dart'
+    show handoverActAsProvider, HandoverActAsNotifier;
+
+/// The `act_as` key in force (`manager` = no switch). Every handover
+/// provider below watches it, so switching side reloads context and lists.
+final handoverActAsKeyProvider = Provider<String>(
+  (ref) => ref.watch(handoverActAsProvider.select((o) => o.key)),
+);
+
 /// The POS Profile the user has selected, or null.
 final handoverSelectedProfileProvider = Provider<String?>((ref) {
   final name = ref.watch(
@@ -43,9 +55,10 @@ final canOpenStockTransferProvider = Provider<bool>((ref) {
 final stockHandoverContextProvider =
     FutureProvider.autoDispose<HandoverContext>((ref) async {
   final profile = ref.watch(handoverSelectedProfileProvider);
+  final actAs = ref.watch(handoverActAsKeyProvider);
   return ref
       .read(stockTransferServiceProvider)
-      .getHandoverContext(posProfile: profile);
+      .getHandoverContext(posProfile: profile, actAs: actAs);
 });
 
 /// Which handovers to list: [myWarehouse] null = every side the user may act
@@ -54,9 +67,11 @@ typedef HandoverListQuery = ({String? myWarehouse, String? posProfile});
 
 final stockHandoverListsProvider = FutureProvider.autoDispose
     .family<StockHandoverLists, HandoverListQuery>((ref, query) async {
+  final actAs = ref.watch(handoverActAsKeyProvider);
   return ref.read(stockTransferServiceProvider).listHandovers(
         myWarehouse: query.myWarehouse,
         posProfile: query.posProfile,
+        actAs: actAs,
       );
 });
 
@@ -73,19 +88,22 @@ typedef HandoverItemsQuery = ({
 
 final stockHandoverItemsProvider = FutureProvider.autoDispose
     .family<List<HandoverItemOption>, HandoverItemsQuery>((ref, query) async {
+  final actAs = ref.watch(handoverActAsKeyProvider);
   return ref.read(stockTransferServiceProvider).listHandoverItems(
         myWarehouse: query.myWarehouse,
         counterpartWarehouse: query.counterpartWarehouse,
         direction: query.direction,
+        actAs: actAs,
       );
 });
 
 /// The manager's Transit board for [posProfile] (may be null).
 final transitBoardProvider = FutureProvider.autoDispose
     .family<TransitBoard, String?>((ref, posProfile) async {
+  final actAs = ref.watch(handoverActAsKeyProvider);
   return ref
       .read(stockTransferServiceProvider)
-      .getTransitBoard(posProfile: posProfile);
+      .getTransitBoard(posProfile: posProfile, actAs: actAs);
 });
 
 /// Called after a `stock_handover` push: refreshes any open handover list

@@ -11,6 +11,7 @@ import '../data/stock_handover_models.dart';
 import '../data/stock_transfer_service.dart';
 import '../state/handover_badge.dart';
 import '../state/stock_handover_providers.dart';
+import 'widgets/handover_act_as.dart';
 import 'widgets/stock_handover_view.dart';
 import 'widgets/stock_transfer_history.dart';
 
@@ -76,15 +77,26 @@ class _StockTransferScreenState extends ConsumerState<StockTransferScreen>
     final handoverCtx = ctxAsync.valueOrNull;
     final canManage = handoverCtx?.canManage ?? roleManager;
 
+    // A side switch (tester only) makes `get_context` answer as that one
+    // side, so `can_manage` is false and this lands in the handover view.
     if (!canManage) {
       return Scaffold(
-        appBar: AppBar(title: Text(l10n.stockTransferTitle)),
+        appBar: AppBar(
+          title: Text(l10n.stockTransferTitle),
+          actions: const [HandoverActAsPicker()],
+        ),
         drawer: const AppDrawer(),
-        body: const StockHandoverView(),
+        body: const Column(
+          children: [
+            HandoverTestModeBanner(),
+            Expanded(child: StockHandoverView()),
+          ],
+        ),
       );
     }
 
     final profile = ref.watch(handoverSelectedProfileProvider);
+    final switched = ref.watch(handoverActAsProvider).isSwitched;
     // Only what a manager is actually awaited on: rows they can answer, plus
     // the receipts waiting on the Transit board.
     final waiting = handoverCtx == null
@@ -95,12 +107,14 @@ class _StockTransferScreenState extends ConsumerState<StockTransferScreen>
                     handoverListQueryFor(handoverCtx, profile)))
                 .valueOrNull,
             myWarehouses: [for (final s in handoverCtx.mySides) s.warehouse],
+            includeTransit: !switched,
           );
 
     return Scaffold(
       appBar: AppBar(
         title: Text(l10n.stockTransferTitle),
         actions: [
+          const HandoverActAsPicker(),
           IconButton(
             tooltip: l10n.stockTransferHistoryTitle,
             icon: const Icon(Icons.history),
@@ -123,14 +137,22 @@ class _StockTransferScreenState extends ConsumerState<StockTransferScreen>
         ),
       ),
       drawer: const AppDrawer(),
-      body: TabBarView(
-        controller: _tabs,
-        // The full transfer lists scroll vertically only, but a stray
-        // horizontal swipe must not throw away a half-built transfer view.
-        physics: const NeverScrollableScrollPhysics(),
-        children: const [
-          _FullTransferPanel(),
-          StockHandoverView(),
+      body: Column(
+        children: [
+          const HandoverTestModeBanner(),
+          Expanded(
+            child: TabBarView(
+              controller: _tabs,
+              // The full transfer lists scroll vertically only, but a stray
+              // horizontal swipe must not throw away a half-built transfer
+              // view.
+              physics: const NeverScrollableScrollPhysics(),
+              children: const [
+                _FullTransferPanel(),
+                StockHandoverView(),
+              ],
+            ),
+          ),
         ],
       ),
     );
