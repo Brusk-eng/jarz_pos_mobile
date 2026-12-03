@@ -122,7 +122,10 @@ void main() {
         expect(result, isFalse);
       });
 
-      test('returns false on network errors', () async {
+      // 2026-12-03: a cold start while a deploy restarted the backend sent
+      // the owner to the login screen. An unreachable server is not a
+      // logged-out user.
+      test('keeps the stored session on network errors', () async {
         mockDio.setError(
           '/api/method/frappe.auth.get_logged_user',
           createMockDioException(
@@ -132,8 +135,49 @@ void main() {
         );
 
         final result = await authRepository.validateSession();
-        
-        expect(result, isFalse);
+
+        expect(result, isTrue);
+      });
+
+      test('keeps the stored session on a 502 or a 426', () async {
+        for (final status in const [502, 503, 426]) {
+          mockDio.setError(
+            '/api/method/frappe.auth.get_logged_user',
+            createMockDioException(
+              statusCode: status,
+              type: DioExceptionType.badResponse,
+            ),
+          );
+
+          expect(await authRepository.validateSession(), isTrue,
+              reason: '$status');
+        }
+      });
+
+      test('returns false on a Guest 403', () async {
+        mockDio.setError(
+          '/api/method/frappe.auth.get_logged_user',
+          createMockDioException(
+            statusCode: 403,
+            type: DioExceptionType.badResponse,
+            data: const {
+              'exc_type': 'PermissionError',
+              '_server_messages':
+                  '["{\\"message\\": \\"You are not permitted to access this resource. Login to access\\"}"]',
+            },
+          ),
+        );
+
+        expect(await authRepository.validateSession(), isFalse);
+      });
+
+      test('returns false when the server names the caller Guest', () async {
+        mockDio.setResponse(
+          '/api/method/frappe.auth.get_logged_user',
+          createSuccessResponse(data: 'Guest'),
+        );
+
+        expect(await authRepository.validateSession(), isFalse);
       });
     });
 

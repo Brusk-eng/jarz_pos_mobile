@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart'
 import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../constants/api_endpoints.dart';
 import '../constants/timing_config.dart';
 import '../env/app_build_identity.dart';
 import '../monitoring/sentry_service.dart';
@@ -49,6 +50,36 @@ bool shouldQueueForOfflineReplay(RequestOptions options) {
   return path.contains('create');
 }
 
+/// `RequestOptions.extra` key holding the session id a request was sent with
+/// (null when it went out with none).
+const kRequestSidExtra = 'jarz_request_sid';
+
+/// The session a successful login answer starts, or null for any other
+/// response. Frappe echoes the caller's own `sid` (or `sid=Guest`) on every
+/// response, so only the login call's cookie is a new session.
+@visibleForTesting
+String? loginSessionIdFrom(Response<dynamic> response) {
+  final options = response.requestOptions;
+  final path = options.uri.path.isNotEmpty ? options.uri.path : options.path;
+  if (!path.endsWith(ApiEndpoints.login)) return null;
+  if (response.statusCode != 200) return null;
+  for (final cookie in response.headers['set-cookie'] ?? const <String>[]) {
+    if (!cookie.startsWith('sid=')) continue;
+    final value = cookie.split(';').first.substring('sid='.length).trim();
+    if (value.isEmpty || value.toLowerCase() == 'guest') return null;
+    return value;
+  }
+  return null;
+}
+
+/// Whether [options] went out with the session stored now. A request the
+/// interceptor never stamped is treated as current (the old behaviour).
+@visibleForTesting
+bool requestUsedCurrentSession(RequestOptions options, String? storedSid) {
+  if (!options.extra.containsKey(kRequestSidExtra)) return true;
+  return options.extra[kRequestSidExtra] == storedSid;
+}
+
 class SessionInterceptor extends Interceptor {
   SessionInterceptor(
     this._sessionManager,
@@ -88,12 +119,15 @@ class SessionInterceptor extends Interceptor {
     if (!_isWeb) {
       // Add session cookies
       await CookieManager.attachCookiesToRequest(options);
-      
+
       // Also use session manager for backward compatibility
       final sessionId = await _sessionManager.getSessionId();
       if (sessionId != null) {
         options.headers['Cookie'] = 'sid=$sessionId';
       }
+      // Remember which session this request went out with, so its answer
+      // can be told apart from one sent before the current login.
+      options.extra[kRequestSidExtra] = sessionId;
     }
     
     // Ensure Frappe site routing for multi-tenant backend
@@ -125,21 +159,16 @@ class SessionInterceptor extends Interceptor {
   void onResponse(Response response, ResponseInterceptorHandler handler) async {
     // On web, browsers manage cookies automatically. The set-cookie header
     // is hidden from JavaScript by the browser for security.
-    if (!_isWeb) {
-      // Save cookies using new cookie manager
+    // Frappe re-sends `Set-Cookie: sid=<whatever the request carried>` on
+    // EVERY response, `sid=Guest` included. Adopting those let a request that
+    // left before a login land after it and put the old session (or Guest)
+    // back, which then read as "session expired" and logged the user out a
+    // second time (owner, 2026-12-03 22:30-22:31). A session only ever starts
+    // at login, so only the login answer may set it.
+    final sessionId = loginSessionIdFrom(response);
+    if (!_isWeb && sessionId != null) {
       await CookieManager.saveCookies(response);
-      
-      // Also extract session cookie for session manager (backward compatibility)
-      final setCookieHeader = response.headers['set-cookie'];
-      if (setCookieHeader != null) {
-        for (final cookie in setCookieHeader) {
-          if (cookie.startsWith('sid=')) {
-            final sessionId = cookie.split(';')[0].split('=')[1];
-            await _sessionManager.saveSessionId(sessionId);
-            break;
-          }
-        }
-      }
+      await _sessionManager.saveSessionId(sessionId);
     }
     
     if (kDebugMode) {
@@ -162,8 +191,18 @@ class SessionInterceptor extends Interceptor {
       );
     }
 
+    // A refusal only speaks for the session it was sent with. One that left
+    // before the current login (no session yet, or the previous one) says
+    // nothing about the fresh session and must not end it.
+    final current = _isWeb
+        ? true
+        : requestUsedCurrentSession(
+            err.requestOptions,
+            await _sessionManager.getSessionId(),
+          );
+
     // Clear session on 401 Unauthorized
-    if (err.response?.statusCode == 401) {
+    if (err.response?.statusCode == 401 && current) {
       await clearStoredSessionAfterUnauthorized(
         isWeb: _isWeb,
         sessionManager: _sessionManager,
@@ -174,7 +213,8 @@ class SessionInterceptor extends Interceptor {
     // The server has stopped recognising this session. Frappe answers that
     // with 403 (not 401), so without this the app stays "logged in" against a
     // dead session and every poller retries forever.
-    if (looksLikeDeadSession(err.response?.statusCode, err.response?.data)) {
+    if (current &&
+        looksLikeDeadSession(err.response?.statusCode, err.response?.data)) {
       SessionExpiredSignal.instance.report();
     }
     
@@ -246,7 +286,6 @@ const _guestNotPermittedMarker = 'not permitted to access this resource';
 ///
 /// 401 needs no body check: Frappe only returns it for authentication, and the
 /// interceptor already clears the stored session on it for the same reason.
-@visibleForTesting
 bool looksLikeDeadSession(int? status, Object? body) {
   if (status == 401) {
     return true;

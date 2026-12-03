@@ -58,12 +58,30 @@ class AuthRepository {
     }
   }
 
+  /// Whether the stored session still works, asked once at app start.
+  ///
+  /// Only a definite "no" from the server ends it: a 401, a Guest 403, or the
+  /// server naming the caller Guest. A timeout, a 502 while a deploy restarts
+  /// the backend, or a 426 from the update gate says nothing about the
+  /// session, so the phone keeps it (2026-12-03: a cold start during a deploy
+  /// sent the owner to the login screen). A session that really is dead is
+  /// still caught by the first refused call through the session-expired gate.
   Future<bool> validateSession() async {
     try {
       final response = await _dio.post(
         ApiEndpoints.getLoggedUser,
       );
-      return response.statusCode == 200 && response.data != null;
+      if (response.statusCode != 200 || response.data == null) return false;
+      final data = response.data;
+      final user = data is Map ? '${data['message'] ?? ''}'.trim() : '';
+      return user.toLowerCase() != 'guest';
+    } on DioException catch (e) {
+      final status = e.response?.statusCode;
+      if (status == 401 || looksLikeDeadSession(status, e.response?.data)) {
+        return false;
+      }
+      // The web has no stored session to fall back on: the browser holds it.
+      return !kIsWeb;
     } catch (e) {
       return false;
     }

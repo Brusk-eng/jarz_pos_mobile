@@ -198,6 +198,172 @@ void main() {
     });
   });
 
+  // 2026-12-03: the owner was logged out twice in 30 s after an update. Frappe
+  // echoes the caller's sid (or sid=Guest) on every response, and the app
+  // adopted every one, so requests that left before the login put the old
+  // session / Guest back and their Guest 403s then ended the fresh login.
+  group('a login is not undone by answers to older requests', () {
+    setUp(SessionExpiredSignal.instance.clear);
+    tearDown(SessionExpiredSignal.instance.clear);
+
+    Response<dynamic> responseFor(
+      String path,
+      List<String> setCookie, {
+      int status = 200,
+    }) {
+      final options = RequestOptions(path: path);
+      return Response<dynamic>(
+        requestOptions: options,
+        statusCode: status,
+        data: const {'message': 'ok'},
+        headers: Headers.fromMap({'set-cookie': setCookie}),
+      );
+    }
+
+    test('only the login answer carries a new session', () {
+      expect(
+        loginSessionIdFrom(
+          responseFor('/api/method/login', ['sid=abc123; Path=/; HttpOnly']),
+        ),
+        'abc123',
+      );
+      expect(
+        loginSessionIdFrom(
+          responseFor('/api/method/jarz_pos.api.user.get_current_user_roles', [
+            'sid=old999; Path=/',
+          ]),
+        ),
+        isNull,
+      );
+      expect(
+        loginSessionIdFrom(
+          responseFor('/api/method/jarz_pos.api.app_release.get_app_requirement',
+              ['sid=Guest; Path=/']),
+        ),
+        isNull,
+      );
+      expect(
+        loginSessionIdFrom(responseFor('/api/method/login', ['sid=Guest'])),
+        isNull,
+      );
+      expect(
+        loginSessionIdFrom(
+          responseFor('/api/method/login', ['sid=abc'], status: 401),
+        ),
+        isNull,
+      );
+    });
+
+    Future<void> feedResponse(
+      SessionInterceptor interceptor,
+      Response<dynamic> response,
+    ) async {
+      final completer = Completer<void>();
+      interceptor.onResponse(response, _CapturingResponseHandler(completer));
+      await completer.future;
+    }
+
+    test('a late echo of sid=Guest or the old sid keeps the new login',
+        () async {
+      TestWidgetsFlutterBinding.ensureInitialized();
+      final sessions = MockSessionManager();
+      final interceptor = SessionInterceptor(
+        sessions,
+        MockOfflineQueue(),
+        '',
+        isWebOverride: false,
+        sendBuildIdentity: false,
+      );
+
+      await feedResponse(
+        interceptor,
+        responseFor('/api/method/login', ['sid=new-sid; Path=/']),
+      );
+      expect(await sessions.getSessionId(), 'new-sid');
+
+      await feedResponse(
+        interceptor,
+        responseFor('/api/method/jarz_pos.api.shift.get_active_shift',
+            ['sid=old-sid; Path=/']),
+      );
+      await feedResponse(
+        interceptor,
+        responseFor('/api/method/jarz_pos.api.app_release.get_app_requirement',
+            ['sid=Guest; Path=/']),
+      );
+
+      expect(await sessions.getSessionId(), 'new-sid');
+    });
+
+    Future<void> feedGuest403(
+      SessionInterceptor interceptor, {
+      required String? sentWith,
+      int status = 403,
+    }) async {
+      final options = RequestOptions(
+        path: '/api/method/jarz_pos.api.notifications.get_pending_alerts',
+      )..extra[kRequestSidExtra] = sentWith;
+      final completer = Completer<void>();
+      interceptor.onError(
+        DioException(
+          requestOptions: options,
+          type: DioExceptionType.badResponse,
+          response: Response<dynamic>(
+            requestOptions: options,
+            statusCode: status,
+            data: _guestBody(),
+          ),
+        ),
+        _CapturingErrorHandler(completer),
+      );
+      await completer.future;
+    }
+
+    test('a Guest 403 sent before the login does not end it', () async {
+      TestWidgetsFlutterBinding.ensureInitialized();
+      final sessions = MockSessionManager();
+      await sessions.saveSessionId('new-sid');
+      final interceptor = SessionInterceptor(
+        sessions,
+        MockOfflineQueue(),
+        '',
+        isWebOverride: false,
+        sendBuildIdentity: false,
+      );
+
+      await feedGuest403(interceptor, sentWith: null);
+      await feedGuest403(interceptor, sentWith: 'old-sid');
+      await feedGuest403(interceptor, sentWith: 'old-sid', status: 401);
+
+      expect(SessionExpiredSignal.instance.expired.value, isFalse);
+      expect(await sessions.getSessionId(), 'new-sid');
+    });
+
+    test('a Guest 403 on the current session still ends it', () async {
+      TestWidgetsFlutterBinding.ensureInitialized();
+      final sessions = MockSessionManager();
+      await sessions.saveSessionId('dead-sid');
+      final interceptor = SessionInterceptor(
+        sessions,
+        MockOfflineQueue(),
+        '',
+        isWebOverride: false,
+        sendBuildIdentity: false,
+      );
+
+      await feedGuest403(interceptor, sentWith: 'dead-sid');
+
+      expect(SessionExpiredSignal.instance.expired.value, isTrue);
+    });
+
+    test('an unstamped request is judged as before', () {
+      expect(
+        requestUsedCurrentSession(RequestOptions(path: '/x'), 'any'),
+        isTrue,
+      );
+    });
+  });
+
   // A Task Board mutation the user saw fail is retried by hand; a queued copy
   // replayed later would create a second task. They must never be queued.
   group('offline replay exclusion', () {
@@ -282,6 +448,27 @@ void main() {
       expect(SessionExpiredSignal.instance.clientFlipDeferred, isFalse);
     });
   });
+}
+
+/// Lets the test await the interceptor's async `onResponse`.
+class _CapturingResponseHandler extends ResponseInterceptorHandler {
+  _CapturingResponseHandler(this._completer);
+
+  final Completer<void> _completer;
+
+  void _finish() {
+    if (!_completer.isCompleted) _completer.complete();
+  }
+
+  @override
+  void next(Response<dynamic> response) => _finish();
+
+  @override
+  void resolve(Response<dynamic> response) => _finish();
+
+  @override
+  void reject(DioException error, [bool callFollowingErrorInterceptor = false]) =>
+      _finish();
 }
 
 /// Lets the test await the interceptor's async `onError` without a real Dio.
