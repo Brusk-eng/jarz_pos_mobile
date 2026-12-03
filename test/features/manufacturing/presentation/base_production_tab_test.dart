@@ -91,8 +91,12 @@ BaseItem _cake({
 }
 
 class _StubBaseItemsNotifier extends BaseItemsNotifier {
-  _StubBaseItemsNotifier(this._page);
+  _StubBaseItemsNotifier(this._page, {this.passThroughLoading = false});
   final BaseItemsPage _page;
+
+  /// Refresh the way the real notifier does: loading, then data. Off by
+  /// default so the older tests keep their exact request counts.
+  final bool passThroughLoading;
 
   @override
   Future<BaseItemsPage> build() async => _page;
@@ -101,6 +105,7 @@ class _StubBaseItemsNotifier extends BaseItemsNotifier {
   /// when a successful Make refreshes the list.
   @override
   Future<void> refresh() async {
+    if (passThroughLoading) state = const AsyncValue.loading();
     state = AsyncValue.data(_page);
   }
 }
@@ -134,6 +139,7 @@ Future<MockDio> _pump(
   Map<String, dynamic>? startBatches,
   Locale? locale,
   ProductionPolicy? policy,
+  bool refreshPassesThroughLoading = false,
 }) async {
   final dio = MockDio();
   dio.setResponse(_materialOptionsEndpoint, {
@@ -161,7 +167,12 @@ Future<MockDio> _pump(
         manufacturingServiceProvider.overrideWithValue(
           ManufacturingService(dio),
         ),
-        baseItemsProvider.overrideWith(() => _StubBaseItemsNotifier(page)),
+        baseItemsProvider.overrideWith(
+          () => _StubBaseItemsNotifier(
+            page,
+            passThroughLoading: refreshPassesThroughLoading,
+          ),
+        ),
         if (policy != null)
           productionPolicyProvider.overrideWith((ref) async => policy),
       ],
@@ -908,6 +919,89 @@ void main() {
       final zebra = tester.getTopLeft(find.text('Zebra mix')).dy;
       final aardvark = tester.getTopLeft(find.text('Aardvark mix')).dy;
       expect(zebra, lessThan(aardvark));
+    });
+  });
+
+  group('the material check follows the stock (2026-12-03, fresh milk)', () {
+    final policy = ProductionPolicy(
+      canBackDate: true,
+      maxBackDateDays: 30,
+      serverDate: DateTime(2026, 12, 3),
+    );
+
+    ProviderContainer container(WidgetTester tester) =>
+        ProviderScope.containerOf(
+          tester.element(find.byType(BaseProductionTab)),
+        );
+
+    testWidgets('a refresh re-asks an open row, not only the list', (
+      tester,
+    ) async {
+      final dio = await _pump(
+        tester,
+        BaseItemsPage(items: [_mix()]),
+        preview: _preview(itemQty: 2.0),
+        policy: policy,
+        refreshPassesThroughLoading: true,
+      );
+      await _open(tester, 'Blueberry mix');
+      final before = _requests(dio, ApiEndpoints.previewBaseBatch).length;
+
+      // A count was entered meanwhile; the refresh button / pull-down runs this.
+      await container(tester).read(baseItemsProvider.notifier).refresh();
+      await tester.pump(const Duration(milliseconds: 600));
+      await tester.pumpAndSettle();
+
+      expect(
+        _requests(dio, ApiEndpoints.previewBaseBatch).length,
+        before + 1,
+      );
+    });
+
+    testWidgets('a closed row stays quiet on refresh', (tester) async {
+      final dio = await _pump(
+        tester,
+        BaseItemsPage(items: [_mix()]),
+        preview: _preview(itemQty: 2.0),
+        policy: policy,
+        refreshPassesThroughLoading: true,
+      );
+
+      await container(tester).read(baseItemsProvider.notifier).refresh();
+      await tester.pump(const Duration(milliseconds: 600));
+      await tester.pumpAndSettle();
+
+      expect(_requests(dio, ApiEndpoints.previewBaseBatch), isEmpty);
+    });
+
+    testWidgets('a past date is checked at that moment, and re-checked', (
+      tester,
+    ) async {
+      _tallWindow(tester);
+      final dio = await _pump(
+        tester,
+        BaseItemsPage(items: [_mix()]),
+        preview: _preview(itemQty: 2.0),
+        policy: policy,
+      );
+      await _open(tester, 'Blueberry mix');
+      // Today with no chosen time: today's stock, no date on the wire.
+      expect(
+        _lastBody(dio, ApiEndpoints.previewBaseBatch).containsKey(
+          'scheduled_at',
+        ),
+        isFalse,
+      );
+
+      container(tester).read(baseProductionDateProvider.notifier).state =
+          DateTime(2026, 11, 30, 16, 0);
+      await tester.pump(const Duration(milliseconds: 600));
+      await tester.pumpAndSettle();
+
+      expect(
+        _lastBody(dio, ApiEndpoints.previewBaseBatch)['scheduled_at'],
+        '2026-11-30 16:00:00',
+      );
     });
   });
 

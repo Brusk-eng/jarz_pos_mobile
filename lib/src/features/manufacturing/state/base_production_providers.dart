@@ -7,7 +7,11 @@ import '../data/manufacturing_service.dart';
 import '../data/models/base_batch_preview.dart';
 import '../data/models/base_item.dart';
 import '../data/models/basket_rollup.dart';
+import '../../../core/widgets/posting_date_confirmation_dialog.dart'
+    show hasExplicitPostingTime;
 import '../domain/base_entry_math.dart';
+import '../presentation/production_timestamp.dart';
+import 'production_providers.dart' show productionPolicyOrFallbackProvider;
 import 'production_today_providers.dart'
     show ProduceLineOutcome, parseBasketShortages, parseProduceResults;
 
@@ -57,6 +61,29 @@ class BaseItemsNotifier extends AsyncNotifier<BaseItemsPage> {
 /// with the jar queue, and a past day left on it would silently date a base run
 /// made on another tab days later.
 final baseProductionDateProvider = StateProvider<DateTime?>((ref) => null);
+
+/// The moment each row's material check is measured at, or null for today's
+/// stock. The same rule as the Plan tab's `basketRollupProvider`: a past day or
+/// a chosen time is sent; today with no chosen time is "now".
+///
+/// Without it the rows always read today's stock while Make posts at the
+/// chosen moment. 2026-12-03, fresh milk: the board was on 30 Nov, "Add missing
+/// stock" added milk at 30 Nov 15:55, but a later count (1 Dec, 0 Kg) kept
+/// today's figure at 0 — so the row stayed "short" after every fix.
+final baseStockAsOfProvider = Provider<String?>((ref) {
+  final chosen = ref.watch(baseProductionDateProvider);
+  if (chosen == null) return null;
+  final policy = ref.watch(productionPolicyOrFallbackProvider);
+  final explicitTime = hasExplicitPostingTime(chosen);
+  final today = policy.today();
+  final isPastDay = DateTime(
+    chosen.year,
+    chosen.month,
+    chosen.day,
+  ).isBefore(DateTime(today.year, today.month, today.day));
+  if (!explicitTime && !isPastDay) return null;
+  return startScheduledAt(chosen, explicitTime: explicitTime);
+});
 
 // ── One base's draft ────────────────────────────────────────────────────
 
@@ -166,9 +193,28 @@ class BaseRunDraftNotifier extends FamilyNotifier<BaseRunDraft, String> {
   @override
   BaseRunDraft build(String arg) {
     ref.onDispose(() => _debounce?.cancel());
+    // A row already showing a material check re-asks when the board's date
+    // moves (stock is measured at that moment) and when the list is refreshed
+    // (the refresh button / pull-down after a count or a purchase). Before
+    // 2026-12-03 neither did: the check stayed as first fetched until the row
+    // was edited, so a count made meanwhile never showed.
+    ref.listen<String?>(baseStockAsOfProvider, (previous, next) {
+      if (previous != next) _recheckIfShown();
+    });
+    ref.listen<AsyncValue<BaseItemsPage>>(baseItemsProvider, (previous, next) {
+      if (previous is AsyncLoading && next is AsyncData) _recheckIfShown();
+    });
     // Nothing is fetched here on purpose: a provider's build() must not start
     // network work, and the row asks for its first preview once it is opened.
     return const BaseRunDraft();
+  }
+
+  /// Re-asks only for a row that has asked before: an unopened row stays
+  /// quiet, exactly as it would without the trigger.
+  void _recheckIfShown() {
+    if (!state.isRunnable) return;
+    if (!state.hasPreview && state.error == null && !state.loading) return;
+    invalidatePreview();
   }
 
   /// Puts the recipe's own batch on the row the first time it is opened, and
@@ -321,6 +367,7 @@ class BaseRunDraftNotifier extends FamilyNotifier<BaseRunDraft, String> {
     final requestedSelections = Map<String, String>.from(
       state.materialSelections,
     );
+    final asOf = ref.read(baseStockAsOfProvider);
     try {
       final preview = await ref
           .read(manufacturingServiceProvider)
@@ -333,9 +380,12 @@ class BaseRunDraftNotifier extends FamilyNotifier<BaseRunDraft, String> {
             qty: requested,
             bomName: item.defaultBom,
             materialSelections: requestedSelections,
+            scheduledAt: asOf,
           );
       // A slower earlier request must not overwrite a newer entry.
       if (!_stillWanted(requested, requestedSelections)) return;
+      // Nor an answer for a date the board has since moved off.
+      if (ref.read(baseStockAsOfProvider) != asOf) return;
       state = state.copyWith(
         preview: preview,
         loading: false,

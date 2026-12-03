@@ -366,6 +366,9 @@ class ManufacturingService {
     String? bomName,
     String? company,
     Map<String, String> materialSelections = const {},
+    // The moment the run will be posted. A past one makes the server measure
+    // each material at that moment, as Make does, instead of today's stock.
+    String? scheduledAt,
   }) async {
     assert(
       batches != null || qty != null,
@@ -384,6 +387,7 @@ class ManufacturingService {
           if (company != null) 'company': company,
           if (materialSelections.isNotEmpty)
             'material_selections': materialSelections,
+          if (scheduledAt != null) 'scheduled_at': scheduledAt,
         },
       );
       return BaseBatchPreview.fromJson(_unwrapMap(resp.data));
