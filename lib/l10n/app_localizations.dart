@@ -37131,6 +37131,426 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Try again'**
   String get assistantTryAgain;
+
+  /// No description provided for @assistantKindMonthlyPay.
+  ///
+  /// In en, this message translates to:
+  /// **'Rent / salary'**
+  String get assistantKindMonthlyPay;
+
+  /// No description provided for @assistantKindJourneyNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Visit note'**
+  String get assistantKindJourneyNote;
+
+  /// No description provided for @assistantKindNewLead.
+  ///
+  /// In en, this message translates to:
+  /// **'New lead'**
+  String get assistantKindNewLead;
+
+  /// No description provided for @assistantKindTask.
+  ///
+  /// In en, this message translates to:
+  /// **'Task'**
+  String get assistantKindTask;
+
+  /// No description provided for @assistantKindOrderNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Order note'**
+  String get assistantKindOrderNote;
+
+  /// No description provided for @assistantKindLabelOrder.
+  ///
+  /// In en, this message translates to:
+  /// **'Label order'**
+  String get assistantKindLabelOrder;
+
+  /// No description provided for @assistantKindRoster.
+  ///
+  /// In en, this message translates to:
+  /// **'Roster'**
+  String get assistantKindRoster;
+
+  /// No description provided for @assistantKindBusiness.
+  ///
+  /// In en, this message translates to:
+  /// **'Business numbers'**
+  String get assistantKindBusiness;
+
+  /// No description provided for @assistantSpeakerOn.
+  ///
+  /// In en, this message translates to:
+  /// **'Spoken replies are on'**
+  String get assistantSpeakerOn;
+
+  /// No description provided for @assistantSpeakerOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Spoken replies are off'**
+  String get assistantSpeakerOff;
+
+  /// No description provided for @assistantCardOf.
+  ///
+  /// In en, this message translates to:
+  /// **'{n} of {total}'**
+  String assistantCardOf(int n, int total);
+
+  /// No description provided for @assistantRefSearchHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Search…'**
+  String get assistantRefSearchHint;
+
+  /// No description provided for @assistantRefNothingFound.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing found'**
+  String get assistantRefNothingFound;
+
+  /// No description provided for @assistantMonthlyPayTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Monthly payment'**
+  String get assistantMonthlyPayTitle;
+
+  /// No description provided for @assistantPayTargetRecurring.
+  ///
+  /// In en, this message translates to:
+  /// **'Rent / expense'**
+  String get assistantPayTargetRecurring;
+
+  /// No description provided for @assistantPayTargetSalary.
+  ///
+  /// In en, this message translates to:
+  /// **'Salary'**
+  String get assistantPayTargetSalary;
+
+  /// No description provided for @assistantEmployeeLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Employee'**
+  String get assistantEmployeeLabel;
+
+  /// No description provided for @assistantExpenseLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Expense'**
+  String get assistantExpenseLabel;
+
+  /// No description provided for @assistantPickEmployee.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose the employee'**
+  String get assistantPickEmployee;
+
+  /// No description provided for @assistantPickRecurring.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose the expense'**
+  String get assistantPickRecurring;
+
+  /// No description provided for @assistantMonthLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Month'**
+  String get assistantMonthLabel;
+
+  /// No description provided for @assistantMonthlyDue.
+  ///
+  /// In en, this message translates to:
+  /// **'Due {due} · paid {paid} · left {left}'**
+  String assistantMonthlyDue(String due, String paid, String left);
+
+  /// No description provided for @assistantAmountExceedsRemaining.
+  ///
+  /// In en, this message translates to:
+  /// **'More than what is left ({amount}). The server may refuse it.'**
+  String assistantAmountExceedsRemaining(String amount);
+
+  /// No description provided for @assistantPayingAccountLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Paid from'**
+  String get assistantPayingAccountLabel;
+
+  /// No description provided for @assistantPickAccount.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose the account'**
+  String get assistantPickAccount;
+
+  /// No description provided for @assistantPaymentDateLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Payment date'**
+  String get assistantPaymentDateLabel;
+
+  /// No description provided for @assistantJourneyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Visit note'**
+  String get assistantJourneyTitle;
+
+  /// No description provided for @assistantPartyLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Lead / customer'**
+  String get assistantPartyLabel;
+
+  /// No description provided for @assistantPickParty.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose the lead or customer'**
+  String get assistantPickParty;
+
+  /// No description provided for @assistantEntryDateLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Visit date'**
+  String get assistantEntryDateLabel;
+
+  /// No description provided for @assistantEntryTypeLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Type'**
+  String get assistantEntryTypeLabel;
+
+  /// No description provided for @assistantNoneOption.
+  ///
+  /// In en, this message translates to:
+  /// **'None'**
+  String get assistantNoneOption;
+
+  /// No description provided for @assistantOutcomeLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Outcome'**
+  String get assistantOutcomeLabel;
+
+  /// No description provided for @assistantContactPersonLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Contact person'**
+  String get assistantContactPersonLabel;
+
+  /// No description provided for @assistantContactRoleLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Role'**
+  String get assistantContactRoleLabel;
+
+  /// No description provided for @assistantContactPhoneLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Phone'**
+  String get assistantContactPhoneLabel;
+
+  /// No description provided for @assistantNextActionLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Next step'**
+  String get assistantNextActionLabel;
+
+  /// No description provided for @assistantNextActionDateLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Next step date'**
+  String get assistantNextActionDateLabel;
+
+  /// No description provided for @assistantNewLeadTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'New lead'**
+  String get assistantNewLeadTitle;
+
+  /// No description provided for @assistantLeadDuplicates.
+  ///
+  /// In en, this message translates to:
+  /// **'Looks like leads you already have:'**
+  String get assistantLeadDuplicates;
+
+  /// No description provided for @assistantLeadNameLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Lead name'**
+  String get assistantLeadNameLabel;
+
+  /// No description provided for @assistantCompanyLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Company'**
+  String get assistantCompanyLabel;
+
+  /// No description provided for @assistantMobileLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Mobile'**
+  String get assistantMobileLabel;
+
+  /// No description provided for @assistantAreaLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Area'**
+  String get assistantAreaLabel;
+
+  /// No description provided for @assistantTaskTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'New task'**
+  String get assistantTaskTitle;
+
+  /// No description provided for @assistantTaskTitleLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Title'**
+  String get assistantTaskTitleLabel;
+
+  /// No description provided for @assistantAssigneeLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Assigned to'**
+  String get assistantAssigneeLabel;
+
+  /// No description provided for @assistantPickAssignee.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose who does it'**
+  String get assistantPickAssignee;
+
+  /// No description provided for @assistantDueDateLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Due date'**
+  String get assistantDueDateLabel;
+
+  /// No description provided for @assistantPriorityLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Priority'**
+  String get assistantPriorityLabel;
+
+  /// No description provided for @assistantDescriptionLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Details'**
+  String get assistantDescriptionLabel;
+
+  /// No description provided for @assistantOrderNoteTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Order note'**
+  String get assistantOrderNoteTitle;
+
+  /// No description provided for @assistantOrderLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Order'**
+  String get assistantOrderLabel;
+
+  /// No description provided for @assistantPickOrder.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose the order'**
+  String get assistantPickOrder;
+
+  /// No description provided for @assistantLabelOrderTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Label print order'**
+  String get assistantLabelOrderTitle;
+
+  /// No description provided for @assistantLabelLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Label'**
+  String get assistantLabelLabel;
+
+  /// No description provided for @assistantPickLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose the label'**
+  String get assistantPickLabel;
+
+  /// No description provided for @assistantSheetsLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Sheets'**
+  String get assistantSheetsLabel;
+
+  /// No description provided for @assistantLabelStock.
+  ///
+  /// In en, this message translates to:
+  /// **'In stock: {onHand} · {perSheet} per sheet'**
+  String assistantLabelStock(String onHand, String perSheet);
+
+  /// No description provided for @assistantRosterTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Roster change'**
+  String get assistantRosterTitle;
+
+  /// No description provided for @assistantRosterActionDayOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Day off'**
+  String get assistantRosterActionDayOff;
+
+  /// No description provided for @assistantRosterActionShift.
+  ///
+  /// In en, this message translates to:
+  /// **'Shift'**
+  String get assistantRosterActionShift;
+
+  /// No description provided for @assistantRosterDateLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Date'**
+  String get assistantRosterDateLabel;
+
+  /// No description provided for @assistantShiftTypeLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Shift'**
+  String get assistantShiftTypeLabel;
+
+  /// No description provided for @assistantOffTypeLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Day-off type'**
+  String get assistantOffTypeLabel;
+
+  /// No description provided for @assistantCoverLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Covered by'**
+  String get assistantCoverLabel;
+
+  /// No description provided for @assistantPickCover.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose who covers'**
+  String get assistantPickCover;
+
+  /// No description provided for @assistantCoverNone.
+  ///
+  /// In en, this message translates to:
+  /// **'No cover'**
+  String get assistantCoverNone;
+
+  /// No description provided for @assistantCoverShiftLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Cover shift'**
+  String get assistantCoverShiftLabel;
+
+  /// No description provided for @assistantCoverSamePerson.
+  ///
+  /// In en, this message translates to:
+  /// **'The cover must be someone else.'**
+  String get assistantCoverSamePerson;
 }
 
 class _AppLocalizationsDelegate

@@ -100,6 +100,8 @@ dependencies:
   record: ^6.2.1
   video_player: ^2.14.1
   local_auth: ^2.3.0
+  # Pinned: 4.2.4+ build against AGP 8.13 / Kotlin 2.2 / compileSdk 36; 4.2.3 builds with this app's AGP 8.7.
+  flutter_tts: 4.2.3
 
 dev_dependencies:
   flutter_test:

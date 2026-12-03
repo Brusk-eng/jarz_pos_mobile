@@ -12300,5 +12300,115 @@
     }
   },
   "assistantQtyOverAvailable": "More than what is available. Check before sending.",
-  "assistantTryAgain": "Try again"
+  "assistantTryAgain": "Try again",
+  "assistantKindMonthlyPay": "Rent / salary",
+  "assistantKindJourneyNote": "Visit note",
+  "assistantKindNewLead": "New lead",
+  "assistantKindTask": "Task",
+  "assistantKindOrderNote": "Order note",
+  "assistantKindLabelOrder": "Label order",
+  "assistantKindRoster": "Roster",
+  "assistantKindBusiness": "Business numbers",
+  "assistantSpeakerOn": "Spoken replies are on",
+  "assistantSpeakerOff": "Spoken replies are off",
+  "assistantCardOf": "{n} of {total}",
+  "@assistantCardOf": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "assistantRefSearchHint": "Search…",
+  "assistantRefNothingFound": "Nothing found",
+  "assistantMonthlyPayTitle": "Monthly payment",
+  "assistantPayTargetRecurring": "Rent / expense",
+  "assistantPayTargetSalary": "Salary",
+  "assistantEmployeeLabel": "Employee",
+  "assistantExpenseLabel": "Expense",
+  "assistantPickEmployee": "Choose the employee",
+  "assistantPickRecurring": "Choose the expense",
+  "assistantMonthLabel": "Month",
+  "assistantMonthlyDue": "Due {due} · paid {paid} · left {left}",
+  "@assistantMonthlyDue": {
+    "placeholders": {
+      "due": {
+        "type": "String"
+      },
+      "paid": {
+        "type": "String"
+      },
+      "left": {
+        "type": "String"
+      }
+    }
+  },
+  "assistantAmountExceedsRemaining": "More than what is left ({amount}). The server may refuse it.",
+  "@assistantAmountExceedsRemaining": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "assistantPayingAccountLabel": "Paid from",
+  "assistantPickAccount": "Choose the account",
+  "assistantPaymentDateLabel": "Payment date",
+  "assistantJourneyTitle": "Visit note",
+  "assistantPartyLabel": "Lead / customer",
+  "assistantPickParty": "Choose the lead or customer",
+  "assistantEntryDateLabel": "Visit date",
+  "assistantEntryTypeLabel": "Type",
+  "assistantNoneOption": "None",
+  "assistantOutcomeLabel": "Outcome",
+  "assistantContactPersonLabel": "Contact person",
+  "assistantContactRoleLabel": "Role",
+  "assistantContactPhoneLabel": "Phone",
+  "assistantNextActionLabel": "Next step",
+  "assistantNextActionDateLabel": "Next step date",
+  "assistantNewLeadTitle": "New lead",
+  "assistantLeadDuplicates": "Looks like leads you already have:",
+  "assistantLeadNameLabel": "Lead name",
+  "assistantCompanyLabel": "Company",
+  "assistantMobileLabel": "Mobile",
+  "assistantAreaLabel": "Area",
+  "assistantTaskTitle": "New task",
+  "assistantTaskTitleLabel": "Title",
+  "assistantAssigneeLabel": "Assigned to",
+  "assistantPickAssignee": "Choose who does it",
+  "assistantDueDateLabel": "Due date",
+  "assistantPriorityLabel": "Priority",
+  "assistantDescriptionLabel": "Details",
+  "assistantOrderNoteTitle": "Order note",
+  "assistantOrderLabel": "Order",
+  "assistantPickOrder": "Choose the order",
+  "assistantLabelOrderTitle": "Label print order",
+  "assistantLabelLabel": "Label",
+  "assistantPickLabel": "Choose the label",
+  "assistantSheetsLabel": "Sheets",
+  "assistantLabelStock": "In stock: {onHand} · {perSheet} per sheet",
+  "@assistantLabelStock": {
+    "placeholders": {
+      "onHand": {
+        "type": "String"
+      },
+      "perSheet": {
+        "type": "String"
+      }
+    }
+  },
+  "assistantRosterTitle": "Roster change",
+  "assistantRosterActionDayOff": "Day off",
+  "assistantRosterActionShift": "Shift",
+  "assistantRosterDateLabel": "Date",
+  "assistantShiftTypeLabel": "Shift",
+  "assistantOffTypeLabel": "Day-off type",
+  "assistantCoverLabel": "Covered by",
+  "assistantPickCover": "Choose who covers",
+  "assistantCoverNone": "No cover",
+  "assistantCoverShiftLabel": "Cover shift",
+  "assistantCoverSamePerson": "The cover must be someone else."
 }

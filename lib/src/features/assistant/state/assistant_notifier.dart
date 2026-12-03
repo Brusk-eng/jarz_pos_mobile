@@ -10,6 +10,7 @@ import '../../pos/state/pos_notifier.dart';
 import '../data/assistant_audio_file.dart';
 import '../data/assistant_models.dart';
 import '../data/assistant_repository.dart';
+import '../data/assistant_speech.dart';
 
 /// Where the screen is in one request's life.
 enum AssistantPhase {
@@ -53,6 +54,67 @@ enum AssistantLocalError {
 const int kAssistantMaxAudioBytes = 14 * 1024 * 1024;
 const int kAssistantMaxImageBytes = 8 * 1024 * 1024;
 
+/// Where one action card is in its life.
+enum AssistantCardStatus {
+  /// An editable draft waiting for Confirm / Discard.
+  draft,
+
+  /// `confirm` is running for this card.
+  confirming,
+
+  /// Posted: [AssistantCard.confirmResult] names the document.
+  confirmed,
+
+  /// Thrown away; hidden.
+  discarded,
+
+  /// A text answer (stock question, business question, unsupported).
+  answered,
+}
+
+/// One action of the voice note: its server result, the draft as the user has
+/// edited it, and what happened when it was confirmed. Cards are independent.
+@immutable
+class AssistantCard {
+  const AssistantCard({
+    required this.result,
+    required this.status,
+    this.draft,
+    this.confirmResult,
+    this.confirmError,
+  });
+
+  final AssistantInterpretResult result;
+  final AssistantCardStatus status;
+
+  /// The draft as the user has edited it (starts as [result]'s draft).
+  final AssistantDraft? draft;
+  final AssistantConfirmResult? confirmResult;
+
+  /// Why the last confirm failed (G4). While set, the card stays editable,
+  /// shows this reason and offers "Try again"; confirming again sends the
+  /// edited draft for the same request.
+  final Object? confirmError;
+
+  bool get isPending =>
+      status == AssistantCardStatus.draft ||
+      status == AssistantCardStatus.confirming;
+
+  AssistantCard copyWith({
+    AssistantCardStatus? status,
+    AssistantDraft? draft,
+    AssistantConfirmResult? confirmResult,
+    Object? confirmError,
+    bool clearConfirmError = false,
+  }) => AssistantCard(
+    result: result,
+    status: status ?? this.status,
+    draft: draft ?? this.draft,
+    confirmResult: confirmResult ?? this.confirmResult,
+    confirmError: clearConfirmError ? null : (confirmError ?? this.confirmError),
+  );
+}
+
 @immutable
 class AssistantState {
   const AssistantState({
@@ -63,13 +125,12 @@ class AssistantState {
     this.posProfile,
     this.phase = AssistantPhase.idle,
     this.recordingSeconds = 0,
-    this.result,
-    this.draft,
-    this.confirmResult,
-    this.confirmError,
+    this.cards = const [],
     this.error,
     this.errorSerial = 0,
     this.sentImage,
+    this.lastInputWasVoice = false,
+    this.speakerPref,
   });
 
   final bool bootstrapLoading;
@@ -81,18 +142,9 @@ class AssistantState {
   final String? posProfile;
   final AssistantPhase phase;
   final int recordingSeconds;
-  final AssistantInterpretResult? result;
 
-  /// The draft as the user has edited it (starts as [result]'s draft).
-  final AssistantDraft? draft;
-  final AssistantConfirmResult? confirmResult;
-
-  /// Why the last confirm failed (G4). While set, the card stays editable,
-  /// shows this reason and offers "Try again"; confirming again sends the
-  /// edited draft for the same request.
-  final Object? confirmError;
-
-  bool get confirmFailed => confirmError != null;
+  /// The actions of the last note, in the order said (first = the v1 result).
+  final List<AssistantCard> cards;
 
   /// The last failure: an [AssistantLocalError] or a network/server error.
   final Object? error;
@@ -102,6 +154,42 @@ class AssistantState {
 
   /// A thumbnail of the photo that was sent with the current request.
   final Uint8List? sentImage;
+
+  /// Whether the last request was a voice note (drives the speaker default).
+  final bool lastInputWasVoice;
+
+  /// The user's own speaker choice, remembered per device; null = never set.
+  final bool? speakerPref;
+
+  /// Spoken replies: the user's choice, else on after a voice note only.
+  bool get speakerOn => speakerPref ?? lastInputWasVoice;
+
+  // First-action views, kept for the single-card callers.
+  AssistantCard? get firstCard => cards.isEmpty ? null : cards.first;
+  AssistantInterpretResult? get result => firstCard?.result;
+  AssistantDraft? get draft => firstCard?.draft;
+
+  /// The first posted card's result.
+  AssistantConfirmResult? get confirmResult {
+    for (final card in cards) {
+      if (card.confirmResult != null) return card.confirmResult;
+    }
+    return null;
+  }
+
+  /// The first failed confirm's reason.
+  Object? get confirmError {
+    for (final card in cards) {
+      if (card.confirmError != null) return card.confirmError;
+    }
+    return null;
+  }
+
+  bool get confirmFailed => confirmError != null;
+
+  /// Cards still on screen, with their position in the note.
+  int get visibleCardCount =>
+      cards.where((c) => c.status != AssistantCardStatus.discarded).length;
 
   int get maxAudioSeconds => bootstrap?.maxAudioSeconds ?? 120;
 
@@ -122,18 +210,14 @@ class AssistantState {
     String? posProfile,
     AssistantPhase? phase,
     int? recordingSeconds,
-    AssistantInterpretResult? result,
-    bool clearResult = false,
-    AssistantDraft? draft,
-    bool clearDraft = false,
-    AssistantConfirmResult? confirmResult,
-    bool clearConfirmResult = false,
-    Object? confirmError,
-    bool clearConfirmError = false,
+    List<AssistantCard>? cards,
+    bool clearCards = false,
     Object? error,
     bool clearError = false,
     Uint8List? sentImage,
     bool clearSentImage = false,
+    bool? lastInputWasVoice,
+    bool? speakerPref,
   }) {
     final newError = clearError ? null : (error ?? this.error);
     return AssistantState(
@@ -147,15 +231,12 @@ class AssistantState {
       posProfile: posProfile ?? this.posProfile,
       phase: phase ?? this.phase,
       recordingSeconds: recordingSeconds ?? this.recordingSeconds,
-      result: clearResult ? null : (result ?? this.result),
-      draft: clearDraft ? null : (draft ?? this.draft),
-      confirmResult:
-          clearConfirmResult ? null : (confirmResult ?? this.confirmResult),
-      confirmError:
-          clearConfirmError ? null : (confirmError ?? this.confirmError),
+      cards: clearCards ? const [] : (cards ?? this.cards),
       error: newError,
       errorSerial: error != null ? errorSerial + 1 : errorSerial,
       sentImage: clearSentImage ? null : (sentImage ?? this.sentImage),
+      lastInputWasVoice: lastInputWasVoice ?? this.lastInputWasVoice,
+      speakerPref: speakerPref ?? this.speakerPref,
     );
   }
 }
@@ -170,6 +251,8 @@ final assistantNotifierProvider =
     return AssistantNotifier(
       ref.watch(assistantRepositoryProvider),
       preferredProfile: selected,
+      speech: ref.watch(assistantSpeechProvider),
+      speakerStore: ref.watch(assistantSpeakerStoreProvider),
     );
   },
 );
@@ -179,11 +262,21 @@ class AssistantNotifier extends StateNotifier<AssistantState> {
     this._repository, {
     bool loadOnCreate = true,
     String? preferredProfile,
-  }) : super(const AssistantState()) {
+    AssistantSpeech? speech,
+    AssistantSpeakerStore? speakerStore,
+  })  : _speech = speech,
+        _speakerStore = speakerStore,
+        super(const AssistantState()) {
+    _speakerReady = _loadSpeakerPref();
     if (loadOnCreate) loadBootstrap(preferredProfile: preferredProfile);
   }
 
   final AssistantRepository _repository;
+  final AssistantSpeech? _speech;
+  final AssistantSpeakerStore? _speakerStore;
+  late final Future<void> _speakerReady;
+  Future<void> _speaking = Future<void>.value();
+  int _speechToken = 0;
   AudioRecorder? _recorder;
   Timer? _ticker;
   bool _stopping = false;
@@ -212,12 +305,11 @@ class AssistantNotifier extends StateNotifier<AssistantState> {
             kind != null && boot.allowedKinds.contains(kind) ? kind : null,
         posProfile: profile,
         phase: state.phase,
-        result: state.result,
-        draft: state.draft,
-        confirmResult: state.confirmResult,
-        confirmError: state.confirmError,
+        cards: state.cards,
         errorSerial: state.errorSerial,
         sentImage: state.sentImage,
+        lastInputWasVoice: state.lastInputWasVoice,
+        speakerPref: state.speakerPref,
       );
     } catch (e) {
       if (!mounted) return;
@@ -251,6 +343,7 @@ class AssistantNotifier extends StateNotifier<AssistantState> {
 
   Future<void> startRecording() async {
     if (!state.acceptsInput) return;
+    stopSpeaking();
     try {
       if (!await _ensureMicPermission()) {
         _fail(AssistantLocalError.micPermissionDenied);
@@ -278,9 +371,7 @@ class AssistantNotifier extends StateNotifier<AssistantState> {
         phase: AssistantPhase.recording,
         recordingSeconds: 0,
         clearError: true,
-        clearResult: true,
-        clearDraft: true,
-        clearConfirmError: true,
+        clearCards: true,
         clearSentImage: true,
       );
       _ticker?.cancel();
@@ -344,6 +435,11 @@ class AssistantNotifier extends StateNotifier<AssistantState> {
     );
   }
 
+  /// Runs the voice path without a microphone (tests only).
+  @visibleForTesting
+  Future<void> debugSendVoice({String? text}) =>
+      _interpret(text: text, audioData: 'AAAA', audioMime: 'audio/mp4');
+
   Future<void> cancelRecording() async {
     if (state.phase != AssistantPhase.recording) return;
     _ticker?.cancel();
@@ -398,14 +494,13 @@ class AssistantNotifier extends StateNotifier<AssistantState> {
     String? kind,
   }) async {
     final keepImage = imageData != null;
+    stopSpeaking();
     state = state.copyWith(
       phase: AssistantPhase.sending,
       clearError: true,
-      clearResult: true,
-      clearDraft: true,
-      clearConfirmResult: true,
-      clearConfirmError: true,
+      clearCards: true,
       clearSentImage: !keepImage,
+      lastInputWasVoice: audioData != null,
     );
     try {
       final result = await _repository.interpret(
@@ -418,11 +513,27 @@ class AssistantNotifier extends StateNotifier<AssistantState> {
         posProfile: state.posProfile,
       );
       if (!mounted) return;
-      state = state.copyWith(
-        phase: result.hasDraft ? AssistantPhase.draft : AssistantPhase.answer,
-        result: result,
-        draft: result.draft,
-      );
+      final cards = [
+        for (final action in result.allActions)
+          action.hasDraft
+              ? AssistantCard(
+                  result: action,
+                  status: AssistantCardStatus.draft,
+                  draft: action.draft,
+                )
+              : AssistantCard(
+                  result: action,
+                  status: AssistantCardStatus.answered,
+                ),
+      ];
+      state = state.copyWith(cards: cards, phase: _phaseFor(cards));
+      await _speakerReady;
+      if (!mounted) return;
+      if (state.speakerOn) {
+        _speaking = _speakAll([
+          for (final card in cards) ?card.result.spoken,
+        ]);
+      }
     } catch (e) {
       if (!mounted) return;
       state = state.copyWith(phase: AssistantPhase.idle);
@@ -430,48 +541,107 @@ class AssistantNotifier extends StateNotifier<AssistantState> {
     }
   }
 
-  // ── Draft ───────────────────────────────────────────────────────────────
+  // ── Cards ───────────────────────────────────────────────────────────────
 
-  void updateDraft(AssistantDraft draft) {
-    if (state.phase != AssistantPhase.draft) return;
-    state = state.copyWith(draft: draft);
+  static AssistantPhase _phaseFor(List<AssistantCard> cards) {
+    if (cards.any((c) => c.status == AssistantCardStatus.confirming)) {
+      return AssistantPhase.confirming;
+    }
+    if (cards.any((c) => c.status == AssistantCardStatus.draft)) {
+      return AssistantPhase.draft;
+    }
+    if (cards.any((c) => c.status == AssistantCardStatus.confirmed)) {
+      return AssistantPhase.done;
+    }
+    if (cards.any((c) => c.status == AssistantCardStatus.answered)) {
+      return AssistantPhase.answer;
+    }
+    return AssistantPhase.idle;
   }
 
-  Future<void> confirm() async {
-    final result = state.result;
-    final draft = state.draft;
-    if (state.phase != AssistantPhase.draft || result == null || draft == null) {
-      return;
-    }
+  /// Replaces card [index] (only while it is still the card for [request]:
+  /// the screen may have been reset meanwhile) and re-derives the phase.
+  void _patchCard(
+    int index,
+    String request,
+    AssistantCard Function(AssistantCard card) change, {
+    bool clearError = false,
+  }) {
+    if (!mounted) return;
+    final cards = [...state.cards];
+    if (index < 0 || index >= cards.length) return;
+    if (cards[index].result.request != request) return;
+    cards[index] = change(cards[index]);
+    state = state.copyWith(
+      cards: cards,
+      phase: _phaseFor(cards),
+      clearError: clearError,
+    );
+  }
+
+  AssistantCard? _cardAt(int index, AssistantCardStatus status) {
+    if (index < 0 || index >= state.cards.length) return null;
+    final card = state.cards[index];
+    return card.status == status ? card : null;
+  }
+
+  void updateDraft(AssistantDraft draft, {int index = 0}) {
+    final card = _cardAt(index, AssistantCardStatus.draft);
+    if (card == null) return;
+    _patchCard(index, card.result.request, (c) => c.copyWith(draft: draft));
+  }
+
+  /// Confirms card [index] only; the other cards stay as they are.
+  Future<void> confirm({int index = 0}) async {
+    final card = _cardAt(index, AssistantCardStatus.draft);
+    final draft = card?.draft;
+    if (card == null || draft == null) return;
     if (!draft.isComplete) {
       _fail(AssistantLocalError.draftIncomplete);
       return;
     }
-    state = state.copyWith(phase: AssistantPhase.confirming, clearError: true);
+    final request = card.result.request;
+    _patchCard(
+      index,
+      request,
+      (c) => c.copyWith(status: AssistantCardStatus.confirming),
+      clearError: true,
+    );
     try {
       final confirmed =
-          await _repository.confirm(request: result.request, draft: draft);
-      if (!mounted) return;
-      state = state.copyWith(
-        phase: AssistantPhase.done,
-        confirmResult: confirmed,
-        clearConfirmError: true,
+          await _repository.confirm(request: request, draft: draft);
+      _patchCard(
+        index,
+        request,
+        (c) => c.copyWith(
+          status: AssistantCardStatus.confirmed,
+          confirmResult: confirmed,
+          clearConfirmError: true,
+        ),
       );
     } catch (e) {
       if (!mounted) return;
       // Back to the card, edits intact, so the user can fix and try again
       // (the server lets a Failed request be confirmed once more, G4).
-      state = state.copyWith(phase: AssistantPhase.draft, confirmError: e);
+      _patchCard(
+        index,
+        request,
+        (c) => c.copyWith(status: AssistantCardStatus.draft, confirmError: e),
+      );
       _fail(e);
     }
   }
 
-  Future<void> discard() async {
-    final request = state.result?.request;
-    if (state.isBusy) return;
-    if (request != null &&
-        request.isNotEmpty &&
-        state.phase == AssistantPhase.draft) {
+  /// Discards card [index]; the last card to go resets the screen.
+  Future<void> discard({int index = 0}) async {
+    if (index < 0 || index >= state.cards.length) return;
+    final card = state.cards[index];
+    if (card.status == AssistantCardStatus.confirming ||
+        state.phase == AssistantPhase.sending) {
+      return;
+    }
+    final request = card.result.request;
+    if (request.isNotEmpty && card.status == AssistantCardStatus.draft) {
       try {
         await _repository.discard(request);
       } catch (e) {
@@ -481,22 +651,66 @@ class AssistantNotifier extends StateNotifier<AssistantState> {
       }
     }
     if (!mounted) return;
-    reset();
+    _patchCard(
+      index,
+      request,
+      (c) => c.copyWith(status: AssistantCardStatus.discarded),
+    );
+    final left = state.cards.where(
+      (c) => c.status != AssistantCardStatus.discarded,
+    );
+    if (left.isEmpty) reset();
   }
 
   /// Back to an empty screen for the next request.
   void reset() {
+    stopSpeaking();
     state = state.copyWith(
       phase: AssistantPhase.idle,
       recordingSeconds: 0,
-      clearResult: true,
-      clearDraft: true,
-      clearConfirmResult: true,
-      clearConfirmError: true,
+      clearCards: true,
       clearError: true,
       clearSentImage: true,
     );
   }
+
+  // ── Spoken replies ──────────────────────────────────────────────────────
+
+  Future<void> _loadSpeakerPref() async {
+    final store = _speakerStore;
+    if (store == null) return;
+    final saved = await store.load();
+    if (!mounted || saved == null) return;
+    state = state.copyWith(speakerPref: saved);
+  }
+
+  /// The speaker toggle: remembered per device.
+  Future<void> setSpeaker(bool on) async {
+    state = state.copyWith(speakerPref: on);
+    if (!on) stopSpeaking();
+    await _speakerStore?.save(on);
+  }
+
+  Future<void> _speakAll(List<String> lines) async {
+    final speech = _speech;
+    if (speech == null) return;
+    final token = ++_speechToken;
+    for (final line in lines) {
+      if (!mounted || token != _speechToken) return;
+      await speech.speak(line);
+    }
+  }
+
+  /// Stops whatever is being read (and what is still queued).
+  void stopSpeaking() {
+    _speechToken++;
+    final speech = _speech;
+    if (speech != null) unawaited(speech.stop());
+  }
+
+  /// Completes when the replies queued by the last request were read.
+  @visibleForTesting
+  Future<void> get speechIdle => _speaking;
 
   void _fail(Object error) {
     if (!mounted) return;
@@ -506,6 +720,9 @@ class AssistantNotifier extends StateNotifier<AssistantState> {
   @override
   void dispose() {
     _ticker?.cancel();
+    _speechToken++;
+    final speech = _speech;
+    if (speech != null) unawaited(speech.stop());
     final recorder = _recorder;
     if (recorder != null) {
       // Fire and forget: a recording still open when the screen closes is

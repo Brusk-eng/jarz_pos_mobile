@@ -22464,4 +22464,222 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get assistantTryAgain => 'Try again';
+
+  @override
+  String get assistantKindMonthlyPay => 'Rent / salary';
+
+  @override
+  String get assistantKindJourneyNote => 'Visit note';
+
+  @override
+  String get assistantKindNewLead => 'New lead';
+
+  @override
+  String get assistantKindTask => 'Task';
+
+  @override
+  String get assistantKindOrderNote => 'Order note';
+
+  @override
+  String get assistantKindLabelOrder => 'Label order';
+
+  @override
+  String get assistantKindRoster => 'Roster';
+
+  @override
+  String get assistantKindBusiness => 'Business numbers';
+
+  @override
+  String get assistantSpeakerOn => 'Spoken replies are on';
+
+  @override
+  String get assistantSpeakerOff => 'Spoken replies are off';
+
+  @override
+  String assistantCardOf(int n, int total) {
+    return '$n of $total';
+  }
+
+  @override
+  String get assistantRefSearchHint => 'Search…';
+
+  @override
+  String get assistantRefNothingFound => 'Nothing found';
+
+  @override
+  String get assistantMonthlyPayTitle => 'Monthly payment';
+
+  @override
+  String get assistantPayTargetRecurring => 'Rent / expense';
+
+  @override
+  String get assistantPayTargetSalary => 'Salary';
+
+  @override
+  String get assistantEmployeeLabel => 'Employee';
+
+  @override
+  String get assistantExpenseLabel => 'Expense';
+
+  @override
+  String get assistantPickEmployee => 'Choose the employee';
+
+  @override
+  String get assistantPickRecurring => 'Choose the expense';
+
+  @override
+  String get assistantMonthLabel => 'Month';
+
+  @override
+  String assistantMonthlyDue(String due, String paid, String left) {
+    return 'Due $due · paid $paid · left $left';
+  }
+
+  @override
+  String assistantAmountExceedsRemaining(String amount) {
+    return 'More than what is left ($amount). The server may refuse it.';
+  }
+
+  @override
+  String get assistantPayingAccountLabel => 'Paid from';
+
+  @override
+  String get assistantPickAccount => 'Choose the account';
+
+  @override
+  String get assistantPaymentDateLabel => 'Payment date';
+
+  @override
+  String get assistantJourneyTitle => 'Visit note';
+
+  @override
+  String get assistantPartyLabel => 'Lead / customer';
+
+  @override
+  String get assistantPickParty => 'Choose the lead or customer';
+
+  @override
+  String get assistantEntryDateLabel => 'Visit date';
+
+  @override
+  String get assistantEntryTypeLabel => 'Type';
+
+  @override
+  String get assistantNoneOption => 'None';
+
+  @override
+  String get assistantOutcomeLabel => 'Outcome';
+
+  @override
+  String get assistantContactPersonLabel => 'Contact person';
+
+  @override
+  String get assistantContactRoleLabel => 'Role';
+
+  @override
+  String get assistantContactPhoneLabel => 'Phone';
+
+  @override
+  String get assistantNextActionLabel => 'Next step';
+
+  @override
+  String get assistantNextActionDateLabel => 'Next step date';
+
+  @override
+  String get assistantNewLeadTitle => 'New lead';
+
+  @override
+  String get assistantLeadDuplicates => 'Looks like leads you already have:';
+
+  @override
+  String get assistantLeadNameLabel => 'Lead name';
+
+  @override
+  String get assistantCompanyLabel => 'Company';
+
+  @override
+  String get assistantMobileLabel => 'Mobile';
+
+  @override
+  String get assistantAreaLabel => 'Area';
+
+  @override
+  String get assistantTaskTitle => 'New task';
+
+  @override
+  String get assistantTaskTitleLabel => 'Title';
+
+  @override
+  String get assistantAssigneeLabel => 'Assigned to';
+
+  @override
+  String get assistantPickAssignee => 'Choose who does it';
+
+  @override
+  String get assistantDueDateLabel => 'Due date';
+
+  @override
+  String get assistantPriorityLabel => 'Priority';
+
+  @override
+  String get assistantDescriptionLabel => 'Details';
+
+  @override
+  String get assistantOrderNoteTitle => 'Order note';
+
+  @override
+  String get assistantOrderLabel => 'Order';
+
+  @override
+  String get assistantPickOrder => 'Choose the order';
+
+  @override
+  String get assistantLabelOrderTitle => 'Label print order';
+
+  @override
+  String get assistantLabelLabel => 'Label';
+
+  @override
+  String get assistantPickLabel => 'Choose the label';
+
+  @override
+  String get assistantSheetsLabel => 'Sheets';
+
+  @override
+  String assistantLabelStock(String onHand, String perSheet) {
+    return 'In stock: $onHand · $perSheet per sheet';
+  }
+
+  @override
+  String get assistantRosterTitle => 'Roster change';
+
+  @override
+  String get assistantRosterActionDayOff => 'Day off';
+
+  @override
+  String get assistantRosterActionShift => 'Shift';
+
+  @override
+  String get assistantRosterDateLabel => 'Date';
+
+  @override
+  String get assistantShiftTypeLabel => 'Shift';
+
+  @override
+  String get assistantOffTypeLabel => 'Day-off type';
+
+  @override
+  String get assistantCoverLabel => 'Covered by';
+
+  @override
+  String get assistantPickCover => 'Choose who covers';
+
+  @override
+  String get assistantCoverNone => 'No cover';
+
+  @override
+  String get assistantCoverShiftLabel => 'Cover shift';
+
+  @override
+  String get assistantCoverSamePerson => 'The cover must be someone else.';
 }

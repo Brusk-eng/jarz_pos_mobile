@@ -14,6 +14,14 @@ abstract final class AssistantKind {
   static const supplierPayment = 'supplier_payment';
   static const stockTransfer = 'stock_transfer';
   static const stockQuestion = 'stock_question';
+  static const monthlyPayment = 'monthly_payment';
+  static const journeyNote = 'journey_note';
+  static const newLead = 'new_lead';
+  static const task = 'task';
+  static const orderNote = 'order_note';
+  static const labelOrder = 'label_order';
+  static const rosterChange = 'roster_change';
+  static const businessQuestion = 'business_question';
   static const unsupported = 'unsupported';
 
   /// The kinds a user can pick on a chip, in display order. `unsupported` is
@@ -27,7 +35,19 @@ abstract final class AssistantKind {
     inventoryCount,
     stockTransfer,
     stockQuestion,
+    monthlyPayment,
+    journeyNote,
+    newLead,
+    task,
+    orderNote,
+    labelOrder,
+    rosterChange,
+    businessQuestion,
   ];
+
+  /// Kinds that are answered on the spot: no draft, no Confirm.
+  static bool isAnswerKind(String kind) =>
+      kind == stockQuestion || kind == businessQuestion || kind == unsupported;
 }
 
 /// `high` / `medium` / `low`.
@@ -181,6 +201,57 @@ class AssistantPaymentSource {
   }
 }
 
+/// A plain value + label option (a shift type, a day-off type).
+class AssistantOption {
+  const AssistantOption({required this.value, required this.label});
+
+  final String value;
+  final String label;
+
+  /// A bare string, or a map carrying the value under one of the usual keys.
+  static AssistantOption? parse(dynamic raw) {
+    if (raw is Map) {
+      final map = Map<String, dynamic>.from(raw);
+      final value = _str(
+        map['value'] ?? map['name'] ?? map['shift_type'] ?? map['id'],
+      );
+      if (value == null) return null;
+      return AssistantOption(
+        value: value,
+        label: _str(map['label'] ?? map['shift_name']) ?? value,
+      );
+    }
+    final value = _str(raw);
+    return value == null ? null : AssistantOption(value: value, label: value);
+  }
+}
+
+/// `bootstrap.roster`: what a roster change may pick from.
+class AssistantRosterOptions {
+  const AssistantRosterOptions({
+    this.shiftTypes = const [],
+    this.offTypes = const [],
+  });
+
+  final List<AssistantOption> shiftTypes;
+  final List<AssistantOption> offTypes;
+
+  static const empty = AssistantRosterOptions();
+
+  factory AssistantRosterOptions.fromJson(dynamic json) {
+    final map = _asMap(json);
+    List<AssistantOption> parse(dynamic rows) => rows is List
+        ? [
+            for (final row in rows) ?AssistantOption.parse(row),
+          ]
+        : const [];
+    return AssistantRosterOptions(
+      shiftTypes: parse(map['shift_types']),
+      offTypes: parse(map['off_types']),
+    );
+  }
+}
+
 class AssistantBootstrap {
   const AssistantBootstrap({
     required this.kinds,
@@ -189,7 +260,17 @@ class AssistantBootstrap {
     this.maxAudioSeconds = 120,
     this.transfer = AssistantTransferOptions.empty,
     this.expensePaymentSources = const [],
+    this.monthlyPaymentSources = const [],
+    this.roster = AssistantRosterOptions.empty,
+    this.businessTopics = const [],
   });
+
+  /// `sales` / `cash` / `supplier_owed`: what this user may ask about.
+  final List<String> businessTopics;
+
+  /// Accounts a rent / salary payment may come from (Release 2).
+  final List<AssistantPaymentSource> monthlyPaymentSources;
+  final AssistantRosterOptions roster;
 
   /// Both optional: an older server does not send them.
   final AssistantTransferOptions transfer;
@@ -227,6 +308,17 @@ class AssistantBootstrap {
           .map(AssistantPaymentSource.fromJson)
           .where((s) => s.account.isNotEmpty)
           .toList(),
+      monthlyPaymentSources: _mapList(json['monthly_payment_sources'])
+          .map(AssistantPaymentSource.fromJson)
+          .where((s) => s.account.isNotEmpty)
+          .toList(),
+      roster: AssistantRosterOptions.fromJson(json['roster']),
+      businessTopics: json['business_topics'] is List
+          ? [
+              for (final t in json['business_topics'] as List)
+                if (_str(t) != null) _str(t)!,
+            ]
+          : const [],
     );
   }
 }
@@ -264,6 +356,20 @@ sealed class AssistantDraft {
         return SupplierPaymentDraft.fromJson(map);
       case AssistantKind.stockTransfer:
         return StockTransferDraft.fromJson(map);
+      case AssistantKind.monthlyPayment:
+        return MonthlyPaymentDraft.fromJson(map);
+      case AssistantKind.journeyNote:
+        return JourneyNoteDraft.fromJson(map);
+      case AssistantKind.newLead:
+        return NewLeadDraft.fromJson(map);
+      case AssistantKind.task:
+        return TaskDraft.fromJson(map);
+      case AssistantKind.orderNote:
+        return OrderNoteDraft.fromJson(map);
+      case AssistantKind.labelOrder:
+        return LabelOrderDraft.fromJson(map);
+      case AssistantKind.rosterChange:
+        return RosterChangeDraft.fromJson(map);
       default:
         return null;
     }
@@ -1284,6 +1390,752 @@ class StockTransferDraft extends AssistantDraft {
   };
 }
 
+// ── Release 2 drafts ──────────────────────────────────────────────────────
+
+/// A text field's value on the wire: blank is null.
+String? _nz(String? value) {
+  final text = value?.trim();
+  return text == null || text.isEmpty ? null : text;
+}
+
+bool _filled(String? value) => _nz(value) != null;
+
+// Monthly payment -----------------------------------------------------------
+
+class MonthlyPaymentDraft extends AssistantDraft {
+  const MonthlyPaymentDraft({
+    this.target,
+    this.recurringExpense,
+    this.expenseName,
+    this.employee,
+    this.employeeName,
+    this.targetText,
+    this.month,
+    this.amount = 0,
+    this.payingAccount,
+    this.paymentDate,
+    this.remarks,
+    this.dueAmount,
+    this.paidAmount,
+    this.remaining,
+  });
+
+  static const targetRecurring = 'recurring';
+  static const targetSalary = 'salary';
+
+  /// `recurring` (rent, utilities...) or `salary`.
+  final String? target;
+  final String? recurringExpense;
+  final String? expenseName;
+  final String? employee;
+  final String? employeeName;
+  final String? targetText;
+
+  /// `YYYY-MM`.
+  final String? month;
+  final double amount;
+  final String? payingAccount;
+  final String? paymentDate;
+  final String? remarks;
+
+  /// What the month's row says (server-filled); null once the target changed.
+  final double? dueAmount;
+  final double? paidAmount;
+  final double? remaining;
+
+  @override
+  String get kind => AssistantKind.monthlyPayment;
+
+  bool get isSalary => target == targetSalary;
+
+  /// The picked row's code (expense or employee).
+  String? get targetCode => isSalary ? employee : recurringExpense;
+  String? get targetLabel => isSalary ? employeeName : expenseName;
+
+  static const _epsilon = 0.005;
+
+  /// More than what is left this month: warned about, never blocked (the
+  /// server refuses an overpay itself).
+  bool get exceedsRemaining => remaining != null && amount > remaining! + _epsilon;
+
+  @override
+  bool get isComplete =>
+      (target == targetRecurring || target == targetSalary) &&
+      _filled(targetCode) &&
+      _filled(month) &&
+      amount > 0 &&
+      _filled(payingAccount) &&
+      _filled(paymentDate);
+
+  MonthlyPaymentDraft withTarget({
+    required String target,
+    required String code,
+    String? label,
+  }) => MonthlyPaymentDraft(
+    target: target,
+    recurringExpense: target == targetRecurring ? code : null,
+    expenseName: target == targetRecurring ? label : null,
+    employee: target == targetSalary ? code : null,
+    employeeName: target == targetSalary ? label : null,
+    targetText: targetText,
+    month: month,
+    amount: amount,
+    payingAccount: payingAccount,
+    paymentDate: paymentDate,
+    remarks: remarks,
+  );
+
+  /// Rent <-> salary: the old pick no longer applies.
+  MonthlyPaymentDraft withTargetKind(String value) => MonthlyPaymentDraft(
+    target: value,
+    targetText: targetText,
+    month: month,
+    amount: amount,
+    payingAccount: payingAccount,
+    paymentDate: paymentDate,
+    remarks: remarks,
+  );
+
+  /// A different month has different amounts due / paid.
+  MonthlyPaymentDraft withMonth(String value) => MonthlyPaymentDraft(
+    target: target,
+    recurringExpense: recurringExpense,
+    expenseName: expenseName,
+    employee: employee,
+    employeeName: employeeName,
+    targetText: targetText,
+    month: value,
+    amount: amount,
+    payingAccount: payingAccount,
+    paymentDate: paymentDate,
+    remarks: remarks,
+  );
+
+  MonthlyPaymentDraft copyWith({
+    double? amount,
+    String? payingAccount,
+    String? paymentDate,
+    String? remarks,
+  }) => MonthlyPaymentDraft(
+    target: target,
+    recurringExpense: recurringExpense,
+    expenseName: expenseName,
+    employee: employee,
+    employeeName: employeeName,
+    targetText: targetText,
+    month: month,
+    amount: amount ?? this.amount,
+    payingAccount: payingAccount ?? this.payingAccount,
+    paymentDate: paymentDate ?? this.paymentDate,
+    remarks: remarks ?? this.remarks,
+    dueAmount: dueAmount,
+    paidAmount: paidAmount,
+    remaining: remaining,
+  );
+
+  factory MonthlyPaymentDraft.fromJson(Map<String, dynamic> json) {
+    final target = _str(json['target'])?.toLowerCase();
+    return MonthlyPaymentDraft(
+      target: target == targetRecurring || target == targetSalary
+          ? target
+          : null,
+      recurringExpense: _str(json['recurring_expense']),
+      expenseName: _str(json['expense_name']),
+      employee: _str(json['employee']),
+      employeeName: _str(json['employee_name']),
+      targetText: _str(json['target_text']),
+      month: _str(json['month']),
+      amount: _num(json['amount']),
+      payingAccount: _str(json['paying_account']),
+      paymentDate: _str(json['payment_date']),
+      remarks: _str(json['remarks']),
+      dueAmount: _numOrNull(json['due_amount']),
+      paidAmount: _numOrNull(json['paid_amount']),
+      remaining: _numOrNull(json['remaining']),
+    );
+  }
+
+  @override
+  Map<String, dynamic> toJson() => {
+    'target': target,
+    'recurring_expense': recurringExpense,
+    'expense_name': expenseName,
+    'employee': employee,
+    'employee_name': employeeName,
+    'target_text': targetText,
+    'month': month,
+    'amount': _wireNum(amount),
+    'paying_account': payingAccount,
+    'payment_date': paymentDate,
+    'remarks': _nz(remarks),
+    'due_amount': dueAmount == null ? null : _wireNum(dueAmount!),
+    'paid_amount': paidAmount == null ? null : _wireNum(paidAmount!),
+    'remaining': remaining == null ? null : _wireNum(remaining!),
+  };
+}
+
+// Journey note --------------------------------------------------------------
+
+class JourneyNoteDraft extends AssistantDraft {
+  const JourneyNoteDraft({
+    this.referenceDoctype,
+    this.referenceName,
+    this.referenceLabel,
+    this.referenceText,
+    this.entryDate,
+    this.entryType,
+    this.note,
+    this.outcome,
+    this.contactPerson,
+    this.contactRole,
+    this.contactPhone,
+    this.nextAction,
+    this.nextActionDate,
+    this.confidence,
+  });
+
+  /// How sure the server is of the party match (`high` / `medium` / `low`).
+  final String? confidence;
+
+  /// `Lead` / `Customer` / `Opportunity`.
+  final String? referenceDoctype;
+  final String? referenceName;
+  final String? referenceLabel;
+  final String? referenceText;
+  final String? entryDate;
+  final String? entryType;
+  final String? note;
+  final String? outcome;
+  final String? contactPerson;
+  final String? contactRole;
+  final String? contactPhone;
+  final String? nextAction;
+  final String? nextActionDate;
+
+  @override
+  String get kind => AssistantKind.journeyNote;
+
+  @override
+  bool get isComplete =>
+      _filled(referenceDoctype) &&
+      _filled(referenceName) &&
+      _filled(entryDate) &&
+      _filled(note);
+
+  /// A picked party: `Lead::<name>` / `Customer::<name>` (the `party` search).
+  JourneyNoteDraft withReference(String doctype, String name, String? label) =>
+      copyWith(
+        referenceDoctype: doctype,
+        referenceName: name,
+        referenceLabel: label ?? name,
+      );
+
+  JourneyNoteDraft copyWith({
+    String? referenceDoctype,
+    String? referenceName,
+    String? referenceLabel,
+    String? entryDate,
+    String? entryType,
+    String? note,
+    String? outcome,
+    String? contactPerson,
+    String? contactRole,
+    String? contactPhone,
+    String? nextAction,
+    String? nextActionDate,
+    bool clearEntryType = false,
+    bool clearOutcome = false,
+    bool clearNextActionDate = false,
+  }) => JourneyNoteDraft(
+    referenceDoctype: referenceDoctype ?? this.referenceDoctype,
+    referenceName: referenceName ?? this.referenceName,
+    referenceLabel: referenceLabel ?? this.referenceLabel,
+    referenceText: referenceText,
+    entryDate: entryDate ?? this.entryDate,
+    entryType: clearEntryType ? null : (entryType ?? this.entryType),
+    note: note ?? this.note,
+    outcome: clearOutcome ? null : (outcome ?? this.outcome),
+    contactPerson: contactPerson ?? this.contactPerson,
+    contactRole: contactRole ?? this.contactRole,
+    contactPhone: contactPhone ?? this.contactPhone,
+    nextAction: nextAction ?? this.nextAction,
+    nextActionDate: clearNextActionDate
+        ? null
+        : (nextActionDate ?? this.nextActionDate),
+    confidence: confidence,
+  );
+
+  factory JourneyNoteDraft.fromJson(Map<String, dynamic> json) =>
+      JourneyNoteDraft(
+        referenceDoctype: _str(json['reference_doctype']),
+        referenceName: _str(json['reference_name']),
+        referenceLabel: _str(json['reference_label']),
+        referenceText: _str(json['reference_text']),
+        entryDate: _str(json['entry_date']),
+        entryType: _str(json['entry_type']),
+        note: _str(json['note']),
+        outcome: _str(json['outcome']),
+        contactPerson: _str(json['contact_person']),
+        contactRole: _str(json['contact_role']),
+        contactPhone: _str(json['contact_phone']),
+        nextAction: _str(json['next_action']),
+        nextActionDate: _str(json['next_action_date']),
+        confidence: _str(json['confidence']),
+      );
+
+  @override
+  Map<String, dynamic> toJson() => {
+    'reference_doctype': referenceDoctype,
+    'reference_name': referenceName,
+    'reference_label': referenceLabel,
+    'reference_text': referenceText,
+    'entry_date': entryDate,
+    'entry_type': entryType,
+    'note': _nz(note),
+    'outcome': outcome,
+    'contact_person': _nz(contactPerson),
+    'contact_role': _nz(contactRole),
+    'contact_phone': _nz(contactPhone),
+    'next_action': _nz(nextAction),
+    'next_action_date': nextActionDate,
+    if (confidence != null) 'confidence': confidence,
+  };
+}
+
+// New lead ------------------------------------------------------------------
+
+class LeadDuplicate {
+  const LeadDuplicate({required this.name, this.leadName});
+
+  final String name;
+  final String? leadName;
+
+  factory LeadDuplicate.fromJson(Map<String, dynamic> json) => LeadDuplicate(
+    name: _str(json['name']) ?? '',
+    leadName: _str(json['lead_name']),
+  );
+
+  Map<String, dynamic> toJson() => {'name': name, 'lead_name': leadName};
+}
+
+class NewLeadDraft extends AssistantDraft {
+  const NewLeadDraft({
+    this.leadName,
+    this.companyName,
+    this.mobileNo,
+    this.primaryArea,
+    this.notes,
+    this.category,
+    this.possibleDuplicates = const [],
+  });
+
+  final String? leadName;
+  final String? companyName;
+  final String? mobileNo;
+  final String? primaryArea;
+  final String? notes;
+  final String? category;
+  final List<LeadDuplicate> possibleDuplicates;
+
+  @override
+  String get kind => AssistantKind.newLead;
+
+  @override
+  bool get isComplete => _filled(leadName);
+
+  NewLeadDraft copyWith({
+    String? leadName,
+    String? companyName,
+    String? mobileNo,
+    String? primaryArea,
+    String? notes,
+    String? category,
+  }) => NewLeadDraft(
+    leadName: leadName ?? this.leadName,
+    companyName: companyName ?? this.companyName,
+    mobileNo: mobileNo ?? this.mobileNo,
+    primaryArea: primaryArea ?? this.primaryArea,
+    notes: notes ?? this.notes,
+    category: category ?? this.category,
+    possibleDuplicates: possibleDuplicates,
+  );
+
+  factory NewLeadDraft.fromJson(Map<String, dynamic> json) => NewLeadDraft(
+    leadName: _str(json['lead_name']),
+    companyName: _str(json['company_name']),
+    mobileNo: _str(json['mobile_no']),
+    primaryArea: _str(json['primary_area']),
+    notes: _str(json['notes']),
+    category: _str(json['category']),
+    possibleDuplicates: _mapList(json['possible_duplicates'])
+        .map(LeadDuplicate.fromJson)
+        .where((d) => d.name.isNotEmpty)
+        .toList(),
+  );
+
+  @override
+  Map<String, dynamic> toJson() => {
+    'lead_name': _nz(leadName),
+    'company_name': _nz(companyName),
+    'mobile_no': _nz(mobileNo),
+    'primary_area': _nz(primaryArea),
+    'notes': _nz(notes),
+    'category': category,
+    'possible_duplicates': [for (final d in possibleDuplicates) d.toJson()],
+  };
+}
+
+// Task ----------------------------------------------------------------------
+
+class TaskDraft extends AssistantDraft {
+  const TaskDraft({
+    this.title,
+    this.description,
+    this.assignedTo,
+    this.assignedLabel,
+    this.assignedText,
+    this.dueDate,
+    this.priority,
+    this.branch,
+  });
+
+  static const priorities = <String>['Normal', 'High', 'Urgent'];
+
+  final String? title;
+  final String? description;
+  final String? assignedTo;
+  final String? assignedLabel;
+  final String? assignedText;
+  final String? dueDate;
+  final String? priority;
+  final String? branch;
+
+  @override
+  String get kind => AssistantKind.task;
+
+  @override
+  bool get isComplete => _filled(title) && _filled(assignedTo);
+
+  TaskDraft withAssignee(String user, String? label) => copyWith(
+    assignedTo: user,
+    assignedLabel: label ?? user,
+  );
+
+  TaskDraft copyWith({
+    String? title,
+    String? description,
+    String? assignedTo,
+    String? assignedLabel,
+    String? dueDate,
+    String? priority,
+    bool clearDueDate = false,
+  }) => TaskDraft(
+    title: title ?? this.title,
+    description: description ?? this.description,
+    assignedTo: assignedTo ?? this.assignedTo,
+    assignedLabel: assignedLabel ?? this.assignedLabel,
+    assignedText: assignedText,
+    dueDate: clearDueDate ? null : (dueDate ?? this.dueDate),
+    priority: priority ?? this.priority,
+    branch: branch,
+  );
+
+  factory TaskDraft.fromJson(Map<String, dynamic> json) => TaskDraft(
+    title: _str(json['title']),
+    description: _str(json['description']),
+    assignedTo: _str(json['assigned_to']),
+    assignedLabel: _str(json['assigned_label']),
+    assignedText: _str(json['assigned_text']),
+    dueDate: _str(json['due_date']),
+    priority: _str(json['priority']),
+    branch: _str(json['branch']),
+  );
+
+  @override
+  Map<String, dynamic> toJson() => {
+    'title': _nz(title),
+    'description': _nz(description),
+    'assigned_to': assignedTo,
+    'assigned_label': assignedLabel,
+    'assigned_text': assignedText,
+    'due_date': dueDate,
+    'priority': priority,
+    'branch': branch,
+  };
+}
+
+// Order note ----------------------------------------------------------------
+
+class OrderNoteDraft extends AssistantDraft {
+  const OrderNoteDraft({
+    this.invoice,
+    this.invoiceLabel,
+    this.invoiceText,
+    this.note,
+  });
+
+  final String? invoice;
+  final String? invoiceLabel;
+  final String? invoiceText;
+  final String? note;
+
+  @override
+  String get kind => AssistantKind.orderNote;
+
+  @override
+  bool get isComplete => _filled(invoice) && _filled(note);
+
+  OrderNoteDraft withInvoice(String name, String? label) => OrderNoteDraft(
+    invoice: name,
+    invoiceLabel: label ?? name,
+    invoiceText: invoiceText,
+    note: note,
+  );
+
+  OrderNoteDraft copyWith({String? note}) => OrderNoteDraft(
+    invoice: invoice,
+    invoiceLabel: invoiceLabel,
+    invoiceText: invoiceText,
+    note: note ?? this.note,
+  );
+
+  factory OrderNoteDraft.fromJson(Map<String, dynamic> json) => OrderNoteDraft(
+    invoice: _str(json['invoice']),
+    invoiceLabel: _str(json['invoice_label']),
+    invoiceText: _str(json['invoice_text']),
+    note: _str(json['note']),
+  );
+
+  @override
+  Map<String, dynamic> toJson() => {
+    'invoice': invoice,
+    'invoice_label': invoiceLabel,
+    'invoice_text': invoiceText,
+    'note': _nz(note),
+  };
+}
+
+// Label print order ---------------------------------------------------------
+
+class LabelOrderDraft extends AssistantDraft {
+  const LabelOrderDraft({
+    this.label,
+    this.labelText,
+    this.customer,
+    this.itemCode,
+    this.qtySheets = 0,
+    this.notes,
+    this.onHand,
+    this.perSheet,
+    this.labelTitle,
+  });
+
+  final String? label;
+  final String? labelText;
+  final String? customer;
+  final String? itemCode;
+  final double qtySheets;
+  final String? notes;
+  final double? onHand;
+  final double? perSheet;
+
+  /// What the card shows for the picked label (never sent to the server).
+  final String? labelTitle;
+
+  @override
+  String get kind => AssistantKind.labelOrder;
+
+  /// The label's readable name: the picked title, else item and customer.
+  String? get labelDisplay =>
+      labelTitle ??
+      _nz(
+        [
+          if (_filled(itemCode)) itemCode!,
+          if (_filled(customer)) customer!,
+        ].join(' · '),
+      );
+
+  @override
+  bool get isComplete => _filled(label) && qtySheets > 0;
+
+  /// A different label: its stock, customer and sheet size no longer apply.
+  LabelOrderDraft withLabel(String name, String? title) => LabelOrderDraft(
+    label: name,
+    labelText: labelText,
+    qtySheets: qtySheets,
+    notes: notes,
+    labelTitle: title ?? name,
+  );
+
+  LabelOrderDraft copyWith({double? qtySheets, String? notes}) =>
+      LabelOrderDraft(
+        label: label,
+        labelText: labelText,
+        customer: customer,
+        itemCode: itemCode,
+        qtySheets: qtySheets ?? this.qtySheets,
+        notes: notes ?? this.notes,
+        onHand: onHand,
+        perSheet: perSheet,
+        labelTitle: labelTitle,
+      );
+
+  factory LabelOrderDraft.fromJson(Map<String, dynamic> json) =>
+      LabelOrderDraft(
+        label: _str(json['label']),
+        labelText: _str(json['label_text']),
+        customer: _str(json['customer']),
+        itemCode: _str(json['item_code']),
+        qtySheets: _num(json['qty_sheets']),
+        notes: _str(json['notes']),
+        onHand: _numOrNull(json['on_hand']),
+        perSheet: _numOrNull(json['per_sheet']),
+      );
+
+  @override
+  Map<String, dynamic> toJson() => {
+    'label': label,
+    'label_text': labelText,
+    'customer': customer,
+    'item_code': itemCode,
+    'qty_sheets': _wireNum(qtySheets),
+    'notes': _nz(notes),
+    'on_hand': onHand == null ? null : _wireNum(onHand!),
+    'per_sheet': perSheet == null ? null : _wireNum(perSheet!),
+  };
+}
+
+// Roster change -------------------------------------------------------------
+
+class RosterChangeDraft extends AssistantDraft {
+  const RosterChangeDraft({
+    this.action,
+    this.employee,
+    this.employeeName,
+    this.employeeText,
+    this.date,
+    this.shiftType,
+    this.offType,
+    this.coveredBy,
+    this.coveredByName,
+    this.coverShiftType,
+    this.notes,
+  });
+
+  static const actionDayOff = 'day_off';
+  static const actionShift = 'shift';
+
+  /// `day_off` or `shift`.
+  final String? action;
+  final String? employee;
+  final String? employeeName;
+  final String? employeeText;
+  final String? date;
+  final String? shiftType;
+  final String? offType;
+  final String? coveredBy;
+  final String? coveredByName;
+  final String? coverShiftType;
+  final String? notes;
+
+  @override
+  String get kind => AssistantKind.rosterChange;
+
+  bool get isDayOff => action == actionDayOff;
+  bool get hasCover => _filled(coveredBy);
+
+  @override
+  bool get isComplete {
+    if (!_filled(employee) || !_filled(date)) return false;
+    if (action == actionShift) return _filled(shiftType);
+    if (action == actionDayOff) {
+      if (!_filled(offType)) return false;
+      if (hasCover) return coveredBy != employee && _filled(coverShiftType);
+      return true;
+    }
+    return false;
+  }
+
+  RosterChangeDraft withEmployee(String code, String? name) => copyWith(
+    employee: code,
+    employeeName: name ?? code,
+  );
+
+  RosterChangeDraft withCover(String code, String? name) => copyWith(
+    coveredBy: code,
+    coveredByName: name ?? code,
+  );
+
+  /// Nobody covers: the cover's shift goes too.
+  RosterChangeDraft withoutCover() => RosterChangeDraft(
+    action: action,
+    employee: employee,
+    employeeName: employeeName,
+    employeeText: employeeText,
+    date: date,
+    shiftType: shiftType,
+    offType: offType,
+    notes: notes,
+  );
+
+  RosterChangeDraft copyWith({
+    String? action,
+    String? employee,
+    String? employeeName,
+    String? date,
+    String? shiftType,
+    String? offType,
+    String? coveredBy,
+    String? coveredByName,
+    String? coverShiftType,
+    String? notes,
+  }) => RosterChangeDraft(
+    action: action ?? this.action,
+    employee: employee ?? this.employee,
+    employeeName: employeeName ?? this.employeeName,
+    employeeText: employeeText,
+    date: date ?? this.date,
+    shiftType: shiftType ?? this.shiftType,
+    offType: offType ?? this.offType,
+    coveredBy: coveredBy ?? this.coveredBy,
+    coveredByName: coveredByName ?? this.coveredByName,
+    coverShiftType: coverShiftType ?? this.coverShiftType,
+    notes: notes ?? this.notes,
+  );
+
+  factory RosterChangeDraft.fromJson(Map<String, dynamic> json) {
+    final action = _str(json['action'])?.toLowerCase();
+    return RosterChangeDraft(
+      action: action == actionDayOff || action == actionShift ? action : null,
+      employee: _str(json['employee']),
+      employeeName: _str(json['employee_name']),
+      employeeText: _str(json['employee_text']),
+      date: _str(json['date']),
+      shiftType: _str(json['shift_type']),
+      offType: _str(json['off_type']),
+      coveredBy: _str(json['covered_by']),
+      coveredByName: _str(json['covered_by_name']),
+      coverShiftType: _str(json['cover_shift_type']),
+      notes: _str(json['notes']),
+    );
+  }
+
+  @override
+  Map<String, dynamic> toJson() => {
+    'action': action,
+    'employee': employee,
+    'employee_name': employeeName,
+    'employee_text': employeeText,
+    'date': date,
+    'shift_type': shiftType,
+    'off_type': offType,
+    'covered_by': coveredBy,
+    'covered_by_name': coveredByName,
+    'cover_shift_type': coverShiftType,
+    'notes': _nz(notes),
+  };
+}
+
 // Item search (G2) ----------------------------------------------------------
 
 /// One row of `jarz_pos.api.assistant.search_items`.
@@ -1350,6 +2202,20 @@ class AssistantStockRow {
       );
 }
 
+/// One `{label, value}` row of a business answer.
+class AssistantValueRow {
+  const AssistantValueRow({required this.label, required this.value});
+
+  final String label;
+  final String value;
+
+  factory AssistantValueRow.fromJson(Map<String, dynamic> json) =>
+      AssistantValueRow(
+        label: _str(json['label']) ?? '',
+        value: _str(json['value']) ?? '',
+      );
+}
+
 class AssistantInterpretResult {
   const AssistantInterpretResult({
     required this.request,
@@ -1359,7 +2225,11 @@ class AssistantInterpretResult {
     this.warnings = const [],
     this.draft,
     this.rows = const [],
+    this.valueRows = const [],
     this.status,
+    this.say,
+    this.batch,
+    this.more = const [],
   });
 
   /// The request's status when the server sends it (`Draft`, `Answered`...).
@@ -1375,13 +2245,32 @@ class AssistantInterpretResult {
   final String? answer;
   final List<String> warnings;
   final AssistantDraft? draft;
+
+  /// Stock rows of a stock question.
   final List<AssistantStockRow> rows;
 
+  /// `{label, value}` rows of a business question.
+  final List<AssistantValueRow> valueRows;
+
+  /// One short sentence to read out loud (Release 2).
+  final String? say;
+
+  /// The first request's name when one voice note made several actions.
+  final String? batch;
+
+  /// The further actions of the same note, in the order said (Release 2).
+  final List<AssistantInterpretResult> more;
+
   bool get hasDraft => draft != null && !isAnswered;
+
+  /// What to speak for this action: its `say`, else the answer it shows.
+  String? get spoken => say ?? (isAnswered ? answer : null);
 
   factory AssistantInterpretResult.fromJson(Map<String, dynamic> json) {
     final kind = _str(json['kind']) ?? AssistantKind.unsupported;
     final warnings = json['warnings'];
+    final rawRows = _mapList(json['rows']);
+    final business = kind == AssistantKind.businessQuestion;
     return AssistantInterpretResult(
       request: _str(json['request']) ?? '',
       kind: kind,
@@ -1394,8 +2283,43 @@ class AssistantInterpretResult {
             ]
           : const [],
       draft: AssistantDraft.fromJson(kind, json['draft']),
-      rows: _mapList(json['rows']).map(AssistantStockRow.fromJson).toList(),
+      rows: business
+          ? const []
+          : rawRows.map(AssistantStockRow.fromJson).toList(),
+      valueRows: business
+          ? rawRows
+                .map(AssistantValueRow.fromJson)
+                .where((r) => r.label.isNotEmpty || r.value.isNotEmpty)
+                .toList()
+          : const [],
       status: _str(json['status']),
+      say: _str(json['say']),
+      batch: _str(json['batch']),
+      more: [
+        for (final item in _mapList(json['more']))
+          AssistantInterpretResult.fromJson(item),
+      ],
+    );
+  }
+
+  /// This action followed by [more]: the cards the screen shows, in order.
+  List<AssistantInterpretResult> get allActions => [this, ...more];
+}
+
+/// One row of `jarz_pos.api.assistant.search_refs`.
+class AssistantRefHit {
+  const AssistantRefHit({required this.value, required this.label, this.sub});
+
+  final String value;
+  final String label;
+  final String? sub;
+
+  factory AssistantRefHit.fromJson(Map<String, dynamic> json) {
+    final value = _str(json['value']) ?? '';
+    return AssistantRefHit(
+      value: value,
+      label: _str(json['label']) ?? value,
+      sub: _str(json['sub']),
     );
   }
 }

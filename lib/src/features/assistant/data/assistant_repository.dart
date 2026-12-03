@@ -7,6 +7,11 @@ import '../../../core/constants/api_endpoints.dart';
 import '../../../core/network/dio_provider.dart';
 import 'assistant_models.dart';
 
+/// `jarz_pos.api.assistant.search_refs` (Release 2). Kept here until it moves
+/// next to the other assistant paths in `ApiEndpoints`.
+const assistantSearchRefsPath =
+    '/api/method/jarz_pos.api.assistant.search_refs';
+
 final assistantRepositoryProvider = Provider<AssistantRepository>((ref) {
   final dio = ref.watch(dioProvider);
   return AssistantRepository(dio);
@@ -109,6 +114,27 @@ class AssistantRepository {
         if (row is Map)
           AssistantItemHit.fromJson(Map<String, dynamic>.from(row)),
     ].where((hit) => hit.itemCode.isNotEmpty).toList();
+  }
+
+  /// Reference search for the Release 2 cards: `kind` is one of `recurring`,
+  /// `employee`, `party`, `user`, `invoice`, `label`, `shift_type`. Each is
+  /// gated server-side like the draft kind that uses it.
+  Future<List<AssistantRefHit>> searchRefs({
+    required String kind,
+    String query = '',
+    int limit = 20,
+  }) async {
+    final response = await _dio.get(
+      assistantSearchRefsPath,
+      queryParameters: {'kind': kind, 'query': query.trim(), 'limit': limit},
+    );
+    final results = _map(response)['results'];
+    if (results is! List) return const [];
+    return [
+      for (final row in results)
+        if (row is Map)
+          AssistantRefHit.fromJson(Map<String, dynamic>.from(row)),
+    ].where((hit) => hit.value.isNotEmpty).toList();
   }
 
   Future<void> discard(String request) async {

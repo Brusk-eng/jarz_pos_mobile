@@ -8011,5 +8011,115 @@
     }
   },
   "assistantQtyOverAvailable": "أكتر من المتاح. راجع قبل ما تبعت.",
-  "assistantTryAgain": "حاول تاني"
+  "assistantTryAgain": "حاول تاني",
+  "assistantKindMonthlyPay": "إيجار / مرتب",
+  "assistantKindJourneyNote": "ملاحظة زيارة",
+  "assistantKindNewLead": "ليد جديد",
+  "assistantKindTask": "مهمة",
+  "assistantKindOrderNote": "ملاحظة أوردر",
+  "assistantKindLabelOrder": "طلب ليبل",
+  "assistantKindRoster": "الجدول",
+  "assistantKindBusiness": "أرقام الشغل",
+  "assistantSpeakerOn": "الرد بالصوت شغال",
+  "assistantSpeakerOff": "الرد بالصوت مقفول",
+  "assistantCardOf": "{n} من {total}",
+  "@assistantCardOf": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "assistantRefSearchHint": "دوّر…",
+  "assistantRefNothingFound": "مفيش نتايج",
+  "assistantMonthlyPayTitle": "دفع شهري",
+  "assistantPayTargetRecurring": "إيجار / مصروف",
+  "assistantPayTargetSalary": "مرتب",
+  "assistantEmployeeLabel": "الموظف",
+  "assistantExpenseLabel": "المصروف",
+  "assistantPickEmployee": "اختار الموظف",
+  "assistantPickRecurring": "اختار المصروف",
+  "assistantMonthLabel": "الشهر",
+  "assistantMonthlyDue": "المطلوب {due} · اتدفع {paid} · الباقي {left}",
+  "@assistantMonthlyDue": {
+    "placeholders": {
+      "due": {
+        "type": "String"
+      },
+      "paid": {
+        "type": "String"
+      },
+      "left": {
+        "type": "String"
+      }
+    }
+  },
+  "assistantAmountExceedsRemaining": "أكتر من الباقي ({amount}). ممكن السيستم يرفض.",
+  "@assistantAmountExceedsRemaining": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "assistantPayingAccountLabel": "اتدفع من",
+  "assistantPickAccount": "اختار الحساب",
+  "assistantPaymentDateLabel": "تاريخ الدفع",
+  "assistantJourneyTitle": "ملاحظة زيارة",
+  "assistantPartyLabel": "الليد / العميل",
+  "assistantPickParty": "اختار الليد أو العميل",
+  "assistantEntryDateLabel": "تاريخ الزيارة",
+  "assistantEntryTypeLabel": "النوع",
+  "assistantNoneOption": "مفيش",
+  "assistantOutcomeLabel": "النتيجة",
+  "assistantContactPersonLabel": "اسم الشخص",
+  "assistantContactRoleLabel": "وظيفته",
+  "assistantContactPhoneLabel": "التليفون",
+  "assistantNextActionLabel": "الخطوة الجاية",
+  "assistantNextActionDateLabel": "ميعاد الخطوة الجاية",
+  "assistantNewLeadTitle": "ليد جديد",
+  "assistantLeadDuplicates": "شبه ليدز عندك أصلاً:",
+  "assistantLeadNameLabel": "اسم الليد",
+  "assistantCompanyLabel": "الشركة",
+  "assistantMobileLabel": "الموبايل",
+  "assistantAreaLabel": "المنطقة",
+  "assistantTaskTitle": "مهمة جديدة",
+  "assistantTaskTitleLabel": "العنوان",
+  "assistantAssigneeLabel": "المسؤول عنها",
+  "assistantPickAssignee": "اختار مين هيعملها",
+  "assistantDueDateLabel": "ميعادها",
+  "assistantPriorityLabel": "الأولوية",
+  "assistantDescriptionLabel": "تفاصيل",
+  "assistantOrderNoteTitle": "ملاحظة على أوردر",
+  "assistantOrderLabel": "الأوردر",
+  "assistantPickOrder": "اختار الأوردر",
+  "assistantLabelOrderTitle": "طلب طباعة ليبل",
+  "assistantLabelLabel": "الليبل",
+  "assistantPickLabel": "اختار الليبل",
+  "assistantSheetsLabel": "عدد الشيتات",
+  "assistantLabelStock": "المتاح: {onHand} · {perSheet} في الشيت",
+  "@assistantLabelStock": {
+    "placeholders": {
+      "onHand": {
+        "type": "String"
+      },
+      "perSheet": {
+        "type": "String"
+      }
+    }
+  },
+  "assistantRosterTitle": "تغيير في الجدول",
+  "assistantRosterActionDayOff": "أجازة",
+  "assistantRosterActionShift": "شيفت",
+  "assistantRosterDateLabel": "التاريخ",
+  "assistantShiftTypeLabel": "الشيفت",
+  "assistantOffTypeLabel": "نوع الأجازة",
+  "assistantCoverLabel": "اللي هيغطيه",
+  "assistantPickCover": "اختار مين هيغطي",
+  "assistantCoverNone": "من غير بديل",
+  "assistantCoverShiftLabel": "شيفت البديل",
+  "assistantCoverSamePerson": "البديل لازم يكون حد تاني."
 }

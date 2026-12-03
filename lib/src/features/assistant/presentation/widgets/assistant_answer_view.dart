@@ -38,7 +38,9 @@ class AssistantAnswerView extends StatelessWidget {
                 Icon(
                   result.kind == AssistantKind.unsupported
                       ? Icons.info_outline
-                      : Icons.inventory_outlined,
+                      : (result.kind == AssistantKind.businessQuestion
+                          ? Icons.insights_outlined
+                          : Icons.inventory_outlined),
                   color: theme.colorScheme.primary,
                 ),
                 const SizedBox(width: 10),
@@ -50,6 +52,32 @@ class AssistantAnswerView extends StatelessWidget {
                 ),
               ],
             ),
+            if (result.valueRows.isNotEmpty) ...[
+              const SizedBox(height: 12),
+              Table(
+                key: const ValueKey('answer-value-rows'),
+                columnWidths: const {
+                  0: FlexColumnWidth(3),
+                  1: IntrinsicColumnWidth(),
+                },
+                border: TableBorder(
+                  horizontalInside: BorderSide(color: theme.dividerColor),
+                ),
+                children: [
+                  for (final row in result.valueRows)
+                    TableRow(
+                      children: [
+                        cell(row.label),
+                        cell(
+                          row.value,
+                          ltr: true,
+                          style: const TextStyle(fontWeight: FontWeight.w700),
+                        ),
+                      ],
+                    ),
+                ],
+              ),
+            ],
             if (result.rows.isNotEmpty) ...[
               const SizedBox(height: 12),
               Table(

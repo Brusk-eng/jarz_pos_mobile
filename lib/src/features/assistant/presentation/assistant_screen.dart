@@ -12,11 +12,18 @@ import 'widgets/assistant_answer_view.dart';
 import 'widgets/assistant_card_parts.dart';
 import 'widgets/expense_draft_card.dart';
 import 'widgets/inventory_count_draft_card.dart';
+import 'widgets/journey_note_draft_card.dart';
+import 'widgets/label_order_draft_card.dart';
+import 'widgets/monthly_payment_draft_card.dart';
+import 'widgets/new_lead_draft_card.dart';
+import 'widgets/order_note_draft_card.dart';
 import 'widgets/production_draft_card.dart';
 import 'widgets/purchase_draft_card.dart';
 import 'widgets/purchase_request_draft_card.dart';
+import 'widgets/roster_change_draft_card.dart';
 import 'widgets/stock_transfer_draft_card.dart';
 import 'widgets/supplier_payment_draft_card.dart';
+import 'widgets/task_draft_card.dart';
 
 /// Staff Assistant: a voice note, typed text or an invoice photo becomes a
 /// draft the user edits and confirms. Nothing is posted until Confirm.
@@ -152,6 +159,22 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
         return l10n.assistantKindSendStock;
       case AssistantKind.stockQuestion:
         return l10n.assistantKindAsk;
+      case AssistantKind.monthlyPayment:
+        return l10n.assistantKindMonthlyPay;
+      case AssistantKind.journeyNote:
+        return l10n.assistantKindJourneyNote;
+      case AssistantKind.newLead:
+        return l10n.assistantKindNewLead;
+      case AssistantKind.task:
+        return l10n.assistantKindTask;
+      case AssistantKind.orderNote:
+        return l10n.assistantKindOrderNote;
+      case AssistantKind.labelOrder:
+        return l10n.assistantKindLabelOrder;
+      case AssistantKind.rosterChange:
+        return l10n.assistantKindRoster;
+      case AssistantKind.businessQuestion:
+        return l10n.assistantKindBusiness;
       default:
         return kind;
     }
@@ -175,6 +198,16 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
       appBar: AppBar(
         title: Text(l10n.assistantTitle),
         actions: [
+          IconButton(
+            key: const ValueKey('assistant-speaker'),
+            tooltip: state.speakerOn
+                ? l10n.assistantSpeakerOn
+                : l10n.assistantSpeakerOff,
+            icon: Icon(
+              state.speakerOn ? Icons.volume_up : Icons.volume_off_outlined,
+            ),
+            onPressed: () => _notifier.setSpeaker(!state.speakerOn),
+          ),
           if (state.phase == AssistantPhase.answer ||
               state.phase == AssistantPhase.done)
             IconButton(
@@ -250,24 +283,11 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
                 ),
               if (state.phase == AssistantPhase.sending)
                 _BusyCard(text: l10n.assistantSending),
-              if (state.result != null &&
-                  state.phase != AssistantPhase.done) ...[
-                if (state.result!.transcript != null)
-                  _TranscriptCard(text: state.result!.transcript!),
-                for (final w in state.result!.warnings) _WarningBox(text: w),
-              ],
-              if (state.phase == AssistantPhase.answer && state.result != null)
-                AssistantAnswerView(result: state.result!),
-              if ((state.phase == AssistantPhase.draft ||
-                      state.phase == AssistantPhase.confirming) &&
-                  state.draft != null)
-                _buildDraft(context, state, boot),
-              if (state.phase == AssistantPhase.done &&
-                  state.confirmResult != null)
-                _DoneCard(
-                  result: state.confirmResult!,
-                  onNew: _notifier.reset,
-                ),
+              if (state.result?.transcript != null &&
+                  state.phase != AssistantPhase.done)
+                _TranscriptCard(text: state.result!.transcript!),
+              for (var i = 0; i < state.cards.length; i++)
+                ..._buildCard(context, state, boot, i),
             ],
           ),
         ),
@@ -334,53 +354,133 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
     );
   }
 
+  /// One action of the note: warnings, "n of m", then the card itself.
+  List<Widget> _buildCard(
+    BuildContext context,
+    AssistantState state,
+    AssistantBootstrap boot,
+    int index,
+  ) {
+    final card = state.cards[index];
+    if (card.status == AssistantCardStatus.discarded) return const [];
+    final total = state.cards.length;
+    final pending = state.cards.any((c) => c.isPending);
+    final confirmedIndexes = [
+      for (var i = 0; i < total; i++)
+        if (state.cards[i].status == AssistantCardStatus.confirmed) i,
+    ];
+    return [
+      if (card.status != AssistantCardStatus.confirmed)
+        for (final w in card.result.warnings) _WarningBox(text: w),
+      if (total > 1)
+        Padding(
+          padding: const EdgeInsets.only(top: 4, bottom: 2),
+          child: Text(
+            context.l10n.assistantCardOf(index + 1, total),
+            key: ValueKey('card-of-$index'),
+            style: Theme.of(context).textTheme.labelMedium,
+          ),
+        ),
+      switch (card.status) {
+        AssistantCardStatus.answered =>
+          AssistantAnswerView(result: card.result),
+        AssistantCardStatus.confirmed => _DoneCard(
+            result: card.confirmResult!,
+            onNew: _notifier.reset,
+            showNew: !pending && confirmedIndexes.last == index,
+          ),
+        _ => _buildDraft(context, state, boot, index),
+      },
+    ];
+  }
+
   Widget _buildDraft(
     BuildContext context,
     AssistantState state,
     AssistantBootstrap boot,
+    int index,
   ) {
     final l10n = context.l10n;
-    final draft = state.draft!;
-    final confirming = state.phase == AssistantPhase.confirming;
+    final cardState = state.cards[index];
+    final draft = cardState.draft!;
+    final confirming = cardState.status == AssistantCardStatus.confirming;
     final enabled = !confirming;
+    void update(AssistantDraft d) => _notifier.updateDraft(d, index: index);
     final Widget card = switch (draft) {
       PurchaseDraft d => PurchaseDraftCard(
           draft: d,
           enabled: enabled,
-          onChanged: _notifier.updateDraft,
+          onChanged: update,
         ),
       ExpenseDraft d => ExpenseDraftCard(
           draft: d,
           enabled: enabled,
           paymentSources: boot.expensePaymentSources,
-          onChanged: _notifier.updateDraft,
+          onChanged: update,
         ),
       PurchaseRequestDraft d => PurchaseRequestDraftCard(
           draft: d,
           enabled: enabled,
-          onChanged: _notifier.updateDraft,
+          onChanged: update,
         ),
       SupplierPaymentDraft d => SupplierPaymentDraftCard(
           draft: d,
           enabled: enabled,
-          onChanged: _notifier.updateDraft,
+          onChanged: update,
         ),
       StockTransferDraft d => StockTransferDraftCard(
           draft: d,
           enabled: enabled,
           options: boot.transfer,
-          onChanged: _notifier.updateDraft,
+          onChanged: update,
         ),
       ProductionDraft d => ProductionDraftCard(
           draft: d,
           enabled: enabled,
-          onChanged: _notifier.updateDraft,
+          onChanged: update,
         ),
       InventoryCountDraft d => InventoryCountDraftCard(
           draft: d,
           enabled: enabled,
           posProfiles: boot.posProfiles,
-          onChanged: _notifier.updateDraft,
+          onChanged: update,
+        ),
+      MonthlyPaymentDraft d => MonthlyPaymentDraftCard(
+          draft: d,
+          enabled: enabled,
+          sources: boot.monthlyPaymentSources,
+          onChanged: update,
+        ),
+      JourneyNoteDraft d => JourneyNoteDraftCard(
+          draft: d,
+          enabled: enabled,
+          onChanged: update,
+        ),
+      NewLeadDraft d => NewLeadDraftCard(
+          draft: d,
+          enabled: enabled,
+          onChanged: update,
+        ),
+      TaskDraft d => TaskDraftCard(
+          draft: d,
+          enabled: enabled,
+          onChanged: update,
+        ),
+      OrderNoteDraft d => OrderNoteDraftCard(
+          draft: d,
+          enabled: enabled,
+          onChanged: update,
+        ),
+      LabelOrderDraft d => LabelOrderDraftCard(
+          draft: d,
+          enabled: enabled,
+          onChanged: update,
+        ),
+      RosterChangeDraft d => RosterChangeDraftCard(
+          draft: d,
+          enabled: enabled,
+          options: boot.roster,
+          onChanged: update,
         ),
     };
     return Card(
@@ -392,13 +492,16 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
           children: [
             // Keyed by request so a new draft never inherits the old one's
             // text controllers.
-            KeyedSubtree(
-              key: ValueKey('draft-${state.result?.request}'),
-              child: card,
+            Listener(
+              onPointerDown: (_) => _notifier.stopSpeaking(),
+              child: KeyedSubtree(
+                key: ValueKey('draft-${cardState.result.request}'),
+                child: card,
+              ),
             ),
             const SizedBox(height: 16),
-            if (state.confirmFailed && !confirming)
-              _ConfirmErrorBox(text: _errorText(state.confirmError!)),
+            if (cardState.confirmError != null && !confirming)
+              _ConfirmErrorBox(text: _errorText(cardState.confirmError!)),
             if (!draft.isComplete)
               Padding(
                 padding: const EdgeInsets.only(bottom: 8),
@@ -414,7 +517,9 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
               children: [
                 Expanded(
                   child: OutlinedButton.icon(
-                    onPressed: confirming ? null : _notifier.discard,
+                    onPressed: confirming
+                        ? null
+                        : () => _notifier.discard(index: index),
                     icon: const Icon(Icons.close),
                     label: Text(l10n.assistantDiscard),
                   ),
@@ -424,7 +529,7 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
                   child: FilledButton.icon(
                     onPressed: confirming || !draft.isComplete
                         ? null
-                        : _notifier.confirm,
+                        : () => _notifier.confirm(index: index),
                     icon: confirming
                         ? const SizedBox(
                             width: 18,
@@ -435,7 +540,7 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
                     label: Text(
                       confirming
                           ? l10n.assistantConfirming
-                          : (state.confirmFailed
+                          : (cardState.confirmError != null
                               ? l10n.assistantTryAgain
                               : l10n.commonConfirm),
                     ),
@@ -735,10 +840,15 @@ class _ConfirmErrorBox extends StatelessWidget {
 }
 
 class _DoneCard extends StatelessWidget {
-  const _DoneCard({required this.result, required this.onNew});
+  const _DoneCard({
+    required this.result,
+    required this.onNew,
+    this.showNew = true,
+  });
 
   final AssistantConfirmResult result;
   final VoidCallback onNew;
+  final bool showNew;
 
   @override
   Widget build(BuildContext context) {
@@ -776,12 +886,14 @@ class _DoneCard extends StatelessWidget {
                 style: theme.textTheme.bodySmall,
               ),
             ],
-            const SizedBox(height: 16),
-            FilledButton.icon(
-              onPressed: onNew,
-              icon: const Icon(Icons.add_comment_outlined),
-              label: Text(l10n.assistantNewRequest),
-            ),
+            if (showNew) ...[
+              const SizedBox(height: 16),
+              FilledButton.icon(
+                onPressed: onNew,
+                icon: const Icon(Icons.add_comment_outlined),
+                label: Text(l10n.assistantNewRequest),
+              ),
+            ],
           ],
         ),
       ),

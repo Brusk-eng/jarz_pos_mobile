@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:intl/intl.dart' show DateFormat, NumberFormat;
 
 import '../../../../core/localization/localization_extensions.dart';
+import '../../data/assistant_models.dart' show AssistantOption;
 
 /// Amber for "please look at this" (low confidence, unmatched, mismatch).
 const Color kAssistantWarnColor = Color(0xFFB26A00);
@@ -174,6 +175,8 @@ class AssistantDateField extends StatelessWidget {
     required this.value,
     required this.onChanged,
     this.enabled = true,
+    this.onClear,
+    this.highlight = false,
   });
 
   final String label;
@@ -182,6 +185,12 @@ class AssistantDateField extends StatelessWidget {
   final String? value;
   final ValueChanged<String> onChanged;
   final bool enabled;
+
+  /// Shows a clear button while a date is set (optional dates).
+  final VoidCallback? onClear;
+
+  /// Amber: the date is required and missing.
+  final bool highlight;
 
   @override
   Widget build(BuildContext context) {
@@ -204,7 +213,14 @@ class AssistantDateField extends StatelessWidget {
           isDense: true,
           labelText: label,
           border: const OutlineInputBorder(),
-          suffixIcon: const Icon(Icons.calendar_today_outlined, size: 18),
+          filled: highlight,
+          fillColor: highlight ? kAssistantWarnFill : null,
+          suffixIcon: onClear != null && value != null && enabled
+              ? IconButton(
+                  icon: const Icon(Icons.close, size: 18),
+                  onPressed: onClear,
+                )
+              : const Icon(Icons.calendar_today_outlined, size: 18),
         ),
         child: Text(
           value ?? '—',
@@ -392,6 +408,153 @@ class AssistantCardTitle extends StatelessWidget {
               style: Theme.of(context).textTheme.titleMedium,
             ),
           ),
+        ],
+      ),
+    );
+  }
+}
+
+/// A dropdown over [options]; the current [value] is always listed even when
+/// the server sent something outside the list. Amber while a required value is
+/// missing. [noneLabel] adds a "nothing" entry (optional fields).
+class AssistantDropdownField extends StatelessWidget {
+  const AssistantDropdownField({
+    super.key,
+    required this.label,
+    required this.value,
+    required this.options,
+    required this.onChanged,
+    this.enabled = true,
+    this.required = false,
+    this.noneLabel,
+    this.placeholder,
+  });
+
+  final String label;
+  final String? value;
+  final List<AssistantOption> options;
+  final ValueChanged<String?> onChanged;
+  final bool enabled;
+  final bool required;
+  final String? noneLabel;
+  final String? placeholder;
+
+  @override
+  Widget build(BuildContext context) {
+    final current = value != null && value!.isNotEmpty ? value : null;
+    final items = <DropdownMenuItem<String?>>[
+      if (noneLabel != null)
+        DropdownMenuItem<String?>(value: null, child: Text(noneLabel!)),
+      for (final o in options)
+        DropdownMenuItem<String?>(
+          value: o.value,
+          child: Text(o.label, overflow: TextOverflow.ellipsis),
+        ),
+      if (current != null && !options.any((o) => o.value == current))
+        DropdownMenuItem<String?>(value: current, child: Text(current)),
+    ];
+    final missing = required && current == null;
+    return DropdownButtonFormField<String?>(
+      key: ValueKey('dd-$label-$current'),
+      initialValue: current,
+      isExpanded: true,
+      hint: placeholder == null ? null : Text(placeholder!),
+      decoration: InputDecoration(
+        isDense: true,
+        labelText: label,
+        border: const OutlineInputBorder(),
+        filled: missing,
+        fillColor: missing ? kAssistantWarnFill : null,
+        enabledBorder: missing
+            ? const OutlineInputBorder(
+                borderSide: BorderSide(color: kAssistantWarnColor, width: 1.5),
+              )
+            : null,
+      ),
+      items: items,
+      onChanged: enabled ? onChanged : null,
+    );
+  }
+}
+
+/// The month `value` (`YYYY-MM`) picked from the last three months, this one
+/// and the next. [now] is injectable for tests.
+class AssistantMonthField extends StatelessWidget {
+  const AssistantMonthField({
+    super.key,
+    required this.label,
+    required this.value,
+    required this.onChanged,
+    this.enabled = true,
+    this.now,
+  });
+
+  final String label;
+  final String? value;
+  final ValueChanged<String> onChanged;
+  final bool enabled;
+  final DateTime? now;
+
+  /// `YYYY-MM` for the 3 months before [now], [now]'s and the next.
+  static List<String> monthChoices(DateTime now) {
+    String fmt(DateTime d) =>
+        '${d.year.toString().padLeft(4, '0')}-${d.month.toString().padLeft(2, '0')}';
+    return [
+      for (var offset = -3; offset <= 1; offset++)
+        fmt(DateTime(now.year, now.month + offset)),
+    ];
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final choices = monthChoices(now ?? DateTime.now());
+    return AssistantDropdownField(
+      label: label,
+      value: value,
+      required: true,
+      enabled: enabled,
+      options: [
+        for (final m in choices) AssistantOption(value: m, label: m),
+      ],
+      onChanged: (v) {
+        if (v != null) onChanged(v);
+      },
+    );
+  }
+}
+
+/// An amber note box inside a card.
+class AssistantNoticeBox extends StatelessWidget {
+  const AssistantNoticeBox({super.key, required this.text, this.children});
+
+  final String text;
+  final List<Widget>? children;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.all(10),
+      decoration: BoxDecoration(
+        color: kAssistantWarnFill,
+        border: Border.all(color: kAssistantWarnColor),
+        borderRadius: BorderRadius.circular(8),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Icon(
+                Icons.warning_amber_rounded,
+                color: kAssistantWarnColor,
+                size: 20,
+              ),
+              const SizedBox(width: 8),
+              Expanded(child: Text(text)),
+            ],
+          ),
+          ...?children,
         ],
       ),
     );

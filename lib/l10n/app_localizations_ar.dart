@@ -22441,4 +22441,222 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get assistantTryAgain => 'حاول تاني';
+
+  @override
+  String get assistantKindMonthlyPay => 'إيجار / مرتب';
+
+  @override
+  String get assistantKindJourneyNote => 'ملاحظة زيارة';
+
+  @override
+  String get assistantKindNewLead => 'ليد جديد';
+
+  @override
+  String get assistantKindTask => 'مهمة';
+
+  @override
+  String get assistantKindOrderNote => 'ملاحظة أوردر';
+
+  @override
+  String get assistantKindLabelOrder => 'طلب ليبل';
+
+  @override
+  String get assistantKindRoster => 'الجدول';
+
+  @override
+  String get assistantKindBusiness => 'أرقام الشغل';
+
+  @override
+  String get assistantSpeakerOn => 'الرد بالصوت شغال';
+
+  @override
+  String get assistantSpeakerOff => 'الرد بالصوت مقفول';
+
+  @override
+  String assistantCardOf(int n, int total) {
+    return '$n من $total';
+  }
+
+  @override
+  String get assistantRefSearchHint => 'دوّر…';
+
+  @override
+  String get assistantRefNothingFound => 'مفيش نتايج';
+
+  @override
+  String get assistantMonthlyPayTitle => 'دفع شهري';
+
+  @override
+  String get assistantPayTargetRecurring => 'إيجار / مصروف';
+
+  @override
+  String get assistantPayTargetSalary => 'مرتب';
+
+  @override
+  String get assistantEmployeeLabel => 'الموظف';
+
+  @override
+  String get assistantExpenseLabel => 'المصروف';
+
+  @override
+  String get assistantPickEmployee => 'اختار الموظف';
+
+  @override
+  String get assistantPickRecurring => 'اختار المصروف';
+
+  @override
+  String get assistantMonthLabel => 'الشهر';
+
+  @override
+  String assistantMonthlyDue(String due, String paid, String left) {
+    return 'المطلوب $due · اتدفع $paid · الباقي $left';
+  }
+
+  @override
+  String assistantAmountExceedsRemaining(String amount) {
+    return 'أكتر من الباقي ($amount). ممكن السيستم يرفض.';
+  }
+
+  @override
+  String get assistantPayingAccountLabel => 'اتدفع من';
+
+  @override
+  String get assistantPickAccount => 'اختار الحساب';
+
+  @override
+  String get assistantPaymentDateLabel => 'تاريخ الدفع';
+
+  @override
+  String get assistantJourneyTitle => 'ملاحظة زيارة';
+
+  @override
+  String get assistantPartyLabel => 'الليد / العميل';
+
+  @override
+  String get assistantPickParty => 'اختار الليد أو العميل';
+
+  @override
+  String get assistantEntryDateLabel => 'تاريخ الزيارة';
+
+  @override
+  String get assistantEntryTypeLabel => 'النوع';
+
+  @override
+  String get assistantNoneOption => 'مفيش';
+
+  @override
+  String get assistantOutcomeLabel => 'النتيجة';
+
+  @override
+  String get assistantContactPersonLabel => 'اسم الشخص';
+
+  @override
+  String get assistantContactRoleLabel => 'وظيفته';
+
+  @override
+  String get assistantContactPhoneLabel => 'التليفون';
+
+  @override
+  String get assistantNextActionLabel => 'الخطوة الجاية';
+
+  @override
+  String get assistantNextActionDateLabel => 'ميعاد الخطوة الجاية';
+
+  @override
+  String get assistantNewLeadTitle => 'ليد جديد';
+
+  @override
+  String get assistantLeadDuplicates => 'شبه ليدز عندك أصلاً:';
+
+  @override
+  String get assistantLeadNameLabel => 'اسم الليد';
+
+  @override
+  String get assistantCompanyLabel => 'الشركة';
+
+  @override
+  String get assistantMobileLabel => 'الموبايل';
+
+  @override
+  String get assistantAreaLabel => 'المنطقة';
+
+  @override
+  String get assistantTaskTitle => 'مهمة جديدة';
+
+  @override
+  String get assistantTaskTitleLabel => 'العنوان';
+
+  @override
+  String get assistantAssigneeLabel => 'المسؤول عنها';
+
+  @override
+  String get assistantPickAssignee => 'اختار مين هيعملها';
+
+  @override
+  String get assistantDueDateLabel => 'ميعادها';
+
+  @override
+  String get assistantPriorityLabel => 'الأولوية';
+
+  @override
+  String get assistantDescriptionLabel => 'تفاصيل';
+
+  @override
+  String get assistantOrderNoteTitle => 'ملاحظة على أوردر';
+
+  @override
+  String get assistantOrderLabel => 'الأوردر';
+
+  @override
+  String get assistantPickOrder => 'اختار الأوردر';
+
+  @override
+  String get assistantLabelOrderTitle => 'طلب طباعة ليبل';
+
+  @override
+  String get assistantLabelLabel => 'الليبل';
+
+  @override
+  String get assistantPickLabel => 'اختار الليبل';
+
+  @override
+  String get assistantSheetsLabel => 'عدد الشيتات';
+
+  @override
+  String assistantLabelStock(String onHand, String perSheet) {
+    return 'المتاح: $onHand · $perSheet في الشيت';
+  }
+
+  @override
+  String get assistantRosterTitle => 'تغيير في الجدول';
+
+  @override
+  String get assistantRosterActionDayOff => 'أجازة';
+
+  @override
+  String get assistantRosterActionShift => 'شيفت';
+
+  @override
+  String get assistantRosterDateLabel => 'التاريخ';
+
+  @override
+  String get assistantShiftTypeLabel => 'الشيفت';
+
+  @override
+  String get assistantOffTypeLabel => 'نوع الأجازة';
+
+  @override
+  String get assistantCoverLabel => 'اللي هيغطيه';
+
+  @override
+  String get assistantPickCover => 'اختار مين هيغطي';
+
+  @override
+  String get assistantCoverNone => 'من غير بديل';
+
+  @override
+  String get assistantCoverShiftLabel => 'شيفت البديل';
+
+  @override
+  String get assistantCoverSamePerson => 'البديل لازم يكون حد تاني.';
 }
