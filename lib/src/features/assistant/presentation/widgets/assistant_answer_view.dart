@@ -38,7 +38,8 @@ class AssistantAnswerView extends StatelessWidget {
                 Icon(
                   result.kind == AssistantKind.unsupported
                       ? Icons.info_outline
-                      : (result.kind == AssistantKind.businessQuestion
+                      : (result.kind == AssistantKind.businessQuestion ||
+                              result.kind == AssistantKind.ask
                           ? Icons.insights_outlined
                           : Icons.inventory_outlined),
                   color: theme.colorScheme.primary,
@@ -117,6 +118,33 @@ class AssistantAnswerView extends StatelessWidget {
                 ],
               ),
             ],
+            if (result.tools.isNotEmpty)
+              Theme(
+                data: theme.copyWith(dividerColor: Colors.transparent),
+                child: ExpansionTile(
+                  key: const ValueKey('answer-tools'),
+                  tilePadding: EdgeInsets.zero,
+                  childrenPadding: const EdgeInsets.only(bottom: 4),
+                  dense: true,
+                  title: Text(
+                    l10n.assistantHowIWorkedItOut,
+                    style: theme.textTheme.labelLarge,
+                  ),
+                  children: [
+                    for (final tool in result.tools)
+                      Align(
+                        alignment: AlignmentDirectional.centerStart,
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(vertical: 2),
+                          child: SelectableText(
+                            tool.summary.isEmpty ? tool.name : tool.summary,
+                            style: theme.textTheme.bodySmall,
+                          ),
+                        ),
+                      ),
+                  ],
+                ),
+              ),
           ],
         ),
       ),

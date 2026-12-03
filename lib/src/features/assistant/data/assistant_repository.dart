@@ -12,6 +12,11 @@ import 'assistant_models.dart';
 const assistantSearchRefsPath =
     '/api/method/jarz_pos.api.assistant.search_refs';
 
+/// `jarz_pos.api.assistant.get_request` and `.briefing` (Version 3).
+const assistantGetRequestPath =
+    '/api/method/jarz_pos.api.assistant.get_request';
+const assistantBriefingPath = '/api/method/jarz_pos.api.assistant.briefing';
+
 final assistantRepositoryProvider = Provider<AssistantRepository>((ref) {
   final dio = ref.watch(dioProvider);
   return AssistantRepository(dio);
@@ -63,6 +68,7 @@ class AssistantRepository {
     String? imageMime,
     String? kind,
     String? posProfile,
+    String? followUpOf,
   }) async {
     final response = await _dio.post(
       ApiEndpoints.assistantInterpret,
@@ -74,6 +80,7 @@ class AssistantRepository {
         imageMime: imageMime,
         kind: kind,
         posProfile: posProfile,
+        followUpOf: followUpOf,
       ),
       options: Options(
         receiveTimeout: interpretReceiveTimeout,
@@ -81,6 +88,25 @@ class AssistantRepository {
       ),
     );
     return AssistantInterpretResult.fromJson(_map(response));
+  }
+
+  /// One of the caller's own requests, in the shape `interpret` returns: the
+  /// WhatsApp deep link opens the app on it.
+  Future<AssistantInterpretResult> getRequest(String request) async {
+    final response = await _dio.get(
+      assistantGetRequestPath,
+      queryParameters: {'request': request},
+    );
+    return AssistantInterpretResult.fromJson(_map(response));
+  }
+
+  /// The morning briefing (sections the user may see, plus a sentence to read).
+  Future<AssistantBriefing> briefing() async {
+    final response = await _dio.get(
+      assistantBriefingPath,
+      options: Options(receiveTimeout: interpretReceiveTimeout),
+    );
+    return AssistantBriefing.fromJson(_map(response));
   }
 
   Future<AssistantConfirmResult> confirm({
@@ -102,10 +128,15 @@ class AssistantRepository {
   Future<List<AssistantItemHit>> searchItems({
     String query = '',
     String? kind,
+    String? posProfile,
   }) async {
     final response = await _dio.get(
       ApiEndpoints.assistantSearchItems,
-      queryParameters: buildSearchItemsParams(query: query, kind: kind),
+      queryParameters: buildSearchItemsParams(
+        query: query,
+        kind: kind,
+        posProfile: posProfile,
+      ),
     );
     final items = _map(response)['items'];
     if (items is! List) return const [];
@@ -154,6 +185,7 @@ Map<String, dynamic> buildInterpretPayload({
   String? imageMime,
   String? kind,
   String? posProfile,
+  String? followUpOf,
 }) {
   final trimmed = text?.trim() ?? '';
   return {
@@ -168,6 +200,7 @@ Map<String, dynamic> buildInterpretPayload({
     },
     if (kind != null && kind.isNotEmpty) 'kind': kind,
     if (posProfile != null && posProfile.isNotEmpty) 'pos_profile': posProfile,
+    if (followUpOf != null && followUpOf.isNotEmpty) 'follow_up_of': followUpOf,
   };
 }
 
@@ -186,9 +219,11 @@ Map<String, dynamic> buildConfirmPayload({
 Map<String, dynamic> buildSearchItemsParams({
   String query = '',
   String? kind,
+  String? posProfile,
 }) =>
     {
       'query': query.trim(),
       'kind': kind ?? '',
       'limit': 20,
+      if (posProfile != null && posProfile.isNotEmpty) 'pos_profile': posProfile,
     };

@@ -347,6 +347,7 @@ class _ScreenRepo extends AssistantRepository {
     String? imageMime,
     String? kind,
     String? posProfile,
+    String? followUpOf,
   }) async =>
       AssistantInterpretResult.fromJson({
         'request': 'AST-7',

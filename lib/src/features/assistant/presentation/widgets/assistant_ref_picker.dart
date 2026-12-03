@@ -16,6 +16,9 @@ abstract final class AssistantRefKind {
   static const invoice = 'invoice';
   static const label = 'label';
   static const shiftType = 'shift_type';
+
+  /// Version 3: the customer of a phone order.
+  static const customer = 'customer';
 }
 
 /// Searches one reference [kind] (an expense, an employee, a lead...) and

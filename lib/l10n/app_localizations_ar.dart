@@ -22659,4 +22659,182 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get assistantCoverSamePerson => 'البديل لازم يكون حد تاني.';
+
+  @override
+  String get assistantKindAskAnything => 'اسأل أي سؤال';
+
+  @override
+  String get assistantKindApproval => 'موافقات';
+
+  @override
+  String get assistantKindUndo => 'تراجع';
+
+  @override
+  String get assistantKindDelivery => 'تسليم';
+
+  @override
+  String get assistantKindSalesOrder => 'أوردر تليفون';
+
+  @override
+  String get assistantHowIWorkedItOut => 'إزاي حسبتها';
+
+  @override
+  String get assistantBriefingChip => 'ملخص اليوم';
+
+  @override
+  String get assistantBriefingTitle => 'ملخص اليوم';
+
+  @override
+  String get assistantBriefingEmpty => 'مفيش حاجة تتقال دلوقتي.';
+
+  @override
+  String get assistantBriefingClose => 'اقفل الملخص';
+
+  @override
+  String get assistantAskBackTitle => 'المساعد بيسأل';
+
+  @override
+  String get assistantAskBackAnswer => 'رد';
+
+  @override
+  String get assistantEditByVoice => 'عدّل بصوتك';
+
+  @override
+  String get assistantEditByVoiceStop => 'وقّف وابعت';
+
+  @override
+  String get assistantReplyListening => 'بسمعك… دوس عشان تبعت';
+
+  @override
+  String get assistantRequestClosed => 'الطلب ده اتلغى.';
+
+  @override
+  String get assistantApprovalTitle => 'موافقات';
+
+  @override
+  String get assistantApprovalApprove => 'وافق';
+
+  @override
+  String get assistantApprovalReject => 'ارفض';
+
+  @override
+  String get assistantApprovalQueueExpense => 'المصروفات';
+
+  @override
+  String get assistantApprovalQueueReceipt => 'الإيصالات';
+
+  @override
+  String get assistantApprovalQueueHandover => 'تحويلات المخزون';
+
+  @override
+  String get assistantApprovalQueuePurchaseRequest => 'طلبات الشراء';
+
+  @override
+  String get assistantApprovalReasonLabel => 'سبب الرفض';
+
+  @override
+  String get assistantApprovalReasonRequired => 'لازم تكتب سبب الرفض.';
+
+  @override
+  String get assistantApprovalNoItems =>
+      'مفيش حاجة مطابقة. قولها تاني باسم أو مبلغ.';
+
+  @override
+  String assistantApprovalSelectedCount(int n, int total) {
+    return 'اخترت $n من $total';
+  }
+
+  @override
+  String get assistantApprovalItemDone => 'تم';
+
+  @override
+  String get assistantApprovalItemFailed => 'فشل';
+
+  @override
+  String get assistantUndoTitle => 'تراجع';
+
+  @override
+  String get assistantUndoWhatHappens => 'اللي هيحصل';
+
+  @override
+  String get assistantUndoReasonLabel => 'السبب';
+
+  @override
+  String assistantUndoOriginal(String name) {
+    return 'التراجع عن $name';
+  }
+
+  @override
+  String get assistantUndoConfirm => 'أيوه، تراجع';
+
+  @override
+  String get assistantDeliveryTitle => 'تسليم أوردر';
+
+  @override
+  String get assistantDeliveryCollected => 'المبلغ اللي اتحصّل';
+
+  @override
+  String assistantDeliveryOutstanding(String amount) {
+    return 'المطلوب: $amount';
+  }
+
+  @override
+  String get assistantDeliveryAmountDiffers => 'المبلغ المحصّل غير المطلوب.';
+
+  @override
+  String get assistantDeliveryRecipient => 'اللي استلم';
+
+  @override
+  String get assistantDeliveryAttachLocation => 'ضيف موقعي';
+
+  @override
+  String get assistantDeliveryLocationAttached => 'الموقع اتضاف';
+
+  @override
+  String get assistantDeliveryLocationFailed => 'معرفتش أجيب موقعك.';
+
+  @override
+  String get assistantDeliveryRemoveLocation => 'شيل';
+
+  @override
+  String get assistantSalesOrderTitle => 'أوردر تليفون';
+
+  @override
+  String get assistantCustomerLabel => 'العميل';
+
+  @override
+  String get assistantPickCustomer => 'اختار العميل';
+
+  @override
+  String get assistantDeliveryWhen => 'ميعاد التوصيل';
+
+  @override
+  String get assistantPickup => 'استلام من الفرع';
+
+  @override
+  String get assistantPaymentTypeLabel => 'الدفع';
+
+  @override
+  String get assistantPayOnline => 'أونلاين';
+
+  @override
+  String get assistantOrderTotal => 'الإجمالي';
+
+  @override
+  String get assistantSalesOrderPricedOnConfirm => 'هيتسعّر عند التأكيد';
+
+  @override
+  String get assistantSalesOrderNoAddress => 'العميل ده ملوش عنوان توصيل.';
+
+  @override
+  String get assistantSalesOrderAddressLabel => 'العنوان';
+
+  @override
+  String get assistantRosterRepeatWeekly => 'كرر كل أسبوع';
+
+  @override
+  String get assistantRosterPreviewLabel => 'اللي هيتغير';
+
+  @override
+  String get assistantDeliveryCode => 'كود التسليم';
 }

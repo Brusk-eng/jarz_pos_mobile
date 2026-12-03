@@ -15,7 +15,11 @@ class AssistantPick {
     this.uom,
     this.uoms = const [],
     this.bomName,
+    this.rate,
   });
+
+  /// Phone orders: the selling price on the branch's list.
+  final double? rate;
 
   final String code;
   final String name;
@@ -51,6 +55,7 @@ Future<AssistantPick?> showAssistantItemPicker(
   BuildContext context, {
   required String kind,
   String? initialQuery,
+  String? posProfile,
 }) {
   return showDialog<AssistantPick>(
     context: context,
@@ -58,6 +63,7 @@ Future<AssistantPick?> showAssistantItemPicker(
       initialQuery: initialQuery,
       supplierMode: false,
       kind: kind,
+      posProfile: posProfile,
     ),
   );
 }
@@ -67,8 +73,10 @@ class _AssistantSearchDialog extends ConsumerStatefulWidget {
     required this.supplierMode,
     this.kind,
     this.initialQuery,
+    this.posProfile,
   });
 
+  final String? posProfile;
   final bool supplierMode;
   final String? kind;
   final String? initialQuery;
@@ -119,7 +127,11 @@ class _AssistantSearchDialogState
       } else {
         final hits = await ref
             .read(assistantRepositoryProvider)
-            .searchItems(query: query, kind: widget.kind);
+            .searchItems(
+              query: query,
+              kind: widget.kind,
+              posProfile: widget.posProfile,
+            );
         picks = [
           for (final hit in hits)
             AssistantPick(
@@ -132,6 +144,7 @@ class _AssistantSearchDialogState
                   if (u != hit.stockUom) u,
               ],
               bomName: hit.bomName,
+              rate: hit.rate,
             ),
         ];
       }

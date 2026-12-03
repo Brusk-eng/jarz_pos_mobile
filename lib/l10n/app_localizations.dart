@@ -37551,6 +37551,348 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'The cover must be someone else.'**
   String get assistantCoverSamePerson;
+
+  /// No description provided for @assistantKindAskAnything.
+  ///
+  /// In en, this message translates to:
+  /// **'Ask anything'**
+  String get assistantKindAskAnything;
+
+  /// No description provided for @assistantKindApproval.
+  ///
+  /// In en, this message translates to:
+  /// **'Approvals'**
+  String get assistantKindApproval;
+
+  /// No description provided for @assistantKindUndo.
+  ///
+  /// In en, this message translates to:
+  /// **'Undo'**
+  String get assistantKindUndo;
+
+  /// No description provided for @assistantKindDelivery.
+  ///
+  /// In en, this message translates to:
+  /// **'Delivery'**
+  String get assistantKindDelivery;
+
+  /// No description provided for @assistantKindSalesOrder.
+  ///
+  /// In en, this message translates to:
+  /// **'Phone order'**
+  String get assistantKindSalesOrder;
+
+  /// No description provided for @assistantHowIWorkedItOut.
+  ///
+  /// In en, this message translates to:
+  /// **'How I worked it out'**
+  String get assistantHowIWorkedItOut;
+
+  /// No description provided for @assistantBriefingChip.
+  ///
+  /// In en, this message translates to:
+  /// **'Briefing'**
+  String get assistantBriefingChip;
+
+  /// No description provided for @assistantBriefingTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Today’s briefing'**
+  String get assistantBriefingTitle;
+
+  /// No description provided for @assistantBriefingEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing to report right now.'**
+  String get assistantBriefingEmpty;
+
+  /// No description provided for @assistantBriefingClose.
+  ///
+  /// In en, this message translates to:
+  /// **'Close the briefing'**
+  String get assistantBriefingClose;
+
+  /// No description provided for @assistantAskBackTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'The assistant is asking'**
+  String get assistantAskBackTitle;
+
+  /// No description provided for @assistantAskBackAnswer.
+  ///
+  /// In en, this message translates to:
+  /// **'Answer'**
+  String get assistantAskBackAnswer;
+
+  /// No description provided for @assistantEditByVoice.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit by voice'**
+  String get assistantEditByVoice;
+
+  /// No description provided for @assistantEditByVoiceStop.
+  ///
+  /// In en, this message translates to:
+  /// **'Stop and send'**
+  String get assistantEditByVoiceStop;
+
+  /// No description provided for @assistantReplyListening.
+  ///
+  /// In en, this message translates to:
+  /// **'Listening… tap to send'**
+  String get assistantReplyListening;
+
+  /// No description provided for @assistantRequestClosed.
+  ///
+  /// In en, this message translates to:
+  /// **'This request was discarded.'**
+  String get assistantRequestClosed;
+
+  /// No description provided for @assistantApprovalTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Approvals'**
+  String get assistantApprovalTitle;
+
+  /// No description provided for @assistantApprovalApprove.
+  ///
+  /// In en, this message translates to:
+  /// **'Approve'**
+  String get assistantApprovalApprove;
+
+  /// No description provided for @assistantApprovalReject.
+  ///
+  /// In en, this message translates to:
+  /// **'Reject'**
+  String get assistantApprovalReject;
+
+  /// No description provided for @assistantApprovalQueueExpense.
+  ///
+  /// In en, this message translates to:
+  /// **'Expenses'**
+  String get assistantApprovalQueueExpense;
+
+  /// No description provided for @assistantApprovalQueueReceipt.
+  ///
+  /// In en, this message translates to:
+  /// **'Receipts'**
+  String get assistantApprovalQueueReceipt;
+
+  /// No description provided for @assistantApprovalQueueHandover.
+  ///
+  /// In en, this message translates to:
+  /// **'Stock handovers'**
+  String get assistantApprovalQueueHandover;
+
+  /// No description provided for @assistantApprovalQueuePurchaseRequest.
+  ///
+  /// In en, this message translates to:
+  /// **'Purchase requests'**
+  String get assistantApprovalQueuePurchaseRequest;
+
+  /// No description provided for @assistantApprovalReasonLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Reason for rejecting'**
+  String get assistantApprovalReasonLabel;
+
+  /// No description provided for @assistantApprovalReasonRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'A reason is required to reject.'**
+  String get assistantApprovalReasonRequired;
+
+  /// No description provided for @assistantApprovalNoItems.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing matched. Say it again with a name or an amount.'**
+  String get assistantApprovalNoItems;
+
+  /// No description provided for @assistantApprovalSelectedCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{n} of {total} selected'**
+  String assistantApprovalSelectedCount(int n, int total);
+
+  /// No description provided for @assistantApprovalItemDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Done'**
+  String get assistantApprovalItemDone;
+
+  /// No description provided for @assistantApprovalItemFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Failed'**
+  String get assistantApprovalItemFailed;
+
+  /// No description provided for @assistantUndoTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Undo'**
+  String get assistantUndoTitle;
+
+  /// No description provided for @assistantUndoWhatHappens.
+  ///
+  /// In en, this message translates to:
+  /// **'What will happen'**
+  String get assistantUndoWhatHappens;
+
+  /// No description provided for @assistantUndoReasonLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Reason'**
+  String get assistantUndoReasonLabel;
+
+  /// No description provided for @assistantUndoOriginal.
+  ///
+  /// In en, this message translates to:
+  /// **'Undoing {name}'**
+  String assistantUndoOriginal(String name);
+
+  /// No description provided for @assistantUndoConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Yes, undo it'**
+  String get assistantUndoConfirm;
+
+  /// No description provided for @assistantDeliveryTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Delivery'**
+  String get assistantDeliveryTitle;
+
+  /// No description provided for @assistantDeliveryCollected.
+  ///
+  /// In en, this message translates to:
+  /// **'Cash collected'**
+  String get assistantDeliveryCollected;
+
+  /// No description provided for @assistantDeliveryOutstanding.
+  ///
+  /// In en, this message translates to:
+  /// **'Still owed: {amount}'**
+  String assistantDeliveryOutstanding(String amount);
+
+  /// No description provided for @assistantDeliveryAmountDiffers.
+  ///
+  /// In en, this message translates to:
+  /// **'The amount collected is not the amount owed.'**
+  String get assistantDeliveryAmountDiffers;
+
+  /// No description provided for @assistantDeliveryRecipient.
+  ///
+  /// In en, this message translates to:
+  /// **'Received by'**
+  String get assistantDeliveryRecipient;
+
+  /// No description provided for @assistantDeliveryAttachLocation.
+  ///
+  /// In en, this message translates to:
+  /// **'Attach my location'**
+  String get assistantDeliveryAttachLocation;
+
+  /// No description provided for @assistantDeliveryLocationAttached.
+  ///
+  /// In en, this message translates to:
+  /// **'Location attached'**
+  String get assistantDeliveryLocationAttached;
+
+  /// No description provided for @assistantDeliveryLocationFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not get your location.'**
+  String get assistantDeliveryLocationFailed;
+
+  /// No description provided for @assistantDeliveryRemoveLocation.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove'**
+  String get assistantDeliveryRemoveLocation;
+
+  /// No description provided for @assistantSalesOrderTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Phone order'**
+  String get assistantSalesOrderTitle;
+
+  /// No description provided for @assistantCustomerLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Customer'**
+  String get assistantCustomerLabel;
+
+  /// No description provided for @assistantPickCustomer.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a customer'**
+  String get assistantPickCustomer;
+
+  /// No description provided for @assistantDeliveryWhen.
+  ///
+  /// In en, this message translates to:
+  /// **'Delivery date and time'**
+  String get assistantDeliveryWhen;
+
+  /// No description provided for @assistantPickup.
+  ///
+  /// In en, this message translates to:
+  /// **'Pickup from the branch'**
+  String get assistantPickup;
+
+  /// No description provided for @assistantPaymentTypeLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Payment'**
+  String get assistantPaymentTypeLabel;
+
+  /// No description provided for @assistantPayOnline.
+  ///
+  /// In en, this message translates to:
+  /// **'Online'**
+  String get assistantPayOnline;
+
+  /// No description provided for @assistantOrderTotal.
+  ///
+  /// In en, this message translates to:
+  /// **'Total'**
+  String get assistantOrderTotal;
+
+  /// No description provided for @assistantSalesOrderPricedOnConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Priced when confirmed'**
+  String get assistantSalesOrderPricedOnConfirm;
+
+  /// No description provided for @assistantSalesOrderNoAddress.
+  ///
+  /// In en, this message translates to:
+  /// **'This customer has no delivery address.'**
+  String get assistantSalesOrderNoAddress;
+
+  /// No description provided for @assistantSalesOrderAddressLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Address'**
+  String get assistantSalesOrderAddressLabel;
+
+  /// No description provided for @assistantRosterRepeatWeekly.
+  ///
+  /// In en, this message translates to:
+  /// **'Repeat every week'**
+  String get assistantRosterRepeatWeekly;
+
+  /// No description provided for @assistantRosterPreviewLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'What this will change'**
+  String get assistantRosterPreviewLabel;
+
+  /// No description provided for @assistantDeliveryCode.
+  ///
+  /// In en, this message translates to:
+  /// **'Delivery code'**
+  String get assistantDeliveryCode;
 }
 
 class _AppLocalizationsDelegate

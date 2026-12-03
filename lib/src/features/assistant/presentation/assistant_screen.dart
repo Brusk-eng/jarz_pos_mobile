@@ -8,8 +8,12 @@ import '../../../core/localization/user_error_message.dart';
 import '../../../core/widgets/app_drawer.dart';
 import '../data/assistant_models.dart';
 import '../state/assistant_notifier.dart';
+import 'widgets/approval_draft_card.dart';
 import 'widgets/assistant_answer_view.dart';
+import 'widgets/assistant_briefing_card.dart';
 import 'widgets/assistant_card_parts.dart';
+import 'widgets/assistant_follow_up_widgets.dart';
+import 'widgets/delivery_draft_card.dart';
 import 'widgets/expense_draft_card.dart';
 import 'widgets/inventory_count_draft_card.dart';
 import 'widgets/journey_note_draft_card.dart';
@@ -21,14 +25,19 @@ import 'widgets/production_draft_card.dart';
 import 'widgets/purchase_draft_card.dart';
 import 'widgets/purchase_request_draft_card.dart';
 import 'widgets/roster_change_draft_card.dart';
+import 'widgets/sales_order_draft_card.dart';
 import 'widgets/stock_transfer_draft_card.dart';
 import 'widgets/supplier_payment_draft_card.dart';
 import 'widgets/task_draft_card.dart';
+import 'widgets/undo_draft_card.dart';
 
 /// Staff Assistant: a voice note, typed text or an invoice photo becomes a
 /// draft the user edits and confirms. Nothing is posted until Confirm.
 class AssistantScreen extends ConsumerStatefulWidget {
-  const AssistantScreen({super.key});
+  const AssistantScreen({super.key, this.requestId});
+
+  /// `/assistant?request=AST-…` (the WhatsApp link): the request to open.
+  final String? requestId;
 
   @override
   ConsumerState<AssistantScreen> createState() => _AssistantScreenState();
@@ -37,6 +46,26 @@ class AssistantScreen extends ConsumerStatefulWidget {
 class _AssistantScreenState extends ConsumerState<AssistantScreen> {
   final TextEditingController _text = TextEditingController();
   final ImagePicker _picker = ImagePicker();
+
+  @override
+  void initState() {
+    super.initState();
+    _openLinkedRequest();
+  }
+
+  @override
+  void didUpdateWidget(covariant AssistantScreen oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.requestId != widget.requestId) _openLinkedRequest();
+  }
+
+  void _openLinkedRequest() {
+    final request = widget.requestId?.trim() ?? '';
+    if (request.isEmpty) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _notifier.loadRequest(request);
+    });
+  }
 
   @override
   void dispose() {
@@ -133,6 +162,8 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
           return l10n.assistantNothingToSend;
         case AssistantLocalError.draftIncomplete:
           return l10n.assistantDraftIncomplete;
+        case AssistantLocalError.requestClosed:
+          return l10n.assistantRequestClosed;
       }
     }
     // The server's own reason (a gate, a duplicate bill, a shortage) is what
@@ -175,6 +206,16 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
         return l10n.assistantKindRoster;
       case AssistantKind.businessQuestion:
         return l10n.assistantKindBusiness;
+      case AssistantKind.ask:
+        return l10n.assistantKindAskAnything;
+      case AssistantKind.approval:
+        return l10n.assistantKindApproval;
+      case AssistantKind.undo:
+        return l10n.assistantKindUndo;
+      case AssistantKind.delivery:
+        return l10n.assistantKindDelivery;
+      case AssistantKind.salesOrder:
+        return l10n.assistantKindSalesOrder;
       default:
         return kind;
     }
@@ -255,8 +296,16 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
           child: ListView(
             padding: const EdgeInsets.fromLTRB(12, 12, 12, 24),
             children: [
-              if (showInput) _buildSelectors(context, state, boot),
-              if (state.phase == AssistantPhase.idle && state.result == null)
+              if (showInput && state.followUpIndex == null)
+                _buildSelectors(context, state, boot),
+              if (state.briefing != null)
+                AssistantBriefingCard(
+                  briefing: state.briefing!,
+                  onClose: _notifier.closeBriefing,
+                ),
+              if (state.phase == AssistantPhase.idle &&
+                  state.result == null &&
+                  state.briefing == null)
                 Padding(
                   padding: const EdgeInsets.symmetric(vertical: 16),
                   child: Text(
@@ -333,6 +382,20 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
           spacing: 6,
           runSpacing: 0,
           children: [
+            ActionChip(
+              key: const ValueKey('assistant-briefing'),
+              label: Text(l10n.assistantBriefingChip),
+              avatar: state.briefingLoading
+                  ? const SizedBox(
+                      width: 16,
+                      height: 16,
+                      child: CircularProgressIndicator(strokeWidth: 2),
+                    )
+                  : const Icon(Icons.wb_sunny_outlined, size: 16),
+              onPressed: enabled && state.acceptsInput && !state.briefingLoading
+                  ? _notifier.loadBriefing
+                  : null,
+            ),
             ChoiceChip(
               label: Text(l10n.assistantKindAuto),
               avatar: const Icon(Icons.auto_awesome, size: 16),
@@ -391,7 +454,35 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
           ),
         _ => _buildDraft(context, state, boot, index),
       },
+      if (card.result.askBack != null &&
+          (card.status == AssistantCardStatus.draft ||
+              card.status == AssistantCardStatus.answered))
+        AssistantAskBackBox(
+          key: ValueKey('ask-back-$index'),
+          question: card.result.askBack!,
+          recording: _recordingFor(state, index),
+          enabled: _canVoiceFollowUp(state, index),
+          onTap: () => _toggleFollowUp(state, index),
+        ),
     ];
+  }
+
+  bool _recordingFor(AssistantState state, int index) =>
+      state.phase == AssistantPhase.recording && state.followUpIndex == index;
+
+  /// The mic of card [index] works when nothing else is recording or being
+  /// sent (its own recording can always be stopped).
+  bool _canVoiceFollowUp(AssistantState state, int index) =>
+      _recordingFor(state, index) ||
+      (!state.isBusy && state.phase != AssistantPhase.recording);
+
+  Future<void> _toggleFollowUp(AssistantState state, int index) async {
+    if (_recordingFor(state, index)) {
+      await _notifier.stopRecordingAndSend();
+    } else {
+      FocusScope.of(context).unfocus();
+      await _notifier.startFollowUpRecording(index);
+    }
   }
 
   Widget _buildDraft(
@@ -480,6 +571,28 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
           draft: d,
           enabled: enabled,
           options: boot.roster,
+          preview: d.preview ?? cardState.result.preview,
+          onChanged: update,
+        ),
+      ApprovalDraft d => ApprovalDraftCard(
+          draft: d,
+          enabled: enabled,
+          onChanged: update,
+        ),
+      UndoDraft d => UndoDraftCard(
+          draft: d,
+          enabled: enabled,
+          onChanged: update,
+        ),
+      DeliveryDraft d => DeliveryDraftCard(
+          draft: d,
+          enabled: enabled,
+          onChanged: update,
+        ),
+      SalesOrderDraft d => SalesOrderDraftCard(
+          draft: d,
+          enabled: enabled,
+          profiles: boot.salesOrderProfiles,
           onChanged: update,
         ),
     };
@@ -499,7 +612,17 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
                 child: card,
               ),
             ),
-            const SizedBox(height: 16),
+            const SizedBox(height: 12),
+            Align(
+              alignment: AlignmentDirectional.centerStart,
+              child: AssistantEditByVoiceButton(
+                key: ValueKey('edit-voice-$index'),
+                recording: _recordingFor(state, index),
+                enabled: !confirming && _canVoiceFollowUp(state, index),
+                onTap: () => _toggleFollowUp(state, index),
+              ),
+            ),
+            const SizedBox(height: 12),
             if (cardState.confirmError != null && !confirming)
               _ConfirmErrorBox(text: _errorText(cardState.confirmError!)),
             if (!draft.isComplete)
@@ -527,6 +650,13 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
                 const SizedBox(width: 12),
                 Expanded(
                   child: FilledButton.icon(
+                    key: ValueKey('confirm-$index'),
+                    style: draft is UndoDraft
+                        ? FilledButton.styleFrom(
+                            backgroundColor: Colors.red.shade700,
+                            foregroundColor: Colors.white,
+                          )
+                        : null,
                     onPressed: confirming || !draft.isComplete
                         ? null
                         : () => _notifier.confirm(index: index),
@@ -542,7 +672,9 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
                           ? l10n.assistantConfirming
                           : (cardState.confirmError != null
                               ? l10n.assistantTryAgain
-                              : l10n.commonConfirm),
+                              : (draft is UndoDraft
+                                  ? l10n.assistantUndoConfirm
+                                  : l10n.commonConfirm)),
                     ),
                   ),
                 ),
@@ -877,6 +1009,30 @@ class _DoneCard extends StatelessWidget {
             if (result.message != null) ...[
               const SizedBox(height: 8),
               Text(result.message!, textAlign: TextAlign.center),
+            ],
+            if (result.itemResults.isNotEmpty) ...[
+              const SizedBox(height: 8),
+              for (final item in result.itemResults)
+                ListTile(
+                  key: ValueKey('item-result-${item.name}'),
+                  dense: true,
+                  contentPadding: EdgeInsets.zero,
+                  leading: Icon(
+                    item.ok ? Icons.check_circle : Icons.error_outline,
+                    color: item.ok
+                        ? Colors.green.shade600
+                        : theme.colorScheme.error,
+                  ),
+                  title: Text(item.label ?? item.name),
+                  subtitle: Text(
+                    item.ok
+                        ? l10n.assistantApprovalItemDone
+                        : [
+                            l10n.assistantApprovalItemFailed,
+                            if (item.message != null) item.message!,
+                          ].join(' · '),
+                  ),
+                ),
             ],
             if (result.alreadyConfirmed) ...[
               const SizedBox(height: 8),

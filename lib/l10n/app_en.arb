@@ -12410,5 +12410,86 @@
   "assistantPickCover": "Choose who covers",
   "assistantCoverNone": "No cover",
   "assistantCoverShiftLabel": "Cover shift",
-  "assistantCoverSamePerson": "The cover must be someone else."
+  "assistantCoverSamePerson": "The cover must be someone else.",
+  "assistantKindAskAnything": "Ask anything",
+  "assistantKindApproval": "Approvals",
+  "assistantKindUndo": "Undo",
+  "assistantKindDelivery": "Delivery",
+  "assistantKindSalesOrder": "Phone order",
+  "assistantHowIWorkedItOut": "How I worked it out",
+  "assistantBriefingChip": "Briefing",
+  "assistantBriefingTitle": "Today’s briefing",
+  "assistantBriefingEmpty": "Nothing to report right now.",
+  "assistantBriefingClose": "Close the briefing",
+  "assistantAskBackTitle": "The assistant is asking",
+  "assistantAskBackAnswer": "Answer",
+  "assistantEditByVoice": "Edit by voice",
+  "assistantEditByVoiceStop": "Stop and send",
+  "assistantReplyListening": "Listening… tap to send",
+  "assistantRequestClosed": "This request was discarded.",
+  "assistantApprovalTitle": "Approvals",
+  "assistantApprovalApprove": "Approve",
+  "assistantApprovalReject": "Reject",
+  "assistantApprovalQueueExpense": "Expenses",
+  "assistantApprovalQueueReceipt": "Receipts",
+  "assistantApprovalQueueHandover": "Stock handovers",
+  "assistantApprovalQueuePurchaseRequest": "Purchase requests",
+  "assistantApprovalReasonLabel": "Reason for rejecting",
+  "assistantApprovalReasonRequired": "A reason is required to reject.",
+  "assistantApprovalNoItems": "Nothing matched. Say it again with a name or an amount.",
+  "assistantApprovalSelectedCount": "{n} of {total} selected",
+  "@assistantApprovalSelectedCount": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "assistantApprovalItemDone": "Done",
+  "assistantApprovalItemFailed": "Failed",
+  "assistantUndoTitle": "Undo",
+  "assistantUndoWhatHappens": "What will happen",
+  "assistantUndoReasonLabel": "Reason",
+  "assistantUndoOriginal": "Undoing {name}",
+  "@assistantUndoOriginal": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "assistantUndoConfirm": "Yes, undo it",
+  "assistantDeliveryTitle": "Delivery",
+  "assistantDeliveryCollected": "Cash collected",
+  "assistantDeliveryOutstanding": "Still owed: {amount}",
+  "@assistantDeliveryOutstanding": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "assistantDeliveryAmountDiffers": "The amount collected is not the amount owed.",
+  "assistantDeliveryRecipient": "Received by",
+  "assistantDeliveryAttachLocation": "Attach my location",
+  "assistantDeliveryLocationAttached": "Location attached",
+  "assistantDeliveryLocationFailed": "Could not get your location.",
+  "assistantDeliveryRemoveLocation": "Remove",
+  "assistantSalesOrderTitle": "Phone order",
+  "assistantCustomerLabel": "Customer",
+  "assistantPickCustomer": "Choose a customer",
+  "assistantDeliveryWhen": "Delivery date and time",
+  "assistantPickup": "Pickup from the branch",
+  "assistantPaymentTypeLabel": "Payment",
+  "assistantPayOnline": "Online",
+  "assistantOrderTotal": "Total",
+  "assistantSalesOrderPricedOnConfirm": "Priced when confirmed",
+  "assistantSalesOrderNoAddress": "This customer has no delivery address.",
+  "assistantSalesOrderAddressLabel": "Address",
+  "assistantRosterRepeatWeekly": "Repeat every week",
+  "assistantRosterPreviewLabel": "What this will change",
+  "assistantDeliveryCode": "Delivery code"
 }

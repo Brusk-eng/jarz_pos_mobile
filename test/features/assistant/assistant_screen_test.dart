@@ -42,6 +42,7 @@ class _FakeRepo extends AssistantRepository {
     String? imageMime,
     String? kind,
     String? posProfile,
+    String? followUpOf,
   }) async {
     interpretCalls.add({'text': text, 'kind': kind, 'pos_profile': posProfile});
     return AssistantInterpretResult.fromJson({

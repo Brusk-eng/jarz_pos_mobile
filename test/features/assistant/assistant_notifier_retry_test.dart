@@ -19,6 +19,7 @@ class _RetryRepo extends AssistantRepository {
     String? imageMime,
     String? kind,
     String? posProfile,
+    String? followUpOf,
   }) async =>
       AssistantInterpretResult.fromJson({
         'request': 'AST-2026-00042',

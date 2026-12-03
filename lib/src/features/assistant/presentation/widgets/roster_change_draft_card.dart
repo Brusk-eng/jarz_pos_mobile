@@ -13,7 +13,11 @@ class RosterChangeDraftCard extends StatelessWidget {
     required this.onChanged,
     this.options = AssistantRosterOptions.empty,
     this.enabled = true,
+    this.preview,
   });
+
+  /// What a weekly change will touch, from the server's dry run.
+  final String? preview;
 
   final RosterChangeDraft draft;
   final ValueChanged<RosterChangeDraft> onChanged;
@@ -161,6 +165,37 @@ class RosterChangeDraftCard extends StatelessWidget {
             ),
           ],
         ],
+        SwitchListTile(
+          key: const ValueKey('rc-weekly'),
+          dense: true,
+          contentPadding: EdgeInsets.zero,
+          title: Text(l10n.assistantRosterRepeatWeekly),
+          value: draft.repeatWeekly,
+          onChanged: enabled
+              ? (v) => onChanged(draft.copyWith(repeatWeekly: v))
+              : null,
+        ),
+        if (draft.repeatWeekly && (preview ?? '').isNotEmpty)
+          Container(
+            key: const ValueKey('rc-preview'),
+            margin: const EdgeInsets.only(bottom: 4),
+            padding: const EdgeInsets.all(10),
+            decoration: BoxDecoration(
+              color: theme.colorScheme.surfaceContainerHighest,
+              borderRadius: BorderRadius.circular(8),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  l10n.assistantRosterPreviewLabel,
+                  style: theme.textTheme.labelMedium,
+                ),
+                const SizedBox(height: 4),
+                Text(preview!),
+              ],
+            ),
+          ),
         const SizedBox(height: 12),
         AssistantTextField(
           key: const ValueKey('rc-notes'),

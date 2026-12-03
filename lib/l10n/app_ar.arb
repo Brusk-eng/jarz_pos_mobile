@@ -8121,5 +8121,86 @@
   "assistantPickCover": "اختار مين هيغطي",
   "assistantCoverNone": "من غير بديل",
   "assistantCoverShiftLabel": "شيفت البديل",
-  "assistantCoverSamePerson": "البديل لازم يكون حد تاني."
+  "assistantCoverSamePerson": "البديل لازم يكون حد تاني.",
+  "assistantKindAskAnything": "اسأل أي سؤال",
+  "assistantKindApproval": "موافقات",
+  "assistantKindUndo": "تراجع",
+  "assistantKindDelivery": "تسليم",
+  "assistantKindSalesOrder": "أوردر تليفون",
+  "assistantHowIWorkedItOut": "إزاي حسبتها",
+  "assistantBriefingChip": "ملخص اليوم",
+  "assistantBriefingTitle": "ملخص اليوم",
+  "assistantBriefingEmpty": "مفيش حاجة تتقال دلوقتي.",
+  "assistantBriefingClose": "اقفل الملخص",
+  "assistantAskBackTitle": "المساعد بيسأل",
+  "assistantAskBackAnswer": "رد",
+  "assistantEditByVoice": "عدّل بصوتك",
+  "assistantEditByVoiceStop": "وقّف وابعت",
+  "assistantReplyListening": "بسمعك… دوس عشان تبعت",
+  "assistantRequestClosed": "الطلب ده اتلغى.",
+  "assistantApprovalTitle": "موافقات",
+  "assistantApprovalApprove": "وافق",
+  "assistantApprovalReject": "ارفض",
+  "assistantApprovalQueueExpense": "المصروفات",
+  "assistantApprovalQueueReceipt": "الإيصالات",
+  "assistantApprovalQueueHandover": "تحويلات المخزون",
+  "assistantApprovalQueuePurchaseRequest": "طلبات الشراء",
+  "assistantApprovalReasonLabel": "سبب الرفض",
+  "assistantApprovalReasonRequired": "لازم تكتب سبب الرفض.",
+  "assistantApprovalNoItems": "مفيش حاجة مطابقة. قولها تاني باسم أو مبلغ.",
+  "assistantApprovalSelectedCount": "اخترت {n} من {total}",
+  "@assistantApprovalSelectedCount": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "assistantApprovalItemDone": "تم",
+  "assistantApprovalItemFailed": "فشل",
+  "assistantUndoTitle": "تراجع",
+  "assistantUndoWhatHappens": "اللي هيحصل",
+  "assistantUndoReasonLabel": "السبب",
+  "assistantUndoOriginal": "التراجع عن {name}",
+  "@assistantUndoOriginal": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "assistantUndoConfirm": "أيوه، تراجع",
+  "assistantDeliveryTitle": "تسليم أوردر",
+  "assistantDeliveryCollected": "المبلغ اللي اتحصّل",
+  "assistantDeliveryOutstanding": "المطلوب: {amount}",
+  "@assistantDeliveryOutstanding": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "assistantDeliveryAmountDiffers": "المبلغ المحصّل غير المطلوب.",
+  "assistantDeliveryRecipient": "اللي استلم",
+  "assistantDeliveryAttachLocation": "ضيف موقعي",
+  "assistantDeliveryLocationAttached": "الموقع اتضاف",
+  "assistantDeliveryLocationFailed": "معرفتش أجيب موقعك.",
+  "assistantDeliveryRemoveLocation": "شيل",
+  "assistantSalesOrderTitle": "أوردر تليفون",
+  "assistantCustomerLabel": "العميل",
+  "assistantPickCustomer": "اختار العميل",
+  "assistantDeliveryWhen": "ميعاد التوصيل",
+  "assistantPickup": "استلام من الفرع",
+  "assistantPaymentTypeLabel": "الدفع",
+  "assistantPayOnline": "أونلاين",
+  "assistantOrderTotal": "الإجمالي",
+  "assistantSalesOrderPricedOnConfirm": "هيتسعّر عند التأكيد",
+  "assistantSalesOrderNoAddress": "العميل ده ملوش عنوان توصيل.",
+  "assistantSalesOrderAddressLabel": "العنوان",
+  "assistantRosterRepeatWeekly": "كرر كل أسبوع",
+  "assistantRosterPreviewLabel": "اللي هيتغير",
+  "assistantDeliveryCode": "كود التسليم"
 }

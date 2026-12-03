@@ -522,7 +522,10 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: AppRoutes.assistant,
         name: 'assistant',
-        builder: (context, state) => const AssistantScreen(),
+        // `/assistant?request=AST-…` (the WhatsApp link) opens that request.
+        builder: (context, state) => AssistantScreen(
+          requestId: state.uri.queryParameters['request'],
+        ),
       ),
       GoRoute(
         path: AppRoutes.itemRequests,

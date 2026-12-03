@@ -48,6 +48,9 @@ enum AssistantLocalError {
   imageTooLarge,
   nothingToSend,
   draftIncomplete,
+
+  /// A deep-linked request was discarded (or is not the user's any more).
+  requestClosed,
 }
 
 /// Decoded upload caps from the contract.
@@ -131,7 +134,18 @@ class AssistantState {
     this.sentImage,
     this.lastInputWasVoice = false,
     this.speakerPref,
+    this.followUpIndex,
+    this.briefing,
+    this.briefingLoading = false,
   });
+
+  /// The card a voice reply / voice edit is recording or sending for; null
+  /// when the mic or the request belongs to a fresh note.
+  final int? followUpIndex;
+
+  /// The morning briefing, while it is shown above the cards.
+  final AssistantBriefing? briefing;
+  final bool briefingLoading;
 
   final bool bootstrapLoading;
   final AssistantBootstrap? bootstrap;
@@ -218,6 +232,11 @@ class AssistantState {
     bool clearSentImage = false,
     bool? lastInputWasVoice,
     bool? speakerPref,
+    int? followUpIndex,
+    bool clearFollowUp = false,
+    AssistantBriefing? briefing,
+    bool clearBriefing = false,
+    bool? briefingLoading,
   }) {
     final newError = clearError ? null : (error ?? this.error);
     return AssistantState(
@@ -237,6 +256,10 @@ class AssistantState {
       sentImage: clearSentImage ? null : (sentImage ?? this.sentImage),
       lastInputWasVoice: lastInputWasVoice ?? this.lastInputWasVoice,
       speakerPref: speakerPref ?? this.speakerPref,
+      followUpIndex:
+          clearFollowUp ? null : (followUpIndex ?? this.followUpIndex),
+      briefing: clearBriefing ? null : (briefing ?? this.briefing),
+      briefingLoading: briefingLoading ?? this.briefingLoading,
     );
   }
 }
@@ -310,6 +333,9 @@ class AssistantNotifier extends StateNotifier<AssistantState> {
         sentImage: state.sentImage,
         lastInputWasVoice: state.lastInputWasVoice,
         speakerPref: state.speakerPref,
+        followUpIndex: state.followUpIndex,
+        briefing: state.briefing,
+        briefingLoading: state.briefingLoading,
       );
     } catch (e) {
       if (!mounted) return;
@@ -341,8 +367,20 @@ class AssistantNotifier extends StateNotifier<AssistantState> {
     return _audio.hasPermission();
   }
 
-  Future<void> startRecording() async {
-    if (!state.acceptsInput) return;
+  Future<void> startRecording() => _startRecording();
+
+  /// Records a spoken reply to card [index]'s question, or a spoken edit of
+  /// its draft (Version 3). The other cards stay as they are.
+  Future<void> startFollowUpRecording(int index) {
+    if (state.phase == AssistantPhase.recording || state.isBusy) {
+      return Future<void>.value();
+    }
+    if (_followUpTarget(index) == null) return Future<void>.value();
+    return _startRecording(followUpIndex: index);
+  }
+
+  Future<void> _startRecording({int? followUpIndex}) async {
+    if (followUpIndex == null && !state.acceptsInput) return;
     stopSpeaking();
     try {
       if (!await _ensureMicPermission()) {
@@ -371,8 +409,11 @@ class AssistantNotifier extends StateNotifier<AssistantState> {
         phase: AssistantPhase.recording,
         recordingSeconds: 0,
         clearError: true,
-        clearCards: true,
+        clearCards: followUpIndex == null,
         clearSentImage: true,
+        clearBriefing: followUpIndex == null,
+        followUpIndex: followUpIndex,
+        clearFollowUp: followUpIndex == null,
       );
       _ticker?.cancel();
       _ticker = Timer.periodic(const Duration(seconds: 1), (_) {
@@ -392,6 +433,7 @@ class AssistantNotifier extends StateNotifier<AssistantState> {
     _stopping = true;
     _ticker?.cancel();
     final seconds = state.recordingSeconds;
+    final followUp = state.followUpIndex;
     String? location;
     try {
       location = await _audio.stop();
@@ -400,14 +442,14 @@ class AssistantNotifier extends StateNotifier<AssistantState> {
     }
     if (!mounted) return;
     if (location == null || (location.isEmpty && !kIsWeb)) {
-      state = state.copyWith(phase: AssistantPhase.idle);
+      _stopRecordingState();
       _fail(AssistantLocalError.recordingFailed);
       return;
     }
     if (seconds < 1) {
       await discardAssistantRecording(location);
       if (!mounted) return;
-      state = state.copyWith(phase: AssistantPhase.idle);
+      _stopRecordingState();
       _fail(AssistantLocalError.recordingTooShort);
       return;
     }
@@ -419,12 +461,12 @@ class AssistantNotifier extends StateNotifier<AssistantState> {
     }
     if (!mounted) return;
     if (bytes.isEmpty) {
-      state = state.copyWith(phase: AssistantPhase.idle);
+      _stopRecordingState();
       _fail(AssistantLocalError.recordingEmpty);
       return;
     }
     if (bytes.length > kAssistantMaxAudioBytes) {
-      state = state.copyWith(phase: AssistantPhase.idle);
+      _stopRecordingState();
       _fail(AssistantLocalError.audioTooLarge);
       return;
     }
@@ -432,13 +474,29 @@ class AssistantNotifier extends StateNotifier<AssistantState> {
       text: text,
       audioData: base64Encode(bytes),
       audioMime: kIsWeb ? 'audio/wav' : 'audio/mp4',
+      followUpIndex: followUp,
+    );
+  }
+
+  /// Back to the phase the cards are in (idle without any), and forgets a
+  /// follow-up target.
+  void _stopRecordingState() {
+    state = state.copyWith(
+      phase: _phaseFor(state.cards),
+      recordingSeconds: 0,
+      clearFollowUp: true,
     );
   }
 
   /// Runs the voice path without a microphone (tests only).
   @visibleForTesting
-  Future<void> debugSendVoice({String? text}) =>
-      _interpret(text: text, audioData: 'AAAA', audioMime: 'audio/mp4');
+  Future<void> debugSendVoice({String? text, int? followUpIndex}) =>
+      _interpret(
+        text: text,
+        audioData: 'AAAA',
+        audioMime: 'audio/mp4',
+        followUpIndex: followUpIndex,
+      );
 
   Future<void> cancelRecording() async {
     if (state.phase != AssistantPhase.recording) return;
@@ -447,7 +505,7 @@ class AssistantNotifier extends StateNotifier<AssistantState> {
       await _audio.cancel();
     } catch (_) {}
     if (!mounted) return;
-    state = state.copyWith(phase: AssistantPhase.idle, recordingSeconds: 0);
+    _stopRecordingState();
   }
 
   // ── Text / photo ────────────────────────────────────────────────────────
@@ -459,6 +517,17 @@ class AssistantNotifier extends StateNotifier<AssistantState> {
       return;
     }
     await _interpret(text: text);
+  }
+
+  /// A typed reply to card [index]'s question, or a typed edit of its draft.
+  Future<void> sendFollowUpText(int index, String text) async {
+    if (state.isBusy || state.phase == AssistantPhase.recording) return;
+    if (_followUpTarget(index) == null) return;
+    if (text.trim().isEmpty) {
+      _fail(AssistantLocalError.nothingToSend);
+      return;
+    }
+    await _interpret(text: text, followUpIndex: index);
   }
 
   /// A photo (purchase invoice). With the Auto chip it is sent as a purchase.
@@ -492,7 +561,17 @@ class AssistantNotifier extends StateNotifier<AssistantState> {
     String? imageData,
     String? imageMime,
     String? kind,
+    int? followUpIndex,
   }) async {
+    if (followUpIndex != null) {
+      await _interpretFollowUp(
+        followUpIndex,
+        text: text,
+        audioData: audioData,
+        audioMime: audioMime,
+      );
+      return;
+    }
     final keepImage = imageData != null;
     stopSpeaking();
     state = state.copyWith(
@@ -500,6 +579,8 @@ class AssistantNotifier extends StateNotifier<AssistantState> {
       clearError: true,
       clearCards: true,
       clearSentImage: !keepImage,
+      clearBriefing: true,
+      clearFollowUp: true,
       lastInputWasVoice: audioData != null,
     );
     try {
@@ -513,19 +594,7 @@ class AssistantNotifier extends StateNotifier<AssistantState> {
         posProfile: state.posProfile,
       );
       if (!mounted) return;
-      final cards = [
-        for (final action in result.allActions)
-          action.hasDraft
-              ? AssistantCard(
-                  result: action,
-                  status: AssistantCardStatus.draft,
-                  draft: action.draft,
-                )
-              : AssistantCard(
-                  result: action,
-                  status: AssistantCardStatus.answered,
-                ),
-      ];
+      final cards = [for (final action in result.allActions) _cardFor(action)];
       state = state.copyWith(cards: cards, phase: _phaseFor(cards));
       await _speakerReady;
       if (!mounted) return;
@@ -539,6 +608,162 @@ class AssistantNotifier extends StateNotifier<AssistantState> {
       state = state.copyWith(phase: AssistantPhase.idle);
       _fail(e);
     }
+  }
+
+  // ── Cards ───────────────────────────────────────────────────────────────
+
+  // ── Follow-ups, deep link, briefing ─────────────────────────────────────
+
+  /// A fresh card for one action of the server's reply.
+  static AssistantCard _cardFor(AssistantInterpretResult action) {
+    if (action.isConfirmed && !action.hasDraft) {
+      return AssistantCard(
+        result: action,
+        status: AssistantCardStatus.confirmed,
+        confirmResult: AssistantConfirmResult(
+          ok: true,
+          request: action.request,
+          kind: action.kind,
+          resultDoctype: action.resultDoctype,
+          resultName: action.resultName,
+          message: action.answer,
+          alreadyConfirmed: true,
+        ),
+      );
+    }
+    return action.hasDraft
+        ? AssistantCard(
+            result: action,
+            status: AssistantCardStatus.draft,
+            draft: action.draft,
+          )
+        : AssistantCard(result: action, status: AssistantCardStatus.answered);
+  }
+
+  /// The card [index] when a voice reply / edit may target it: still open
+  /// (a draft, or an answer that asks a question) and a real request.
+  AssistantCard? _followUpTarget(int index) {
+    if (index < 0 || index >= state.cards.length) return null;
+    final card = state.cards[index];
+    if (card.result.request.isEmpty) return null;
+    final open = card.status == AssistantCardStatus.draft ||
+        (card.status == AssistantCardStatus.answered &&
+            card.result.askBack != null);
+    return open ? card : null;
+  }
+
+  /// Sends a reply / voice edit for card [index] with `follow_up_of`, and puts
+  /// the revised action in the same place. No other card is touched.
+  Future<void> _interpretFollowUp(
+    int index, {
+    String? text,
+    String? audioData,
+    String? audioMime,
+  }) async {
+    final target = _followUpTarget(index);
+    if (target == null) {
+      _stopRecordingState();
+      return;
+    }
+    final request = target.result.request;
+    stopSpeaking();
+    state = state.copyWith(
+      phase: AssistantPhase.sending,
+      clearError: true,
+      followUpIndex: index,
+      lastInputWasVoice: audioData != null,
+    );
+    try {
+      final result = await _repository.interpret(
+        text: text,
+        audioData: audioData,
+        audioMime: audioMime,
+        posProfile: state.posProfile,
+        followUpOf: request,
+      );
+      if (!mounted) return;
+      final cards = [...state.cards];
+      if (index < cards.length && cards[index].result.request == request) {
+        cards[index] = _cardFor(result);
+      }
+      state = state.copyWith(
+        cards: cards,
+        phase: _phaseFor(cards),
+        clearFollowUp: true,
+      );
+      await _speakerReady;
+      if (!mounted) return;
+      final spoken = result.spoken;
+      if (state.speakerOn && spoken != null) {
+        _speaking = _speakAll([spoken]);
+      }
+    } catch (e) {
+      if (!mounted) return;
+      state = state.copyWith(
+        phase: _phaseFor(state.cards),
+        clearFollowUp: true,
+      );
+      _fail(e);
+    }
+  }
+
+  /// Opens one of the user's own requests (the WhatsApp link): a draft is
+  /// shown to review and confirm, an answer as an answer.
+  Future<void> loadRequest(String request) async {
+    final name = request.trim();
+    if (name.isEmpty) return;
+    stopSpeaking();
+    state = state.copyWith(
+      phase: AssistantPhase.sending,
+      clearError: true,
+      clearCards: true,
+      clearSentImage: true,
+      clearBriefing: true,
+      clearFollowUp: true,
+    );
+    try {
+      final result = await _repository.getRequest(name);
+      if (!mounted) return;
+      if (result.isDiscarded) {
+        state = state.copyWith(phase: AssistantPhase.idle);
+        _fail(AssistantLocalError.requestClosed);
+        return;
+      }
+      final cards = [for (final action in result.allActions) _cardFor(action)];
+      state = state.copyWith(cards: cards, phase: _phaseFor(cards));
+    } catch (e) {
+      if (!mounted) return;
+      state = state.copyWith(phase: AssistantPhase.idle);
+      _fail(e);
+    }
+  }
+
+  /// The "Briefing" chip: loads the morning briefing, shows its sections and
+  /// reads the summary unless the user switched the speaker off.
+  Future<void> loadBriefing() async {
+    if (state.briefingLoading || !state.acceptsInput) return;
+    stopSpeaking();
+    state = state.copyWith(briefingLoading: true, clearError: true);
+    try {
+      final briefing = await _repository.briefing();
+      if (!mounted) return;
+      state = state.copyWith(briefing: briefing, briefingLoading: false);
+      await _speakerReady;
+      if (!mounted) return;
+      final say = briefing.say;
+      if (say != null && state.speakerPref != false) {
+        _speaking = _speakAll([say]);
+      }
+    } catch (e) {
+      if (!mounted) return;
+      state = state.copyWith(briefingLoading: false);
+      _fail(e);
+    }
+  }
+
+  void closeBriefing() {
+    stopSpeaking();
+    state = state.copyWith(clearBriefing: true);
   }
 
   // ── Cards ───────────────────────────────────────────────────────────────
@@ -572,9 +797,14 @@ class AssistantNotifier extends StateNotifier<AssistantState> {
     if (index < 0 || index >= cards.length) return;
     if (cards[index].result.request != request) return;
     cards[index] = change(cards[index]);
+    // A mic that is open (or a reply on its way) for another card keeps the
+    // screen's phase; editing a card must not end it.
+    final keep = state.followUpIndex != null &&
+        (state.phase == AssistantPhase.recording ||
+            state.phase == AssistantPhase.sending);
     state = state.copyWith(
       cards: cards,
-      phase: _phaseFor(cards),
+      phase: keep ? state.phase : _phaseFor(cards),
       clearError: clearError,
     );
   }
@@ -593,6 +823,7 @@ class AssistantNotifier extends StateNotifier<AssistantState> {
 
   /// Confirms card [index] only; the other cards stay as they are.
   Future<void> confirm({int index = 0}) async {
+    if (state.followUpIndex == index) return;
     final card = _cardAt(index, AssistantCardStatus.draft);
     final draft = card?.draft;
     if (card == null || draft == null) return;
@@ -629,6 +860,24 @@ class AssistantNotifier extends StateNotifier<AssistantState> {
         (c) => c.copyWith(status: AssistantCardStatus.draft, confirmError: e),
       );
       _fail(e);
+      // An undo is refused when the target changed meanwhile; the server
+      // refreshed the request's card, so show the new effect.
+      if (draft is UndoDraft) await _reloadCard(index, request, e);
+    }
+  }
+
+  Future<void> _reloadCard(int index, String request, Object error) async {
+    try {
+      final fresh = await _repository.getRequest(request);
+      if (!mounted || !fresh.hasDraft) return;
+      final cards = [...state.cards];
+      if (index >= cards.length || cards[index].result.request != request) {
+        return;
+      }
+      cards[index] = _cardFor(fresh).copyWith(confirmError: error);
+      state = state.copyWith(cards: cards, phase: _phaseFor(cards));
+    } catch (_) {
+      // Keep the card as it is; the error is already shown.
     }
   }
 
@@ -671,6 +920,8 @@ class AssistantNotifier extends StateNotifier<AssistantState> {
       clearCards: true,
       clearError: true,
       clearSentImage: true,
+      clearBriefing: true,
+      clearFollowUp: true,
     );
   }
 

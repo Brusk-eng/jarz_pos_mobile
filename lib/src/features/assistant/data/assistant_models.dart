@@ -22,6 +22,11 @@ abstract final class AssistantKind {
   static const labelOrder = 'label_order';
   static const rosterChange = 'roster_change';
   static const businessQuestion = 'business_question';
+  static const ask = 'ask';
+  static const approval = 'approval';
+  static const undo = 'undo';
+  static const delivery = 'delivery';
+  static const salesOrder = 'sales_order';
   static const unsupported = 'unsupported';
 
   /// The kinds a user can pick on a chip, in display order. `unsupported` is
@@ -43,11 +48,19 @@ abstract final class AssistantKind {
     labelOrder,
     rosterChange,
     businessQuestion,
+    ask,
+    approval,
+    undo,
+    delivery,
+    salesOrder,
   ];
 
   /// Kinds that are answered on the spot: no draft, no Confirm.
   static bool isAnswerKind(String kind) =>
-      kind == stockQuestion || kind == businessQuestion || kind == unsupported;
+      kind == stockQuestion ||
+      kind == businessQuestion ||
+      kind == ask ||
+      kind == unsupported;
 }
 
 /// `high` / `medium` / `low`.
@@ -263,7 +276,15 @@ class AssistantBootstrap {
     this.monthlyPaymentSources = const [],
     this.roster = AssistantRosterOptions.empty,
     this.businessTopics = const [],
+    this.approvalQueues = const [],
+    this.salesOrderProfiles = const [],
   });
+
+  /// The POS profiles a phone order may be rung up on (Version 3).
+  final List<String> salesOrderProfiles;
+
+  /// The approval queues this user may act on (Version 3).
+  final List<String> approvalQueues;
 
   /// `sales` / `cash` / `supplier_owed`: what this user may ask about.
   final List<String> businessTopics;
@@ -319,6 +340,18 @@ class AssistantBootstrap {
                 if (_str(t) != null) _str(t)!,
             ]
           : const [],
+      salesOrderProfiles: json['sales_order_profiles'] is List
+          ? [
+              for (final p in json['sales_order_profiles'] as List)
+                if (_str(p) != null) _str(p)!,
+            ]
+          : const [],
+      approvalQueues: json['approval_queues'] is List
+          ? [
+              for (final q in json['approval_queues'] as List)
+                if (_str(q) != null) _str(q)!,
+            ]
+          : const [],
     );
   }
 }
@@ -370,6 +403,14 @@ sealed class AssistantDraft {
         return LabelOrderDraft.fromJson(map);
       case AssistantKind.rosterChange:
         return RosterChangeDraft.fromJson(map);
+      case AssistantKind.approval:
+        return ApprovalDraft.fromJson(map);
+      case AssistantKind.undo:
+        return UndoDraft.fromJson(map);
+      case AssistantKind.delivery:
+        return DeliveryDraft.fromJson(map);
+      case AssistantKind.salesOrder:
+        return SalesOrderDraft.fromJson(map);
       default:
         return null;
     }
@@ -2020,7 +2061,16 @@ class RosterChangeDraft extends AssistantDraft {
     this.coveredByName,
     this.coverShiftType,
     this.notes,
+    this.repeatWeekly = false,
+    this.preview,
   });
+
+  /// "Every Friday off": the change repeats each week (Version 3).
+  final bool repeatWeekly;
+
+  /// What the weekly change will touch: the server's dry run, as a sentence.
+  /// Read-only: it is never sent back.
+  final String? preview;
 
   static const actionDayOff = 'day_off';
   static const actionShift = 'shift';
@@ -2076,6 +2126,8 @@ class RosterChangeDraft extends AssistantDraft {
     shiftType: shiftType,
     offType: offType,
     notes: notes,
+    repeatWeekly: repeatWeekly,
+    preview: preview,
   );
 
   RosterChangeDraft copyWith({
@@ -2089,6 +2141,7 @@ class RosterChangeDraft extends AssistantDraft {
     String? coveredByName,
     String? coverShiftType,
     String? notes,
+    bool? repeatWeekly,
   }) => RosterChangeDraft(
     action: action ?? this.action,
     employee: employee ?? this.employee,
@@ -2101,6 +2154,8 @@ class RosterChangeDraft extends AssistantDraft {
     coveredByName: coveredByName ?? this.coveredByName,
     coverShiftType: coverShiftType ?? this.coverShiftType,
     notes: notes ?? this.notes,
+    repeatWeekly: repeatWeekly ?? this.repeatWeekly,
+    preview: preview,
   );
 
   factory RosterChangeDraft.fromJson(Map<String, dynamic> json) {
@@ -2117,6 +2172,8 @@ class RosterChangeDraft extends AssistantDraft {
       coveredByName: _str(json['covered_by_name']),
       coverShiftType: _str(json['cover_shift_type']),
       notes: _str(json['notes']),
+      repeatWeekly: _flag(json['repeat_weekly']),
+      preview: _draftPreview(json['preview']),
     );
   }
 
@@ -2133,7 +2190,601 @@ class RosterChangeDraft extends AssistantDraft {
     'covered_by_name': coveredByName,
     'cover_shift_type': coverShiftType,
     'notes': _nz(notes),
+    if (repeatWeekly) 'repeat_weekly': true,
   };
+}
+
+// Approval (Version 3) -------------------------------------------------------
+
+/// One pending item of an approval queue (an expense, a receipt, a handover
+/// or a purchase request) the user may tick.
+class ApprovalItem {
+  const ApprovalItem({
+    required this.name,
+    this.label,
+    this.amount,
+    this.who,
+    this.date,
+    this.selected = true,
+  });
+
+  final String name;
+  final String? label;
+  final double? amount;
+  final String? who;
+  final String? date;
+  final bool selected;
+
+  ApprovalItem copyWith({bool? selected}) => ApprovalItem(
+    name: name,
+    label: label,
+    amount: amount,
+    who: who,
+    date: date,
+    selected: selected ?? this.selected,
+  );
+
+  factory ApprovalItem.fromJson(Map<String, dynamic> json) => ApprovalItem(
+    name: _str(json['name']) ?? '',
+    label: _str(json['label']),
+    amount: _numOrNull(json['amount']),
+    who: _str(json['who']),
+    date: _str(json['date']),
+    selected: json['selected'] == null ? true : _flag(json['selected']),
+  );
+
+  Map<String, dynamic> toJson() => {
+    'name': name,
+    'label': label,
+    'amount': amount == null ? null : _wireNum(amount!),
+    'who': who,
+    'date': date,
+    'selected': selected,
+  };
+}
+
+class ApprovalDraft extends AssistantDraft {
+  const ApprovalDraft({
+    this.action = actionApprove,
+    this.queue,
+    this.reason,
+    this.items = const [],
+  });
+
+  static const actionApprove = 'approve';
+  static const actionReject = 'reject';
+
+  static const queueExpense = 'expense';
+  static const queueReceipt = 'receipt';
+  static const queueHandover = 'handover';
+  static const queuePurchaseRequest = 'purchase_request';
+
+  /// `approve` or `reject`.
+  final String action;
+
+  /// `expense`, `receipt`, `handover` or `purchase_request`.
+  final String? queue;
+  final String? reason;
+  final List<ApprovalItem> items;
+
+  @override
+  String get kind => AssistantKind.approval;
+
+  bool get isReject => action == actionReject;
+
+  List<ApprovalItem> get selectedItems => [
+    for (final item in items)
+      if (item.selected) item,
+  ];
+
+  @override
+  bool get isComplete =>
+      _filled(queue) &&
+      selectedItems.isNotEmpty &&
+      (!isReject || _filled(reason));
+
+  ApprovalDraft copyWith({
+    String? action,
+    String? reason,
+    List<ApprovalItem>? items,
+  }) => ApprovalDraft(
+    action: action ?? this.action,
+    queue: queue,
+    reason: reason ?? this.reason,
+    items: items ?? this.items,
+  );
+
+  ApprovalDraft toggle(String name, bool selected) => copyWith(
+    items: [
+      for (final item in items)
+        item.name == name ? item.copyWith(selected: selected) : item,
+    ],
+  );
+
+  factory ApprovalDraft.fromJson(Map<String, dynamic> json) {
+    final action = _str(json['action'])?.toLowerCase();
+    return ApprovalDraft(
+      action: action == actionReject ? actionReject : actionApprove,
+      queue: _str(json['queue']),
+      reason: _str(json['reason']),
+      items: _mapList(json['items'])
+          .map(ApprovalItem.fromJson)
+          .where((i) => i.name.isNotEmpty)
+          .toList(),
+    );
+  }
+
+  /// Only the ticked items go back: nothing unticked can be touched.
+  @override
+  Map<String, dynamic> toJson() => {
+    'action': action,
+    'queue': queue,
+    'reason': isReject ? _nz(reason) : null,
+    'items': [for (final item in selectedItems) item.toJson()],
+  };
+}
+
+// Undo (Version 3) -----------------------------------------------------------
+
+class UndoDraft extends AssistantDraft {
+  const UndoDraft({
+    this.original,
+    this.originalKind,
+    this.resultDoctype,
+    this.resultName,
+    this.label,
+    this.undo,
+    this.effect,
+    this.reason,
+    this.needsReason = false,
+  });
+
+  /// The target cannot be undone without a written reason.
+  final bool needsReason;
+
+  /// The request being undone (`AST-â€¦`).
+  final String? original;
+  final String? originalKind;
+  final String? resultDoctype;
+  final String? resultName;
+  final String? label;
+
+  /// The server's undo method key; sent back verbatim.
+  final String? undo;
+
+  /// A plain sentence of what will happen.
+  final String? effect;
+  final String? reason;
+
+  @override
+  String get kind => AssistantKind.undo;
+
+  @override
+  bool get isComplete =>
+      _filled(original) && _filled(undo) && (!needsReason || _filled(reason));
+
+  UndoDraft copyWith({String? reason}) => UndoDraft(
+    needsReason: needsReason,
+    original: original,
+    originalKind: originalKind,
+    resultDoctype: resultDoctype,
+    resultName: resultName,
+    label: label,
+    undo: undo,
+    effect: effect,
+    reason: reason ?? this.reason,
+  );
+
+  factory UndoDraft.fromJson(Map<String, dynamic> json) => UndoDraft(
+    original: _str(json['original']),
+    originalKind: _str(json['original_kind']),
+    resultDoctype: _str(json['result_doctype']),
+    resultName: _str(json['result_name']),
+    label: _str(json['label']),
+    undo: _str(json['undo']),
+    effect: _str(json['effect']),
+    reason: _str(json['reason']),
+    needsReason: _flag(json['needs_reason']),
+  );
+
+  @override
+  Map<String, dynamic> toJson() => {
+    'original': original,
+    'original_kind': originalKind,
+    'result_doctype': resultDoctype,
+    'result_name': resultName,
+    'label': label,
+    'undo': undo,
+    'effect': effect,
+    'reason': _nz(reason),
+    if (needsReason) 'needs_reason': true,
+  };
+}
+
+// Delivery (Version 3, couriers) --------------------------------------------
+
+class DeliveryDraft extends AssistantDraft {
+  const DeliveryDraft({
+    this.invoice,
+    this.invoiceLabel,
+    this.invoiceText,
+    this.collectedAmount = 0,
+    this.outstanding,
+    this.recipientName,
+    this.latitude,
+    this.longitude,
+    this.accuracyM,
+    this.deliveryCodeRequired = false,
+    this.deliveryCode,
+  });
+
+  /// The branch asks the customer's code at hand-over (Version 3).
+  final bool deliveryCodeRequired;
+  final String? deliveryCode;
+
+  final String? invoice;
+  final String? invoiceLabel;
+  final String? invoiceText;
+  final double collectedAmount;
+  final double? outstanding;
+  final String? recipientName;
+
+  /// The courier's position when they chose to attach it (never from the model).
+  final double? latitude;
+  final double? longitude;
+  final double? accuracyM;
+
+  @override
+  String get kind => AssistantKind.delivery;
+
+  bool get hasLocation => latitude != null && longitude != null;
+
+  /// What the courier says they collected is not what the order still owes.
+  bool get amountDiffers =>
+      outstanding != null && (collectedAmount - outstanding!).abs() > 0.009;
+
+  @override
+  bool get isComplete =>
+      _filled(invoice) &&
+      collectedAmount >= 0 &&
+      (!deliveryCodeRequired || _filled(deliveryCode));
+
+  DeliveryDraft copyWith({
+    String? deliveryCode,
+    double? collectedAmount,
+    String? recipientName,
+    double? latitude,
+    double? longitude,
+    double? accuracyM,
+    bool clearLocation = false,
+  }) => DeliveryDraft(
+    invoice: invoice,
+    invoiceLabel: invoiceLabel,
+    invoiceText: invoiceText,
+    collectedAmount: collectedAmount ?? this.collectedAmount,
+    outstanding: outstanding,
+    recipientName: recipientName ?? this.recipientName,
+    deliveryCodeRequired: deliveryCodeRequired,
+    deliveryCode: deliveryCode ?? this.deliveryCode,
+    latitude: clearLocation ? null : (latitude ?? this.latitude),
+    longitude: clearLocation ? null : (longitude ?? this.longitude),
+    accuracyM: clearLocation ? null : (accuracyM ?? this.accuracyM),
+  );
+
+  factory DeliveryDraft.fromJson(Map<String, dynamic> json) => DeliveryDraft(
+    invoice: _str(json['invoice']),
+    invoiceLabel: _str(json['invoice_label']),
+    invoiceText: _str(json['invoice_text']),
+    collectedAmount: _num(json['collected_amount']),
+    outstanding: _numOrNull(json['outstanding']),
+    recipientName: _str(json['recipient_name']),
+    latitude: _numOrNull(json['latitude']),
+    longitude: _numOrNull(json['longitude']),
+    accuracyM: _numOrNull(json['accuracy_m']),
+    deliveryCodeRequired: _flag(json['delivery_code_required']),
+    deliveryCode: _str(json['delivery_code']),
+  );
+
+  @override
+  Map<String, dynamic> toJson() => {
+    'invoice': invoice,
+    'invoice_label': invoiceLabel,
+    'invoice_text': invoiceText,
+    'collected_amount': _wireNum(collectedAmount),
+    'outstanding': outstanding == null ? null : _wireNum(outstanding!),
+    'recipient_name': _nz(recipientName),
+    'delivery_code_required': deliveryCodeRequired,
+    'delivery_code': _nz(deliveryCode),
+    if (hasLocation) ...{
+      'latitude': latitude,
+      'longitude': longitude,
+      if (accuracyM != null) 'accuracy_m': accuracyM,
+    },
+  };
+}
+
+// Sales order (Version 3, phone / B2B order) ---------------------------------
+
+class SalesOrderLine {
+  SalesOrderLine({
+    int? id,
+    this.sourceText,
+    this.itemCode,
+    this.itemName,
+    this.qty = 0,
+    this.rate,
+    this.confidence = AssistantConfidence.medium,
+  }) : id = id ?? _nextLineId();
+
+  final int id;
+  final String? sourceText;
+  final String? itemCode;
+  final String? itemName;
+  final double qty;
+
+  /// The profile's selling price, read-only; null until the server prices it.
+  final double? rate;
+  final String confidence;
+
+  bool get isLowConfidence => confidence == AssistantConfidence.low;
+  bool get isMatched => itemCode != null && itemCode!.isNotEmpty;
+  bool get isComplete => isMatched && qty > 0;
+  double? get amount => rate == null ? null : rate! * qty;
+
+  /// A different item: the old price no longer applies; the server prices the
+  /// line again on confirm.
+  SalesOrderLine withItem(String code, String? name, {double? rate}) =>
+      SalesOrderLine(
+    id: id,
+    sourceText: sourceText,
+    itemCode: code,
+    itemName: name,
+    qty: qty,
+    rate: rate ?? (code == itemCode ? this.rate : null),
+    confidence: AssistantConfidence.high,
+  );
+
+  SalesOrderLine copyWith({double? qty}) => SalesOrderLine(
+    id: id,
+    sourceText: sourceText,
+    itemCode: itemCode,
+    itemName: itemName,
+    qty: qty ?? this.qty,
+    rate: rate,
+    confidence: confidence,
+  );
+
+  factory SalesOrderLine.fromJson(Map<String, dynamic> json) => SalesOrderLine(
+    sourceText: _str(json['source_text']),
+    itemCode: _str(json['item_code']),
+    itemName: _str(json['item_name']),
+    qty: _num(json['qty']),
+    rate: _numOrNull(json['rate']),
+    confidence: _confidence(json['confidence']),
+  );
+
+  Map<String, dynamic> toJson() => {
+    'source_text': sourceText,
+    'item_code': itemCode,
+    'item_name': itemName,
+    'qty': _wireNum(qty),
+    'rate': rate == null ? null : _wireNum(rate!),
+    'amount': amount == null ? null : _wireNum(amount!),
+    'confidence': confidence,
+  };
+}
+
+class SalesOrderDraft extends AssistantDraft {
+  const SalesOrderDraft({
+    this.customer,
+    this.customerLabel,
+    this.customerText,
+    this.posProfile,
+    this.lines = const [],
+    this.deliveryDatetime,
+    this.shippingAddress,
+    this.shippingAddressLabel,
+    this.pickup = false,
+    this.paymentType = paymentCash,
+    this.notes,
+  });
+
+  static const paymentCash = 'cash';
+  static const paymentOnline = 'online';
+
+  final String? customer;
+  final String? customerLabel;
+  final String? customerText;
+  final String? posProfile;
+  final List<SalesOrderLine> lines;
+
+  /// `YYYY-MM-DD HH:MM:SS`.
+  final String? deliveryDatetime;
+  final String? shippingAddress;
+  final String? shippingAddressLabel;
+  final bool pickup;
+
+  /// `cash` or `online`.
+  final String paymentType;
+  final String? notes;
+
+  @override
+  String get kind => AssistantKind.salesOrder;
+
+  /// Sum of the priced lines (what the server will charge, before it prices
+  /// the lines it still has to).
+  double get total => lines.fold(0.0, (sum, l) => sum + (l.amount ?? 0));
+
+  bool get hasUnpricedLine => lines.any((l) => l.isMatched && l.rate == null);
+
+  /// A delivery without an address: the card warns, the server decides.
+  bool get missingAddress => !pickup && !_filled(shippingAddress);
+
+  @override
+  bool get isComplete =>
+      _filled(customer) &&
+      _filled(deliveryDatetime) &&
+      lines.isNotEmpty &&
+      lines.every((l) => l.isComplete);
+
+  /// Another branch prices the lines from another list: the rates go until
+  /// the server prices them again.
+  SalesOrderDraft withProfile(String profile) => SalesOrderDraft(
+    customer: customer,
+    customerLabel: customerLabel,
+    customerText: customerText,
+    posProfile: profile,
+    lines: [
+      for (final l in lines)
+        SalesOrderLine(
+          id: l.id,
+          sourceText: l.sourceText,
+          itemCode: l.itemCode,
+          itemName: l.itemName,
+          qty: l.qty,
+          confidence: l.confidence,
+        ),
+    ],
+    deliveryDatetime: deliveryDatetime,
+    shippingAddress: shippingAddress,
+    shippingAddressLabel: shippingAddressLabel,
+    pickup: pickup,
+    paymentType: paymentType,
+    notes: notes,
+  );
+
+  SalesOrderDraft copyWith({
+    String? customer,
+    String? customerLabel,
+    List<SalesOrderLine>? lines,
+    String? deliveryDatetime,
+    bool? pickup,
+    String? paymentType,
+    String? notes,
+  }) => SalesOrderDraft(
+    customer: customer ?? this.customer,
+    customerLabel: customerLabel ?? this.customerLabel,
+    customerText: customerText,
+    posProfile: posProfile,
+    lines: lines ?? this.lines,
+    deliveryDatetime: deliveryDatetime ?? this.deliveryDatetime,
+    // A different customer has a different address book.
+    shippingAddress: customer != null && customer != this.customer
+        ? null
+        : shippingAddress,
+    shippingAddressLabel: customer != null && customer != this.customer
+        ? null
+        : shippingAddressLabel,
+    pickup: pickup ?? this.pickup,
+    paymentType: paymentType ?? this.paymentType,
+    notes: notes ?? this.notes,
+  );
+
+  factory SalesOrderDraft.fromJson(Map<String, dynamic> json) {
+    final payment = _str(json['payment_type'])?.toLowerCase();
+    return SalesOrderDraft(
+      customer: _str(json['customer']),
+      customerLabel: _str(json['customer_label']),
+      customerText: _str(json['customer_text']),
+      posProfile: _str(json['pos_profile']),
+      lines: _mapList(json['lines']).map(SalesOrderLine.fromJson).toList(),
+      deliveryDatetime: _str(json['delivery_datetime']),
+      shippingAddress: _str(json['shipping_address']),
+      shippingAddressLabel: _str(json['shipping_address_label']),
+      pickup: _flag(json['pickup']),
+      paymentType: payment == paymentOnline ? paymentOnline : paymentCash,
+      notes: _str(json['notes']),
+    );
+  }
+
+  @override
+  Map<String, dynamic> toJson() => {
+    'customer': customer,
+    'customer_label': customerLabel,
+    'customer_text': customerText,
+    'pos_profile': posProfile,
+    'lines': [for (final line in lines) line.toJson()],
+    'delivery_datetime': deliveryDatetime,
+    'shipping_address': shippingAddress,
+    'shipping_address_label': shippingAddressLabel,
+    'pickup': pickup ? 1 : 0,
+    'payment_type': paymentType,
+    'total': _wireNum(total),
+    'notes': _nz(notes),
+  };
+}
+
+// Answers (ask / briefing) ---------------------------------------------------
+
+/// One lookup the assistant made, for the "how I worked it out" fold.
+class AssistantTool {
+  const AssistantTool({required this.name, required this.summary});
+
+  final String name;
+  final String summary;
+
+  factory AssistantTool.fromJson(Map<String, dynamic> json) => AssistantTool(
+    name: _str(json['name']) ?? '',
+    summary: _str(json['summary']) ?? '',
+  );
+}
+
+List<AssistantTool> _toolList(dynamic value) => [
+  for (final row in _mapList(value))
+    if ((_str(row['summary']) ?? _str(row['name'])) != null)
+      AssistantTool.fromJson(row),
+];
+
+/// One titled block of the morning briefing.
+class AssistantBriefingSection {
+  const AssistantBriefingSection({required this.title, required this.rows});
+
+  final String title;
+  final List<AssistantValueRow> rows;
+
+  factory AssistantBriefingSection.fromJson(Map<String, dynamic> json) =>
+      AssistantBriefingSection(
+        title: _str(json['title']) ?? '',
+        rows: _mapList(json['rows'])
+            .map(AssistantValueRow.fromJson)
+            .where((r) => r.label.isNotEmpty || r.value.isNotEmpty)
+            .toList(),
+      );
+}
+
+/// `jarz_pos.api.assistant.briefing`.
+class AssistantBriefing {
+  const AssistantBriefing({
+    this.answer,
+    this.say,
+    this.rows = const [],
+    this.tools = const [],
+    this.sections = const [],
+  });
+
+  final String? answer;
+  final String? say;
+  final List<AssistantValueRow> rows;
+  final List<AssistantTool> tools;
+  final List<AssistantBriefingSection> sections;
+
+  bool get isEmpty =>
+      sections.isEmpty && rows.isEmpty && (answer ?? '').isEmpty;
+
+  factory AssistantBriefing.fromJson(Map<String, dynamic> json) =>
+      AssistantBriefing(
+        answer: _str(json['answer']),
+        say: _str(json['say']),
+        rows: _mapList(json['rows'])
+            .map(AssistantValueRow.fromJson)
+            .where((r) => r.label.isNotEmpty || r.value.isNotEmpty)
+            .toList(),
+        tools: _toolList(json['tools']),
+        sections: _mapList(json['sections'])
+            .map(AssistantBriefingSection.fromJson)
+            .where((s) => s.title.isNotEmpty || s.rows.isNotEmpty)
+            .toList(),
+      );
 }
 
 // Item search (G2) ----------------------------------------------------------
@@ -2146,7 +2797,11 @@ class AssistantItemHit {
     this.stockUom,
     this.uoms = const [],
     this.bomName,
+    this.rate,
   });
+
+  /// `sales_order` searches: the profile's selling price.
+  final double? rate;
 
   final String itemCode;
   final String itemName;
@@ -2169,6 +2824,7 @@ class AssistantItemHit {
             ]
           : const [],
       bomName: _str(json['bom_name']),
+      rate: _numOrNull(json['rate']),
     );
   }
 }
@@ -2202,6 +2858,22 @@ class AssistantStockRow {
       );
 }
 
+/// The weekly dry run of a roster draft: `{text, ...}`, a string or lines.
+String? _draftPreview(dynamic value) =>
+    value is Map ? _str(value['text']) : _previewText(value);
+
+/// A preview as one text: a string, or a list of lines.
+String? _previewText(dynamic value) {
+  if (value is List) {
+    final lines = [
+      for (final v in value)
+        if (_str(v) != null) _str(v)!,
+    ];
+    return lines.isEmpty ? null : lines.join('\n');
+  }
+  return _str(value);
+}
+
 /// One `{label, value}` row of a business answer.
 class AssistantValueRow {
   const AssistantValueRow({required this.label, required this.value});
@@ -2230,7 +2902,29 @@ class AssistantInterpretResult {
     this.say,
     this.batch,
     this.more = const [],
+    this.askBack,
+    this.tools = const [],
+    this.preview,
+    this.resultDoctype,
+    this.resultName,
   });
+
+  /// ONE short question when a required field is missing or ambiguous
+  /// (Version 3); the card shows it and offers a voice reply.
+  final String? askBack;
+
+  /// What an `ask` answer looked up, for the "how I worked it out" fold.
+  final List<AssistantTool> tools;
+
+  /// What a weekly roster change will touch (the server's dry run).
+  final String? preview;
+
+  /// A request that is already posted (a deep link opened later).
+  final String? resultDoctype;
+  final String? resultName;
+
+  bool get isConfirmed => status?.toLowerCase() == 'confirmed';
+  bool get isDiscarded => status?.toLowerCase() == 'discarded';
 
   /// The request's status when the server sends it (`Draft`, `Answered`...).
   final String? status;
@@ -2264,13 +2958,14 @@ class AssistantInterpretResult {
   bool get hasDraft => draft != null && !isAnswered;
 
   /// What to speak for this action: its `say`, else the answer it shows.
-  String? get spoken => say ?? (isAnswered ? answer : null);
+  String? get spoken => say ?? askBack ?? (isAnswered ? answer : null);
 
   factory AssistantInterpretResult.fromJson(Map<String, dynamic> json) {
     final kind = _str(json['kind']) ?? AssistantKind.unsupported;
     final warnings = json['warnings'];
     final rawRows = _mapList(json['rows']);
-    final business = kind == AssistantKind.businessQuestion;
+    final business = kind == AssistantKind.businessQuestion ||
+        kind == AssistantKind.ask;
     return AssistantInterpretResult(
       request: _str(json['request']) ?? '',
       kind: kind,
@@ -2299,6 +2994,11 @@ class AssistantInterpretResult {
         for (final item in _mapList(json['more']))
           AssistantInterpretResult.fromJson(item),
       ],
+      askBack: _str(json['ask_back']),
+      tools: _toolList(json['tools']),
+      preview: _previewText(json['preview']),
+      resultDoctype: _str(json['result_doctype']),
+      resultName: _str(json['result_name']),
     );
   }
 
@@ -2333,7 +3033,11 @@ class AssistantConfirmResult {
     this.resultName,
     this.message,
     this.alreadyConfirmed = false,
+    this.itemResults = const [],
   });
+
+  /// One line per item of a multi-item confirm (approvals): done or failed.
+  final List<AssistantItemResult> itemResults;
 
   final bool ok;
 
@@ -2355,5 +3059,36 @@ class AssistantConfirmResult {
         resultName: _str(json['result_name']),
         message: _str(json['message']),
         alreadyConfirmed: _flag(json['already_confirmed']),
+        itemResults: [
+          for (final row in _mapList(
+            _asMap(json['result'])['items'] ?? json['items'],
+          ))
+            AssistantItemResult.fromJson(row),
+        ],
+      );
+}
+
+/// The outcome of one item of an approval confirm.
+class AssistantItemResult {
+  const AssistantItemResult({
+    required this.name,
+    required this.ok,
+    this.label,
+    this.message,
+  });
+
+  final String name;
+  final bool ok;
+  final String? label;
+  final String? message;
+
+  factory AssistantItemResult.fromJson(Map<String, dynamic> json) =>
+      AssistantItemResult(
+        name: _str(json['name']) ?? '',
+        label: _str(json['label']),
+        ok: json['ok'] == null
+            ? _str(json['error']) == null
+            : _flag(json['ok']),
+        message: _str(json['error']) ?? _str(json['message']),
       );
 }

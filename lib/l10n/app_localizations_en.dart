@@ -22682,4 +22682,185 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get assistantCoverSamePerson => 'The cover must be someone else.';
+
+  @override
+  String get assistantKindAskAnything => 'Ask anything';
+
+  @override
+  String get assistantKindApproval => 'Approvals';
+
+  @override
+  String get assistantKindUndo => 'Undo';
+
+  @override
+  String get assistantKindDelivery => 'Delivery';
+
+  @override
+  String get assistantKindSalesOrder => 'Phone order';
+
+  @override
+  String get assistantHowIWorkedItOut => 'How I worked it out';
+
+  @override
+  String get assistantBriefingChip => 'Briefing';
+
+  @override
+  String get assistantBriefingTitle => 'Today’s briefing';
+
+  @override
+  String get assistantBriefingEmpty => 'Nothing to report right now.';
+
+  @override
+  String get assistantBriefingClose => 'Close the briefing';
+
+  @override
+  String get assistantAskBackTitle => 'The assistant is asking';
+
+  @override
+  String get assistantAskBackAnswer => 'Answer';
+
+  @override
+  String get assistantEditByVoice => 'Edit by voice';
+
+  @override
+  String get assistantEditByVoiceStop => 'Stop and send';
+
+  @override
+  String get assistantReplyListening => 'Listening… tap to send';
+
+  @override
+  String get assistantRequestClosed => 'This request was discarded.';
+
+  @override
+  String get assistantApprovalTitle => 'Approvals';
+
+  @override
+  String get assistantApprovalApprove => 'Approve';
+
+  @override
+  String get assistantApprovalReject => 'Reject';
+
+  @override
+  String get assistantApprovalQueueExpense => 'Expenses';
+
+  @override
+  String get assistantApprovalQueueReceipt => 'Receipts';
+
+  @override
+  String get assistantApprovalQueueHandover => 'Stock handovers';
+
+  @override
+  String get assistantApprovalQueuePurchaseRequest => 'Purchase requests';
+
+  @override
+  String get assistantApprovalReasonLabel => 'Reason for rejecting';
+
+  @override
+  String get assistantApprovalReasonRequired =>
+      'A reason is required to reject.';
+
+  @override
+  String get assistantApprovalNoItems =>
+      'Nothing matched. Say it again with a name or an amount.';
+
+  @override
+  String assistantApprovalSelectedCount(int n, int total) {
+    return '$n of $total selected';
+  }
+
+  @override
+  String get assistantApprovalItemDone => 'Done';
+
+  @override
+  String get assistantApprovalItemFailed => 'Failed';
+
+  @override
+  String get assistantUndoTitle => 'Undo';
+
+  @override
+  String get assistantUndoWhatHappens => 'What will happen';
+
+  @override
+  String get assistantUndoReasonLabel => 'Reason';
+
+  @override
+  String assistantUndoOriginal(String name) {
+    return 'Undoing $name';
+  }
+
+  @override
+  String get assistantUndoConfirm => 'Yes, undo it';
+
+  @override
+  String get assistantDeliveryTitle => 'Delivery';
+
+  @override
+  String get assistantDeliveryCollected => 'Cash collected';
+
+  @override
+  String assistantDeliveryOutstanding(String amount) {
+    return 'Still owed: $amount';
+  }
+
+  @override
+  String get assistantDeliveryAmountDiffers =>
+      'The amount collected is not the amount owed.';
+
+  @override
+  String get assistantDeliveryRecipient => 'Received by';
+
+  @override
+  String get assistantDeliveryAttachLocation => 'Attach my location';
+
+  @override
+  String get assistantDeliveryLocationAttached => 'Location attached';
+
+  @override
+  String get assistantDeliveryLocationFailed => 'Could not get your location.';
+
+  @override
+  String get assistantDeliveryRemoveLocation => 'Remove';
+
+  @override
+  String get assistantSalesOrderTitle => 'Phone order';
+
+  @override
+  String get assistantCustomerLabel => 'Customer';
+
+  @override
+  String get assistantPickCustomer => 'Choose a customer';
+
+  @override
+  String get assistantDeliveryWhen => 'Delivery date and time';
+
+  @override
+  String get assistantPickup => 'Pickup from the branch';
+
+  @override
+  String get assistantPaymentTypeLabel => 'Payment';
+
+  @override
+  String get assistantPayOnline => 'Online';
+
+  @override
+  String get assistantOrderTotal => 'Total';
+
+  @override
+  String get assistantSalesOrderPricedOnConfirm => 'Priced when confirmed';
+
+  @override
+  String get assistantSalesOrderNoAddress =>
+      'This customer has no delivery address.';
+
+  @override
+  String get assistantSalesOrderAddressLabel => 'Address';
+
+  @override
+  String get assistantRosterRepeatWeekly => 'Repeat every week';
+
+  @override
+  String get assistantRosterPreviewLabel => 'What this will change';
+
+  @override
+  String get assistantDeliveryCode => 'Delivery code';
 }
