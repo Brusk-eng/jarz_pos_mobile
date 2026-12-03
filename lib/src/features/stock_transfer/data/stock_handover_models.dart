@@ -282,6 +282,7 @@ class StockHandoverLine {
     this.stockUom = '',
     this.qty = 0,
     this.declaredQty = 0,
+    this.remainingQty,
   });
 
   final String itemCode;
@@ -290,6 +291,13 @@ class StockHandoverLine {
 
   /// The quantity currently proposed.
   final double qty;
+
+  /// What of this line is still in transit (`remaining_qty` / `remaining`);
+  /// null when the server does not send it (an older server).
+  final double? remainingQty;
+
+  /// [remainingQty], or [qty] when the server sent no remaining quantity.
+  double get remainingOrQty => remainingQty ?? qty;
 
   /// What the first declaration said; differs from [qty] after a change.
   final double declaredQty;
@@ -307,6 +315,9 @@ class StockHandoverLine {
       qty: qty,
       declaredQty:
           json.containsKey('declared_qty') ? _toDouble(json['declared_qty']) : qty,
+      remainingQty: json['remaining_qty'] != null
+          ? _toDouble(json['remaining_qty'])
+          : (json['remaining'] != null ? _toDouble(json['remaining']) : null),
     );
   }
 }
@@ -435,6 +446,11 @@ class StockHandover {
     this.cartonPlan,
     this.awaitingOnShift,
     this.testActions = const [],
+    this.intendedTo = '',
+    this.intendedToLabel = '',
+    this.incomingNamedSend = false,
+    this.canConfirmNamed = false,
+    this.canDeclineNamed = false,
   });
 
   final String name;
@@ -480,6 +496,23 @@ class StockHandover {
 
   /// `test_actions`: what a tester did on this row under a side switch.
   final List<HandoverTestAction> testActions;
+
+  /// `intended_to`: the warehouse the sender named for a send ("I sent
+  /// out"); empty when they did not know (a manager matches it) or on an
+  /// older server.
+  final String intendedTo;
+  final String intendedToLabel;
+
+  /// `incoming_named_send`: on the destination's list, a send that names it.
+  final bool incomingNamedSend;
+
+  /// `can_confirm_named` / `can_decline_named`: what THIS user may do on a
+  /// named send.
+  final bool canConfirmNamed;
+  final bool canDeclineNamed;
+
+  /// A send that names its destination.
+  bool get hasIntendedTo => intendedTo.isNotEmpty;
 
   /// Pending and waiting on a branch (not the factory, not a manager match).
   /// [sideKinds] maps a warehouse to its `kind` (from `get_context`); a
@@ -559,6 +592,13 @@ class StockHandover {
           : null,
       testActions:
           _maps(json['test_actions']).map(HandoverTestAction.fromJson).toList(),
+      intendedTo: _toStr(json['intended_to']),
+      intendedToLabel: _toStr(json['intended_to_label']).isEmpty
+          ? _toStr(json['intended_to'])
+          : _toStr(json['intended_to_label']),
+      incomingNamedSend: _toBool(json['incoming_named_send']),
+      canConfirmNamed: _toBool(json['can_confirm_named']),
+      canDeclineNamed: _toBool(json['can_decline_named']),
     );
   }
 }
@@ -812,6 +852,8 @@ class TransitSend {
     this.overdue = false,
     this.canAct = false,
     this.lines = const [],
+    this.intendedTo = '',
+    this.intendedToLabel = '',
   });
 
   final String name;
@@ -829,6 +871,10 @@ class TransitSend {
   /// Manager and not its declarer: may return / write off.
   final bool canAct;
   final List<TransitSendLine> lines;
+
+  /// The destination the sender named; empty when none.
+  final String intendedTo;
+  final String intendedToLabel;
 
   /// Lines with something still in transit.
   List<TransitSendLine> get openLines =>
@@ -856,6 +902,10 @@ class TransitSend {
       overdue: _toBool(json['overdue']),
       canAct: _toBool(json['can_act']),
       lines: _maps(json['lines']).map(TransitSendLine.fromJson).toList(),
+      intendedTo: _toStr(json['intended_to']),
+      intendedToLabel: _toStr(json['intended_to_label']).isEmpty
+          ? _toStr(json['intended_to'])
+          : _toStr(json['intended_to_label']),
     );
   }
 }
@@ -1221,4 +1271,13 @@ class HandoverHistory {
           _maps(json['final']).map(HandoverHistoryFinalRow.fromJson).toList(),
     );
   }
+}
+
+/// What `declare` answered: the handover and whether it posted right away
+/// (`auto_matched`: a receipt that answered a named send, no manager).
+class HandoverDeclareOutcome {
+  const HandoverDeclareOutcome({this.handover, this.autoMatched = false});
+
+  final StockHandover? handover;
+  final bool autoMatched;
 }

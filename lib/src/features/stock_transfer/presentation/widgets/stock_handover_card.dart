@@ -5,6 +5,7 @@ import '../../data/stock_handover_models.dart';
 import 'handover_carton_plan.dart';
 import 'handover_format.dart';
 import 'handover_history_sheet.dart';
+import 'handover_named_send_strings.dart';
 
 // Strings added for the one-side rule are inline (not `.arb`): a new `.arb`
 // key forces a full APK release instead of a Shorebird patch.
@@ -37,6 +38,8 @@ class StockHandoverCard extends StatelessWidget {
     this.onChange,
     this.onReject,
     this.onCancel,
+    this.onConfirmNamed,
+    this.onDeclineNamed,
     this.busy = false,
     this.handled = false,
     this.highlight = false,
@@ -49,6 +52,10 @@ class StockHandoverCard extends StatelessWidget {
   final VoidCallback? onChange;
   final VoidCallback? onReject;
   final VoidCallback? onCancel;
+
+  /// "Confirm received" / "Not ours" on a send that names this user's side.
+  final VoidCallback? onConfirmNamed;
+  final VoidCallback? onDeclineNamed;
   final bool busy;
 
   /// An action on this card already succeeded and the refreshed list has not
@@ -72,6 +79,11 @@ class StockHandoverCard extends StatelessWidget {
     final h = handover;
     final showRespond = h.isPending && h.canRespond && !handled;
     final showCancel = h.isPending && h.canCancel && !handled;
+    final named = HandoverNamedSendStrings.of(context);
+    // A send that names this user's side: confirm it or say it is not theirs.
+    final namedIncoming = h.isPending && h.incomingNamedSend && !handled;
+    final showConfirmNamed = namedIncoming && h.canConfirmNamed;
+    final showDeclineNamed = namedIncoming && h.canDeclineNamed;
     // A "sent out" batch is matched by a manager as a whole; the only single
     // action on it is to reject it.
     final rejectOnly = h.isDispatch;
@@ -107,7 +119,11 @@ class StockHandoverCard extends StatelessWidget {
                 const SizedBox(width: 8),
                 Expanded(
                   child: Text(
-                    h.isDispatch
+                    h.incomingNamedSend
+                        ? named.sentYou(h.fromLabel)
+                        : h.isDispatch && h.hasIntendedTo
+                        ? named.route(h.fromLabel, h.intendedToLabel)
+                        : h.isDispatch
                         ? l10n.stockHandoverDispatchTitle(h.fromLabel)
                         : l10n.stockHandoverRoute(
                             h.isUnsourced
@@ -141,7 +157,16 @@ class StockHandoverCard extends StatelessWidget {
               ),
             // Sends, unsourced receipts and receipts in the transit pool all
             // wait for a manager to match them, not for a branch.
-            if (h.isPending &&
+            if (h.isPending && h.isDispatch && h.incomingNamedSend)
+              const SizedBox.shrink()
+            else if (h.isPending && h.isDispatch && h.hasIntendedTo)
+              Text(
+                named.waitingFor(h.intendedToLabel),
+                key: const ValueKey('handover-waiting-for-destination'),
+                style: theme.textTheme.bodySmall
+                    ?.copyWith(color: theme.colorScheme.outline),
+              )
+            else if (h.isPending &&
                 (h.isDispatch || h.inGroup || h.isUnsourced || h.awaitsManager))
               Text(
                 h.isDispatch
@@ -204,7 +229,12 @@ class StockHandoverCard extends StatelessWidget {
               ),
               const Divider(height: 16),
             ],
-            for (final line in h.items) _LineRow(line: line, showDeclared: h.changed),
+            for (final line in h.items)
+              _LineRow(
+                line: line,
+                showDeclared: h.changed,
+                useRemaining: h.incomingNamedSend,
+              ),
             if (h.changed)
               Align(
                 alignment: AlignmentDirectional.centerStart,
@@ -240,7 +270,10 @@ class StockHandoverCard extends StatelessWidget {
                       ?.copyWith(color: theme.colorScheme.outline),
                 ),
               ),
-            if (showRespond || showCancel) ...[
+            if (showRespond ||
+                showCancel ||
+                showConfirmNamed ||
+                showDeclineNamed) ...[
               const SizedBox(height: 8),
               if (busy)
                 const Padding(
@@ -259,6 +292,23 @@ class StockHandoverCard extends StatelessWidget {
                   runSpacing: 6,
                   alignment: WrapAlignment.end,
                   children: [
+                    if (showDeclineNamed)
+                      TextButton.icon(
+                        key: const ValueKey('handover-decline-named'),
+                        onPressed: onDeclineNamed,
+                        style: TextButton.styleFrom(
+                          foregroundColor: theme.colorScheme.error,
+                        ),
+                        icon: const Icon(Icons.block),
+                        label: Text(named.notOurs),
+                      ),
+                    if (showConfirmNamed)
+                      FilledButton.icon(
+                        key: const ValueKey('handover-confirm-named'),
+                        onPressed: onConfirmNamed,
+                        icon: const Icon(Icons.check),
+                        label: Text(named.confirmReceived),
+                      ),
                     if (showCancel)
                       TextButton.icon(
                         onPressed: onCancel,
@@ -298,10 +348,18 @@ class StockHandoverCard extends StatelessWidget {
 }
 
 class _LineRow extends StatelessWidget {
-  const _LineRow({required this.line, required this.showDeclared});
+  const _LineRow({
+    required this.line,
+    required this.showDeclared,
+    this.useRemaining = false,
+  });
 
   final StockHandoverLine line;
   final bool showDeclared;
+
+  /// Show what is still in transit instead of the declared quantity (a
+  /// named send the destination is about to confirm).
+  final bool useRemaining;
 
   @override
   Widget build(BuildContext context) {
@@ -329,7 +387,7 @@ class _LineRow extends StatelessWidget {
             const SizedBox(width: 8),
           ],
           Text(
-            handoverQty(line.qty),
+            handoverQty(useRemaining ? line.remainingOrQty : line.qty),
             style: theme.textTheme.titleMedium?.copyWith(
               fontWeight: FontWeight.w700,
               color: differs ? theme.colorScheme.tertiary : null,

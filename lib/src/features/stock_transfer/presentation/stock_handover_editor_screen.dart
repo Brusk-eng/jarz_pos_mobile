@@ -8,6 +8,7 @@ import '../data/stock_handover_models.dart';
 import '../data/stock_transfer_service.dart';
 import '../state/stock_handover_providers.dart';
 import 'widgets/handover_format.dart';
+import 'widgets/handover_named_send_strings.dart';
 import 'widgets/handover_qty_input.dart';
 
 /// What the sentence on the review step says.
@@ -15,8 +16,9 @@ enum HandoverEditMode {
   /// Branch or factory: "I received from (counterpart)", direction `in`.
   received,
 
-  /// "I sent out", direction `out`. No destination: the user only says what
-  /// left, and a manager matches it with the branches that received it.
+  /// "I sent out", direction `out`. The sender names the destination when
+  /// they know it (that branch confirms, no manager); "I don't know" leaves
+  /// it to a manager to match with the branches that received it.
   sentOut,
 
   /// The awaiting side corrects the quantities of a pending handover.
@@ -37,18 +39,41 @@ class StockHandoverEditorScreen extends ConsumerStatefulWidget {
     this.counterpartLabel,
     this.posProfile,
     this.handover,
+    this.destinations = const [],
+    this.answersSend,
+    this.prefill = const [],
   });
 
   /// A new declaration by [mySide]. For "I received", [counterpart] is the
   /// sender, or null when the receiver does not know who sent it (a manager
   /// matches it). Ignored for "I sent out".
+  ///
+  /// "I sent out" offers [destinations] (the other sides, never [mySide]) as
+  /// chips, plus "I don't know". [answerSend] makes it the "I received" that
+  /// answers a send naming this side: the sender is that send's from side,
+  /// the lines start at what is still in transit, and `answers_send` goes
+  /// with the declaration.
   factory StockHandoverEditorScreen.declare({
     required HandoverEditMode mode,
     required HandoverSide mySide,
     HandoverSide? counterpart,
     String? posProfile,
+    List<HandoverSide> destinations = const [],
+    StockHandover? answerSend,
   }) {
     assert(mode != HandoverEditMode.change);
+    if (answerSend != null) {
+      return StockHandoverEditorScreen._(
+        mode: HandoverEditMode.received,
+        myWarehouse: mySide.warehouse,
+        myLabel: mySide.label,
+        counterpartWarehouse: answerSend.fromWarehouse,
+        counterpartLabel: answerSend.fromLabel,
+        posProfile: mySide.posProfile ?? posProfile,
+        answersSend: answerSend.name,
+        prefill: answerSend.items,
+      );
+    }
     final other = mode == HandoverEditMode.sentOut ? null : counterpart;
     return StockHandoverEditorScreen._(
       mode: mode,
@@ -57,6 +82,9 @@ class StockHandoverEditorScreen extends ConsumerStatefulWidget {
       counterpartWarehouse: other?.warehouse,
       counterpartLabel: other?.label,
       posProfile: mySide.posProfile ?? posProfile,
+      destinations: mode == HandoverEditMode.sentOut
+          ? destinations.where((d) => d.warehouse != mySide.warehouse).toList()
+          : const [],
     );
   }
 
@@ -85,6 +113,16 @@ class StockHandoverEditorScreen extends ConsumerStatefulWidget {
   final String? counterpartLabel;
   final String? posProfile;
   final StockHandover? handover;
+
+  /// "I sent out": the sides the sender may name as the destination.
+  final List<HandoverSide> destinations;
+
+  /// The send this "I received" answers (`answers_send`), if any.
+  final String? answersSend;
+
+  /// Lines to start from (the answered send's); their remaining quantity is
+  /// what is prefilled.
+  final List<StockHandoverLine> prefill;
 
   String get direction => mode == HandoverEditMode.received ? 'in' : 'out';
 
@@ -118,9 +156,24 @@ class _StockHandoverEditorScreenState
   /// reads right even if the server's item list no longer offers it.
   final Map<String, HandoverItemOption> _extra = {};
 
+  /// "I sent out": where it went. A choice is required: [_destinationChosen]
+  /// is false until a chip is tapped, and a null [_destination] after that is
+  /// "I don't know".
+  HandoverSide? _destination;
+  bool _destinationChosen = false;
+
   @override
   void initState() {
     super.initState();
+    for (final line in widget.prefill) {
+      final q = line.remainingOrQty;
+      if (q > 0) _qty[line.itemCode] = q;
+      _extra[line.itemCode] = HandoverItemOption(
+        itemCode: line.itemCode,
+        itemName: line.itemName,
+        stockUom: line.stockUom,
+      );
+    }
     final h = widget.handover;
     if (h != null) {
       for (final line in h.items) {
@@ -174,6 +227,11 @@ class _StockHandoverEditorScreenState
   /// Review / Send are allowed: something typed, and in change mode, a real
   /// difference (F4).
   bool get _canProceed => _hasInput && !(_isChange && _unchanged);
+
+  bool get _isSentOut => widget.mode == HandoverEditMode.sentOut;
+
+  /// "I sent out" needs a destination choice (or "I don't know") to send.
+  bool get _canSend => _canProceed && (!_isSentOut || _destinationChosen);
 
   int get _lineCount => _qty.values.where((q) => q > 0).length;
 
@@ -237,8 +295,9 @@ class _StockHandoverEditorScreenState
   }
 
   Future<void> _submit(List<HandoverItemOption> items) async {
-    if (_submitting || !_canProceed) return;
+    if (_submitting || !_canSend) return;
     final l10n = context.l10n;
+    final named = HandoverNamedSendStrings.of(context);
     final messenger = ScaffoldMessenger.of(context);
     final navigator = Navigator.of(context);
     final lines = [
@@ -250,6 +309,7 @@ class _StockHandoverEditorScreenState
     try {
       final service = ref.read(stockTransferServiceProvider);
       final StockHandover? result;
+      var autoMatched = false;
       if (widget.mode == HandoverEditMode.change) {
         result = await service.respondToHandover(
           name: widget.handover!.name,
@@ -258,14 +318,19 @@ class _StockHandoverEditorScreenState
           posProfile: widget.posProfile,
         );
       } else {
-        result = await service.declareHandover(
+        final outcome = await service.declareHandoverOutcome(
           myWarehouse: widget.myWarehouse,
-          counterpartWarehouse: widget.counterpartWarehouse,
+          counterpartWarehouse: _isSentOut
+              ? _destination?.warehouse
+              : widget.counterpartWarehouse,
           direction: widget.direction,
           lines: lines,
           posProfile: widget.posProfile,
           clientRequestId: _clientRequestId,
+          answersSend: widget.answersSend,
         );
+        result = outcome.handover;
+        autoMatched = outcome.autoMatched;
       }
       final waitingFor = (result?.awaitingLabel ?? '').isNotEmpty
           ? result!.awaitingLabel
@@ -273,9 +338,14 @@ class _StockHandoverEditorScreenState
       messenger.showSnackBar(
         SnackBar(
           content: Text(
-            widget.mode == HandoverEditMode.sentOut
-                ? l10n.stockHandoverSentOutSnack
+            _isSentOut
+                ? (_destination != null
+                      ? named.sentNamedSnack(_destination!.label)
+                      : l10n.stockHandoverSentOutSnack)
+                : (widget.answersSend != null && autoMatched)
+                ? named.receivedMoved(widget.myLabel)
                 : (widget.isUnsourced ||
+                      widget.answersSend != null ||
                       (result?.awaitsManager ?? false) ||
                       waitingFor.isEmpty)
                 ? l10n.stockHandoverSentToManagerSnack
@@ -284,6 +354,7 @@ class _StockHandoverEditorScreenState
         ),
       );
       ref.invalidate(stockHandoverListsProvider);
+      ref.invalidate(transitBoardProvider);
       _done = true;
       if (mounted) navigator.pop(true);
     } catch (e) {
@@ -500,7 +571,10 @@ class _StockHandoverEditorScreenState
             ? l10n.stockHandoverReviewReceivedUnknown
             : l10n.stockHandoverReviewReceived(name);
       case HandoverEditMode.sentOut:
-        return l10n.stockHandoverReviewSentOut;
+        final dest = _destination;
+        return dest == null
+            ? l10n.stockHandoverReviewSentOut
+            : HandoverNamedSendStrings.of(context).reviewHeaderNamed(dest.label);
       case HandoverEditMode.change:
         final h = widget.handover!;
         return l10n.stockHandoverReviewChange(h.fromLabel, h.toLabel);
@@ -615,6 +689,19 @@ class _StockHandoverEditorScreenState
                 style: theme.textTheme.titleMedium,
               ),
               const SizedBox(height: 8),
+              if (_isSentOut) ...[
+                _DestinationChooser(
+                  destinations: widget.destinations,
+                  chosen: _destinationChosen,
+                  selected: _destination,
+                  enabled: !_submitting,
+                  onChanged: (side) => setState(() {
+                    _destinationChosen = true;
+                    _destination = side;
+                  }),
+                ),
+                const SizedBox(height: 12),
+              ],
               if (widget.mode == HandoverEditMode.sentOut)
                 // "Leaves <side> now" is the one line here that moves stock
                 // the moment Send is tapped: say it as a banner, not a hint.
@@ -636,7 +723,16 @@ class _StockHandoverEditorScreenState
                       const SizedBox(width: 10),
                       Expanded(
                         child: Text(
-                          l10n.stockHandoverReviewHintSentOut(widget.myLabel),
+                          _destination == null
+                              ? l10n.stockHandoverReviewHintSentOut(
+                                  widget.myLabel,
+                                )
+                              : HandoverNamedSendStrings.of(
+                                  context,
+                                ).reviewHintNamed(
+                                  widget.myLabel,
+                                  _destination!.label,
+                                ),
                           style: theme.textTheme.bodyMedium?.copyWith(
                             color: theme.colorScheme.onTertiaryContainer,
                             fontWeight: FontWeight.w600,
@@ -681,7 +777,7 @@ class _StockHandoverEditorScreenState
                 style: FilledButton.styleFrom(
                   minimumSize: const Size.fromHeight(52),
                 ),
-                onPressed: _submitting || chosen.isEmpty || !_canProceed
+                onPressed: _submitting || chosen.isEmpty || !_canSend
                     ? null
                     : () => _submit(items),
                 icon: _submitting
@@ -695,6 +791,105 @@ class _StockHandoverEditorScreenState
               ),
             ),
           ],
+        ),
+      ],
+    );
+  }
+}
+
+/// "I sent out": one chip per other side, plus "I don't know". Nothing is
+/// selected until the sender taps one, so a send never names a branch (or
+/// skips naming one) by default.
+class _DestinationChooser extends StatelessWidget {
+  const _DestinationChooser({
+    required this.destinations,
+    required this.chosen,
+    required this.selected,
+    required this.enabled,
+    required this.onChanged,
+  });
+
+  final List<HandoverSide> destinations;
+
+  /// Whether the sender has made a choice yet ("I don't know" counts).
+  final bool chosen;
+
+  /// The chosen side; null with [chosen] true is "I don't know".
+  final HandoverSide? selected;
+  final bool enabled;
+  final ValueChanged<HandoverSide?> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final t = HandoverNamedSendStrings.of(context);
+    // A chip never grows past the screen, so a long branch name ellipsises
+    // instead of overflowing a 360dp phone (or its Arabic mirror).
+    final maxChipWidth = MediaQuery.sizeOf(context).width - 32 - 56;
+
+    Widget chip({
+      required Key key,
+      required String label,
+      required IconData icon,
+      required bool isSelected,
+      required VoidCallback onTap,
+    }) {
+      return ChoiceChip(
+        key: key,
+        avatar: Icon(icon, size: 18),
+        label: ConstrainedBox(
+          constraints: BoxConstraints(maxWidth: maxChipWidth),
+          child: Text(label, maxLines: 1, overflow: TextOverflow.ellipsis),
+        ),
+        selected: isSelected,
+        onSelected: enabled ? (_) => onTap() : null,
+      );
+    }
+
+    final hint = !chosen
+        ? t.chooseFirst
+        : (selected == null ? t.unknownHint : t.namedHint(selected!.label));
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          t.destinationTitle,
+          style: theme.textTheme.titleSmall?.copyWith(
+            fontWeight: FontWeight.w700,
+          ),
+        ),
+        const SizedBox(height: 6),
+        Wrap(
+          spacing: 8,
+          runSpacing: 4,
+          children: [
+            for (final d in destinations)
+              chip(
+                key: ValueKey('handover-destination-${d.warehouse}'),
+                label: d.label,
+                icon: d.isFactory
+                    ? Icons.factory_outlined
+                    : Icons.storefront_outlined,
+                isSelected: chosen && selected?.warehouse == d.warehouse,
+                onTap: () => onChanged(d),
+              ),
+            chip(
+              key: const ValueKey('handover-destination-unknown'),
+              label: t.unknownChip,
+              icon: Icons.help_outline,
+              isSelected: chosen && selected == null,
+              onTap: () => onChanged(null),
+            ),
+          ],
+        ),
+        const SizedBox(height: 6),
+        Text(
+          hint,
+          key: const ValueKey('handover-destination-hint'),
+          style: theme.textTheme.bodySmall?.copyWith(
+            color: chosen ? theme.colorScheme.outline : theme.colorScheme.error,
+          ),
         ),
       ],
     );

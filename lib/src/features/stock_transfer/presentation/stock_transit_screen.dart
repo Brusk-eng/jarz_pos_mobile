@@ -10,6 +10,7 @@ import '../state/handover_badge.dart';
 import '../state/stock_handover_providers.dart';
 import '../state/transit_allocation.dart';
 import 'widgets/handover_format.dart';
+import 'widgets/handover_named_send_strings.dart';
 import 'widgets/handover_qty_input.dart';
 
 /// The manager's Transit board: receipts waiting to be matched with what was
@@ -1528,6 +1529,18 @@ class _SendCard extends StatelessWidget {
                   ),
               ],
             ),
+            if (s.intendedTo.isNotEmpty) ...[
+              const SizedBox(height: 2),
+              Text(
+                '${HandoverNamedSendStrings.of(context).route(s.sourceLabel, s.intendedToLabel)}'
+                ' \u00b7 ${HandoverNamedSendStrings.of(context).waitingFor(s.intendedToLabel)}',
+                key: const ValueKey('transit-send-intended'),
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: theme.colorScheme.primary,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ],
             const SizedBox(height: 2),
             Text(
               l10n.stockTransitSentBy(

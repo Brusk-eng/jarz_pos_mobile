@@ -222,6 +222,37 @@ class StockTransferService {
     String? posProfile,
     String? actAs,
     String? clientRequestId,
+    String? answersSend,
+  }) async {
+    final outcome = await declareHandoverOutcome(
+      myWarehouse: myWarehouse,
+      counterpartWarehouse: counterpartWarehouse,
+      direction: direction,
+      lines: lines,
+      posProfile: posProfile,
+      actAs: actAs,
+      clientRequestId: clientRequestId,
+      answersSend: answersSend,
+    );
+    return outcome.handover;
+  }
+
+  /// Like [declareHandover], but also says whether it posted right away
+  /// (`auto_matched`).
+  ///
+  /// "I sent out" may name its destination ([counterpartWarehouse]; blank =
+  /// "I don't know", a manager matches it). An "I received" that answers a
+  /// named send passes the send's name as [answersSend]. Both are left out
+  /// of the body when blank, so an older server sees today's request.
+  Future<HandoverDeclareOutcome> declareHandoverOutcome({
+    required String myWarehouse,
+    String? counterpartWarehouse,
+    required String direction,
+    required List<Map<String, dynamic>> lines,
+    String? posProfile,
+    String? actAs,
+    String? clientRequestId,
+    String? answersSend,
   }) async {
     final resp = await _dio.post(ApiEndpoints.stockHandoverDeclare, data: {
       'my_warehouse': myWarehouse,
@@ -229,10 +260,38 @@ class StockTransferService {
         'counterpart_warehouse': counterpartWarehouse,
       'direction': direction,
       'lines': positiveHandoverLines(lines),
+      if (answersSend != null && answersSend.isNotEmpty)
+        'answers_send': answersSend,
       ..._handoverScope(posProfile: posProfile, actAs: actAs),
       if (clientRequestId != null && clientRequestId.isNotEmpty)
         'client_request_id': clientRequestId,
     });
+    final flag = unwrapFrappeMap(resp.data)['auto_matched'];
+    return HandoverDeclareOutcome(
+      handover: _handoverFrom(resp.data),
+      autoMatched: flag == true || flag == 1 || flag == '1' || flag == 'true',
+    );
+  }
+
+  /// "Not ours" on a send that names this user's branch: clears the
+  /// destination, so the send waits for a manager.
+  ///
+  /// The path is local on purpose: `ApiEndpoints` lives under `core/`, and a
+  /// `core/**` edit forces a full APK instead of a Shorebird patch.
+  Future<StockHandover?> declineNamedSend({
+    required String name,
+    String? reason,
+    String? posProfile,
+    String? actAs,
+  }) async {
+    final resp = await _dio.post(
+      '/api/method/jarz_pos.api.stock_handover.decline_named_send',
+      data: {
+        'name': name,
+        if (reason != null && reason.trim().isNotEmpty) 'reason': reason.trim(),
+        ..._handoverScope(posProfile: posProfile, actAs: actAs),
+      },
+    );
     return _handoverFrom(resp.data);
   }
 

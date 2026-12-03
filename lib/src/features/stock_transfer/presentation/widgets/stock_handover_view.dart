@@ -9,6 +9,7 @@ import '../../state/stock_handover_providers.dart';
 import '../stock_handover_editor_screen.dart';
 import '../stock_transit_screen.dart';
 import 'handover_format.dart';
+import 'handover_named_send_strings.dart';
 import 'stock_handover_card.dart';
 
 /// Which handovers this user's screen lists. Managers (and anyone acting for
@@ -70,9 +71,9 @@ class _StockHandoverViewState extends ConsumerState<StockHandoverView>
     String? profile,
   ) async {
     final l10n = context.l10n;
-    // "I sent out" has no destination: the user only says what left and a
-    // manager matches it. Only "I received" asks from where, and "I don't
-    // know who sent it" is its first, default answer.
+    // "I sent out" names its destination inside the editor (chips, with "I
+    // don't know" as the manager-matched answer). "I received" asks from
+    // where first, and "I don't know who sent it" is its first answer.
     HandoverSide? counterpart;
     if (mode == HandoverEditMode.received) {
       final options = ctx.counterpartsFor(side);
@@ -88,12 +89,93 @@ class _StockHandoverViewState extends ConsumerState<StockHandoverView>
           mySide: side,
           counterpart: counterpart,
           posProfile: profile,
+          destinations: ctx.counterpartsFor(side),
         ),
       ),
     );
     if (sent == true && mounted) {
       ref.invalidate(stockHandoverListsProvider);
+      ref.invalidate(transitBoardProvider);
     }
+  }
+
+  /// "Confirm received" on a send that names this user's side: the "I
+  /// received" editor, prefilled with the sender and what is still in
+  /// transit, answering that send.
+  Future<void> _confirmNamed(
+    HandoverContext ctx,
+    HandoverSide? selected,
+    StockHandover h,
+    String? profile,
+  ) async {
+    final mine = ctx.mySides.where((s) => s.warehouse == h.intendedTo);
+    final side = mine.isNotEmpty ? mine.first : selected;
+    if (side == null) return;
+    final sent = await Navigator.of(context).push<bool>(
+      MaterialPageRoute(
+        builder: (_) => StockHandoverEditorScreen.declare(
+          mode: HandoverEditMode.received,
+          mySide: side,
+          posProfile: profile,
+          answerSend: h,
+        ),
+      ),
+    );
+    if (sent == true && mounted) {
+      setState(() => _handled.add(h.name));
+      ref.invalidate(stockHandoverListsProvider);
+      ref.invalidate(transitBoardProvider);
+    }
+  }
+
+  /// "Not ours": clears the destination; the send then waits for a manager.
+  Future<void> _declineNamed(StockHandover h, String? profile) async {
+    final l10n = context.l10n;
+    final t = HandoverNamedSendStrings.of(context);
+    // Read through onChanged, so there is no controller to dispose.
+    var reason = '';
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(t.declineTitle),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(t.declineBody),
+            const SizedBox(height: 12),
+            TextField(
+              onChanged: (v) => reason = v,
+              maxLines: 2,
+              decoration: InputDecoration(
+                hintText: t.declineReasonHint,
+                border: const OutlineInputBorder(),
+              ),
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(false),
+            child: Text(l10n.commonCancel),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(ctx).pop(true),
+            child: Text(t.notOurs),
+          ),
+        ],
+      ),
+    );
+    if (ok != true || !mounted) return;
+    await _run(
+      h,
+      (s) => s.declineNamedSend(
+        name: h.name,
+        reason: reason,
+        posProfile: profile,
+      ),
+      (_) => t.declinedSnack,
+    );
   }
 
   Future<_SenderChoice?> _pickCounterpart(
@@ -201,6 +283,7 @@ class _StockHandoverViewState extends ConsumerState<StockHandoverView>
       messenger.showSnackBar(SnackBar(content: Text(successMessage(result))));
       if (mounted) setState(() => _handled.add(h.name));
       ref.invalidate(stockHandoverListsProvider);
+      ref.invalidate(transitBoardProvider);
     } catch (e) {
       if (!mounted) return;
       messenger.showSnackBar(
@@ -418,6 +501,8 @@ class _StockHandoverViewState extends ConsumerState<StockHandoverView>
               onChange: () => _change(h, profile),
               onReject: () => _reject(h, profile),
               onCancel: () => _cancel(h, profile),
+              onConfirmNamed: () => _confirmNamed(ctx, side, h, profile),
+              onDeclineNamed: () => _declineNamed(h, profile),
             ));
           }
         } else if (listsAsync.hasError) {
@@ -464,6 +549,8 @@ class _StockHandoverViewState extends ConsumerState<StockHandoverView>
                 onChange: () => _change(h, profile),
                 onReject: () => _reject(h, profile),
                 onCancel: () => _cancel(h, profile),
+                onConfirmNamed: () => _confirmNamed(ctx, side, h, profile),
+                onDeclineNamed: () => _declineNamed(h, profile),
               ));
             }
           }
