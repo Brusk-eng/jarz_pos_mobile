@@ -1885,8 +1885,12 @@ class _InvoiceCardWidgetState extends ConsumerState<InvoiceCardWidget>
     );
   }
 
-  Future<void> _submitPayment(String method) async {
+  /// [invoice] overrides the card's own snapshot — used right after a
+  /// collection change, when the board has been refreshed but this widget may
+  /// not have rebuilt with the new receipt fields yet.
+  Future<void> _submitPayment(String method, {InvoiceCard? invoice}) async {
     if (!mounted) return;
+    final inv = invoice ?? widget.invoice;
     // Read the localisations ONCE, up front, exactly as `_acceptOrder` does.
     //
     // `context.l10n` is `AppLocalizations.of(context)!`. Once the card leaves
@@ -1929,7 +1933,7 @@ class _InvoiceCardWidgetState extends ConsumerState<InvoiceCardWidget>
     // now comes first; paying happens only once a manager has confirmed it.
     final receiptMethod = transferReceiptMethod(method);
     if (receiptMethod == null ||
-        transferPaymentStepFor(widget.invoice, receiptMethod) ==
+        transferPaymentStepFor(inv, receiptMethod) ==
             TransferPaymentStep.payDirectly) {
       await _payAndReport(
         method: method,
@@ -1944,10 +1948,10 @@ class _InvoiceCardWidgetState extends ConsumerState<InvoiceCardWidget>
     final canConfirm = container.read(canActAsLineManagerProvider);
     final outcome = await TransferProofSheet.show(
       context,
-      invoice: widget.invoice,
+      invoice: inv,
       method: receiptMethod,
       posProfile: transferReceiptPosProfile(
-        widget.invoice,
+        inv,
         posState.selectedProfile?['name']?.toString(),
       ),
       canConfirm: canConfirm,
@@ -2087,6 +2091,32 @@ class _InvoiceCardWidgetState extends ConsumerState<InvoiceCardWidget>
         status.contains(DeliveryStatus.delivered);
   }
 
+  /// Opens the transfer-proof sheet for [method] on the freshly reloaded card.
+  /// Skipped for a non-transfer method, when the card is no longer on the
+  /// board, or when its receipt is already confirmed (nothing to upload).
+  Future<void> _askForProofAfterRetarget(String method) async {
+    if (!mounted) return;
+    final receiptMethod = transferReceiptMethod(method);
+    if (receiptMethod == null) return;
+    final name = widget.invoice.name;
+    InvoiceCard? fresh;
+    for (final column in ref.read(kanbanProvider).invoices.values) {
+      for (final card in column) {
+        if (card.name == name || card.id == name) {
+          fresh = card;
+          break;
+        }
+      }
+      if (fresh != null) break;
+    }
+    if (fresh == null) return;
+    if (transferPaymentStepFor(fresh, receiptMethod) ==
+        TransferPaymentStep.payDirectly) {
+      return;
+    }
+    await _submitPayment(method, invoice: fresh);
+  }
+
   Future<void> _changeCollectionMethod(BuildContext context) async {
     final posState = ref.read(posNotifierProvider);
     final notifier = ref.read(kanbanProvider.notifier);
@@ -2147,6 +2177,19 @@ class _InvoiceCardWidgetState extends ConsumerState<InvoiceCardWidget>
           await notifier.refreshSingle(widget.invoice.name);
         } catch (_) {
           await notifier.loadInvoices();
+        }
+        // An unpaid online order moved to another transfer method: the server
+        // retires its old receipts and files no new one, because the proof
+        // is collected afterwards — and the dialog deliberately has no upload
+        // for this case. Nothing then told staff where "afterwards" was
+        // (2026-12-02, orders 22956 / 22953: InstaPay -> Wallet, "there is no
+        // place to upload the photo"). Go straight to the proof step.
+        // The whitelisted wrapper nests the service's answer under `data`.
+        final data = result['data'];
+        final mode = (data is Map ? data['collection_change_mode'] : null) ??
+            result['collection_change_mode'];
+        if (mode == 'unpaid_online_retarget') {
+          await _askForProofAfterRetarget(request.method);
         }
         return;
       }
