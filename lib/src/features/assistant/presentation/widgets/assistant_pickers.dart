@@ -5,16 +5,29 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/localization/localization_extensions.dart';
 import '../../../purchase/data/purchase_service.dart';
+import '../../data/assistant_repository.dart';
 
 /// A picked supplier or item: the code the server needs and the name shown.
 class AssistantPick {
-  const AssistantPick({required this.code, required this.name, this.uom});
+  const AssistantPick({
+    required this.code,
+    required this.name,
+    this.uom,
+    this.uoms = const [],
+    this.bomName,
+  });
 
   final String code;
   final String name;
 
   /// Items only: the stock unit, when the search row carries it.
   final String? uom;
+
+  /// Items only: every unit the item can be used in (stock unit first).
+  final List<String> uoms;
+
+  /// Production only: the item's active default recipe.
+  final String? bomName;
 }
 
 /// Supplier search over `jarz_pos.api.purchase.get_suppliers`.
@@ -31,9 +44,12 @@ Future<AssistantPick?> showAssistantSupplierPicker(
   );
 }
 
-/// Item search over `jarz_pos.api.purchase.search_items`.
+/// Item search over `jarz_pos.api.assistant.search_items`, scoped to the
+/// card's [kind] (G2): production lists only items with a recipe, counts and
+/// transfers stock items, purchases purchasable items.
 Future<AssistantPick?> showAssistantItemPicker(
   BuildContext context, {
+  required String kind,
   String? initialQuery,
 }) {
   return showDialog<AssistantPick>(
@@ -41,6 +57,7 @@ Future<AssistantPick?> showAssistantItemPicker(
     builder: (_) => _AssistantSearchDialog(
       initialQuery: initialQuery,
       supplierMode: false,
+      kind: kind,
     ),
   );
 }
@@ -48,10 +65,12 @@ Future<AssistantPick?> showAssistantItemPicker(
 class _AssistantSearchDialog extends ConsumerStatefulWidget {
   const _AssistantSearchDialog({
     required this.supplierMode,
+    this.kind,
     this.initialQuery,
   });
 
   final bool supplierMode;
+  final String? kind;
   final String? initialQuery;
 
   @override
@@ -90,15 +109,35 @@ class _AssistantSearchDialogState
     final token = ++_token;
     setState(() => _loading = true);
     try {
-      final service = ref.read(purchaseServiceProvider);
-      final rows = widget.supplierMode
-          ? await service.getSuppliers(query.trim())
-          : await service.searchItems(query.trim());
-      if (!mounted || token != _token) return;
-      setState(() {
-        _results = [
+      final List<AssistantPick> picks;
+      if (widget.supplierMode) {
+        final rows =
+            await ref.read(purchaseServiceProvider).getSuppliers(query.trim());
+        picks = [
           for (final row in rows) ?_toPick(row),
         ];
+      } else {
+        final hits = await ref
+            .read(assistantRepositoryProvider)
+            .searchItems(query: query, kind: widget.kind);
+        picks = [
+          for (final hit in hits)
+            AssistantPick(
+              code: hit.itemCode,
+              name: hit.itemName,
+              uom: hit.stockUom,
+              uoms: [
+                if (hit.stockUom != null) hit.stockUom!,
+                for (final u in hit.uoms)
+                  if (u != hit.stockUom) u,
+              ],
+              bomName: hit.bomName,
+            ),
+        ];
+      }
+      if (!mounted || token != _token) return;
+      setState(() {
+        _results = picks;
         _loading = false;
       });
     } catch (_) {
@@ -111,21 +150,10 @@ class _AssistantSearchDialogState
   }
 
   AssistantPick? _toPick(Map<String, dynamic> row) {
-    if (widget.supplierMode) {
-      final code = (row['name'] ?? '').toString().trim();
-      if (code.isEmpty) return null;
-      final name = (row['supplier_name'] ?? code).toString().trim();
-      return AssistantPick(code: code, name: name.isEmpty ? code : name);
-    }
-    final code = (row['item_code'] ?? row['name'] ?? '').toString().trim();
+    final code = (row['name'] ?? '').toString().trim();
     if (code.isEmpty) return null;
-    final name = (row['item_name'] ?? code).toString().trim();
-    final uom = (row['stock_uom'] ?? '').toString().trim();
-    return AssistantPick(
-      code: code,
-      name: name.isEmpty ? code : name,
-      uom: uom.isEmpty ? null : uom,
-    );
+    final name = (row['supplier_name'] ?? code).toString().trim();
+    return AssistantPick(code: code, name: name.isEmpty ? code : name);
   }
 
   @override
@@ -188,5 +216,32 @@ class _AssistantSearchDialogState
         ),
       ],
     );
+  }
+}
+
+/// The units [itemCode] can be used in (stock unit first), read once from
+/// `jarz_pos.api.purchase.get_item_details`; empty on any failure (the card
+/// then falls back to the line's own unit).
+Future<List<String>> loadAssistantItemUoms(
+  PurchaseService service,
+  String itemCode,
+) async {
+  try {
+    final detail = await service.getItemDetails(itemCode);
+    final units = <String>[];
+    final stock = (detail['stock_uom'] ?? '').toString().trim();
+    if (stock.isNotEmpty) units.add(stock);
+    final rows = detail['uoms'];
+    if (rows is List) {
+      for (final row in rows) {
+        if (row is Map) {
+          final uom = (row['uom'] ?? '').toString().trim();
+          if (uom.isNotEmpty && !units.contains(uom)) units.add(uom);
+        }
+      }
+    }
+    return units;
+  } catch (_) {
+    return const [];
   }
 }

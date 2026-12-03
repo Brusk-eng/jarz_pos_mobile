@@ -22382,4 +22382,85 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get assistantAlreadyConfirmed =>
       'This was already saved earlier. Nothing was posted again.';
+
+  @override
+  String get assistantKindRequest => 'طلب شراء';
+
+  @override
+  String get assistantKindPaySupplier => 'دفع لمورد';
+
+  @override
+  String get assistantKindSendStock => 'تحويل لفرع';
+
+  @override
+  String get assistantRequestTitle => 'طلب شراء';
+
+  @override
+  String get assistantNeededBy => 'مطلوب قبل';
+
+  @override
+  String get assistantDateInPast => 'التاريخ مينفعش يكون فات.';
+
+  @override
+  String assistantCurrentStock(String qty) {
+    return 'الموجود دلوقتي: $qty';
+  }
+
+  @override
+  String get assistantNoteLabel => 'ملاحظة';
+
+  @override
+  String get assistantSupplierPayTitle => 'دفع لمورد';
+
+  @override
+  String assistantOutstandingTotal(String amount) {
+    return 'المستحق للمورد: $amount';
+  }
+
+  @override
+  String assistantAmountExceedsOutstanding(String amount) {
+    return 'المبلغ أكبر من المستحق للمورد ($amount).';
+  }
+
+  @override
+  String get assistantNoOutstanding => 'مفيش فواتير مستحقة على المورد ده.';
+
+  @override
+  String get assistantOutstandingInvoices => 'الفواتير المستحقة (الأقدم الأول)';
+
+  @override
+  String get assistantInvoicesCheckedOnConfirm =>
+      'الفواتير المستحقة هتتراجع تاني وقت التأكيد.';
+
+  @override
+  String get assistantInvoiceCol => 'الفاتورة';
+
+  @override
+  String get assistantOutstandingCol => 'المستحق';
+
+  @override
+  String get assistantPayingCol => 'هتدفع';
+
+  @override
+  String get assistantTransferTitle => 'تحويل مخزون لفرع';
+
+  @override
+  String get assistantFromWarehouse => 'من';
+
+  @override
+  String get assistantToWarehouse => 'إلى';
+
+  @override
+  String get assistantTransferSame => 'من وإلى مينفعش يبقوا نفس المكان.';
+
+  @override
+  String assistantAvailableQty(String qty) {
+    return 'المتاح: $qty';
+  }
+
+  @override
+  String get assistantQtyOverAvailable => 'أكتر من المتاح. راجع قبل ما تبعت.';
+
+  @override
+  String get assistantTryAgain => 'حاول تاني';
 }

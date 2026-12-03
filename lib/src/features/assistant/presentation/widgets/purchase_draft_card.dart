@@ -87,6 +87,7 @@ class _PurchaseDraftCardState extends ConsumerState<PurchaseDraftCard> {
   Future<void> _pickItem(PurchaseDraftLine line) async {
     final pick = await showAssistantItemPicker(
       context,
+      kind: AssistantKind.purchaseInvoice,
       initialQuery: line.isMatched ? null : line.sourceText,
     );
     if (pick == null || !mounted) return;
@@ -105,7 +106,10 @@ class _PurchaseDraftCardState extends ConsumerState<PurchaseDraftCard> {
   }
 
   Future<void> _addLine() async {
-    final pick = await showAssistantItemPicker(context);
+    final pick = await showAssistantItemPicker(
+      context,
+      kind: AssistantKind.purchaseInvoice,
+    );
     if (pick == null || !mounted) return;
     _emit(_draft.copyWith(lines: [
       ..._draft.lines,

@@ -22360,4 +22360,86 @@ class AppLocalizationsAr extends AppLocalizations {
   @override
   String get assistantAlreadyConfirmed =>
       'تم حفظ هذا الطلب من قبل، ولم يُسجَّل مرة أخرى.';
+
+  @override
+  String get assistantKindRequest => 'Request';
+
+  @override
+  String get assistantKindPaySupplier => 'Pay supplier';
+
+  @override
+  String get assistantKindSendStock => 'Send stock';
+
+  @override
+  String get assistantRequestTitle => 'Purchase request';
+
+  @override
+  String get assistantNeededBy => 'Needed by';
+
+  @override
+  String get assistantDateInPast => 'The date can’t be in the past.';
+
+  @override
+  String assistantCurrentStock(String qty) {
+    return 'In stock now: $qty';
+  }
+
+  @override
+  String get assistantNoteLabel => 'Note';
+
+  @override
+  String get assistantSupplierPayTitle => 'Supplier payment';
+
+  @override
+  String assistantOutstandingTotal(String amount) {
+    return 'Owed to this supplier: $amount';
+  }
+
+  @override
+  String assistantAmountExceedsOutstanding(String amount) {
+    return 'The amount is more than what you owe this supplier ($amount).';
+  }
+
+  @override
+  String get assistantNoOutstanding => 'This supplier has no unpaid invoices.';
+
+  @override
+  String get assistantOutstandingInvoices => 'Unpaid invoices (oldest first)';
+
+  @override
+  String get assistantInvoicesCheckedOnConfirm =>
+      'The unpaid invoices are checked again when you confirm.';
+
+  @override
+  String get assistantInvoiceCol => 'Invoice';
+
+  @override
+  String get assistantOutstandingCol => 'Unpaid';
+
+  @override
+  String get assistantPayingCol => 'Paying';
+
+  @override
+  String get assistantTransferTitle => 'Stock transfer';
+
+  @override
+  String get assistantFromWarehouse => 'From';
+
+  @override
+  String get assistantToWarehouse => 'To';
+
+  @override
+  String get assistantTransferSame => 'From and To can’t be the same place.';
+
+  @override
+  String assistantAvailableQty(String qty) {
+    return 'Available: $qty';
+  }
+
+  @override
+  String get assistantQtyOverAvailable =>
+      'More than what is available. Check before sending.';
+
+  @override
+  String get assistantTryAgain => 'Try again';
 }

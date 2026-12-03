@@ -25,11 +25,18 @@ class ExpenseDraftCard extends ConsumerWidget {
     required this.draft,
     required this.onChanged,
     this.enabled = true,
+    this.paymentSources = const [],
   });
 
   final ExpenseDraft draft;
   final ValueChanged<ExpenseDraft> onChanged;
   final bool enabled;
+
+  /// `bootstrap.expense_payment_sources` (G1). When it is not empty the
+  /// "paid from" choice is made from this list and written to `paying_account`
+  /// (including the user's own custody); otherwise the screen's own list is
+  /// used as before.
+  final List<AssistantPaymentSource> paymentSources;
 
   static String? _sourceIdFor(
     ExpenseDraft draft,
@@ -49,6 +56,43 @@ class ExpenseDraftCard extends ConsumerWidget {
       }
     }
     return null;
+  }
+
+  Widget _buildPaymentSourceDropdown(
+    BuildContext context,
+    InputDecoration Function(String label, {bool warn}) deco,
+    bool missingSource,
+  ) {
+    final known = paymentSources.any((s) => s.account == draft.payingAccount);
+    return DropdownButtonFormField<String>(
+      key: ValueKey('exp-paysrc-${paymentSources.length}-${draft.payingAccount}'),
+      initialValue: draft.payingAccount,
+      isExpanded: true,
+      decoration: deco(
+        context.l10n.assistantExpensePaidFrom,
+        warn: missingSource,
+      ),
+      hint: !missingSource && !known
+          ? Text(draft.posProfile ?? draft.payingAccount ?? '')
+          : null,
+      items: [
+        for (final s in paymentSources)
+          DropdownMenuItem(
+            value: s.account,
+            child: Text(s.label, overflow: TextOverflow.ellipsis),
+          ),
+        if (!known && draft.payingAccount != null)
+          DropdownMenuItem(
+            value: draft.payingAccount,
+            child: Text(draft.payingAccount!, overflow: TextOverflow.ellipsis),
+          ),
+      ],
+      onChanged: !enabled
+          ? null
+          : (v) {
+              if (v != null) onChanged(draft.copyWith(payingAccount: v));
+            },
+    );
   }
 
   @override
@@ -158,6 +202,9 @@ class ExpenseDraftCard extends ConsumerWidget {
                 },
         ),
         const SizedBox(height: 12),
+        if (paymentSources.isNotEmpty)
+          _buildPaymentSourceDropdown(context, deco, missingSource)
+        else
         DropdownButtonFormField<String>(
           key: ValueKey('exp-src-${sources.length}-$sourceId'),
           initialValue: sourceId,

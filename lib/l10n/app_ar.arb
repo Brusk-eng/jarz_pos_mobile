@@ -7959,5 +7959,57 @@
   "assistantDateLabel": "التاريخ",
   "assistantAmountLabel": "المبلغ",
   "assistantItemLabel": "الصنف",
-  "assistantAlreadyConfirmed": "تم حفظ هذا الطلب من قبل، ولم يُسجَّل مرة أخرى."
+  "assistantAlreadyConfirmed": "تم حفظ هذا الطلب من قبل، ولم يُسجَّل مرة أخرى.",
+  "assistantKindRequest": "Request",
+  "assistantKindPaySupplier": "Pay supplier",
+  "assistantKindSendStock": "Send stock",
+  "assistantRequestTitle": "Purchase request",
+  "assistantNeededBy": "Needed by",
+  "assistantDateInPast": "The date can’t be in the past.",
+  "assistantCurrentStock": "In stock now: {qty}",
+  "@assistantCurrentStock": {
+    "placeholders": {
+      "qty": {
+        "type": "String"
+      }
+    }
+  },
+  "assistantNoteLabel": "Note",
+  "assistantSupplierPayTitle": "Supplier payment",
+  "assistantOutstandingTotal": "Owed to this supplier: {amount}",
+  "@assistantOutstandingTotal": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "assistantAmountExceedsOutstanding": "The amount is more than what you owe this supplier ({amount}).",
+  "@assistantAmountExceedsOutstanding": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "assistantNoOutstanding": "This supplier has no unpaid invoices.",
+  "assistantOutstandingInvoices": "Unpaid invoices (oldest first)",
+  "assistantInvoicesCheckedOnConfirm": "The unpaid invoices are checked again when you confirm.",
+  "assistantInvoiceCol": "Invoice",
+  "assistantOutstandingCol": "Unpaid",
+  "assistantPayingCol": "Paying",
+  "assistantTransferTitle": "Stock transfer",
+  "assistantFromWarehouse": "From",
+  "assistantToWarehouse": "To",
+  "assistantTransferSame": "From and To can’t be the same place.",
+  "assistantAvailableQty": "Available: {qty}",
+  "@assistantAvailableQty": {
+    "placeholders": {
+      "qty": {
+        "type": "String"
+      }
+    }
+  },
+  "assistantQtyOverAvailable": "More than what is available. Check before sending.",
+  "assistantTryAgain": "Try again"
 }

@@ -66,6 +66,7 @@ class AssistantState {
     this.result,
     this.draft,
     this.confirmResult,
+    this.confirmError,
     this.error,
     this.errorSerial = 0,
     this.sentImage,
@@ -85,6 +86,13 @@ class AssistantState {
   /// The draft as the user has edited it (starts as [result]'s draft).
   final AssistantDraft? draft;
   final AssistantConfirmResult? confirmResult;
+
+  /// Why the last confirm failed (G4). While set, the card stays editable,
+  /// shows this reason and offers "Try again"; confirming again sends the
+  /// edited draft for the same request.
+  final Object? confirmError;
+
+  bool get confirmFailed => confirmError != null;
 
   /// The last failure: an [AssistantLocalError] or a network/server error.
   final Object? error;
@@ -120,6 +128,8 @@ class AssistantState {
     bool clearDraft = false,
     AssistantConfirmResult? confirmResult,
     bool clearConfirmResult = false,
+    Object? confirmError,
+    bool clearConfirmError = false,
     Object? error,
     bool clearError = false,
     Uint8List? sentImage,
@@ -141,6 +151,8 @@ class AssistantState {
       draft: clearDraft ? null : (draft ?? this.draft),
       confirmResult:
           clearConfirmResult ? null : (confirmResult ?? this.confirmResult),
+      confirmError:
+          clearConfirmError ? null : (confirmError ?? this.confirmError),
       error: newError,
       errorSerial: error != null ? errorSerial + 1 : errorSerial,
       sentImage: clearSentImage ? null : (sentImage ?? this.sentImage),
@@ -203,6 +215,7 @@ class AssistantNotifier extends StateNotifier<AssistantState> {
         result: state.result,
         draft: state.draft,
         confirmResult: state.confirmResult,
+        confirmError: state.confirmError,
         errorSerial: state.errorSerial,
         sentImage: state.sentImage,
       );
@@ -267,6 +280,7 @@ class AssistantNotifier extends StateNotifier<AssistantState> {
         clearError: true,
         clearResult: true,
         clearDraft: true,
+        clearConfirmError: true,
         clearSentImage: true,
       );
       _ticker?.cancel();
@@ -390,6 +404,7 @@ class AssistantNotifier extends StateNotifier<AssistantState> {
       clearResult: true,
       clearDraft: true,
       clearConfirmResult: true,
+      clearConfirmError: true,
       clearSentImage: !keepImage,
     );
     try {
@@ -440,11 +455,13 @@ class AssistantNotifier extends StateNotifier<AssistantState> {
       state = state.copyWith(
         phase: AssistantPhase.done,
         confirmResult: confirmed,
+        clearConfirmError: true,
       );
     } catch (e) {
       if (!mounted) return;
-      // Back to the card, edits intact, so the user can fix and retry.
-      state = state.copyWith(phase: AssistantPhase.draft);
+      // Back to the card, edits intact, so the user can fix and try again
+      // (the server lets a Failed request be confirmed once more, G4).
+      state = state.copyWith(phase: AssistantPhase.draft, confirmError: e);
       _fail(e);
     }
   }
@@ -475,6 +492,7 @@ class AssistantNotifier extends StateNotifier<AssistantState> {
       clearResult: true,
       clearDraft: true,
       clearConfirmResult: true,
+      clearConfirmError: true,
       clearError: true,
       clearSentImage: true,
     );

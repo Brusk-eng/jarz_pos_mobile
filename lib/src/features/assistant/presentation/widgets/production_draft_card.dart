@@ -53,14 +53,23 @@ class ProductionDraftCard extends StatelessWidget {
   Future<void> _pickItem(BuildContext context, ProductionDraftLine line) async {
     final pick = await showAssistantItemPicker(
       context,
+      kind: AssistantKind.production,
       initialQuery: line.isMatched ? null : line.sourceText,
     );
     if (pick == null) return;
-    _replaceLine(line.withItem(pick.code, pick.name, stockUom: pick.uom));
+    _replaceLine(line.withItem(
+      pick.code,
+      pick.name,
+      stockUom: pick.uom,
+      bomName: pick.bomName,
+    ));
   }
 
   Future<void> _addLine(BuildContext context) async {
-    final pick = await showAssistantItemPicker(context);
+    final pick = await showAssistantItemPicker(
+      context,
+      kind: AssistantKind.production,
+    );
     if (pick == null) return;
     onChanged(draft.copyWith(lines: [
       ...draft.lines,
@@ -69,6 +78,7 @@ class ProductionDraftCard extends StatelessWidget {
         itemName: pick.name,
         qty: 1,
         stockUom: pick.uom,
+        bomName: pick.bomName,
         confidence: AssistantConfidence.high,
       ),
     ]));

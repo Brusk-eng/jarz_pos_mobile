@@ -93,6 +93,24 @@ class AssistantRepository {
     return AssistantConfirmResult.fromJson(_map(response));
   }
 
+  /// Item search for the pickers (G2), scoped by the card's [kind].
+  Future<List<AssistantItemHit>> searchItems({
+    String query = '',
+    String? kind,
+  }) async {
+    final response = await _dio.get(
+      ApiEndpoints.assistantSearchItems,
+      queryParameters: buildSearchItemsParams(query: query, kind: kind),
+    );
+    final items = _map(response)['items'];
+    if (items is! List) return const [];
+    return [
+      for (final row in items)
+        if (row is Map)
+          AssistantItemHit.fromJson(Map<String, dynamic>.from(row)),
+    ].where((hit) => hit.itemCode.isNotEmpty).toList();
+  }
+
   Future<void> discard(String request) async {
     await _dio.post(
       ApiEndpoints.assistantDiscard,
@@ -136,4 +154,15 @@ Map<String, dynamic> buildConfirmPayload({
     {
       'request': request,
       'draft': jsonEncode(draft.toJson()),
+    };
+
+/// `search_items` params: `{query, kind, limit: 20}`.
+Map<String, dynamic> buildSearchItemsParams({
+  String query = '',
+  String? kind,
+}) =>
+    {
+      'query': query.trim(),
+      'kind': kind ?? '',
+      'limit': 20,
     };

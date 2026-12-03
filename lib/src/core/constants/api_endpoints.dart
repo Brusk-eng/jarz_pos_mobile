@@ -1209,4 +1209,5 @@ abstract final class ApiEndpoints {
   static const assistantInterpret = '$_assistant.interpret';
   static const assistantConfirm = '$_assistant.confirm';
   static const assistantDiscard = '$_assistant.discard';
+  static const assistantSearchItems = '$_assistant.search_items';
 }

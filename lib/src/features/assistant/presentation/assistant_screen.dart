@@ -14,6 +14,9 @@ import 'widgets/expense_draft_card.dart';
 import 'widgets/inventory_count_draft_card.dart';
 import 'widgets/production_draft_card.dart';
 import 'widgets/purchase_draft_card.dart';
+import 'widgets/purchase_request_draft_card.dart';
+import 'widgets/stock_transfer_draft_card.dart';
+import 'widgets/supplier_payment_draft_card.dart';
 
 /// Staff Assistant: a voice note, typed text or an invoice photo becomes a
 /// draft the user edits and confirms. Nothing is posted until Confirm.
@@ -141,6 +144,12 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
         return l10n.assistantKindProduction;
       case AssistantKind.inventoryCount:
         return l10n.assistantKindCount;
+      case AssistantKind.purchaseRequest:
+        return l10n.assistantKindRequest;
+      case AssistantKind.supplierPayment:
+        return l10n.assistantKindPaySupplier;
+      case AssistantKind.stockTransfer:
+        return l10n.assistantKindSendStock;
       case AssistantKind.stockQuestion:
         return l10n.assistantKindAsk;
       default:
@@ -343,6 +352,23 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
       ExpenseDraft d => ExpenseDraftCard(
           draft: d,
           enabled: enabled,
+          paymentSources: boot.expensePaymentSources,
+          onChanged: _notifier.updateDraft,
+        ),
+      PurchaseRequestDraft d => PurchaseRequestDraftCard(
+          draft: d,
+          enabled: enabled,
+          onChanged: _notifier.updateDraft,
+        ),
+      SupplierPaymentDraft d => SupplierPaymentDraftCard(
+          draft: d,
+          enabled: enabled,
+          onChanged: _notifier.updateDraft,
+        ),
+      StockTransferDraft d => StockTransferDraftCard(
+          draft: d,
+          enabled: enabled,
+          options: boot.transfer,
           onChanged: _notifier.updateDraft,
         ),
       ProductionDraft d => ProductionDraftCard(
@@ -371,6 +397,8 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
               child: card,
             ),
             const SizedBox(height: 16),
+            if (state.confirmFailed && !confirming)
+              _ConfirmErrorBox(text: _errorText(state.confirmError!)),
             if (!draft.isComplete)
               Padding(
                 padding: const EdgeInsets.only(bottom: 8),
@@ -405,7 +433,11 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
                           )
                         : const Icon(Icons.check),
                     label: Text(
-                      confirming ? l10n.assistantConfirming : l10n.commonConfirm,
+                      confirming
+                          ? l10n.assistantConfirming
+                          : (state.confirmFailed
+                              ? l10n.assistantTryAgain
+                              : l10n.commonConfirm),
                     ),
                   ),
                 ),
@@ -663,6 +695,39 @@ class _WarningBox extends StatelessWidget {
           const Icon(Icons.warning_amber_rounded, color: kAssistantWarnColor),
           const SizedBox(width: 8),
           Expanded(child: Text(text)),
+        ],
+      ),
+    );
+  }
+}
+
+/// Why the last confirm failed; the card below stays editable (G4).
+class _ConfirmErrorBox extends StatelessWidget {
+  const _ConfirmErrorBox({required this.text});
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return Container(
+      margin: const EdgeInsets.only(bottom: 8),
+      padding: const EdgeInsets.all(10),
+      decoration: BoxDecoration(
+        color: scheme.errorContainer,
+        borderRadius: BorderRadius.circular(8),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Icon(Icons.error_outline, color: scheme.onErrorContainer),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Text(
+              text,
+              style: TextStyle(color: scheme.onErrorContainer),
+            ),
+          ),
         ],
       ),
     );

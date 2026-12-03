@@ -35,6 +35,7 @@ class InventoryCountDraftCard extends StatelessWidget {
   ) async {
     final pick = await showAssistantItemPicker(
       context,
+      kind: AssistantKind.inventoryCount,
       initialQuery: line.isMatched ? null : line.sourceText,
     );
     if (pick == null) return;
@@ -42,7 +43,10 @@ class InventoryCountDraftCard extends StatelessWidget {
   }
 
   Future<void> _addLine(BuildContext context) async {
-    final pick = await showAssistantItemPicker(context);
+    final pick = await showAssistantItemPicker(
+      context,
+      kind: AssistantKind.inventoryCount,
+    );
     if (pick == null) return;
     onChanged(draft.copyWith(lines: [
       ...draft.lines,

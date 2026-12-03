@@ -10,6 +10,9 @@ abstract final class AssistantKind {
   static const expense = 'expense';
   static const production = 'production';
   static const inventoryCount = 'inventory_count';
+  static const purchaseRequest = 'purchase_request';
+  static const supplierPayment = 'supplier_payment';
+  static const stockTransfer = 'stock_transfer';
   static const stockQuestion = 'stock_question';
   static const unsupported = 'unsupported';
 
@@ -17,9 +20,12 @@ abstract final class AssistantKind {
   /// only ever an answer.
   static const selectable = <String>[
     purchaseInvoice,
+    purchaseRequest,
+    supplierPayment,
     expense,
     production,
     inventoryCount,
+    stockTransfer,
     stockQuestion,
   ];
 }
@@ -112,13 +118,82 @@ class AssistantPosProfile {
       );
 }
 
+/// A warehouse the user may send from / to (`bootstrap.transfer`).
+class AssistantWarehouseOption {
+  const AssistantWarehouseOption({
+    required this.warehouse,
+    required this.label,
+  });
+
+  final String warehouse;
+  final String label;
+
+  factory AssistantWarehouseOption.fromJson(Map<String, dynamic> json) {
+    final warehouse = _str(json['warehouse']) ?? '';
+    return AssistantWarehouseOption(
+      warehouse: warehouse,
+      label: _str(json['label']) ?? warehouse,
+    );
+  }
+}
+
+/// `bootstrap.transfer`: the same lists the stock-handover screen offers.
+class AssistantTransferOptions {
+  const AssistantTransferOptions({this.from = const [], this.to = const []});
+
+  final List<AssistantWarehouseOption> from;
+  final List<AssistantWarehouseOption> to;
+
+  static const empty = AssistantTransferOptions();
+
+  factory AssistantTransferOptions.fromJson(dynamic json) {
+    final map = _asMap(json);
+    List<AssistantWarehouseOption> parse(dynamic rows) => _mapList(rows)
+        .map(AssistantWarehouseOption.fromJson)
+        .where((o) => o.warehouse.isNotEmpty)
+        .toList();
+    return AssistantTransferOptions(
+      from: parse(map['from']),
+      to: parse(map['to']),
+    );
+  }
+}
+
+/// One entry of `bootstrap.expense_payment_sources` (G1).
+class AssistantPaymentSource {
+  const AssistantPaymentSource({
+    required this.account,
+    required this.label,
+    this.category,
+  });
+
+  final String account;
+  final String label;
+  final String? category;
+
+  factory AssistantPaymentSource.fromJson(Map<String, dynamic> json) {
+    final account = _str(json['account']) ?? '';
+    return AssistantPaymentSource(
+      account: account,
+      label: _str(json['label']) ?? account,
+      category: _str(json['category']),
+    );
+  }
+}
+
 class AssistantBootstrap {
   const AssistantBootstrap({
     required this.kinds,
     required this.posProfiles,
     this.today,
     this.maxAudioSeconds = 120,
+    this.transfer = AssistantTransferOptions.empty,
+    this.expensePaymentSources = const [],
   });
+
+  /// Both optional: an older server does not send them.
+  final AssistantTransferOptions transfer;
+  final List<AssistantPaymentSource> expensePaymentSources;
 
   /// kind -> allowed. Only `true` entries are offered.
   final Map<String, bool> kinds;
@@ -147,13 +222,18 @@ class AssistantBootstrap {
           .toList(),
       today: _str(json['today']),
       maxAudioSeconds: seconds != null && seconds > 0 ? seconds : 120,
+      transfer: AssistantTransferOptions.fromJson(json['transfer']),
+      expensePaymentSources: _mapList(json['expense_payment_sources'])
+          .map(AssistantPaymentSource.fromJson)
+          .where((s) => s.account.isNotEmpty)
+          .toList(),
     );
   }
 }
 
 // ── Drafts ────────────────────────────────────────────────────────────────
 
-/// One of the four editable drafts. [toJson] is exactly what `confirm` takes.
+/// One of the editable drafts. [toJson] is exactly what `confirm` takes.
 sealed class AssistantDraft {
   const AssistantDraft();
 
@@ -178,6 +258,12 @@ sealed class AssistantDraft {
         return ProductionDraft.fromJson(map);
       case AssistantKind.inventoryCount:
         return InventoryCountDraft.fromJson(map);
+      case AssistantKind.purchaseRequest:
+        return PurchaseRequestDraft.fromJson(map);
+      case AssistantKind.supplierPayment:
+        return SupplierPaymentDraft.fromJson(map);
+      case AssistantKind.stockTransfer:
+        return StockTransferDraft.fromJson(map);
       default:
         return null;
     }
@@ -483,16 +569,22 @@ class ProductionDraftLine {
   bool get isMatched => itemCode != null && itemCode!.isNotEmpty;
   bool get isComplete => isMatched && qty > 0;
 
-  /// A picked item replaces the server's BOM (it belonged to the old item);
-  /// the server resolves the active default BOM again on confirm.
-  ProductionDraftLine withItem(String code, String? name, {String? stockUom}) =>
+  /// A picked item replaces the server's BOM (it belonged to the old item) with
+  /// the one the item search returned; the server resolves the active default
+  /// BOM again on confirm when there is none.
+  ProductionDraftLine withItem(
+    String code,
+    String? name, {
+    String? stockUom,
+    String? bomName,
+  }) =>
       ProductionDraftLine(
         id: id,
         sourceText: sourceText,
         itemCode: code,
         itemName: name,
         qty: qty,
-        bomName: code == itemCode ? bomName : null,
+        bomName: bomName ?? (code == itemCode ? this.bomName : null),
         stockUom: stockUom ?? (code == itemCode ? this.stockUom : null),
         confidence: AssistantConfidence.high,
       );
@@ -702,6 +794,533 @@ class InventoryCountDraft extends AssistantDraft {
       };
 }
 
+// Purchase request ----------------------------------------------------------
+
+class PurchaseRequestLine {
+  PurchaseRequestLine({
+    int? id,
+    this.sourceText,
+    this.itemCode,
+    this.itemName,
+    this.qty = 0,
+    this.uom,
+    this.currentQty,
+    this.confidence = AssistantConfidence.medium,
+  }) : id = id ?? _nextLineId();
+
+  final int id;
+  final String? sourceText;
+  final String? itemCode;
+  final String? itemName;
+  final double qty;
+  final String? uom;
+
+  /// What the system holds now (read-only, for context).
+  final double? currentQty;
+  final String confidence;
+
+  bool get isLowConfidence => confidence == AssistantConfidence.low;
+  bool get isMatched => itemCode != null && itemCode!.isNotEmpty;
+  bool get isComplete => isMatched && qty > 0;
+
+  PurchaseRequestLine withItem(String code, String? name, {String? uom}) =>
+      PurchaseRequestLine(
+        id: id,
+        sourceText: sourceText,
+        itemCode: code,
+        itemName: name,
+        qty: qty,
+        uom: code == itemCode ? (this.uom ?? uom) : (uom ?? this.uom),
+        currentQty: code == itemCode ? currentQty : null,
+        confidence: AssistantConfidence.high,
+      );
+
+  PurchaseRequestLine copyWith({double? qty, String? uom}) =>
+      PurchaseRequestLine(
+        id: id,
+        sourceText: sourceText,
+        itemCode: itemCode,
+        itemName: itemName,
+        qty: qty ?? this.qty,
+        uom: uom ?? this.uom,
+        currentQty: currentQty,
+        confidence: confidence,
+      );
+
+  factory PurchaseRequestLine.fromJson(Map<String, dynamic> json) =>
+      PurchaseRequestLine(
+        sourceText: _str(json['source_text']),
+        itemCode: _str(json['item_code']),
+        itemName: _str(json['item_name']),
+        qty: _num(json['qty']),
+        uom: _str(json['uom']),
+        currentQty: _numOrNull(json['current_qty']),
+        confidence: _confidence(json['confidence']),
+      );
+
+  Map<String, dynamic> toJson() => {
+    'source_text': sourceText,
+    'item_code': itemCode,
+    'item_name': itemName,
+    'qty': _wireNum(qty),
+    'uom': uom,
+    'current_qty': currentQty == null ? null : _wireNum(currentQty!),
+    'confidence': confidence,
+  };
+}
+
+class PurchaseRequestDraft extends AssistantDraft {
+  const PurchaseRequestDraft({
+    this.posProfile,
+    this.scheduleDate,
+    this.note,
+    this.lines = const [],
+  });
+
+  final String? posProfile;
+
+  /// `YYYY-MM-DD`; null = the endpoint's default.
+  final String? scheduleDate;
+  final String? note;
+  final List<PurchaseRequestLine> lines;
+
+  @override
+  String get kind => AssistantKind.purchaseRequest;
+
+  /// The needed-by date is before today (the endpoint refuses it).
+  bool isDateInPast([DateTime? now]) {
+    final date = DateTime.tryParse(scheduleDate ?? '');
+    if (date == null) return false;
+    final today = now ?? DateTime.now();
+    return DateTime(
+      date.year,
+      date.month,
+      date.day,
+    ).isBefore(DateTime(today.year, today.month, today.day));
+  }
+
+  @override
+  bool get isComplete =>
+      lines.isNotEmpty && lines.every((l) => l.isComplete) && !isDateInPast();
+
+  PurchaseRequestDraft copyWith({
+    String? scheduleDate,
+    bool clearScheduleDate = false,
+    String? note,
+    List<PurchaseRequestLine>? lines,
+  }) => PurchaseRequestDraft(
+    posProfile: posProfile,
+    scheduleDate: clearScheduleDate
+        ? null
+        : (scheduleDate ?? this.scheduleDate),
+    note: note ?? this.note,
+    lines: lines ?? this.lines,
+  );
+
+  factory PurchaseRequestDraft.fromJson(Map<String, dynamic> json) =>
+      PurchaseRequestDraft(
+        posProfile: _str(json['pos_profile']),
+        scheduleDate: _str(json['schedule_date']),
+        note: _str(json['note']),
+        lines: _mapList(
+          json['lines'],
+        ).map(PurchaseRequestLine.fromJson).toList(),
+      );
+
+  @override
+  Map<String, dynamic> toJson() => {
+    'pos_profile': posProfile,
+    'schedule_date': scheduleDate,
+    'note': note,
+    'lines': [for (final line in lines) line.toJson()],
+  };
+}
+
+// Supplier payment ----------------------------------------------------------
+
+class SupplierPaymentInvoice {
+  const SupplierPaymentInvoice({
+    required this.name,
+    this.billNo,
+    this.postingDate,
+    this.outstanding = 0,
+    this.allocated = 0,
+  });
+
+  final String name;
+  final String? billNo;
+  final String? postingDate;
+  final double outstanding;
+  final double allocated;
+
+  SupplierPaymentInvoice withAllocated(double value) => SupplierPaymentInvoice(
+    name: name,
+    billNo: billNo,
+    postingDate: postingDate,
+    outstanding: outstanding,
+    allocated: value,
+  );
+
+  factory SupplierPaymentInvoice.fromJson(Map<String, dynamic> json) =>
+      SupplierPaymentInvoice(
+        name: _str(json['name']) ?? '',
+        billNo: _str(json['bill_no']),
+        postingDate: _str(json['posting_date']),
+        outstanding: _num(json['outstanding']),
+        allocated: _num(json['allocated']),
+      );
+
+  Map<String, dynamic> toJson() => {
+    'name': name,
+    'bill_no': billNo,
+    'posting_date': postingDate,
+    'outstanding': _wireNum(outstanding),
+    'allocated': _wireNum(allocated),
+  };
+}
+
+class SupplierPaymentDraft extends AssistantDraft {
+  const SupplierPaymentDraft({
+    this.supplier,
+    this.supplierName,
+    this.supplierText,
+    this.amount = 0,
+    this.paymentOption,
+    this.postingDate,
+    this.outstandingTotal,
+    this.invoices = const [],
+    this.remarks,
+  });
+
+  final String? supplier;
+  final String? supplierName;
+  final String? supplierText;
+  final double amount;
+
+  /// `cash` / `instapay`.
+  final String? paymentOption;
+  final String? postingDate;
+
+  /// Null once the supplier was changed on the card: the server checks it
+  /// again on confirm, so the client has nothing to compare with.
+  final double? outstandingTotal;
+  final List<SupplierPaymentInvoice> invoices;
+  final String? remarks;
+
+  @override
+  String get kind => AssistantKind.supplierPayment;
+
+  /// Money tolerance: half a piastre.
+  static const _epsilon = 0.005;
+
+  bool get exceedsOutstanding =>
+      outstandingTotal != null && amount > outstandingTotal! + _epsilon;
+
+  bool get hasNothingOutstanding =>
+      outstandingTotal != null && outstandingTotal! <= _epsilon;
+
+  @override
+  bool get isComplete =>
+      (supplier?.isNotEmpty ?? false) &&
+      amount > 0 &&
+      !exceedsOutstanding &&
+      (paymentOption == PurchaseDraft.paymentCash ||
+          paymentOption == PurchaseDraft.paymentInstapay);
+
+  /// Oldest-first split of [value] over [invoices] (the server sends them
+  /// oldest first). Pure: the same rule the server applies on confirm.
+  static List<SupplierPaymentInvoice> allocate(
+    List<SupplierPaymentInvoice> invoices,
+    double value,
+  ) {
+    var left = value > 0 ? value : 0.0;
+    final out = <SupplierPaymentInvoice>[];
+    for (final inv in invoices) {
+      final take = left <= 0
+          ? 0.0
+          : (left < inv.outstanding ? left : inv.outstanding);
+      out.add(inv.withAllocated(double.parse(take.toStringAsFixed(2))));
+      left = double.parse((left - take).toStringAsFixed(2));
+    }
+    return out;
+  }
+
+  SupplierPaymentDraft withAmount(double value) => SupplierPaymentDraft(
+    supplier: supplier,
+    supplierName: supplierName,
+    supplierText: supplierText,
+    amount: value,
+    paymentOption: paymentOption,
+    postingDate: postingDate,
+    outstandingTotal: outstandingTotal,
+    invoices: allocate(invoices, value),
+    remarks: remarks,
+  );
+
+  /// A different supplier: the old one's invoices no longer apply.
+  SupplierPaymentDraft withSupplier(String code, String? name) =>
+      SupplierPaymentDraft(
+        supplier: code,
+        supplierName: name,
+        supplierText: supplierText,
+        amount: amount,
+        paymentOption: paymentOption,
+        postingDate: postingDate,
+        remarks: remarks,
+      );
+
+  SupplierPaymentDraft copyWith({
+    String? paymentOption,
+    String? postingDate,
+    String? remarks,
+  }) => SupplierPaymentDraft(
+    supplier: supplier,
+    supplierName: supplierName,
+    supplierText: supplierText,
+    amount: amount,
+    paymentOption: paymentOption ?? this.paymentOption,
+    postingDate: postingDate ?? this.postingDate,
+    outstandingTotal: outstandingTotal,
+    invoices: invoices,
+    remarks: remarks ?? this.remarks,
+  );
+
+  factory SupplierPaymentDraft.fromJson(Map<String, dynamic> json) {
+    final option = _str(json['payment_option'])?.toLowerCase();
+    return SupplierPaymentDraft(
+      supplier: _str(json['supplier']),
+      supplierName: _str(json['supplier_name']),
+      supplierText: _str(json['supplier_text']),
+      amount: _num(json['amount']),
+      paymentOption:
+          option == PurchaseDraft.paymentCash ||
+              option == PurchaseDraft.paymentInstapay
+          ? option
+          : null,
+      postingDate: _str(json['posting_date']),
+      outstandingTotal: _numOrNull(json['outstanding_total']),
+      invoices: _mapList(json['invoices'])
+          .map(SupplierPaymentInvoice.fromJson)
+          .where((i) => i.name.isNotEmpty)
+          .toList(),
+      remarks: _str(json['remarks']),
+    );
+  }
+
+  @override
+  Map<String, dynamic> toJson() => {
+    'supplier': supplier,
+    'supplier_name': supplierName,
+    'supplier_text': supplierText,
+    'amount': _wireNum(amount),
+    'payment_option': paymentOption,
+    'posting_date': postingDate,
+    'outstanding_total': outstandingTotal == null
+        ? null
+        : _wireNum(outstandingTotal!),
+    'invoices': [for (final inv in invoices) inv.toJson()],
+    'remarks': remarks,
+  };
+}
+
+// Stock transfer ------------------------------------------------------------
+
+class StockTransferLine {
+  StockTransferLine({
+    int? id,
+    this.sourceText,
+    this.itemCode,
+    this.itemName,
+    this.qty = 0,
+    this.uom,
+    this.availableQty,
+    this.confidence = AssistantConfidence.medium,
+  }) : id = id ?? _nextLineId();
+
+  final int id;
+  final String? sourceText;
+  final String? itemCode;
+  final String? itemName;
+  final double qty;
+  final String? uom;
+  final double? availableQty;
+  final String confidence;
+
+  bool get isLowConfidence => confidence == AssistantConfidence.low;
+  bool get isMatched => itemCode != null && itemCode!.isNotEmpty;
+  bool get isComplete => isMatched && qty > 0;
+
+  /// More than the source holds: warned about, never blocked.
+  bool get exceedsAvailable => availableQty != null && qty > availableQty!;
+
+  /// A different item: the old availability does not apply.
+  StockTransferLine withItem(String code, String? name, {String? uom}) =>
+      StockTransferLine(
+        id: id,
+        sourceText: sourceText,
+        itemCode: code,
+        itemName: name,
+        qty: qty,
+        uom: code == itemCode ? (this.uom ?? uom) : (uom ?? this.uom),
+        availableQty: code == itemCode ? availableQty : null,
+        confidence: AssistantConfidence.high,
+      );
+
+  StockTransferLine copyWith({double? qty, String? uom}) => StockTransferLine(
+    id: id,
+    sourceText: sourceText,
+    itemCode: itemCode,
+    itemName: itemName,
+    qty: qty ?? this.qty,
+    uom: uom ?? this.uom,
+    availableQty: availableQty,
+    confidence: confidence,
+  );
+
+  StockTransferLine withoutAvailability() => StockTransferLine(
+    id: id,
+    sourceText: sourceText,
+    itemCode: itemCode,
+    itemName: itemName,
+    qty: qty,
+    uom: uom,
+    confidence: confidence,
+  );
+
+  factory StockTransferLine.fromJson(Map<String, dynamic> json) =>
+      StockTransferLine(
+        sourceText: _str(json['source_text']),
+        itemCode: _str(json['item_code']),
+        itemName: _str(json['item_name']),
+        qty: _num(json['qty']),
+        uom: _str(json['uom']),
+        availableQty: _numOrNull(json['available_qty']),
+        confidence: _confidence(json['confidence']),
+      );
+
+  Map<String, dynamic> toJson() => {
+    'source_text': sourceText,
+    'item_code': itemCode,
+    'item_name': itemName,
+    'qty': _wireNum(qty),
+    'uom': uom,
+    'available_qty': availableQty == null ? null : _wireNum(availableQty!),
+    'confidence': confidence,
+  };
+}
+
+class StockTransferDraft extends AssistantDraft {
+  const StockTransferDraft({
+    this.fromWarehouse,
+    this.toWarehouse,
+    this.toLabel,
+    this.lines = const [],
+  });
+
+  final String? fromWarehouse;
+  final String? toWarehouse;
+  final String? toLabel;
+  final List<StockTransferLine> lines;
+
+  @override
+  String get kind => AssistantKind.stockTransfer;
+
+  bool get sameWarehouse =>
+      fromWarehouse != null &&
+      fromWarehouse!.isNotEmpty &&
+      fromWarehouse == toWarehouse;
+
+  bool get hasOverAvailable => lines.any((l) => l.exceedsAvailable);
+
+  @override
+  bool get isComplete =>
+      (fromWarehouse?.isNotEmpty ?? false) &&
+      (toWarehouse?.isNotEmpty ?? false) &&
+      !sameWarehouse &&
+      lines.isNotEmpty &&
+      lines.every((l) => l.isComplete);
+
+  /// A different source holds different stock, so the availability the server
+  /// read for the old one is dropped.
+  StockTransferDraft withFrom(String warehouse) => StockTransferDraft(
+    fromWarehouse: warehouse,
+    toWarehouse: toWarehouse,
+    toLabel: toLabel,
+    lines: warehouse == fromWarehouse
+        ? lines
+        : [for (final l in lines) l.withoutAvailability()],
+  );
+
+  StockTransferDraft withTo(String warehouse, String? label) =>
+      StockTransferDraft(
+        fromWarehouse: fromWarehouse,
+        toWarehouse: warehouse,
+        toLabel: label,
+        lines: lines,
+      );
+
+  StockTransferDraft copyWith({List<StockTransferLine>? lines}) =>
+      StockTransferDraft(
+        fromWarehouse: fromWarehouse,
+        toWarehouse: toWarehouse,
+        toLabel: toLabel,
+        lines: lines ?? this.lines,
+      );
+
+  factory StockTransferDraft.fromJson(Map<String, dynamic> json) =>
+      StockTransferDraft(
+        fromWarehouse: _str(json['from_warehouse']),
+        toWarehouse: _str(json['to_warehouse']),
+        toLabel: _str(json['to_label']),
+        lines: _mapList(json['lines']).map(StockTransferLine.fromJson).toList(),
+      );
+
+  @override
+  Map<String, dynamic> toJson() => {
+    'from_warehouse': fromWarehouse,
+    'to_warehouse': toWarehouse,
+    'to_label': toLabel,
+    'lines': [for (final line in lines) line.toJson()],
+  };
+}
+
+// Item search (G2) ----------------------------------------------------------
+
+/// One row of `jarz_pos.api.assistant.search_items`.
+class AssistantItemHit {
+  const AssistantItemHit({
+    required this.itemCode,
+    required this.itemName,
+    this.stockUom,
+    this.uoms = const [],
+    this.bomName,
+  });
+
+  final String itemCode;
+  final String itemName;
+  final String? stockUom;
+  final List<String> uoms;
+  final String? bomName;
+
+  factory AssistantItemHit.fromJson(Map<String, dynamic> json) {
+    final code = _str(json['item_code']) ?? '';
+    final rawUoms = json['uoms'];
+    return AssistantItemHit(
+      itemCode: code,
+      itemName: _str(json['item_name']) ?? code,
+      stockUom: _str(json['stock_uom']),
+      uoms: rawUoms is List
+          ? [
+              for (final u in rawUoms)
+                if (_str(u is Map ? u['uom'] : u) != null)
+                  _str(u is Map ? u['uom'] : u)!,
+            ]
+          : const [],
+      bomName: _str(json['bom_name']),
+    );
+  }
+}
+
 // ── Interpret / confirm results ───────────────────────────────────────────
 
 class AssistantStockRow {
@@ -740,7 +1359,14 @@ class AssistantInterpretResult {
     this.warnings = const [],
     this.draft,
     this.rows = const [],
+    this.status,
   });
+
+  /// The request's status when the server sends it (`Draft`, `Answered`...).
+  final String? status;
+
+  /// An answer, not a draft (G3): no confirm UI, whatever else came with it.
+  bool get isAnswered => status?.toLowerCase() == 'answered';
 
   /// `AST-YYYY-#####`, passed back to confirm / discard.
   final String request;
@@ -751,7 +1377,7 @@ class AssistantInterpretResult {
   final AssistantDraft? draft;
   final List<AssistantStockRow> rows;
 
-  bool get hasDraft => draft != null;
+  bool get hasDraft => draft != null && !isAnswered;
 
   factory AssistantInterpretResult.fromJson(Map<String, dynamic> json) {
     final kind = _str(json['kind']) ?? AssistantKind.unsupported;
@@ -769,6 +1395,7 @@ class AssistantInterpretResult {
           : const [],
       draft: AssistantDraft.fromJson(kind, json['draft']),
       rows: _mapList(json['rows']).map(AssistantStockRow.fromJson).toList(),
+      status: _str(json['status']),
     );
   }
 }

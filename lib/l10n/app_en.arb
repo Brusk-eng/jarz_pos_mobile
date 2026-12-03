@@ -12248,5 +12248,57 @@
   "assistantDateLabel": "Date",
   "assistantAmountLabel": "Amount",
   "assistantItemLabel": "Item",
-  "assistantAlreadyConfirmed": "This was already saved earlier. Nothing was posted again."
+  "assistantAlreadyConfirmed": "This was already saved earlier. Nothing was posted again.",
+  "assistantKindRequest": "طلب شراء",
+  "assistantKindPaySupplier": "دفع لمورد",
+  "assistantKindSendStock": "تحويل لفرع",
+  "assistantRequestTitle": "طلب شراء",
+  "assistantNeededBy": "مطلوب قبل",
+  "assistantDateInPast": "التاريخ مينفعش يكون فات.",
+  "assistantCurrentStock": "الموجود دلوقتي: {qty}",
+  "@assistantCurrentStock": {
+    "placeholders": {
+      "qty": {
+        "type": "String"
+      }
+    }
+  },
+  "assistantNoteLabel": "ملاحظة",
+  "assistantSupplierPayTitle": "دفع لمورد",
+  "assistantOutstandingTotal": "المستحق للمورد: {amount}",
+  "@assistantOutstandingTotal": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "assistantAmountExceedsOutstanding": "المبلغ أكبر من المستحق للمورد ({amount}).",
+  "@assistantAmountExceedsOutstanding": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "assistantNoOutstanding": "مفيش فواتير مستحقة على المورد ده.",
+  "assistantOutstandingInvoices": "الفواتير المستحقة (الأقدم الأول)",
+  "assistantInvoicesCheckedOnConfirm": "الفواتير المستحقة هتتراجع تاني وقت التأكيد.",
+  "assistantInvoiceCol": "الفاتورة",
+  "assistantOutstandingCol": "المستحق",
+  "assistantPayingCol": "هتدفع",
+  "assistantTransferTitle": "تحويل مخزون لفرع",
+  "assistantFromWarehouse": "من",
+  "assistantToWarehouse": "إلى",
+  "assistantTransferSame": "من وإلى مينفعش يبقوا نفس المكان.",
+  "assistantAvailableQty": "المتاح: {qty}",
+  "@assistantAvailableQty": {
+    "placeholders": {
+      "qty": {
+        "type": "String"
+      }
+    }
+  },
+  "assistantQtyOverAvailable": "أكتر من المتاح. راجع قبل ما تبعت.",
+  "assistantTryAgain": "حاول تاني"
 }
