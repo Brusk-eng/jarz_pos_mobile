@@ -218,7 +218,7 @@ class _PurchaseRequestDraftCardState
                     Expanded(
                       child: AssistantUomField(
                         value: line.uom,
-                        units: _uoms[line.itemCode] ?? const [],
+                        units: _uoms[line.itemCode] ?? line.units.optionNames,
                         enabled: enabled,
                         onChanged: (v) =>
                             _replaceLine(_current(line).copyWith(uom: v)),

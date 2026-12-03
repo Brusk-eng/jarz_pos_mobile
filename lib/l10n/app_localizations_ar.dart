@@ -22862,4 +22862,22 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get assistantDeliveryCode => 'كود التسليم';
+
+  @override
+  String get assistantBatchesLabel => 'ضربات';
+
+  @override
+  String assistantBatchSize(String qty, String uom) {
+    return 'الضربة = $qty $uom';
+  }
+
+  @override
+  String assistantApproxBatches(String n) {
+    return '≈ $n ضربة';
+  }
+
+  @override
+  String assistantInStockUom(String uom) {
+    return 'الرصيد ($uom)';
+  }
 }

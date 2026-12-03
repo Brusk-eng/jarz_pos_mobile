@@ -138,6 +138,100 @@ String _confidence(dynamic value) {
   }
 }
 
+/// One unit a line may be entered in, with how many stock units it holds.
+class AssistantUomOption {
+  const AssistantUomOption({required this.uom, required this.factor});
+
+  final String uom;
+  final double factor;
+
+  static AssistantUomOption? tryParse(dynamic raw) {
+    if (raw is! Map) return null;
+    final uom = _str(raw['uom']);
+    if (uom == null) return null;
+    final factor = _numOrNull(raw['factor']);
+    return AssistantUomOption(
+      uom: uom,
+      factor: factor != null && factor > 0 ? factor : 1,
+    );
+  }
+
+  Map<String, dynamic> toJson() => {'uom': uom, 'factor': _wireNum(factor)};
+}
+
+/// The unit facts the server (v5) attaches to a line: its stock unit, how many
+/// stock units one of the line's own unit holds, and the units on offer. All
+/// optional: an older server sends none and the line then behaves as before.
+class AssistantLineUnits {
+  const AssistantLineUnits({
+    this.stockUom,
+    this.conversionFactor,
+    this.stockQty,
+    this.options = const [],
+  });
+
+  final String? stockUom;
+  final double? conversionFactor;
+  final double? stockQty;
+  final List<AssistantUomOption> options;
+
+  static const none = AssistantLineUnits();
+
+  bool get isEmpty =>
+      stockUom == null &&
+      conversionFactor == null &&
+      stockQty == null &&
+      options.isEmpty;
+
+  List<String> get optionNames => [for (final o in options) o.uom];
+
+  /// Stock units for [qty] of the line's unit; null while the factor is unknown.
+  double? stockQtyFor(double qty) =>
+      conversionFactor == null ? null : qty * conversionFactor!;
+
+  /// The same facts after the line's unit changed to [uom]: the factor follows
+  /// the matching option (the stock unit is always 1); unknown -> cleared.
+  AssistantLineUnits forUom(String? uom) {
+    if (uom == null) return this;
+    double? factor;
+    if (stockUom != null && uom == stockUom) factor = 1;
+    for (final o in options) {
+      if (o.uom == uom) factor = o.factor;
+    }
+    return AssistantLineUnits(
+      stockUom: stockUom,
+      conversionFactor: factor,
+      options: options,
+    );
+  }
+
+  factory AssistantLineUnits.fromJson(Map<String, dynamic> json) {
+    final raw = json['uom_options'];
+    return AssistantLineUnits(
+      stockUom: _str(json['stock_uom']),
+      conversionFactor: _numOrNull(json['conversion_factor']),
+      stockQty: _numOrNull(json['stock_qty']),
+      options: raw is List
+          ? [
+              for (final o in raw) ?AssistantUomOption.tryParse(o),
+            ]
+          : const [],
+    );
+  }
+
+  /// Adds only what is known, so an old draft round-trips unchanged.
+  void addTo(Map<String, dynamic> out, {bool withStockUom = true}) {
+    if (withStockUom && stockUom != null) out['stock_uom'] = stockUom;
+    if (conversionFactor != null) {
+      out['conversion_factor'] = _wireNum(conversionFactor!);
+    }
+    if (stockQty != null) out['stock_qty'] = _wireNum(stockQty!);
+    if (options.isNotEmpty) {
+      out['uom_options'] = [for (final o in options) o.toJson()];
+    }
+  }
+}
+
 // ── Bootstrap ─────────────────────────────────────────────────────────────
 
 class AssistantPosProfile {
@@ -304,7 +398,11 @@ class AssistantBootstrap {
     this.approvalQueues = const [],
     this.salesOrderProfiles = const [],
     this.cashAccounts = const [],
+    this.countWarehouses = const [],
   });
+
+  /// Warehouses the user may count (v5); empty = branches only.
+  final List<AssistantWarehouseOption> countWarehouses;
 
   /// Accounts cash may be moved between (V4); only sent to managers.
   final List<AssistantCashAccount> cashAccounts;
@@ -363,6 +461,10 @@ class AssistantBootstrap {
           .where((s) => s.account.isNotEmpty)
           .toList(),
       roster: AssistantRosterOptions.fromJson(json['roster']),
+      countWarehouses: _mapList(json['count_warehouses'])
+          .map(AssistantWarehouseOption.fromJson)
+          .where((o) => o.warehouse.isNotEmpty)
+          .toList(),
       cashAccounts: _mapList(json['cash_accounts'])
           .map(AssistantCashAccount.fromJson)
           .where((a) => a.account.isNotEmpty)
@@ -463,6 +565,7 @@ class PurchaseDraftLine {
     this.qty = 0,
     this.uom,
     this.rate = 0,
+    this.units = AssistantLineUnits.none,
     this.confidence = AssistantConfidence.medium,
   }) : id = id ?? _nextLineId();
 
@@ -473,6 +576,7 @@ class PurchaseDraftLine {
   final double qty;
   final String? uom;
   final double rate;
+  final AssistantLineUnits units;
   final String confidence;
 
   double get amount => qty * rate;
@@ -496,6 +600,11 @@ class PurchaseDraftLine {
         qty: qty ?? this.qty,
         uom: uom ?? this.uom,
         rate: rate ?? this.rate,
+        units: uom == null
+            ? (itemCode != null && itemCode != this.itemCode
+                ? AssistantLineUnits.none
+                : units)
+            : units.forUom(uom),
         confidence: confidence ?? this.confidence,
       );
 
@@ -507,19 +616,24 @@ class PurchaseDraftLine {
         qty: _num(json['qty']),
         uom: _str(json['uom']),
         rate: _num(json['rate']),
+        units: AssistantLineUnits.fromJson(json),
         confidence: _confidence(json['confidence']),
       );
 
-  Map<String, dynamic> toJson() => {
-        'source_text': sourceText,
-        'item_code': itemCode,
-        'item_name': itemName,
-        'qty': _wireNum(qty),
-        'uom': uom,
-        'rate': _wireNum(rate),
-        'amount': _wireNum(amount),
-        'confidence': confidence,
-      };
+  Map<String, dynamic> toJson() {
+    final out = <String, dynamic>{
+      'source_text': sourceText,
+      'item_code': itemCode,
+      'item_name': itemName,
+      'qty': _wireNum(qty),
+      'uom': uom,
+      'rate': _wireNum(rate),
+      'amount': _wireNum(amount),
+      'confidence': confidence,
+    };
+    units.addTo(out);
+    return out;
+  }
 }
 
 class PurchaseDraft extends AssistantDraft {
@@ -735,6 +849,9 @@ class ProductionDraftLine {
     this.qty = 0,
     this.bomName,
     this.stockUom,
+    this.batches,
+    this.batchQty,
+    this.batchUom,
     this.confidence = AssistantConfidence.medium,
   }) : id = id ?? _nextLineId();
 
@@ -745,7 +862,26 @@ class ProductionDraftLine {
   final double qty;
   final String? bomName;
   final String? stockUom;
+
+  /// v5: the batch count while [qty] is still derived from it (null once the
+  /// quantity was typed by hand or the item has no batch size).
+  final double? batches;
+
+  /// What one batch of the recipe makes, in [batchUom] (the stock unit).
+  final double? batchQty;
+  final String? batchUom;
   final String confidence;
+
+  bool get hasBatchSize => batchQty != null && batchQty! > 0;
+
+  /// The batch count shown: the linked one, else [qty] over the batch size.
+  double? get batchesShown {
+    if (!hasBatchSize) return null;
+    return batches ?? qty / batchQty!;
+  }
+
+  /// True while the batch count is only an estimate from a typed quantity.
+  bool get batchesApprox => hasBatchSize && batches == null;
 
   bool get isLowConfidence => confidence == AssistantConfidence.low;
   bool get isMatched => itemCode != null && itemCode!.isNotEmpty;
@@ -768,9 +904,15 @@ class ProductionDraftLine {
         qty: qty,
         bomName: bomName ?? (code == itemCode ? this.bomName : null),
         stockUom: stockUom ?? (code == itemCode ? this.stockUom : null),
+        // A different item has a different recipe: its batch size is unknown.
+        batches: code == itemCode ? batches : null,
+        batchQty: code == itemCode ? batchQty : null,
+        batchUom: code == itemCode ? batchUom : null,
         confidence: AssistantConfidence.high,
       );
 
+  /// Typing a quantity breaks the link to the batch count (it becomes an
+  /// estimate); the batch size stays for the "about N batches" hint.
   ProductionDraftLine copyWith({double? qty}) => ProductionDraftLine(
         id: id,
         sourceText: sourceText,
@@ -779,6 +921,24 @@ class ProductionDraftLine {
         qty: qty ?? this.qty,
         bomName: bomName,
         stockUom: stockUom,
+        batches: qty == null ? batches : null,
+        batchQty: batchQty,
+        batchUom: batchUom,
+        confidence: confidence,
+      );
+
+  /// Typing a batch count sets the quantity to batches x batch size.
+  ProductionDraftLine withBatches(double value) => ProductionDraftLine(
+        id: id,
+        sourceText: sourceText,
+        itemCode: itemCode,
+        itemName: itemName,
+        qty: hasBatchSize ? (value * batchQty! * 1000).round() / 1000 : qty,
+        bomName: bomName,
+        stockUom: stockUom,
+        batches: value,
+        batchQty: batchQty,
+        batchUom: batchUom,
         confidence: confidence,
       );
 
@@ -790,6 +950,9 @@ class ProductionDraftLine {
         qty: _num(json['qty']),
         bomName: _str(json['bom_name']),
         stockUom: _str(json['stock_uom']),
+        batches: _numOrNull(json['batches']),
+        batchQty: _numOrNull(json['batch_qty']),
+        batchUom: _str(json['batch_uom']),
         confidence: _confidence(json['confidence']),
       );
 
@@ -800,6 +963,9 @@ class ProductionDraftLine {
         'qty': _wireNum(qty),
         'bom_name': bomName,
         'stock_uom': stockUom,
+        if (batches != null) 'batches': _wireNum(batches!),
+        if (batchQty != null) 'batch_qty': _wireNum(batchQty!),
+        if (batchUom != null) 'batch_uom': batchUom,
         'confidence': confidence,
       };
 }
@@ -852,8 +1018,12 @@ class InventoryCountDraftLine {
     this.itemCode,
     this.itemName,
     this.countedQty = 0,
+    this.askUnit,
+    this.enteredQty,
+    this.enteredUom,
     this.uom,
     this.currentQty,
+    this.units = AssistantLineUnits.none,
     this.confidence = AssistantConfidence.medium,
   }) : id = id ?? _nextLineId();
 
@@ -861,18 +1031,31 @@ class InventoryCountDraftLine {
   final String? sourceText;
   final String? itemCode;
   final String? itemName;
-  final double countedQty;
+
+  /// Null = not known (the spoken unit was not recognised); zero is a real
+  /// count. Null blocks Confirm and is sent as null.
+  final double? countedQty;
+
+  /// The server's question about the unit, and what was said (all optional).
+  final String? askUnit;
+  final double? enteredQty;
+  final String? enteredUom;
   final String? uom;
 
-  /// The system's quantity in the warehouse (read-only, from `tabBin`).
+  /// The system's quantity in the warehouse (read-only, from `tabBin`), in the
+  /// item's stock unit ([AssistantLineUnits.stockUom]).
   final double? currentQty;
+  final AssistantLineUnits units;
   final String confidence;
+
+  /// The unit [currentQty] is in: the stock unit, else the line's own.
+  String? get currentUom => units.stockUom ?? uom;
 
   bool get isLowConfidence => confidence == AssistantConfidence.low;
   bool get isMatched => itemCode != null && itemCode!.isNotEmpty;
 
   /// Zero is a real count (the shelf is empty), so only negatives fail.
-  bool get isComplete => isMatched && countedQty >= 0;
+  bool get isComplete => isMatched && countedQty != null && countedQty! >= 0;
 
   /// A different item: its system quantity and unit are unknown until the
   /// server reads them again, so they are cleared rather than kept wrong.
@@ -883,20 +1066,31 @@ class InventoryCountDraftLine {
         itemCode: code,
         itemName: name,
         countedQty: countedQty,
+        askUnit: askUnit,
+        enteredQty: enteredQty,
+        enteredUom: enteredUom,
         uom: code == itemCode ? this.uom : uom,
         currentQty: code == itemCode ? currentQty : null,
+        units: code == itemCode ? units : AssistantLineUnits.none,
         confidence: AssistantConfidence.high,
       );
 
-  InventoryCountDraftLine copyWith({double? countedQty}) =>
+  InventoryCountDraftLine copyWith({
+    double? countedQty,
+    bool clearCountedQty = false,
+  }) =>
       InventoryCountDraftLine(
         id: id,
         sourceText: sourceText,
         itemCode: itemCode,
         itemName: itemName,
-        countedQty: countedQty ?? this.countedQty,
+        countedQty: clearCountedQty ? null : (countedQty ?? this.countedQty),
+        askUnit: askUnit,
+        enteredQty: enteredQty,
+        enteredUom: enteredUom,
         uom: uom,
         currentQty: currentQty,
+        units: units,
         confidence: confidence,
       );
 
@@ -905,21 +1099,32 @@ class InventoryCountDraftLine {
         sourceText: _str(json['source_text']),
         itemCode: _str(json['item_code']),
         itemName: _str(json['item_name']),
-        countedQty: _num(json['counted_qty']),
+        countedQty: _numOrNull(json['counted_qty']),
+        askUnit: _str(json['ask_unit']),
+        enteredQty: _numOrNull(json['entered_qty']),
+        enteredUom: _str(json['entered_uom']),
         uom: _str(json['uom']),
         currentQty: _numOrNull(json['current_qty']),
+        units: AssistantLineUnits.fromJson(json),
         confidence: _confidence(json['confidence']),
       );
 
-  Map<String, dynamic> toJson() => {
-        'source_text': sourceText,
-        'item_code': itemCode,
-        'item_name': itemName,
-        'counted_qty': _wireNum(countedQty),
-        'uom': uom,
-        'current_qty': currentQty == null ? null : _wireNum(currentQty!),
-        'confidence': confidence,
-      };
+  Map<String, dynamic> toJson() {
+    final out = <String, dynamic>{
+      'source_text': sourceText,
+      'item_code': itemCode,
+      'item_name': itemName,
+      'counted_qty': countedQty == null ? null : _wireNum(countedQty!),
+      if (askUnit != null) 'ask_unit': askUnit,
+      if (enteredQty != null) 'entered_qty': _wireNum(enteredQty!),
+      if (enteredUom != null) 'entered_uom': enteredUom,
+      'uom': uom,
+      'current_qty': currentQty == null ? null : _wireNum(currentQty!),
+      'confidence': confidence,
+    };
+    units.addTo(out);
+    return out;
+  }
 }
 
 class InventoryCountDraft extends AssistantDraft {
@@ -946,12 +1151,13 @@ class InventoryCountDraft extends AssistantDraft {
 
   InventoryCountDraft copyWith({
     String? posProfile,
+    bool clearPosProfile = false,
     String? warehouse,
     String? postingDate,
     List<InventoryCountDraftLine>? lines,
   }) =>
       InventoryCountDraft(
-        posProfile: posProfile ?? this.posProfile,
+        posProfile: clearPosProfile ? null : (posProfile ?? this.posProfile),
         warehouse: warehouse ?? this.warehouse,
         postingDate: postingDate ?? this.postingDate,
         lines: lines ?? this.lines,
@@ -987,6 +1193,7 @@ class PurchaseRequestLine {
     this.qty = 0,
     this.uom,
     this.currentQty,
+    this.units = AssistantLineUnits.none,
     this.confidence = AssistantConfidence.medium,
   }) : id = id ?? _nextLineId();
 
@@ -997,8 +1204,9 @@ class PurchaseRequestLine {
   final double qty;
   final String? uom;
 
-  /// What the system holds now (read-only, for context).
+  /// What the system holds now (read-only, for context), in the stock unit.
   final double? currentQty;
+  final AssistantLineUnits units;
   final String confidence;
 
   bool get isLowConfidence => confidence == AssistantConfidence.low;
@@ -1014,6 +1222,7 @@ class PurchaseRequestLine {
         qty: qty,
         uom: code == itemCode ? (this.uom ?? uom) : (uom ?? this.uom),
         currentQty: code == itemCode ? currentQty : null,
+        units: code == itemCode ? units : AssistantLineUnits.none,
         confidence: AssistantConfidence.high,
       );
 
@@ -1026,6 +1235,7 @@ class PurchaseRequestLine {
         qty: qty ?? this.qty,
         uom: uom ?? this.uom,
         currentQty: currentQty,
+        units: uom == null ? units : units.forUom(uom),
         confidence: confidence,
       );
 
@@ -1037,18 +1247,23 @@ class PurchaseRequestLine {
         qty: _num(json['qty']),
         uom: _str(json['uom']),
         currentQty: _numOrNull(json['current_qty']),
+        units: AssistantLineUnits.fromJson(json),
         confidence: _confidence(json['confidence']),
       );
 
-  Map<String, dynamic> toJson() => {
-    'source_text': sourceText,
-    'item_code': itemCode,
-    'item_name': itemName,
-    'qty': _wireNum(qty),
-    'uom': uom,
-    'current_qty': currentQty == null ? null : _wireNum(currentQty!),
-    'confidence': confidence,
-  };
+  Map<String, dynamic> toJson() {
+    final out = <String, dynamic>{
+      'source_text': sourceText,
+      'item_code': itemCode,
+      'item_name': itemName,
+      'qty': _wireNum(qty),
+      'uom': uom,
+      'current_qty': currentQty == null ? null : _wireNum(currentQty!),
+      'confidence': confidence,
+    };
+    units.addTo(out);
+    return out;
+  }
 }
 
 class PurchaseRequestDraft extends AssistantDraft {
@@ -1317,6 +1532,7 @@ class StockTransferLine {
     this.qty = 0,
     this.uom,
     this.availableQty,
+    this.units = AssistantLineUnits.none,
     this.confidence = AssistantConfidence.medium,
   }) : id = id ?? _nextLineId();
 
@@ -1326,15 +1542,26 @@ class StockTransferLine {
   final String? itemName;
   final double qty;
   final String? uom;
+
+  /// What the source holds, always in the item's stock unit.
   final double? availableQty;
+  final AssistantLineUnits units;
   final String confidence;
+
+  /// The quantity in stock units (what is compared with [availableQty]); the
+  /// line's own unit counts as the stock unit while no factor is known.
+  double get stockQty => units.stockQtyFor(qty) ?? qty;
+
+  /// The unit [availableQty] is in (known only once the server sent it).
+  String? get availableUom => units.stockUom;
 
   bool get isLowConfidence => confidence == AssistantConfidence.low;
   bool get isMatched => itemCode != null && itemCode!.isNotEmpty;
   bool get isComplete => isMatched && qty > 0;
 
   /// More than the source holds: warned about, never blocked.
-  bool get exceedsAvailable => availableQty != null && qty > availableQty!;
+  bool get exceedsAvailable =>
+      availableQty != null && stockQty > availableQty! + 1e-9;
 
   /// A different item: the old availability does not apply.
   StockTransferLine withItem(String code, String? name, {String? uom}) =>
@@ -1346,6 +1573,7 @@ class StockTransferLine {
         qty: qty,
         uom: code == itemCode ? (this.uom ?? uom) : (uom ?? this.uom),
         availableQty: code == itemCode ? availableQty : null,
+        units: code == itemCode ? units : AssistantLineUnits.none,
         confidence: AssistantConfidence.high,
       );
 
@@ -1357,6 +1585,7 @@ class StockTransferLine {
     qty: qty ?? this.qty,
     uom: uom ?? this.uom,
     availableQty: availableQty,
+    units: uom == null ? units : units.forUom(uom),
     confidence: confidence,
   );
 
@@ -1367,6 +1596,7 @@ class StockTransferLine {
     itemName: itemName,
     qty: qty,
     uom: uom,
+    units: units,
     confidence: confidence,
   );
 
@@ -1378,18 +1608,23 @@ class StockTransferLine {
         qty: _num(json['qty']),
         uom: _str(json['uom']),
         availableQty: _numOrNull(json['available_qty']),
+        units: AssistantLineUnits.fromJson(json),
         confidence: _confidence(json['confidence']),
       );
 
-  Map<String, dynamic> toJson() => {
-    'source_text': sourceText,
-    'item_code': itemCode,
-    'item_name': itemName,
-    'qty': _wireNum(qty),
-    'uom': uom,
-    'available_qty': availableQty == null ? null : _wireNum(availableQty!),
-    'confidence': confidence,
-  };
+  Map<String, dynamic> toJson() {
+    final out = <String, dynamic>{
+      'source_text': sourceText,
+      'item_code': itemCode,
+      'item_name': itemName,
+      'qty': _wireNum(qty),
+      'uom': uom,
+      'available_qty': availableQty == null ? null : _wireNum(availableQty!),
+      'confidence': confidence,
+    };
+    units.addTo(out);
+    return out;
+  }
 }
 
 class StockTransferDraft extends AssistantDraft {

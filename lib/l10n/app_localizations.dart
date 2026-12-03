@@ -37935,6 +37935,30 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Delivery code'**
   String get assistantDeliveryCode;
+
+  /// No description provided for @assistantBatchesLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Batches'**
+  String get assistantBatchesLabel;
+
+  /// No description provided for @assistantBatchSize.
+  ///
+  /// In en, this message translates to:
+  /// **'1 batch = {qty} {uom}'**
+  String assistantBatchSize(String qty, String uom);
+
+  /// No description provided for @assistantApproxBatches.
+  ///
+  /// In en, this message translates to:
+  /// **'≈ {n} batches'**
+  String assistantApproxBatches(String n);
+
+  /// No description provided for @assistantInStockUom.
+  ///
+  /// In en, this message translates to:
+  /// **'In stock ({uom})'**
+  String assistantInStockUom(String uom);
 }
 
 class _AppLocalizationsDelegate

@@ -269,7 +269,7 @@ class _PurchaseDraftCardState extends ConsumerState<PurchaseDraftCard> {
     final enabled = widget.enabled;
     final warn = !line.isMatched || line.isLowConfidence;
     final units = <String>[
-      ...?_uoms[line.itemCode],
+      ...(_uoms[line.itemCode] ?? line.units.optionNames),
     ];
     if (line.uom != null && !units.contains(line.uom)) {
       units.insert(0, line.uom!);

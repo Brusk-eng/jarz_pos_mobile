@@ -515,6 +515,7 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
           draft: d,
           enabled: enabled,
           posProfiles: boot.posProfiles,
+          countWarehouses: boot.countWarehouses,
           onChanged: update,
         ),
       MonthlyPaymentDraft d => MonthlyPaymentDraftCard(

@@ -8223,5 +8223,33 @@
   "assistantSalesOrderAddressLabel": "العنوان",
   "assistantRosterRepeatWeekly": "كرر كل أسبوع",
   "assistantRosterPreviewLabel": "اللي هيتغير",
-  "assistantDeliveryCode": "كود التسليم"
+  "assistantDeliveryCode": "كود التسليم",
+  "assistantBatchesLabel": "ضربات",
+  "assistantBatchSize": "الضربة = {qty} {uom}",
+  "@assistantBatchSize": {
+    "placeholders": {
+      "qty": {
+        "type": "String"
+      },
+      "uom": {
+        "type": "String"
+      }
+    }
+  },
+  "assistantApproxBatches": "≈ {n} ضربة",
+  "@assistantApproxBatches": {
+    "placeholders": {
+      "n": {
+        "type": "String"
+      }
+    }
+  },
+  "assistantInStockUom": "الرصيد ({uom})",
+  "@assistantInStockUom": {
+    "placeholders": {
+      "uom": {
+        "type": "String"
+      }
+    }
+  }
 }

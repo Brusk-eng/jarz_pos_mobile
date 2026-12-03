@@ -54,15 +54,27 @@ class AssistantNumberField extends StatefulWidget {
   const AssistantNumberField({
     super.key,
     required this.label,
-    required this.value,
-    required this.onChanged,
+    required double this.value,
+    required ValueChanged<double> this.onChanged,
     this.highlight = false,
     this.enabled = true,
-  });
+  }) : onChangedOptional = null;
+
+  /// A field whose value may be unknown (null shows empty, and clearing the
+  /// text reports null instead of 0).
+  const AssistantNumberField.optional({
+    super.key,
+    required this.label,
+    required this.value,
+    required ValueChanged<double?> this.onChangedOptional,
+    this.highlight = false,
+    this.enabled = true,
+  }) : onChanged = null;
 
   final String label;
-  final double value;
-  final ValueChanged<double> onChanged;
+  final double? value;
+  final ValueChanged<double>? onChanged;
+  final ValueChanged<double?>? onChangedOptional;
   final bool highlight;
   final bool enabled;
 
@@ -72,18 +84,21 @@ class AssistantNumberField extends StatefulWidget {
 
 class _AssistantNumberFieldState extends State<AssistantNumberField> {
   late final TextEditingController _controller =
-      TextEditingController(text: assistantFormatQty(widget.value));
+      TextEditingController(
+        text: widget.value == null ? '' : assistantFormatQty(widget.value!),
+      );
 
   /// The value this field last reported, so a rebuild with it does not
   /// rewrite what the user is mid-way through typing ("1." / "").
-  late double _lastEmitted = widget.value;
+  late double? _lastEmitted = widget.value;
 
   @override
   void didUpdateWidget(covariant AssistantNumberField oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (widget.value != _lastEmitted) {
       _lastEmitted = widget.value;
-      _controller.text = assistantFormatQty(widget.value);
+      _controller.text =
+          widget.value == null ? '' : assistantFormatQty(widget.value!);
     }
   }
 
@@ -111,9 +126,15 @@ class _AssistantNumberFieldState extends State<AssistantNumberField> {
         fillColor: widget.highlight ? kAssistantWarnFill : null,
       ),
       onChanged: (text) {
-        final value = assistantParseNumber(text) ?? 0;
+        final parsed = assistantParseNumber(text);
+        if (widget.onChangedOptional != null) {
+          _lastEmitted = parsed;
+          widget.onChangedOptional!(parsed);
+          return;
+        }
+        final value = parsed ?? 0;
         _lastEmitted = value;
-        widget.onChanged(value);
+        widget.onChanged!(value);
       },
     );
   }

@@ -13,6 +13,7 @@ class InventoryCountDraftCard extends StatelessWidget {
     required this.draft,
     required this.onChanged,
     required this.posProfiles,
+    this.countWarehouses = const [],
     this.enabled = true,
   });
 
@@ -21,6 +22,10 @@ class InventoryCountDraftCard extends StatelessWidget {
 
   /// The user's branches (bootstrap), each with its warehouse.
   final List<AssistantPosProfile> posProfiles;
+
+  /// `bootstrap.count_warehouses` (v5): any warehouse this user may count.
+  /// When empty the picker falls back to the user's branches.
+  final List<AssistantWarehouseOption> countWarehouses;
   final bool enabled;
 
   void _replaceLine(InventoryCountDraftLine line) {
@@ -59,6 +64,51 @@ class InventoryCountDraftCard extends StatelessWidget {
     ]));
   }
 
+  Widget _warehousePicker(
+    String label,
+    bool missingWarehouse,
+    List<AssistantPosProfile> profiles,
+  ) {
+    final current = draft.warehouse;
+    final options = [
+      if (current != null &&
+          current.isNotEmpty &&
+          !countWarehouses.any((o) => o.warehouse == current))
+        AssistantWarehouseOption(warehouse: current, label: current),
+      ...countWarehouses,
+    ];
+    return DropdownButtonFormField<String>(
+      key: ValueKey('cnt-wh-$current-${options.length}'),
+      initialValue: (current != null && current.isNotEmpty) ? current : null,
+      isExpanded: true,
+      decoration: InputDecoration(
+        isDense: true,
+        labelText: label,
+        border: const OutlineInputBorder(),
+        filled: missingWarehouse,
+        fillColor: missingWarehouse ? kAssistantWarnFill : null,
+      ),
+      items: [
+        for (final o in options)
+          DropdownMenuItem(
+            value: o.warehouse,
+            child: Text(o.label, overflow: TextOverflow.ellipsis),
+          ),
+      ],
+      onChanged: !enabled
+          ? null
+          : (v) {
+              if (v == null) return;
+              final p = profiles.where((x) => x.warehouse == v).firstOrNull;
+              onChanged(
+                p == null
+                    ? draft.copyWith(clearPosProfile: true, warehouse: v)
+                    : draft.copyWith(posProfile: p.name, warehouse: v),
+              );
+            },
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
@@ -77,7 +127,13 @@ class InventoryCountDraftCard extends StatelessWidget {
           icon: Icons.inventory_2_outlined,
           title: l10n.assistantCountTitle,
         ),
-        if (profiles.isNotEmpty)
+        if (countWarehouses.isNotEmpty)
+          _warehousePicker(
+            l10n.assistantWarehouseLabel,
+            missingWarehouse,
+            profiles,
+          )
+        else if (profiles.isNotEmpty)
           DropdownButtonFormField<String>(
             key: ValueKey('cnt-branch-${selected?.name}'),
             initialValue: selected?.name,
@@ -107,7 +163,7 @@ class InventoryCountDraftCard extends StatelessWidget {
                     ));
                   },
           ),
-        if (draft.warehouse != null)
+        if (draft.warehouse != null && countWarehouses.isEmpty)
           Padding(
             padding: const EdgeInsets.only(top: 6),
             child: Text(
@@ -162,36 +218,67 @@ class InventoryCountDraftCard extends StatelessWidget {
                 Row(
                   children: [
                     Expanded(
-                      child: AssistantNumberField(
+                      child: AssistantNumberField.optional(
                         key: ValueKey('cnt-qty-${line.id}'),
                         label: l10n.assistantCountedQty,
                         value: line.countedQty,
+                        highlight: line.countedQty == null,
                         enabled: enabled,
-                        onChanged: (v) {
+                        onChangedOptional: (v) {
                           final current = draft.lines.firstWhere(
                             (l) => l.id == line.id,
                             orElse: () => line,
                           );
-                          _replaceLine(current.copyWith(countedQty: v));
+                          _replaceLine(
+                            v == null
+                                ? current.copyWith(clearCountedQty: true)
+                                : current.copyWith(countedQty: v),
+                          );
                         },
                       ),
                     ),
                     const SizedBox(width: 8),
                     Expanded(
                       child: Text(
-                        [
-                          l10n.assistantCurrentQty(
-                            line.currentQty == null
-                                ? '—'
-                                : assistantFormatQty(line.currentQty!),
-                          ),
-                          if (line.uom != null) line.uom!,
-                        ].join(' '),
+                        line.units.stockUom != null
+                            ? '${l10n.assistantInStockUom(line.units.stockUom!)}: '
+                                '${line.currentQty == null ? '—' : assistantFormatQty(line.currentQty!)}'
+                            : [
+                                l10n.assistantCurrentQty(
+                                  line.currentQty == null
+                                      ? '—'
+                                      : assistantFormatQty(line.currentQty!),
+                                ),
+                                if (line.uom != null) line.uom!,
+                              ].join(' '),
+                        key: ValueKey('cnt-current-${line.id}'),
                         style: theme.textTheme.bodySmall,
                       ),
                     ),
                   ],
                 ),
+                if (line.enteredQty != null)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 6),
+                    child: Text(
+                      l10n.assistantHeard(
+                        '${assistantFormatQty(line.enteredQty!)}'
+                        '${line.enteredUom == null ? '' : ' ${line.enteredUom}'}',
+                      ),
+                      key: ValueKey('cnt-heard-${line.id}'),
+                      style: theme.textTheme.bodySmall,
+                    ),
+                  ),
+                if (line.askUnit != null)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 2),
+                    child: Text(
+                      line.askUnit!,
+                      key: ValueKey('cnt-ask-${line.id}'),
+                      style: theme.textTheme.bodySmall
+                          ?.copyWith(color: kAssistantWarnColor),
+                    ),
+                  ),
               ],
             ),
           ),

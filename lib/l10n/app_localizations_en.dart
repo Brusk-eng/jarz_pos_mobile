@@ -22888,4 +22888,22 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get assistantDeliveryCode => 'Delivery code';
+
+  @override
+  String get assistantBatchesLabel => 'Batches';
+
+  @override
+  String assistantBatchSize(String qty, String uom) {
+    return '1 batch = $qty $uom';
+  }
+
+  @override
+  String assistantApproxBatches(String n) {
+    return '≈ $n batches';
+  }
+
+  @override
+  String assistantInStockUom(String uom) {
+    return 'In stock ($uom)';
+  }
 }

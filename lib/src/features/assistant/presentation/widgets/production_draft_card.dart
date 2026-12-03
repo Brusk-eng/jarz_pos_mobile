@@ -170,6 +170,24 @@ class ProductionDraftCard extends StatelessWidget {
                 const SizedBox(height: 8),
                 Row(
                   children: [
+                    if (line.hasBatchSize) ...[
+                      Expanded(
+                        child: AssistantNumberField(
+                          key: ValueKey('prod-batches-${line.id}'),
+                          label: l10n.assistantBatchesLabel,
+                          value: line.batchesShown ?? 0,
+                          enabled: enabled,
+                          onChanged: (v) {
+                            final current = draft.lines.firstWhere(
+                              (l) => l.id == line.id,
+                              orElse: () => line,
+                            );
+                            _replaceLine(current.withBatches(v));
+                          },
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                    ],
                     Expanded(
                       child: AssistantNumberField(
                         key: ValueKey('prod-qty-${line.id}'),
@@ -192,6 +210,26 @@ class ProductionDraftCard extends StatelessWidget {
                     ],
                   ],
                 ),
+                if (line.hasBatchSize)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 6),
+                    child: Text(
+                      [
+                        l10n.assistantBatchSize(
+                          assistantFormatQty(line.batchQty!),
+                          line.batchUom ?? line.stockUom ?? '',
+                        ),
+                        if (line.batchesApprox)
+                          l10n.assistantApproxBatches(
+                            assistantFormatQty(
+                              (line.batchesShown! * 100).round() / 100,
+                            ),
+                          ),
+                      ].join('  ·  '),
+                      key: ValueKey('prod-batch-hint-${line.id}'),
+                      style: theme.textTheme.bodySmall,
+                    ),
+                  ),
               ],
             ),
           ),

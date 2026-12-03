@@ -12512,5 +12512,33 @@
   "assistantSalesOrderAddressLabel": "Address",
   "assistantRosterRepeatWeekly": "Repeat every week",
   "assistantRosterPreviewLabel": "What this will change",
-  "assistantDeliveryCode": "Delivery code"
+  "assistantDeliveryCode": "Delivery code",
+  "assistantBatchesLabel": "Batches",
+  "assistantBatchSize": "1 batch = {qty} {uom}",
+  "@assistantBatchSize": {
+    "placeholders": {
+      "qty": {
+        "type": "String"
+      },
+      "uom": {
+        "type": "String"
+      }
+    }
+  },
+  "assistantApproxBatches": "≈ {n} batches",
+  "@assistantApproxBatches": {
+    "placeholders": {
+      "n": {
+        "type": "String"
+      }
+    }
+  },
+  "assistantInStockUom": "In stock ({uom})",
+  "@assistantInStockUom": {
+    "placeholders": {
+      "uom": {
+        "type": "String"
+      }
+    }
+  }
 }
