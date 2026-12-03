@@ -22384,83 +22384,84 @@ class AppLocalizationsEn extends AppLocalizations {
       'This was already saved earlier. Nothing was posted again.';
 
   @override
-  String get assistantKindRequest => 'طلب شراء';
+  String get assistantKindRequest => 'Request';
 
   @override
-  String get assistantKindPaySupplier => 'دفع لمورد';
+  String get assistantKindPaySupplier => 'Pay supplier';
 
   @override
-  String get assistantKindSendStock => 'تحويل لفرع';
+  String get assistantKindSendStock => 'Send stock';
 
   @override
-  String get assistantRequestTitle => 'طلب شراء';
+  String get assistantRequestTitle => 'Purchase request';
 
   @override
-  String get assistantNeededBy => 'مطلوب قبل';
+  String get assistantNeededBy => 'Needed by';
 
   @override
-  String get assistantDateInPast => 'التاريخ مينفعش يكون فات.';
+  String get assistantDateInPast => 'The date can’t be in the past.';
 
   @override
   String assistantCurrentStock(String qty) {
-    return 'الموجود دلوقتي: $qty';
+    return 'In stock now: $qty';
   }
 
   @override
-  String get assistantNoteLabel => 'ملاحظة';
+  String get assistantNoteLabel => 'Note';
 
   @override
-  String get assistantSupplierPayTitle => 'دفع لمورد';
+  String get assistantSupplierPayTitle => 'Supplier payment';
 
   @override
   String assistantOutstandingTotal(String amount) {
-    return 'المستحق للمورد: $amount';
+    return 'Owed to this supplier: $amount';
   }
 
   @override
   String assistantAmountExceedsOutstanding(String amount) {
-    return 'المبلغ أكبر من المستحق للمورد ($amount).';
+    return 'The amount is more than what you owe this supplier ($amount).';
   }
 
   @override
-  String get assistantNoOutstanding => 'مفيش فواتير مستحقة على المورد ده.';
+  String get assistantNoOutstanding => 'This supplier has no unpaid invoices.';
 
   @override
-  String get assistantOutstandingInvoices => 'الفواتير المستحقة (الأقدم الأول)';
+  String get assistantOutstandingInvoices => 'Unpaid invoices (oldest first)';
 
   @override
   String get assistantInvoicesCheckedOnConfirm =>
-      'الفواتير المستحقة هتتراجع تاني وقت التأكيد.';
+      'The unpaid invoices are checked again when you confirm.';
 
   @override
-  String get assistantInvoiceCol => 'الفاتورة';
+  String get assistantInvoiceCol => 'Invoice';
 
   @override
-  String get assistantOutstandingCol => 'المستحق';
+  String get assistantOutstandingCol => 'Unpaid';
 
   @override
-  String get assistantPayingCol => 'هتدفع';
+  String get assistantPayingCol => 'Paying';
 
   @override
-  String get assistantTransferTitle => 'تحويل مخزون لفرع';
+  String get assistantTransferTitle => 'Stock transfer';
 
   @override
-  String get assistantFromWarehouse => 'من';
+  String get assistantFromWarehouse => 'From';
 
   @override
-  String get assistantToWarehouse => 'إلى';
+  String get assistantToWarehouse => 'To';
 
   @override
-  String get assistantTransferSame => 'من وإلى مينفعش يبقوا نفس المكان.';
+  String get assistantTransferSame => 'From and To can’t be the same place.';
 
   @override
   String assistantAvailableQty(String qty) {
-    return 'المتاح: $qty';
+    return 'Available: $qty';
   }
 
   @override
-  String get assistantQtyOverAvailable => 'أكتر من المتاح. راجع قبل ما تبعت.';
+  String get assistantQtyOverAvailable =>
+      'More than what is available. Check before sending.';
 
   @override
-  String get assistantTryAgain => 'حاول تاني';
+  String get assistantTryAgain => 'Try again';
 }

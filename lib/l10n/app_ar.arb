@@ -7960,13 +7960,13 @@
   "assistantAmountLabel": "المبلغ",
   "assistantItemLabel": "الصنف",
   "assistantAlreadyConfirmed": "تم حفظ هذا الطلب من قبل، ولم يُسجَّل مرة أخرى.",
-  "assistantKindRequest": "Request",
-  "assistantKindPaySupplier": "Pay supplier",
-  "assistantKindSendStock": "Send stock",
-  "assistantRequestTitle": "Purchase request",
-  "assistantNeededBy": "Needed by",
-  "assistantDateInPast": "The date can’t be in the past.",
-  "assistantCurrentStock": "In stock now: {qty}",
+  "assistantKindRequest": "طلب شراء",
+  "assistantKindPaySupplier": "دفع لمورد",
+  "assistantKindSendStock": "تحويل لفرع",
+  "assistantRequestTitle": "طلب شراء",
+  "assistantNeededBy": "مطلوب قبل",
+  "assistantDateInPast": "التاريخ مينفعش يكون فات.",
+  "assistantCurrentStock": "الموجود دلوقتي: {qty}",
   "@assistantCurrentStock": {
     "placeholders": {
       "qty": {
@@ -7974,9 +7974,9 @@
       }
     }
   },
-  "assistantNoteLabel": "Note",
-  "assistantSupplierPayTitle": "Supplier payment",
-  "assistantOutstandingTotal": "Owed to this supplier: {amount}",
+  "assistantNoteLabel": "ملاحظة",
+  "assistantSupplierPayTitle": "دفع لمورد",
+  "assistantOutstandingTotal": "المستحق للمورد: {amount}",
   "@assistantOutstandingTotal": {
     "placeholders": {
       "amount": {
@@ -7984,7 +7984,7 @@
       }
     }
   },
-  "assistantAmountExceedsOutstanding": "The amount is more than what you owe this supplier ({amount}).",
+  "assistantAmountExceedsOutstanding": "المبلغ أكبر من المستحق للمورد ({amount}).",
   "@assistantAmountExceedsOutstanding": {
     "placeholders": {
       "amount": {
@@ -7992,17 +7992,17 @@
       }
     }
   },
-  "assistantNoOutstanding": "This supplier has no unpaid invoices.",
-  "assistantOutstandingInvoices": "Unpaid invoices (oldest first)",
-  "assistantInvoicesCheckedOnConfirm": "The unpaid invoices are checked again when you confirm.",
-  "assistantInvoiceCol": "Invoice",
-  "assistantOutstandingCol": "Unpaid",
-  "assistantPayingCol": "Paying",
-  "assistantTransferTitle": "Stock transfer",
-  "assistantFromWarehouse": "From",
-  "assistantToWarehouse": "To",
-  "assistantTransferSame": "From and To can’t be the same place.",
-  "assistantAvailableQty": "Available: {qty}",
+  "assistantNoOutstanding": "مفيش فواتير مستحقة على المورد ده.",
+  "assistantOutstandingInvoices": "الفواتير المستحقة (الأقدم الأول)",
+  "assistantInvoicesCheckedOnConfirm": "الفواتير المستحقة هتتراجع تاني وقت التأكيد.",
+  "assistantInvoiceCol": "الفاتورة",
+  "assistantOutstandingCol": "المستحق",
+  "assistantPayingCol": "هتدفع",
+  "assistantTransferTitle": "تحويل مخزون لفرع",
+  "assistantFromWarehouse": "من",
+  "assistantToWarehouse": "إلى",
+  "assistantTransferSame": "من وإلى مينفعش يبقوا نفس المكان.",
+  "assistantAvailableQty": "المتاح: {qty}",
   "@assistantAvailableQty": {
     "placeholders": {
       "qty": {
@@ -8010,6 +8010,6 @@
       }
     }
   },
-  "assistantQtyOverAvailable": "More than what is available. Check before sending.",
-  "assistantTryAgain": "Try again"
+  "assistantQtyOverAvailable": "أكتر من المتاح. راجع قبل ما تبعت.",
+  "assistantTryAgain": "حاول تاني"
 }

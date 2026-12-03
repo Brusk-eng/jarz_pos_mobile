@@ -36991,145 +36991,145 @@ abstract class AppLocalizations {
   /// No description provided for @assistantKindRequest.
   ///
   /// In en, this message translates to:
-  /// **'طلب شراء'**
+  /// **'Request'**
   String get assistantKindRequest;
 
   /// No description provided for @assistantKindPaySupplier.
   ///
   /// In en, this message translates to:
-  /// **'دفع لمورد'**
+  /// **'Pay supplier'**
   String get assistantKindPaySupplier;
 
   /// No description provided for @assistantKindSendStock.
   ///
   /// In en, this message translates to:
-  /// **'تحويل لفرع'**
+  /// **'Send stock'**
   String get assistantKindSendStock;
 
   /// No description provided for @assistantRequestTitle.
   ///
   /// In en, this message translates to:
-  /// **'طلب شراء'**
+  /// **'Purchase request'**
   String get assistantRequestTitle;
 
   /// No description provided for @assistantNeededBy.
   ///
   /// In en, this message translates to:
-  /// **'مطلوب قبل'**
+  /// **'Needed by'**
   String get assistantNeededBy;
 
   /// No description provided for @assistantDateInPast.
   ///
   /// In en, this message translates to:
-  /// **'التاريخ مينفعش يكون فات.'**
+  /// **'The date can’t be in the past.'**
   String get assistantDateInPast;
 
   /// No description provided for @assistantCurrentStock.
   ///
   /// In en, this message translates to:
-  /// **'الموجود دلوقتي: {qty}'**
+  /// **'In stock now: {qty}'**
   String assistantCurrentStock(String qty);
 
   /// No description provided for @assistantNoteLabel.
   ///
   /// In en, this message translates to:
-  /// **'ملاحظة'**
+  /// **'Note'**
   String get assistantNoteLabel;
 
   /// No description provided for @assistantSupplierPayTitle.
   ///
   /// In en, this message translates to:
-  /// **'دفع لمورد'**
+  /// **'Supplier payment'**
   String get assistantSupplierPayTitle;
 
   /// No description provided for @assistantOutstandingTotal.
   ///
   /// In en, this message translates to:
-  /// **'المستحق للمورد: {amount}'**
+  /// **'Owed to this supplier: {amount}'**
   String assistantOutstandingTotal(String amount);
 
   /// No description provided for @assistantAmountExceedsOutstanding.
   ///
   /// In en, this message translates to:
-  /// **'المبلغ أكبر من المستحق للمورد ({amount}).'**
+  /// **'The amount is more than what you owe this supplier ({amount}).'**
   String assistantAmountExceedsOutstanding(String amount);
 
   /// No description provided for @assistantNoOutstanding.
   ///
   /// In en, this message translates to:
-  /// **'مفيش فواتير مستحقة على المورد ده.'**
+  /// **'This supplier has no unpaid invoices.'**
   String get assistantNoOutstanding;
 
   /// No description provided for @assistantOutstandingInvoices.
   ///
   /// In en, this message translates to:
-  /// **'الفواتير المستحقة (الأقدم الأول)'**
+  /// **'Unpaid invoices (oldest first)'**
   String get assistantOutstandingInvoices;
 
   /// No description provided for @assistantInvoicesCheckedOnConfirm.
   ///
   /// In en, this message translates to:
-  /// **'الفواتير المستحقة هتتراجع تاني وقت التأكيد.'**
+  /// **'The unpaid invoices are checked again when you confirm.'**
   String get assistantInvoicesCheckedOnConfirm;
 
   /// No description provided for @assistantInvoiceCol.
   ///
   /// In en, this message translates to:
-  /// **'الفاتورة'**
+  /// **'Invoice'**
   String get assistantInvoiceCol;
 
   /// No description provided for @assistantOutstandingCol.
   ///
   /// In en, this message translates to:
-  /// **'المستحق'**
+  /// **'Unpaid'**
   String get assistantOutstandingCol;
 
   /// No description provided for @assistantPayingCol.
   ///
   /// In en, this message translates to:
-  /// **'هتدفع'**
+  /// **'Paying'**
   String get assistantPayingCol;
 
   /// No description provided for @assistantTransferTitle.
   ///
   /// In en, this message translates to:
-  /// **'تحويل مخزون لفرع'**
+  /// **'Stock transfer'**
   String get assistantTransferTitle;
 
   /// No description provided for @assistantFromWarehouse.
   ///
   /// In en, this message translates to:
-  /// **'من'**
+  /// **'From'**
   String get assistantFromWarehouse;
 
   /// No description provided for @assistantToWarehouse.
   ///
   /// In en, this message translates to:
-  /// **'إلى'**
+  /// **'To'**
   String get assistantToWarehouse;
 
   /// No description provided for @assistantTransferSame.
   ///
   /// In en, this message translates to:
-  /// **'من وإلى مينفعش يبقوا نفس المكان.'**
+  /// **'From and To can’t be the same place.'**
   String get assistantTransferSame;
 
   /// No description provided for @assistantAvailableQty.
   ///
   /// In en, this message translates to:
-  /// **'المتاح: {qty}'**
+  /// **'Available: {qty}'**
   String assistantAvailableQty(String qty);
 
   /// No description provided for @assistantQtyOverAvailable.
   ///
   /// In en, this message translates to:
-  /// **'أكتر من المتاح. راجع قبل ما تبعت.'**
+  /// **'More than what is available. Check before sending.'**
   String get assistantQtyOverAvailable;
 
   /// No description provided for @assistantTryAgain.
   ///
   /// In en, this message translates to:
-  /// **'حاول تاني'**
+  /// **'Try again'**
   String get assistantTryAgain;
 }
 
