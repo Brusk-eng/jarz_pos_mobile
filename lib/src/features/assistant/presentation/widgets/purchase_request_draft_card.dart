@@ -16,7 +16,11 @@ class PurchaseRequestDraftCard extends ConsumerStatefulWidget {
     required this.draft,
     required this.onChanged,
     this.enabled = true,
+    this.posProfiles = const [],
   });
+
+  /// `bootstrap.pos_profiles`: the branches the request may be raised for.
+  final List<AssistantPosProfile> posProfiles;
 
   final PurchaseRequestDraft draft;
   final ValueChanged<PurchaseRequestDraft> onChanged;
@@ -115,6 +119,24 @@ class _PurchaseRequestDraftCardState
           icon: Icons.shopping_cart_outlined,
           title: l10n.assistantRequestTitle,
         ),
+        if (widget.posProfiles.isNotEmpty) ...[
+          AssistantDropdownField(
+            key: const ValueKey('pr-branch'),
+            label: l10n.assistantBranchLabel,
+            value: draft.posProfile,
+            options: [
+              for (final p in widget.posProfiles)
+                AssistantOption(value: p.name, label: p.name),
+            ],
+            enabled: enabled,
+            onChanged: (v) {
+              if (v != null && v != draft.posProfile) {
+                widget.onChanged(draft.copyWith(posProfile: v));
+              }
+            },
+          ),
+          const SizedBox(height: 12),
+        ],
         AssistantDateField(
           label: l10n.assistantNeededBy,
           value: draft.scheduleDate,

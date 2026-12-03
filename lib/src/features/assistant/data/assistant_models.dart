@@ -27,6 +27,7 @@ abstract final class AssistantKind {
   static const undo = 'undo';
   static const delivery = 'delivery';
   static const salesOrder = 'sales_order';
+  static const cashTransfer = 'cash_transfer';
   static const unsupported = 'unsupported';
 
   /// The kinds a user can pick on a chip, in display order. `unsupported` is
@@ -53,6 +54,7 @@ abstract final class AssistantKind {
     undo,
     delivery,
     salesOrder,
+    cashTransfer,
   ];
 
   /// Kinds that are answered on the spot: no draft, no Confirm.
@@ -214,6 +216,29 @@ class AssistantPaymentSource {
   }
 }
 
+/// One entry of `bootstrap.cash_accounts` (V4): an account cash may be moved
+/// from / to, with what it holds now.
+class AssistantCashAccount {
+  const AssistantCashAccount({
+    required this.account,
+    required this.label,
+    this.balance,
+  });
+
+  final String account;
+  final String label;
+  final double? balance;
+
+  factory AssistantCashAccount.fromJson(Map<String, dynamic> json) {
+    final account = _str(json['account']) ?? '';
+    return AssistantCashAccount(
+      account: account,
+      label: _str(json['label']) ?? account,
+      balance: _numOrNull(json['balance']),
+    );
+  }
+}
+
 /// A plain value + label option (a shift type, a day-off type).
 class AssistantOption {
   const AssistantOption({required this.value, required this.label});
@@ -278,7 +303,11 @@ class AssistantBootstrap {
     this.businessTopics = const [],
     this.approvalQueues = const [],
     this.salesOrderProfiles = const [],
+    this.cashAccounts = const [],
   });
+
+  /// Accounts cash may be moved between (V4); only sent to managers.
+  final List<AssistantCashAccount> cashAccounts;
 
   /// The POS profiles a phone order may be rung up on (Version 3).
   final List<String> salesOrderProfiles;
@@ -334,6 +363,10 @@ class AssistantBootstrap {
           .where((s) => s.account.isNotEmpty)
           .toList(),
       roster: AssistantRosterOptions.fromJson(json['roster']),
+      cashAccounts: _mapList(json['cash_accounts'])
+          .map(AssistantCashAccount.fromJson)
+          .where((a) => a.account.isNotEmpty)
+          .toList(),
       businessTopics: json['business_topics'] is List
           ? [
               for (final t in json['business_topics'] as List)
@@ -411,6 +444,8 @@ sealed class AssistantDraft {
         return DeliveryDraft.fromJson(map);
       case AssistantKind.salesOrder:
         return SalesOrderDraft.fromJson(map);
+      case AssistantKind.cashTransfer:
+        return CashTransferDraft.fromJson(map);
       default:
         return null;
     }
@@ -1051,12 +1086,13 @@ class PurchaseRequestDraft extends AssistantDraft {
       lines.isNotEmpty && lines.every((l) => l.isComplete) && !isDateInPast();
 
   PurchaseRequestDraft copyWith({
+    String? posProfile,
     String? scheduleDate,
     bool clearScheduleDate = false,
     String? note,
     List<PurchaseRequestLine>? lines,
   }) => PurchaseRequestDraft(
-    posProfile: posProfile,
+    posProfile: posProfile ?? this.posProfile,
     scheduleDate: clearScheduleDate
         ? null
         : (scheduleDate ?? this.scheduleDate),
@@ -3091,4 +3127,118 @@ class AssistantItemResult {
             : _flag(json['ok']),
         message: _str(json['error']) ?? _str(json['message']),
       );
+}
+
+// Cash transfer (V4) --------------------------------------------------------
+
+/// "Move 5000 from the Nasr City drawer to the bank". Both sides are picked
+/// from `bootstrap.cash_accounts`; the labels and balances are what the server
+/// looked up and are sent back untouched.
+class CashTransferDraft extends AssistantDraft {
+  const CashTransferDraft({
+    this.fromAccount,
+    this.fromLabel,
+    this.fromBalance,
+    this.toAccount,
+    this.toLabel,
+    this.toBalance,
+    this.amount = 0,
+    this.postingDate,
+    this.remark,
+  });
+
+  final String? fromAccount;
+  final String? fromLabel;
+  final double? fromBalance;
+  final String? toAccount;
+  final String? toLabel;
+  final double? toBalance;
+  final double amount;
+
+  /// `YYYY-MM-DD`; null = the endpoint's default (today).
+  final String? postingDate;
+  final String? remark;
+
+  @override
+  String get kind => AssistantKind.cashTransfer;
+
+  /// Both sides are the same account: the server refuses it.
+  bool get sameAccount => _filled(fromAccount) && fromAccount == toAccount;
+
+  static const _epsilon = 0.005;
+
+  /// More than the source holds: warned about, never blocked.
+  bool get exceedsBalance =>
+      fromBalance != null && amount > fromBalance! + _epsilon;
+
+  @override
+  bool get isComplete =>
+      _filled(fromAccount) && _filled(toAccount) && !sameAccount && amount > 0;
+
+  /// A new source account: its label and balance replace the old ones.
+  CashTransferDraft withFrom(AssistantCashAccount account) => CashTransferDraft(
+    fromAccount: account.account,
+    fromLabel: account.label,
+    fromBalance: account.balance,
+    toAccount: toAccount,
+    toLabel: toLabel,
+    toBalance: toBalance,
+    amount: amount,
+    postingDate: postingDate,
+    remark: remark,
+  );
+
+  CashTransferDraft withTo(AssistantCashAccount account) => CashTransferDraft(
+    fromAccount: fromAccount,
+    fromLabel: fromLabel,
+    fromBalance: fromBalance,
+    toAccount: account.account,
+    toLabel: account.label,
+    toBalance: account.balance,
+    amount: amount,
+    postingDate: postingDate,
+    remark: remark,
+  );
+
+  CashTransferDraft copyWith({
+    double? amount,
+    String? postingDate,
+    String? remark,
+  }) => CashTransferDraft(
+    fromAccount: fromAccount,
+    fromLabel: fromLabel,
+    fromBalance: fromBalance,
+    toAccount: toAccount,
+    toLabel: toLabel,
+    toBalance: toBalance,
+    amount: amount ?? this.amount,
+    postingDate: postingDate ?? this.postingDate,
+    remark: remark ?? this.remark,
+  );
+
+  factory CashTransferDraft.fromJson(Map<String, dynamic> json) =>
+      CashTransferDraft(
+        fromAccount: _str(json['from_account']),
+        fromLabel: _str(json['from_label']),
+        fromBalance: _numOrNull(json['from_balance']),
+        toAccount: _str(json['to_account']),
+        toLabel: _str(json['to_label']),
+        toBalance: _numOrNull(json['to_balance']),
+        amount: _num(json['amount']),
+        postingDate: _str(json['posting_date']),
+        remark: _str(json['remark']),
+      );
+
+  @override
+  Map<String, dynamic> toJson() => {
+    'from_account': fromAccount,
+    'from_label': fromLabel,
+    'from_balance': fromBalance == null ? null : _wireNum(fromBalance!),
+    'to_account': toAccount,
+    'to_label': toLabel,
+    'to_balance': toBalance == null ? null : _wireNum(toBalance!),
+    'amount': _wireNum(amount),
+    'posting_date': postingDate,
+    'remark': _nz(remark),
+  };
 }

@@ -13,6 +13,7 @@ import 'widgets/assistant_answer_view.dart';
 import 'widgets/assistant_briefing_card.dart';
 import 'widgets/assistant_card_parts.dart';
 import 'widgets/assistant_follow_up_widgets.dart';
+import 'widgets/cash_transfer_draft_card.dart';
 import 'widgets/delivery_draft_card.dart';
 import 'widgets/expense_draft_card.dart';
 import 'widgets/inventory_count_draft_card.dart';
@@ -216,6 +217,8 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
         return l10n.assistantKindDelivery;
       case AssistantKind.salesOrder:
         return l10n.assistantKindSalesOrder;
+      case AssistantKind.cashTransfer:
+        return l10n.assistantKindCashTransfer;
       default:
         return kind;
     }
@@ -355,29 +358,6 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        if (boot.posProfiles.length > 1)
-          Padding(
-            padding: const EdgeInsets.only(bottom: 8),
-            child: DropdownButtonFormField<String>(
-              key: ValueKey('ast-profile-${state.posProfile}'),
-              initialValue: state.posProfile,
-              isExpanded: true,
-              decoration: InputDecoration(
-                isDense: true,
-                labelText: l10n.assistantBranchLabel,
-                border: const OutlineInputBorder(),
-              ),
-              items: [
-                for (final p in boot.posProfiles)
-                  DropdownMenuItem(value: p.name, child: Text(p.name)),
-              ],
-              onChanged: !enabled
-                  ? null
-                  : (v) {
-                      if (v != null) _notifier.selectPosProfile(v);
-                    },
-            ),
-          ),
         Wrap(
           spacing: 6,
           runSpacing: 0,
@@ -512,6 +492,7 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
       PurchaseRequestDraft d => PurchaseRequestDraftCard(
           draft: d,
           enabled: enabled,
+          posProfiles: boot.posProfiles,
           onChanged: update,
         ),
       SupplierPaymentDraft d => SupplierPaymentDraftCard(
@@ -593,6 +574,12 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
           draft: d,
           enabled: enabled,
           profiles: boot.salesOrderProfiles,
+          onChanged: update,
+        ),
+      CashTransferDraft d => CashTransferDraftCard(
+          draft: d,
+          enabled: enabled,
+          accounts: boot.cashAccounts,
           onChanged: update,
         ),
     };

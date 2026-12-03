@@ -12416,6 +12416,27 @@
   "assistantKindUndo": "Undo",
   "assistantKindDelivery": "Delivery",
   "assistantKindSalesOrder": "Phone order",
+  "assistantKindCashTransfer": "Move cash",
+  "assistantCashTransferTitle": "Move cash",
+  "assistantFromAccountLabel": "From account",
+  "assistantToAccountLabel": "To account",
+  "assistantAccountBalance": "Balance: {balance}",
+  "@assistantAccountBalance": {
+    "placeholders": {
+      "balance": {
+        "type": "String"
+      }
+    }
+  },
+  "assistantSameAccountWarning": "Choose two different accounts.",
+  "assistantAmountExceedsBalance": "More than the account holds ({balance}).",
+  "@assistantAmountExceedsBalance": {
+    "placeholders": {
+      "balance": {
+        "type": "String"
+      }
+    }
+  },
   "assistantHowIWorkedItOut": "How I worked it out",
   "assistantBriefingChip": "Briefing",
   "assistantBriefingTitle": "Today’s briefing",

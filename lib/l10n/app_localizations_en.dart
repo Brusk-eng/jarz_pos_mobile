@@ -22699,6 +22699,31 @@ class AppLocalizationsEn extends AppLocalizations {
   String get assistantKindSalesOrder => 'Phone order';
 
   @override
+  String get assistantKindCashTransfer => 'Move cash';
+
+  @override
+  String get assistantCashTransferTitle => 'Move cash';
+
+  @override
+  String get assistantFromAccountLabel => 'From account';
+
+  @override
+  String get assistantToAccountLabel => 'To account';
+
+  @override
+  String assistantAccountBalance(String balance) {
+    return 'Balance: $balance';
+  }
+
+  @override
+  String get assistantSameAccountWarning => 'Choose two different accounts.';
+
+  @override
+  String assistantAmountExceedsBalance(String balance) {
+    return 'More than the account holds ($balance).';
+  }
+
+  @override
   String get assistantHowIWorkedItOut => 'How I worked it out';
 
   @override

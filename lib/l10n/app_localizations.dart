@@ -37582,6 +37582,48 @@ abstract class AppLocalizations {
   /// **'Phone order'**
   String get assistantKindSalesOrder;
 
+  /// No description provided for @assistantKindCashTransfer.
+  ///
+  /// In en, this message translates to:
+  /// **'Move cash'**
+  String get assistantKindCashTransfer;
+
+  /// No description provided for @assistantCashTransferTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Move cash'**
+  String get assistantCashTransferTitle;
+
+  /// No description provided for @assistantFromAccountLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'From account'**
+  String get assistantFromAccountLabel;
+
+  /// No description provided for @assistantToAccountLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'To account'**
+  String get assistantToAccountLabel;
+
+  /// No description provided for @assistantAccountBalance.
+  ///
+  /// In en, this message translates to:
+  /// **'Balance: {balance}'**
+  String assistantAccountBalance(String balance);
+
+  /// No description provided for @assistantSameAccountWarning.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose two different accounts.'**
+  String get assistantSameAccountWarning;
+
+  /// No description provided for @assistantAmountExceedsBalance.
+  ///
+  /// In en, this message translates to:
+  /// **'More than the account holds ({balance}).'**
+  String assistantAmountExceedsBalance(String balance);
+
   /// No description provided for @assistantHowIWorkedItOut.
   ///
   /// In en, this message translates to:

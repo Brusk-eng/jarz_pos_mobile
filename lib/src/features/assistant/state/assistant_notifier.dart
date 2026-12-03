@@ -6,7 +6,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:permission_handler/permission_handler.dart';
 import 'package:record/record.dart';
 
-import '../../pos/state/pos_notifier.dart';
 import '../data/assistant_audio_file.dart';
 import '../data/assistant_models.dart';
 import '../data/assistant_repository.dart';
@@ -125,7 +124,6 @@ class AssistantState {
     this.bootstrap,
     this.bootstrapError,
     this.selectedKind,
-    this.posProfile,
     this.phase = AssistantPhase.idle,
     this.recordingSeconds = 0,
     this.cards = const [],
@@ -153,7 +151,6 @@ class AssistantState {
 
   /// The kind chip; null = Auto (the model decides).
   final String? selectedKind;
-  final String? posProfile;
   final AssistantPhase phase;
   final int recordingSeconds;
 
@@ -221,7 +218,6 @@ class AssistantState {
     bool clearBootstrapError = false,
     String? selectedKind,
     bool clearSelectedKind = false,
-    String? posProfile,
     AssistantPhase? phase,
     int? recordingSeconds,
     List<AssistantCard>? cards,
@@ -247,7 +243,6 @@ class AssistantState {
           : (bootstrapError ?? this.bootstrapError),
       selectedKind:
           clearSelectedKind ? null : (selectedKind ?? this.selectedKind),
-      posProfile: posProfile ?? this.posProfile,
       phase: phase ?? this.phase,
       recordingSeconds: recordingSeconds ?? this.recordingSeconds,
       cards: clearCards ? const [] : (cards ?? this.cards),
@@ -267,13 +262,8 @@ class AssistantState {
 final assistantNotifierProvider =
     StateNotifierProvider.autoDispose<AssistantNotifier, AssistantState>(
   (ref) {
-    // Start on the branch the POS is open on, when it is one of the user's.
-    final selected = ref.read(
-      posNotifierProvider.select((s) => s.selectedProfile?['name'] as String?),
-    );
     return AssistantNotifier(
       ref.watch(assistantRepositoryProvider),
-      preferredProfile: selected,
       speech: ref.watch(assistantSpeechProvider),
       speakerStore: ref.watch(assistantSpeakerStoreProvider),
     );
@@ -284,14 +274,13 @@ class AssistantNotifier extends StateNotifier<AssistantState> {
   AssistantNotifier(
     this._repository, {
     bool loadOnCreate = true,
-    String? preferredProfile,
     AssistantSpeech? speech,
     AssistantSpeakerStore? speakerStore,
   })  : _speech = speech,
         _speakerStore = speakerStore,
         super(const AssistantState()) {
     _speakerReady = _loadSpeakerPref();
-    if (loadOnCreate) loadBootstrap(preferredProfile: preferredProfile);
+    if (loadOnCreate) loadBootstrap();
   }
 
   final AssistantRepository _repository;
@@ -308,25 +297,17 @@ class AssistantNotifier extends StateNotifier<AssistantState> {
 
   // ── Bootstrap ───────────────────────────────────────────────────────────
 
-  Future<void> loadBootstrap({String? preferredProfile}) async {
+  Future<void> loadBootstrap() async {
     state = state.copyWith(bootstrapLoading: true, clearBootstrapError: true);
     try {
       final boot = await _repository.bootstrap();
       if (!mounted) return;
-      final names = boot.posProfiles.map((p) => p.name).toList();
-      String? profile = state.posProfile;
-      if (profile == null || !names.contains(profile)) {
-        profile = preferredProfile != null && names.contains(preferredProfile)
-            ? preferredProfile
-            : (names.isNotEmpty ? names.first : null);
-      }
       final kind = state.selectedKind;
       state = AssistantState(
         bootstrapLoading: false,
         bootstrap: boot,
         selectedKind:
             kind != null && boot.allowedKinds.contains(kind) ? kind : null,
-        posProfile: profile,
         phase: state.phase,
         cards: state.cards,
         errorSerial: state.errorSerial,
@@ -347,10 +328,6 @@ class AssistantNotifier extends StateNotifier<AssistantState> {
     state = kind == null
         ? state.copyWith(clearSelectedKind: true)
         : state.copyWith(selectedKind: kind);
-  }
-
-  void selectPosProfile(String profile) {
-    state = state.copyWith(posProfile: profile);
   }
 
   void clearError() {
@@ -591,7 +568,6 @@ class AssistantNotifier extends StateNotifier<AssistantState> {
         imageData: imageData,
         imageMime: imageMime,
         kind: kind ?? state.selectedKind,
-        posProfile: state.posProfile,
       );
       if (!mounted) return;
       final cards = [for (final action in result.allActions) _cardFor(action)];
@@ -678,7 +654,6 @@ class AssistantNotifier extends StateNotifier<AssistantState> {
         text: text,
         audioData: audioData,
         audioMime: audioMime,
-        posProfile: state.posProfile,
         followUpOf: request,
       );
       if (!mounted) return;

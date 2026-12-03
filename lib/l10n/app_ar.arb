@@ -8127,6 +8127,27 @@
   "assistantKindUndo": "تراجع",
   "assistantKindDelivery": "تسليم",
   "assistantKindSalesOrder": "أوردر تليفون",
+  "assistantKindCashTransfer": "تحويل فلوس",
+  "assistantCashTransferTitle": "تحويل فلوس",
+  "assistantFromAccountLabel": "من حساب",
+  "assistantToAccountLabel": "إلى حساب",
+  "assistantAccountBalance": "الرصيد: {balance}",
+  "@assistantAccountBalance": {
+    "placeholders": {
+      "balance": {
+        "type": "String"
+      }
+    }
+  },
+  "assistantSameAccountWarning": "اختار حسابين مختلفين.",
+  "assistantAmountExceedsBalance": "أكتر من اللي في الحساب ({balance}).",
+  "@assistantAmountExceedsBalance": {
+    "placeholders": {
+      "balance": {
+        "type": "String"
+      }
+    }
+  },
   "assistantHowIWorkedItOut": "إزاي حسبتها",
   "assistantBriefingChip": "ملخص اليوم",
   "assistantBriefingTitle": "ملخص اليوم",

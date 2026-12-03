@@ -138,7 +138,9 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(repo.interpretCalls.single['kind'], 'expense');
-    expect(repo.interpretCalls.single['pos_profile'], 'Nasr City');
+    // V4: the branch comes from the note, never from a screen-level picker.
+    expect(repo.interpretCalls.single['pos_profile'], isNull);
+    expect(find.byKey(const ValueKey('ast-profile-Nasr City')), findsNothing);
     expect(find.text('Check the amount'), findsOneWidget);
     expect(find.byType(ExpenseDraftCard), findsOneWidget);
 

@@ -22676,6 +22676,31 @@ class AppLocalizationsAr extends AppLocalizations {
   String get assistantKindSalesOrder => 'أوردر تليفون';
 
   @override
+  String get assistantKindCashTransfer => 'تحويل فلوس';
+
+  @override
+  String get assistantCashTransferTitle => 'تحويل فلوس';
+
+  @override
+  String get assistantFromAccountLabel => 'من حساب';
+
+  @override
+  String get assistantToAccountLabel => 'إلى حساب';
+
+  @override
+  String assistantAccountBalance(String balance) {
+    return 'الرصيد: $balance';
+  }
+
+  @override
+  String get assistantSameAccountWarning => 'اختار حسابين مختلفين.';
+
+  @override
+  String assistantAmountExceedsBalance(String balance) {
+    return 'أكتر من اللي في الحساب ($balance).';
+  }
+
+  @override
   String get assistantHowIWorkedItOut => 'إزاي حسبتها';
 
   @override
