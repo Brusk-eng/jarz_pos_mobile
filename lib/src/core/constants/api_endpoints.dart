@@ -1199,4 +1199,14 @@ abstract final class ApiEndpoints {
   static const chatGetFactOverrides = '$_chat.get_fact_overrides';
   static const chatSendMedia = '$_chat.send_media';
   static const chatReactToMessage = '$_chat.react_to_message';
+
+  // ── Staff Assistant (voice / text / photo -> editable draft) ──────────
+  // `interpret` only drafts; `confirm` posts through the existing endpoint
+  // in-process. None of these may be replayed offline (a replayed confirm or
+  // interpret would post or bill twice; see kOfflineReplayExcludedPrefixes).
+  static const _assistant = '/api/method/jarz_pos.api.assistant';
+  static const assistantBootstrap = '$_assistant.bootstrap';
+  static const assistantInterpret = '$_assistant.interpret';
+  static const assistantConfirm = '$_assistant.confirm';
+  static const assistantDiscard = '$_assistant.discard';
 }

@@ -95,6 +95,9 @@ dependencies:
   # The voice-note player writes the fetched (session-authenticated) bytes to
   # a temp file on Android/iOS. Already in the tree via just_audio.
   path_provider: ^2.1.5
+  # Staff Assistant voice notes: AAC-LC .m4a on Android/iOS, WAV on web.
+  # Pinned to 6.x: record_android 2.x (record 7) needs AGP 9; this app is on AGP 8.7.
+  record: ^6.2.1
   video_player: ^2.14.1
   local_auth: ^2.3.0
 

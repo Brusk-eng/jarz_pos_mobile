@@ -22117,4 +22117,247 @@ class AppLocalizationsAr extends AppLocalizations {
   String kanbanDeliveryPartnerBranchDefaultHint(String partner) {
     return 'سعاة الفرع ده تبع $partner إلا لو قفلت ده';
   }
+
+  @override
+  String get assistantMenuTitle => 'المساعد';
+
+  @override
+  String get assistantTitle => 'المساعد';
+
+  @override
+  String get assistantIntro =>
+      'تكلّم أو اكتب أو صوّر الفاتورة، وسأجهّز لك مسودة تراجعها قبل حفظ أي شيء.';
+
+  @override
+  String get assistantKindAuto => 'تلقائي';
+
+  @override
+  String get assistantKindPurchase => 'مشتريات';
+
+  @override
+  String get assistantKindExpense => 'مصروف';
+
+  @override
+  String get assistantKindProduction => 'إنتاج';
+
+  @override
+  String get assistantKindCount => 'جرد';
+
+  @override
+  String get assistantKindAsk => 'سؤال';
+
+  @override
+  String get assistantBranchLabel => 'الفرع';
+
+  @override
+  String get assistantTextHint => 'اكتب طلبك…';
+
+  @override
+  String get assistantSend => 'إرسال';
+
+  @override
+  String get assistantRecordStart => 'اضغط للتسجيل';
+
+  @override
+  String get assistantRecordStop => 'اضغط للإيقاف والإرسال';
+
+  @override
+  String get assistantRecordCancel => 'إلغاء التسجيل';
+
+  @override
+  String get assistantCamera => 'الكاميرا';
+
+  @override
+  String get assistantGallery => 'المعرض';
+
+  @override
+  String get assistantSending => 'جارٍ قراءة طلبك…';
+
+  @override
+  String get assistantConfirming => 'جارٍ الحفظ…';
+
+  @override
+  String get assistantTranscriptLabel => 'ما سمعته';
+
+  @override
+  String get assistantNewRequest => 'طلب جديد';
+
+  @override
+  String get assistantDiscard => 'إلغاء المسودة';
+
+  @override
+  String get assistantDoneTitle => 'تم الحفظ';
+
+  @override
+  String get assistantNoKinds =>
+      'حسابك ليس له أي صلاحيات على المساعد حتى الآن. اطلب الصلاحية من المدير.';
+
+  @override
+  String get assistantLoadFailed => 'تعذّر تحميل المساعد.';
+
+  @override
+  String get assistantMicDenied =>
+      'اسمح باستخدام الميكروفون لتسجيل رسالة صوتية.';
+
+  @override
+  String get assistantRecordingFailed => 'فشل التسجيل. حاول مرة أخرى.';
+
+  @override
+  String get assistantRecordingTooShort => 'الرسالة الصوتية قصيرة جدًا.';
+
+  @override
+  String get assistantRecordingEmpty =>
+      'لم يُسجَّل أي صوت. تأكّد من الميكروفون وحاول مرة أخرى.';
+
+  @override
+  String get assistantAudioTooLarge => 'الرسالة الصوتية أطول من المسموح.';
+
+  @override
+  String get assistantImageEmpty => 'تعذّرت قراءة الصورة. صوّرها مرة أخرى.';
+
+  @override
+  String get assistantImageTooLarge =>
+      'الصورة كبيرة جدًا (الحد الأقصى 8 ميجابايت).';
+
+  @override
+  String get assistantNothingToSend => 'اكتب أو سجّل أو أضف صورة أولًا.';
+
+  @override
+  String get assistantDraftIncomplete => 'أكمل الحقول المميّزة قبل التأكيد.';
+
+  @override
+  String assistantHeard(String text) {
+    return 'المذكور: $text';
+  }
+
+  @override
+  String get assistantPurchaseTitle => 'فاتورة مشتريات';
+
+  @override
+  String get assistantSupplierLabel => 'المورد';
+
+  @override
+  String get assistantSupplierPick => 'اختر المورد';
+
+  @override
+  String get assistantBillNoLabel => 'رقم الفاتورة';
+
+  @override
+  String get assistantBillDateLabel => 'تاريخ الفاتورة';
+
+  @override
+  String get assistantPostingDateLabel => 'تاريخ التسجيل';
+
+  @override
+  String get assistantPaidLabel => 'مدفوعة الآن';
+
+  @override
+  String get assistantPayCash => 'نقدي';
+
+  @override
+  String get assistantPayInstapay => 'إنستاباي';
+
+  @override
+  String get assistantPayChoose => 'اختر طريقة الدفع';
+
+  @override
+  String get assistantPickItem => 'اختر الصنف';
+
+  @override
+  String get assistantCheckLine => 'راجع هذا السطر';
+
+  @override
+  String get assistantQtyLabel => 'الكمية';
+
+  @override
+  String get assistantRateLabel => 'السعر';
+
+  @override
+  String get assistantUomLabel => 'الوحدة';
+
+  @override
+  String assistantLineAmount(String amount) {
+    return 'القيمة: $amount';
+  }
+
+  @override
+  String assistantComputedTotal(String amount) {
+    return 'إجمالي الأصناف: $amount';
+  }
+
+  @override
+  String assistantDocumentTotal(String amount) {
+    return 'إجمالي الفاتورة: $amount';
+  }
+
+  @override
+  String get assistantTotalMismatch =>
+      'إجمالي الأصناف لا يساوي إجمالي الفاتورة. راجع الكميات والأسعار.';
+
+  @override
+  String get assistantAddLine => 'إضافة سطر';
+
+  @override
+  String get assistantNoLines => 'لا توجد أصناف. أضف صنفًا واحدًا على الأقل.';
+
+  @override
+  String get assistantExpenseTitle => 'مصروف';
+
+  @override
+  String get assistantExpenseReason => 'البند';
+
+  @override
+  String get assistantExpensePaidFrom => 'مدفوع من';
+
+  @override
+  String assistantExpensePeriod(String from, String to) {
+    return 'الفترة: من $from إلى $to';
+  }
+
+  @override
+  String get assistantProductionTitle => 'إنتاج';
+
+  @override
+  String get assistantProducedAt => 'وقت الإنتاج';
+
+  @override
+  String get assistantNow => 'الآن';
+
+  @override
+  String assistantBomLabel(String bom) {
+    return 'الوصفة: $bom';
+  }
+
+  @override
+  String get assistantBomDefault => 'الوصفة الافتراضية';
+
+  @override
+  String get assistantCountTitle => 'جرد المخزون';
+
+  @override
+  String get assistantWarehouseLabel => 'المخزن';
+
+  @override
+  String get assistantCountedQty => 'الكمية المعدودة';
+
+  @override
+  String assistantCurrentQty(String qty) {
+    return 'في النظام: $qty';
+  }
+
+  @override
+  String get assistantRemarksLabel => 'ملاحظات';
+
+  @override
+  String get assistantDateLabel => 'التاريخ';
+
+  @override
+  String get assistantAmountLabel => 'المبلغ';
+
+  @override
+  String get assistantItemLabel => 'الصنف';
+
+  @override
+  String get assistantAlreadyConfirmed =>
+      'تم حفظ هذا الطلب من قبل، ولم يُسجَّل مرة أخرى.';
 }

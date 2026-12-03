@@ -28,6 +28,11 @@ abstract final class AppRoutes {
   static const branchAccess = '/branch-access';
   static const purchase = '/purchase';
 
+  /// Staff Assistant: voice / text / invoice photo -> an editable draft the
+  /// user confirms. Open to every logged-in user; the screen shows only the
+  /// kinds the server's bootstrap allows.
+  static const assistant = '/assistant';
+
   /// Team item requests. Open to all floor staff, unlike [purchase] which is
   /// manager-gated — noticing a shortage is not a manager's job.
   static const itemRequests = '/item-requests';

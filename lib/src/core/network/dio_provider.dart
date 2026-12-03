@@ -34,6 +34,8 @@ const kOfflineReplayExcludedPrefixes = <String>[
   '/api/method/jarz_pos.api.tasks.',
   // A replayed chat send would message the customer twice.
   '/api/method/jarz_pos.api.chat.',
+  // A replayed assistant confirm would post the purchase/expense twice.
+  '/api/method/jarz_pos.api.assistant.',
 ];
 
 /// Whether a failed request may be parked in the offline queue for replay.

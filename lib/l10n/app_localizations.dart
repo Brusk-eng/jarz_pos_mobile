@@ -36543,6 +36543,450 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Riders of this branch are {partner} riders unless you turn this off'**
   String kanbanDeliveryPartnerBranchDefaultHint(String partner);
+
+  /// No description provided for @assistantMenuTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Assistant'**
+  String get assistantMenuTitle;
+
+  /// No description provided for @assistantTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Staff Assistant'**
+  String get assistantTitle;
+
+  /// No description provided for @assistantIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'Speak, type, or photograph an invoice. I’ll prepare a draft you review before anything is saved.'**
+  String get assistantIntro;
+
+  /// No description provided for @assistantKindAuto.
+  ///
+  /// In en, this message translates to:
+  /// **'Auto'**
+  String get assistantKindAuto;
+
+  /// No description provided for @assistantKindPurchase.
+  ///
+  /// In en, this message translates to:
+  /// **'Purchase'**
+  String get assistantKindPurchase;
+
+  /// No description provided for @assistantKindExpense.
+  ///
+  /// In en, this message translates to:
+  /// **'Expense'**
+  String get assistantKindExpense;
+
+  /// No description provided for @assistantKindProduction.
+  ///
+  /// In en, this message translates to:
+  /// **'Production'**
+  String get assistantKindProduction;
+
+  /// No description provided for @assistantKindCount.
+  ///
+  /// In en, this message translates to:
+  /// **'Count'**
+  String get assistantKindCount;
+
+  /// No description provided for @assistantKindAsk.
+  ///
+  /// In en, this message translates to:
+  /// **'Ask'**
+  String get assistantKindAsk;
+
+  /// No description provided for @assistantBranchLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Branch'**
+  String get assistantBranchLabel;
+
+  /// No description provided for @assistantTextHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Type your request…'**
+  String get assistantTextHint;
+
+  /// No description provided for @assistantSend.
+  ///
+  /// In en, this message translates to:
+  /// **'Send'**
+  String get assistantSend;
+
+  /// No description provided for @assistantRecordStart.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap to record'**
+  String get assistantRecordStart;
+
+  /// No description provided for @assistantRecordStop.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap to stop and send'**
+  String get assistantRecordStop;
+
+  /// No description provided for @assistantRecordCancel.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel recording'**
+  String get assistantRecordCancel;
+
+  /// No description provided for @assistantCamera.
+  ///
+  /// In en, this message translates to:
+  /// **'Camera'**
+  String get assistantCamera;
+
+  /// No description provided for @assistantGallery.
+  ///
+  /// In en, this message translates to:
+  /// **'Gallery'**
+  String get assistantGallery;
+
+  /// No description provided for @assistantSending.
+  ///
+  /// In en, this message translates to:
+  /// **'Reading your request…'**
+  String get assistantSending;
+
+  /// No description provided for @assistantConfirming.
+  ///
+  /// In en, this message translates to:
+  /// **'Saving…'**
+  String get assistantConfirming;
+
+  /// No description provided for @assistantTranscriptLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'What I heard'**
+  String get assistantTranscriptLabel;
+
+  /// No description provided for @assistantNewRequest.
+  ///
+  /// In en, this message translates to:
+  /// **'New request'**
+  String get assistantNewRequest;
+
+  /// No description provided for @assistantDiscard.
+  ///
+  /// In en, this message translates to:
+  /// **'Discard'**
+  String get assistantDiscard;
+
+  /// No description provided for @assistantDoneTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved'**
+  String get assistantDoneTitle;
+
+  /// No description provided for @assistantNoKinds.
+  ///
+  /// In en, this message translates to:
+  /// **'Your account has no assistant actions yet. Ask a manager for access.'**
+  String get assistantNoKinds;
+
+  /// No description provided for @assistantLoadFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn’t load the assistant.'**
+  String get assistantLoadFailed;
+
+  /// No description provided for @assistantMicDenied.
+  ///
+  /// In en, this message translates to:
+  /// **'Allow microphone access to record a voice note.'**
+  String get assistantMicDenied;
+
+  /// No description provided for @assistantRecordingFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Recording failed. Try again.'**
+  String get assistantRecordingFailed;
+
+  /// No description provided for @assistantRecordingTooShort.
+  ///
+  /// In en, this message translates to:
+  /// **'The voice note is too short.'**
+  String get assistantRecordingTooShort;
+
+  /// No description provided for @assistantRecordingEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing was recorded. Check the microphone and try again.'**
+  String get assistantRecordingEmpty;
+
+  /// No description provided for @assistantAudioTooLarge.
+  ///
+  /// In en, this message translates to:
+  /// **'The voice note is too long to send.'**
+  String get assistantAudioTooLarge;
+
+  /// No description provided for @assistantImageEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'The photo couldn’t be read. Take it again.'**
+  String get assistantImageEmpty;
+
+  /// No description provided for @assistantImageTooLarge.
+  ///
+  /// In en, this message translates to:
+  /// **'The photo is too large (8 MB max).'**
+  String get assistantImageTooLarge;
+
+  /// No description provided for @assistantNothingToSend.
+  ///
+  /// In en, this message translates to:
+  /// **'Type something, record, or add a photo first.'**
+  String get assistantNothingToSend;
+
+  /// No description provided for @assistantDraftIncomplete.
+  ///
+  /// In en, this message translates to:
+  /// **'Complete the highlighted fields before confirming.'**
+  String get assistantDraftIncomplete;
+
+  /// No description provided for @assistantHeard.
+  ///
+  /// In en, this message translates to:
+  /// **'Heard: {text}'**
+  String assistantHeard(String text);
+
+  /// No description provided for @assistantPurchaseTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Purchase invoice'**
+  String get assistantPurchaseTitle;
+
+  /// No description provided for @assistantSupplierLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Supplier'**
+  String get assistantSupplierLabel;
+
+  /// No description provided for @assistantSupplierPick.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a supplier'**
+  String get assistantSupplierPick;
+
+  /// No description provided for @assistantBillNoLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Bill no.'**
+  String get assistantBillNoLabel;
+
+  /// No description provided for @assistantBillDateLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Bill date'**
+  String get assistantBillDateLabel;
+
+  /// No description provided for @assistantPostingDateLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Posting date'**
+  String get assistantPostingDateLabel;
+
+  /// No description provided for @assistantPaidLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Paid now'**
+  String get assistantPaidLabel;
+
+  /// No description provided for @assistantPayCash.
+  ///
+  /// In en, this message translates to:
+  /// **'Cash'**
+  String get assistantPayCash;
+
+  /// No description provided for @assistantPayInstapay.
+  ///
+  /// In en, this message translates to:
+  /// **'InstaPay'**
+  String get assistantPayInstapay;
+
+  /// No description provided for @assistantPayChoose.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose how it was paid'**
+  String get assistantPayChoose;
+
+  /// No description provided for @assistantPickItem.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose an item'**
+  String get assistantPickItem;
+
+  /// No description provided for @assistantCheckLine.
+  ///
+  /// In en, this message translates to:
+  /// **'Check this line'**
+  String get assistantCheckLine;
+
+  /// No description provided for @assistantQtyLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Qty'**
+  String get assistantQtyLabel;
+
+  /// No description provided for @assistantRateLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Rate'**
+  String get assistantRateLabel;
+
+  /// No description provided for @assistantUomLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Unit'**
+  String get assistantUomLabel;
+
+  /// No description provided for @assistantLineAmount.
+  ///
+  /// In en, this message translates to:
+  /// **'Amount: {amount}'**
+  String assistantLineAmount(String amount);
+
+  /// No description provided for @assistantComputedTotal.
+  ///
+  /// In en, this message translates to:
+  /// **'Lines total: {amount}'**
+  String assistantComputedTotal(String amount);
+
+  /// No description provided for @assistantDocumentTotal.
+  ///
+  /// In en, this message translates to:
+  /// **'Invoice total: {amount}'**
+  String assistantDocumentTotal(String amount);
+
+  /// No description provided for @assistantTotalMismatch.
+  ///
+  /// In en, this message translates to:
+  /// **'The lines don’t add up to the invoice total. Check quantities and prices.'**
+  String get assistantTotalMismatch;
+
+  /// No description provided for @assistantAddLine.
+  ///
+  /// In en, this message translates to:
+  /// **'Add line'**
+  String get assistantAddLine;
+
+  /// No description provided for @assistantNoLines.
+  ///
+  /// In en, this message translates to:
+  /// **'No lines. Add at least one.'**
+  String get assistantNoLines;
+
+  /// No description provided for @assistantExpenseTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Expense'**
+  String get assistantExpenseTitle;
+
+  /// No description provided for @assistantExpenseReason.
+  ///
+  /// In en, this message translates to:
+  /// **'Reason'**
+  String get assistantExpenseReason;
+
+  /// No description provided for @assistantExpensePaidFrom.
+  ///
+  /// In en, this message translates to:
+  /// **'Paid from'**
+  String get assistantExpensePaidFrom;
+
+  /// No description provided for @assistantExpensePeriod.
+  ///
+  /// In en, this message translates to:
+  /// **'Period: {from} – {to}'**
+  String assistantExpensePeriod(String from, String to);
+
+  /// No description provided for @assistantProductionTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Production'**
+  String get assistantProductionTitle;
+
+  /// No description provided for @assistantProducedAt.
+  ///
+  /// In en, this message translates to:
+  /// **'Produced at'**
+  String get assistantProducedAt;
+
+  /// No description provided for @assistantNow.
+  ///
+  /// In en, this message translates to:
+  /// **'Now'**
+  String get assistantNow;
+
+  /// No description provided for @assistantBomLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Recipe: {bom}'**
+  String assistantBomLabel(String bom);
+
+  /// No description provided for @assistantBomDefault.
+  ///
+  /// In en, this message translates to:
+  /// **'Default recipe'**
+  String get assistantBomDefault;
+
+  /// No description provided for @assistantCountTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Stock count'**
+  String get assistantCountTitle;
+
+  /// No description provided for @assistantWarehouseLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Warehouse'**
+  String get assistantWarehouseLabel;
+
+  /// No description provided for @assistantCountedQty.
+  ///
+  /// In en, this message translates to:
+  /// **'Counted'**
+  String get assistantCountedQty;
+
+  /// No description provided for @assistantCurrentQty.
+  ///
+  /// In en, this message translates to:
+  /// **'System: {qty}'**
+  String assistantCurrentQty(String qty);
+
+  /// No description provided for @assistantRemarksLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Remarks'**
+  String get assistantRemarksLabel;
+
+  /// No description provided for @assistantDateLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Date'**
+  String get assistantDateLabel;
+
+  /// No description provided for @assistantAmountLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Amount'**
+  String get assistantAmountLabel;
+
+  /// No description provided for @assistantItemLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Item'**
+  String get assistantItemLabel;
+
+  /// No description provided for @assistantAlreadyConfirmed.
+  ///
+  /// In en, this message translates to:
+  /// **'This was already saved earlier. Nothing was posted again.'**
+  String get assistantAlreadyConfirmed;
 }
 
 class _AppLocalizationsDelegate

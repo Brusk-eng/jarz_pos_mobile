@@ -22137,4 +22137,249 @@ class AppLocalizationsEn extends AppLocalizations {
   String kanbanDeliveryPartnerBranchDefaultHint(String partner) {
     return 'Riders of this branch are $partner riders unless you turn this off';
   }
+
+  @override
+  String get assistantMenuTitle => 'Assistant';
+
+  @override
+  String get assistantTitle => 'Staff Assistant';
+
+  @override
+  String get assistantIntro =>
+      'Speak, type, or photograph an invoice. I’ll prepare a draft you review before anything is saved.';
+
+  @override
+  String get assistantKindAuto => 'Auto';
+
+  @override
+  String get assistantKindPurchase => 'Purchase';
+
+  @override
+  String get assistantKindExpense => 'Expense';
+
+  @override
+  String get assistantKindProduction => 'Production';
+
+  @override
+  String get assistantKindCount => 'Count';
+
+  @override
+  String get assistantKindAsk => 'Ask';
+
+  @override
+  String get assistantBranchLabel => 'Branch';
+
+  @override
+  String get assistantTextHint => 'Type your request…';
+
+  @override
+  String get assistantSend => 'Send';
+
+  @override
+  String get assistantRecordStart => 'Tap to record';
+
+  @override
+  String get assistantRecordStop => 'Tap to stop and send';
+
+  @override
+  String get assistantRecordCancel => 'Cancel recording';
+
+  @override
+  String get assistantCamera => 'Camera';
+
+  @override
+  String get assistantGallery => 'Gallery';
+
+  @override
+  String get assistantSending => 'Reading your request…';
+
+  @override
+  String get assistantConfirming => 'Saving…';
+
+  @override
+  String get assistantTranscriptLabel => 'What I heard';
+
+  @override
+  String get assistantNewRequest => 'New request';
+
+  @override
+  String get assistantDiscard => 'Discard';
+
+  @override
+  String get assistantDoneTitle => 'Saved';
+
+  @override
+  String get assistantNoKinds =>
+      'Your account has no assistant actions yet. Ask a manager for access.';
+
+  @override
+  String get assistantLoadFailed => 'Couldn’t load the assistant.';
+
+  @override
+  String get assistantMicDenied =>
+      'Allow microphone access to record a voice note.';
+
+  @override
+  String get assistantRecordingFailed => 'Recording failed. Try again.';
+
+  @override
+  String get assistantRecordingTooShort => 'The voice note is too short.';
+
+  @override
+  String get assistantRecordingEmpty =>
+      'Nothing was recorded. Check the microphone and try again.';
+
+  @override
+  String get assistantAudioTooLarge => 'The voice note is too long to send.';
+
+  @override
+  String get assistantImageEmpty =>
+      'The photo couldn’t be read. Take it again.';
+
+  @override
+  String get assistantImageTooLarge => 'The photo is too large (8 MB max).';
+
+  @override
+  String get assistantNothingToSend =>
+      'Type something, record, or add a photo first.';
+
+  @override
+  String get assistantDraftIncomplete =>
+      'Complete the highlighted fields before confirming.';
+
+  @override
+  String assistantHeard(String text) {
+    return 'Heard: $text';
+  }
+
+  @override
+  String get assistantPurchaseTitle => 'Purchase invoice';
+
+  @override
+  String get assistantSupplierLabel => 'Supplier';
+
+  @override
+  String get assistantSupplierPick => 'Choose a supplier';
+
+  @override
+  String get assistantBillNoLabel => 'Bill no.';
+
+  @override
+  String get assistantBillDateLabel => 'Bill date';
+
+  @override
+  String get assistantPostingDateLabel => 'Posting date';
+
+  @override
+  String get assistantPaidLabel => 'Paid now';
+
+  @override
+  String get assistantPayCash => 'Cash';
+
+  @override
+  String get assistantPayInstapay => 'InstaPay';
+
+  @override
+  String get assistantPayChoose => 'Choose how it was paid';
+
+  @override
+  String get assistantPickItem => 'Choose an item';
+
+  @override
+  String get assistantCheckLine => 'Check this line';
+
+  @override
+  String get assistantQtyLabel => 'Qty';
+
+  @override
+  String get assistantRateLabel => 'Rate';
+
+  @override
+  String get assistantUomLabel => 'Unit';
+
+  @override
+  String assistantLineAmount(String amount) {
+    return 'Amount: $amount';
+  }
+
+  @override
+  String assistantComputedTotal(String amount) {
+    return 'Lines total: $amount';
+  }
+
+  @override
+  String assistantDocumentTotal(String amount) {
+    return 'Invoice total: $amount';
+  }
+
+  @override
+  String get assistantTotalMismatch =>
+      'The lines don’t add up to the invoice total. Check quantities and prices.';
+
+  @override
+  String get assistantAddLine => 'Add line';
+
+  @override
+  String get assistantNoLines => 'No lines. Add at least one.';
+
+  @override
+  String get assistantExpenseTitle => 'Expense';
+
+  @override
+  String get assistantExpenseReason => 'Reason';
+
+  @override
+  String get assistantExpensePaidFrom => 'Paid from';
+
+  @override
+  String assistantExpensePeriod(String from, String to) {
+    return 'Period: $from – $to';
+  }
+
+  @override
+  String get assistantProductionTitle => 'Production';
+
+  @override
+  String get assistantProducedAt => 'Produced at';
+
+  @override
+  String get assistantNow => 'Now';
+
+  @override
+  String assistantBomLabel(String bom) {
+    return 'Recipe: $bom';
+  }
+
+  @override
+  String get assistantBomDefault => 'Default recipe';
+
+  @override
+  String get assistantCountTitle => 'Stock count';
+
+  @override
+  String get assistantWarehouseLabel => 'Warehouse';
+
+  @override
+  String get assistantCountedQty => 'Counted';
+
+  @override
+  String assistantCurrentQty(String qty) {
+    return 'System: $qty';
+  }
+
+  @override
+  String get assistantRemarksLabel => 'Remarks';
+
+  @override
+  String get assistantDateLabel => 'Date';
+
+  @override
+  String get assistantAmountLabel => 'Amount';
+
+  @override
+  String get assistantItemLabel => 'Item';
+
+  @override
+  String get assistantAlreadyConfirmed =>
+      'This was already saved earlier. Nothing was posted again.';
 }

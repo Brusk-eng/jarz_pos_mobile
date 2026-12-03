@@ -19,6 +19,7 @@ import '../features/roster/presentation/roster_screen.dart';
 import '../features/attendance/presentation/attendance_screen.dart';
 import '../features/branch_access/presentation/branch_access_screen.dart';
 import '../features/shift_monitor/presentation/shift_monitor_screen.dart';
+import '../features/assistant/presentation/assistant_screen.dart';
 import '../features/purchase/presentation/purchase_screen.dart';
 import '../features/purchase_request/presentation/purchase_requests_screen.dart';
 import '../features/manufacturing/presentation/manufacturing_screen.dart';
@@ -517,6 +518,11 @@ final routerProvider = Provider<GoRouter>((ref) {
         path: AppRoutes.purchase,
         name: 'purchase',
         builder: (context, state) => const PurchaseScreen(),
+      ),
+      GoRoute(
+        path: AppRoutes.assistant,
+        name: 'assistant',
+        builder: (context, state) => const AssistantScreen(),
       ),
       GoRoute(
         path: AppRoutes.itemRequests,

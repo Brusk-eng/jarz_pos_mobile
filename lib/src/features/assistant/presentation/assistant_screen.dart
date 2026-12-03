@@ -1,0 +1,751 @@
+import 'package:flutter/foundation.dart' show kIsWeb;
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:image_picker/image_picker.dart';
+
+import '../../../core/localization/localization_extensions.dart';
+import '../../../core/localization/user_error_message.dart';
+import '../../../core/widgets/app_drawer.dart';
+import '../data/assistant_models.dart';
+import '../state/assistant_notifier.dart';
+import 'widgets/assistant_answer_view.dart';
+import 'widgets/assistant_card_parts.dart';
+import 'widgets/expense_draft_card.dart';
+import 'widgets/inventory_count_draft_card.dart';
+import 'widgets/production_draft_card.dart';
+import 'widgets/purchase_draft_card.dart';
+
+/// Staff Assistant: a voice note, typed text or an invoice photo becomes a
+/// draft the user edits and confirms. Nothing is posted until Confirm.
+class AssistantScreen extends ConsumerStatefulWidget {
+  const AssistantScreen({super.key});
+
+  @override
+  ConsumerState<AssistantScreen> createState() => _AssistantScreenState();
+}
+
+class _AssistantScreenState extends ConsumerState<AssistantScreen> {
+  final TextEditingController _text = TextEditingController();
+  final ImagePicker _picker = ImagePicker();
+
+  @override
+  void dispose() {
+    _text.dispose();
+    super.dispose();
+  }
+
+  AssistantNotifier get _notifier =>
+      ref.read(assistantNotifierProvider.notifier);
+
+  String _typedText() {
+    final text = _text.text.trim();
+    return text;
+  }
+
+  Future<void> _sendText() async {
+    final text = _typedText();
+    if (text.isEmpty) {
+      _notifier.sendText('');
+      return;
+    }
+    FocusScope.of(context).unfocus();
+    _text.clear();
+    await _notifier.sendText(text);
+  }
+
+  Future<void> _toggleMic(AssistantState state) async {
+    if (state.phase == AssistantPhase.recording) {
+      final text = _typedText();
+      _text.clear();
+      await _notifier.stopRecordingAndSend(text: text.isEmpty ? null : text);
+    } else {
+      FocusScope.of(context).unfocus();
+      await _notifier.startRecording();
+    }
+  }
+
+  Future<void> _pickImage(ImageSource source) async {
+    XFile? file;
+    try {
+      file = await _picker.pickImage(
+        source: source,
+        maxWidth: 2000,
+        imageQuality: 80,
+      );
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(context.userErrorMessage(e))),
+      );
+      return;
+    }
+    if (file == null || !mounted) return;
+    final bytes = await file.readAsBytes();
+    if (!mounted) return;
+    final text = _typedText();
+    _text.clear();
+    await _notifier.sendImage(
+      bytes,
+      mime: _imageMime(file),
+      text: text.isEmpty ? null : text,
+    );
+  }
+
+  static String _imageMime(XFile file) {
+    final declared = file.mimeType;
+    if (declared != null && declared.startsWith('image/')) return declared;
+    final name = file.name.toLowerCase();
+    if (name.endsWith('.png')) return 'image/png';
+    if (name.endsWith('.webp')) return 'image/webp';
+    if (name.endsWith('.heic')) return 'image/heic';
+    return 'image/jpeg';
+  }
+
+  String _errorText(Object error) {
+    final l10n = context.l10n;
+    if (error is AssistantLocalError) {
+      switch (error) {
+        case AssistantLocalError.micPermissionDenied:
+          return l10n.assistantMicDenied;
+        case AssistantLocalError.recordingFailed:
+          return l10n.assistantRecordingFailed;
+        case AssistantLocalError.recordingTooShort:
+          return l10n.assistantRecordingTooShort;
+        case AssistantLocalError.recordingEmpty:
+          return l10n.assistantRecordingEmpty;
+        case AssistantLocalError.audioTooLarge:
+          return l10n.assistantAudioTooLarge;
+        case AssistantLocalError.imageEmpty:
+          return l10n.assistantImageEmpty;
+        case AssistantLocalError.imageTooLarge:
+          return l10n.assistantImageTooLarge;
+        case AssistantLocalError.nothingToSend:
+          return l10n.assistantNothingToSend;
+        case AssistantLocalError.draftIncomplete:
+          return l10n.assistantDraftIncomplete;
+      }
+    }
+    // The server's own reason (a gate, a duplicate bill, a shortage) is what
+    // the user needs to fix the draft; fall back to the safe presenter.
+    return detailedServerMessage(error) ?? context.userErrorMessage(error);
+  }
+
+  String _kindLabel(String kind) {
+    final l10n = context.l10n;
+    switch (kind) {
+      case AssistantKind.purchaseInvoice:
+        return l10n.assistantKindPurchase;
+      case AssistantKind.expense:
+        return l10n.assistantKindExpense;
+      case AssistantKind.production:
+        return l10n.assistantKindProduction;
+      case AssistantKind.inventoryCount:
+        return l10n.assistantKindCount;
+      case AssistantKind.stockQuestion:
+        return l10n.assistantKindAsk;
+      default:
+        return kind;
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    final state = ref.watch(assistantNotifierProvider);
+
+    ref.listen<AssistantState>(assistantNotifierProvider, (prev, next) {
+      if (next.error != null && next.errorSerial != (prev?.errorSerial ?? 0)) {
+        ScaffoldMessenger.of(context)
+          ..hideCurrentSnackBar()
+          ..showSnackBar(SnackBar(content: Text(_errorText(next.error!))));
+      }
+    });
+
+    return Scaffold(
+      drawer: const AppDrawer(),
+      appBar: AppBar(
+        title: Text(l10n.assistantTitle),
+        actions: [
+          if (state.phase == AssistantPhase.answer ||
+              state.phase == AssistantPhase.done)
+            IconButton(
+              tooltip: l10n.assistantNewRequest,
+              icon: const Icon(Icons.add_comment_outlined),
+              onPressed: _notifier.reset,
+            ),
+        ],
+      ),
+      body: SafeArea(child: _buildBody(context, state)),
+    );
+  }
+
+  Widget _buildBody(BuildContext context, AssistantState state) {
+    final l10n = context.l10n;
+    if (state.bootstrapLoading && state.bootstrap == null) {
+      return const Center(child: CircularProgressIndicator());
+    }
+    if (state.bootstrap == null) {
+      return _CenteredMessage(
+        icon: Icons.cloud_off_outlined,
+        text: state.bootstrapError == null
+            ? l10n.assistantLoadFailed
+            : '${l10n.assistantLoadFailed}\n'
+                '${context.userErrorMessage(state.bootstrapError)}',
+        action: FilledButton.tonal(
+          onPressed: () => _notifier.loadBootstrap(),
+          child: Text(l10n.commonRetry),
+        ),
+      );
+    }
+    final boot = state.bootstrap!;
+    if (!boot.hasAnyKind) {
+      return _CenteredMessage(
+        icon: Icons.lock_outline,
+        text: l10n.assistantNoKinds,
+      );
+    }
+
+    final showInput =
+        state.acceptsInput || state.phase == AssistantPhase.recording;
+    return Column(
+      children: [
+        Expanded(
+          child: ListView(
+            padding: const EdgeInsets.fromLTRB(12, 12, 12, 24),
+            children: [
+              if (showInput) _buildSelectors(context, state, boot),
+              if (state.phase == AssistantPhase.idle && state.result == null)
+                Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 16),
+                  child: Text(
+                    l10n.assistantIntro,
+                    textAlign: TextAlign.center,
+                    style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                          color: Theme.of(context).colorScheme.onSurfaceVariant,
+                        ),
+                  ),
+                ),
+              if (state.sentImage != null &&
+                  state.phase != AssistantPhase.done)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 12),
+                  child: ClipRRect(
+                    borderRadius: BorderRadius.circular(8),
+                    child: Image.memory(
+                      state.sentImage!,
+                      height: 140,
+                      fit: BoxFit.cover,
+                      gaplessPlayback: true,
+                    ),
+                  ),
+                ),
+              if (state.phase == AssistantPhase.sending)
+                _BusyCard(text: l10n.assistantSending),
+              if (state.result != null &&
+                  state.phase != AssistantPhase.done) ...[
+                if (state.result!.transcript != null)
+                  _TranscriptCard(text: state.result!.transcript!),
+                for (final w in state.result!.warnings) _WarningBox(text: w),
+              ],
+              if (state.phase == AssistantPhase.answer && state.result != null)
+                AssistantAnswerView(result: state.result!),
+              if ((state.phase == AssistantPhase.draft ||
+                      state.phase == AssistantPhase.confirming) &&
+                  state.draft != null)
+                _buildDraft(context, state, boot),
+              if (state.phase == AssistantPhase.done &&
+                  state.confirmResult != null)
+                _DoneCard(
+                  result: state.confirmResult!,
+                  onNew: _notifier.reset,
+                ),
+            ],
+          ),
+        ),
+        if (showInput) _buildInputBar(context, state),
+      ],
+    );
+  }
+
+  Widget _buildSelectors(
+    BuildContext context,
+    AssistantState state,
+    AssistantBootstrap boot,
+  ) {
+    final l10n = context.l10n;
+    final enabled = state.phase != AssistantPhase.recording;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (boot.posProfiles.length > 1)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 8),
+            child: DropdownButtonFormField<String>(
+              key: ValueKey('ast-profile-${state.posProfile}'),
+              initialValue: state.posProfile,
+              isExpanded: true,
+              decoration: InputDecoration(
+                isDense: true,
+                labelText: l10n.assistantBranchLabel,
+                border: const OutlineInputBorder(),
+              ),
+              items: [
+                for (final p in boot.posProfiles)
+                  DropdownMenuItem(value: p.name, child: Text(p.name)),
+              ],
+              onChanged: !enabled
+                  ? null
+                  : (v) {
+                      if (v != null) _notifier.selectPosProfile(v);
+                    },
+            ),
+          ),
+        Wrap(
+          spacing: 6,
+          runSpacing: 0,
+          children: [
+            ChoiceChip(
+              label: Text(l10n.assistantKindAuto),
+              avatar: const Icon(Icons.auto_awesome, size: 16),
+              selected: state.selectedKind == null,
+              onSelected: enabled ? (_) => _notifier.selectKind(null) : null,
+            ),
+            for (final kind in boot.allowedKinds)
+              ChoiceChip(
+                label: Text(_kindLabel(kind)),
+                selected: state.selectedKind == kind,
+                onSelected: enabled
+                    ? (sel) => _notifier.selectKind(sel ? kind : null)
+                    : null,
+              ),
+          ],
+        ),
+        const SizedBox(height: 8),
+      ],
+    );
+  }
+
+  Widget _buildDraft(
+    BuildContext context,
+    AssistantState state,
+    AssistantBootstrap boot,
+  ) {
+    final l10n = context.l10n;
+    final draft = state.draft!;
+    final confirming = state.phase == AssistantPhase.confirming;
+    final enabled = !confirming;
+    final Widget card = switch (draft) {
+      PurchaseDraft d => PurchaseDraftCard(
+          draft: d,
+          enabled: enabled,
+          onChanged: _notifier.updateDraft,
+        ),
+      ExpenseDraft d => ExpenseDraftCard(
+          draft: d,
+          enabled: enabled,
+          onChanged: _notifier.updateDraft,
+        ),
+      ProductionDraft d => ProductionDraftCard(
+          draft: d,
+          enabled: enabled,
+          onChanged: _notifier.updateDraft,
+        ),
+      InventoryCountDraft d => InventoryCountDraftCard(
+          draft: d,
+          enabled: enabled,
+          posProfiles: boot.posProfiles,
+          onChanged: _notifier.updateDraft,
+        ),
+    };
+    return Card(
+      margin: const EdgeInsets.only(top: 4),
+      child: Padding(
+        padding: const EdgeInsets.all(12),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            // Keyed by request so a new draft never inherits the old one's
+            // text controllers.
+            KeyedSubtree(
+              key: ValueKey('draft-${state.result?.request}'),
+              child: card,
+            ),
+            const SizedBox(height: 16),
+            if (!draft.isComplete)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 8),
+                child: Text(
+                  l10n.assistantDraftIncomplete,
+                  style: Theme.of(context)
+                      .textTheme
+                      .bodySmall
+                      ?.copyWith(color: kAssistantWarnColor),
+                ),
+              ),
+            Row(
+              children: [
+                Expanded(
+                  child: OutlinedButton.icon(
+                    onPressed: confirming ? null : _notifier.discard,
+                    icon: const Icon(Icons.close),
+                    label: Text(l10n.assistantDiscard),
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: FilledButton.icon(
+                    onPressed: confirming || !draft.isComplete
+                        ? null
+                        : _notifier.confirm,
+                    icon: confirming
+                        ? const SizedBox(
+                            width: 18,
+                            height: 18,
+                            child: CircularProgressIndicator(strokeWidth: 2),
+                          )
+                        : const Icon(Icons.check),
+                    label: Text(
+                      confirming ? l10n.assistantConfirming : l10n.commonConfirm,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildInputBar(BuildContext context, AssistantState state) {
+    final l10n = context.l10n;
+    final theme = Theme.of(context);
+    final recording = state.phase == AssistantPhase.recording;
+    final canType = state.acceptsInput;
+    return Material(
+      elevation: 6,
+      color: theme.colorScheme.surface,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(8, 10, 8, 8),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            _MicButton(
+              recording: recording,
+              seconds: state.recordingSeconds,
+              maxSeconds: state.maxAudioSeconds,
+              onTap: () => _toggleMic(state),
+              onCancel: _notifier.cancelRecording,
+            ),
+            const SizedBox(height: 8),
+            Row(
+              children: [
+                if (!kIsWeb)
+                  IconButton(
+                    tooltip: l10n.assistantCamera,
+                    icon: const Icon(Icons.photo_camera_outlined),
+                    onPressed:
+                        canType ? () => _pickImage(ImageSource.camera) : null,
+                  ),
+                IconButton(
+                  tooltip: l10n.assistantGallery,
+                  icon: const Icon(Icons.photo_library_outlined),
+                  onPressed:
+                      canType ? () => _pickImage(ImageSource.gallery) : null,
+                ),
+                Expanded(
+                  child: TextField(
+                    controller: _text,
+                    enabled: canType || recording,
+                    minLines: 1,
+                    maxLines: 4,
+                    textInputAction: TextInputAction.send,
+                    onSubmitted: canType ? (_) => _sendText() : null,
+                    decoration: InputDecoration(
+                      isDense: true,
+                      hintText: l10n.assistantTextHint,
+                      border: const OutlineInputBorder(
+                        borderRadius: BorderRadius.all(Radius.circular(20)),
+                      ),
+                      contentPadding: const EdgeInsets.symmetric(
+                        horizontal: 14,
+                        vertical: 10,
+                      ),
+                    ),
+                  ),
+                ),
+                IconButton(
+                  tooltip: l10n.assistantSend,
+                  // Flips with the reading direction.
+                  icon: const Icon(Icons.send),
+                  onPressed: canType ? _sendText : null,
+                ),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+String _clock(int seconds) {
+  final m = seconds ~/ 60;
+  final s = (seconds % 60).toString().padLeft(2, '0');
+  return '$m:$s';
+}
+
+class _MicButton extends StatelessWidget {
+  const _MicButton({
+    required this.recording,
+    required this.seconds,
+    required this.maxSeconds,
+    required this.onTap,
+    required this.onCancel,
+  });
+
+  final bool recording;
+  final int seconds;
+  final int maxSeconds;
+  final VoidCallback onTap;
+  final VoidCallback onCancel;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    final theme = Theme.of(context);
+    final color = recording ? Colors.red.shade600 : theme.colorScheme.primary;
+    return Row(
+      mainAxisAlignment: MainAxisAlignment.center,
+      children: [
+        SizedBox(
+          width: 48,
+          child: recording
+              ? IconButton(
+                  tooltip: l10n.assistantRecordCancel,
+                  icon: const Icon(Icons.delete_outline),
+                  onPressed: onCancel,
+                )
+              : null,
+        ),
+        const SizedBox(width: 12),
+        Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Semantics(
+              button: true,
+              label: recording ? l10n.assistantRecordStop : l10n.assistantRecordStart,
+              child: Material(
+                color: color,
+                shape: const CircleBorder(),
+                elevation: recording ? 6 : 2,
+                child: InkWell(
+                  customBorder: const CircleBorder(),
+                  onTap: onTap,
+                  child: SizedBox(
+                    width: 72,
+                    height: 72,
+                    child: Icon(
+                      recording ? Icons.stop_rounded : Icons.mic,
+                      color: Colors.white,
+                      size: 36,
+                    ),
+                  ),
+                ),
+              ),
+            ),
+            const SizedBox(height: 4),
+            Text(
+              recording
+                  ? '${_clock(seconds)} / ${_clock(maxSeconds)}'
+                  : l10n.assistantRecordStart,
+              textDirection: recording ? TextDirection.ltr : null,
+              style: theme.textTheme.bodySmall?.copyWith(
+                color: recording ? color : theme.colorScheme.onSurfaceVariant,
+                fontWeight: recording ? FontWeight.w600 : null,
+              ),
+            ),
+            if (recording)
+              Text(
+                l10n.assistantRecordStop,
+                style: theme.textTheme.bodySmall,
+              ),
+          ],
+        ),
+        const SizedBox(width: 12),
+        const SizedBox(width: 48),
+      ],
+    );
+  }
+}
+
+class _BusyCard extends StatelessWidget {
+  const _BusyCard({required this.text});
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Row(
+          children: [
+            const SizedBox(
+              width: 22,
+              height: 22,
+              child: CircularProgressIndicator(strokeWidth: 2.5),
+            ),
+            const SizedBox(width: 12),
+            Expanded(child: Text(text)),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _TranscriptCard extends StatelessWidget {
+  const _TranscriptCard({required this.text});
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Container(
+      margin: const EdgeInsets.only(bottom: 8),
+      padding: const EdgeInsets.all(10),
+      decoration: BoxDecoration(
+        color: theme.colorScheme.surfaceContainerHighest,
+        borderRadius: BorderRadius.circular(8),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Icon(Icons.record_voice_over_outlined,
+                  size: 16, color: theme.colorScheme.onSurfaceVariant),
+              const SizedBox(width: 6),
+              Text(
+                context.l10n.assistantTranscriptLabel,
+                style: theme.textTheme.labelMedium,
+              ),
+            ],
+          ),
+          const SizedBox(height: 4),
+          SelectableText(text),
+        ],
+      ),
+    );
+  }
+}
+
+class _WarningBox extends StatelessWidget {
+  const _WarningBox({required this.text});
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      margin: const EdgeInsets.only(bottom: 8),
+      padding: const EdgeInsets.all(10),
+      decoration: BoxDecoration(
+        color: kAssistantWarnFill,
+        border: Border.all(color: kAssistantWarnColor),
+        borderRadius: BorderRadius.circular(8),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Icon(Icons.warning_amber_rounded, color: kAssistantWarnColor),
+          const SizedBox(width: 8),
+          Expanded(child: Text(text)),
+        ],
+      ),
+    );
+  }
+}
+
+class _DoneCard extends StatelessWidget {
+  const _DoneCard({required this.result, required this.onNew});
+
+  final AssistantConfirmResult result;
+  final VoidCallback onNew;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    final theme = Theme.of(context);
+    final doc = [
+      if (result.resultDoctype != null) result.resultDoctype!,
+      if (result.resultName != null) result.resultName!,
+    ].join(' ');
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(20),
+        child: Column(
+          children: [
+            Icon(Icons.check_circle, color: Colors.green.shade600, size: 56),
+            const SizedBox(height: 8),
+            Text(l10n.assistantDoneTitle, style: theme.textTheme.titleLarge),
+            if (doc.isNotEmpty) ...[
+              const SizedBox(height: 8),
+              SelectableText(
+                doc,
+                textDirection: TextDirection.ltr,
+                style: theme.textTheme.titleMedium,
+              ),
+            ],
+            if (result.message != null) ...[
+              const SizedBox(height: 8),
+              Text(result.message!, textAlign: TextAlign.center),
+            ],
+            if (result.alreadyConfirmed) ...[
+              const SizedBox(height: 8),
+              Text(
+                l10n.assistantAlreadyConfirmed,
+                textAlign: TextAlign.center,
+                style: theme.textTheme.bodySmall,
+              ),
+            ],
+            const SizedBox(height: 16),
+            FilledButton.icon(
+              onPressed: onNew,
+              icon: const Icon(Icons.add_comment_outlined),
+              label: Text(l10n.assistantNewRequest),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _CenteredMessage extends StatelessWidget {
+  const _CenteredMessage({required this.icon, required this.text, this.action});
+
+  final IconData icon;
+  final String text;
+  final Widget? action;
+
+  @override
+  Widget build(BuildContext context) {
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.all(24),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(icon, size: 48, color: Theme.of(context).colorScheme.outline),
+            const SizedBox(height: 12),
+            Text(text, textAlign: TextAlign.center),
+            if (action != null) ...[const SizedBox(height: 16), action!],
+          ],
+        ),
+      ),
+    );
+  }
+}

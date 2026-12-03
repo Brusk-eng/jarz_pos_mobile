@@ -691,6 +691,16 @@ class AppDrawer extends ConsumerWidget {
               selected: currentLocation == AppRoutes.reportsRevenueDashboard,
               onTap: () => navigate(AppRoutes.reportsRevenueDashboard),
             ),
+          // Staff Assistant: open to every logged-in user (the screen shows
+          // only the kinds the server allows), top level so it is one tap away.
+          ListTile(
+            dense: true,
+            visualDensity: VisualDensity.compact,
+            leading: const Icon(Icons.assistant_outlined),
+            title: Text(l10n.assistantMenuTitle),
+            selected: currentLocation == AppRoutes.assistant,
+            onTap: () => navigate(AppRoutes.assistant),
+          ),
           // Everything awaiting this user's approval, above the groups so it
           // is never hidden inside a collapsed one. Renders nothing when there
           // is nothing to do or the user approves nothing.

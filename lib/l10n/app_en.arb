@@ -12122,5 +12122,131 @@
         "type": "String"
       }
     }
-  }
+  },
+  "assistantMenuTitle": "Assistant",
+  "assistantTitle": "Staff Assistant",
+  "assistantIntro": "Speak, type, or photograph an invoice. I’ll prepare a draft you review before anything is saved.",
+  "assistantKindAuto": "Auto",
+  "assistantKindPurchase": "Purchase",
+  "assistantKindExpense": "Expense",
+  "assistantKindProduction": "Production",
+  "assistantKindCount": "Count",
+  "assistantKindAsk": "Ask",
+  "assistantBranchLabel": "Branch",
+  "assistantTextHint": "Type your request…",
+  "assistantSend": "Send",
+  "assistantRecordStart": "Tap to record",
+  "assistantRecordStop": "Tap to stop and send",
+  "assistantRecordCancel": "Cancel recording",
+  "assistantCamera": "Camera",
+  "assistantGallery": "Gallery",
+  "assistantSending": "Reading your request…",
+  "assistantConfirming": "Saving…",
+  "assistantTranscriptLabel": "What I heard",
+  "assistantNewRequest": "New request",
+  "assistantDiscard": "Discard",
+  "assistantDoneTitle": "Saved",
+  "assistantNoKinds": "Your account has no assistant actions yet. Ask a manager for access.",
+  "assistantLoadFailed": "Couldn’t load the assistant.",
+  "assistantMicDenied": "Allow microphone access to record a voice note.",
+  "assistantRecordingFailed": "Recording failed. Try again.",
+  "assistantRecordingTooShort": "The voice note is too short.",
+  "assistantRecordingEmpty": "Nothing was recorded. Check the microphone and try again.",
+  "assistantAudioTooLarge": "The voice note is too long to send.",
+  "assistantImageEmpty": "The photo couldn’t be read. Take it again.",
+  "assistantImageTooLarge": "The photo is too large (8 MB max).",
+  "assistantNothingToSend": "Type something, record, or add a photo first.",
+  "assistantDraftIncomplete": "Complete the highlighted fields before confirming.",
+  "assistantHeard": "Heard: {text}",
+  "@assistantHeard": {
+    "placeholders": {
+      "text": {
+        "type": "String"
+      }
+    }
+  },
+  "assistantPurchaseTitle": "Purchase invoice",
+  "assistantSupplierLabel": "Supplier",
+  "assistantSupplierPick": "Choose a supplier",
+  "assistantBillNoLabel": "Bill no.",
+  "assistantBillDateLabel": "Bill date",
+  "assistantPostingDateLabel": "Posting date",
+  "assistantPaidLabel": "Paid now",
+  "assistantPayCash": "Cash",
+  "assistantPayInstapay": "InstaPay",
+  "assistantPayChoose": "Choose how it was paid",
+  "assistantPickItem": "Choose an item",
+  "assistantCheckLine": "Check this line",
+  "assistantQtyLabel": "Qty",
+  "assistantRateLabel": "Rate",
+  "assistantUomLabel": "Unit",
+  "assistantLineAmount": "Amount: {amount}",
+  "@assistantLineAmount": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "assistantComputedTotal": "Lines total: {amount}",
+  "@assistantComputedTotal": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "assistantDocumentTotal": "Invoice total: {amount}",
+  "@assistantDocumentTotal": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "assistantTotalMismatch": "The lines don’t add up to the invoice total. Check quantities and prices.",
+  "assistantAddLine": "Add line",
+  "assistantNoLines": "No lines. Add at least one.",
+  "assistantExpenseTitle": "Expense",
+  "assistantExpenseReason": "Reason",
+  "assistantExpensePaidFrom": "Paid from",
+  "assistantExpensePeriod": "Period: {from} – {to}",
+  "@assistantExpensePeriod": {
+    "placeholders": {
+      "from": {
+        "type": "String"
+      },
+      "to": {
+        "type": "String"
+      }
+    }
+  },
+  "assistantProductionTitle": "Production",
+  "assistantProducedAt": "Produced at",
+  "assistantNow": "Now",
+  "assistantBomLabel": "Recipe: {bom}",
+  "@assistantBomLabel": {
+    "placeholders": {
+      "bom": {
+        "type": "String"
+      }
+    }
+  },
+  "assistantBomDefault": "Default recipe",
+  "assistantCountTitle": "Stock count",
+  "assistantWarehouseLabel": "Warehouse",
+  "assistantCountedQty": "Counted",
+  "assistantCurrentQty": "System: {qty}",
+  "@assistantCurrentQty": {
+    "placeholders": {
+      "qty": {
+        "type": "String"
+      }
+    }
+  },
+  "assistantRemarksLabel": "Remarks",
+  "assistantDateLabel": "Date",
+  "assistantAmountLabel": "Amount",
+  "assistantItemLabel": "Item",
+  "assistantAlreadyConfirmed": "This was already saved earlier. Nothing was posted again."
 }
