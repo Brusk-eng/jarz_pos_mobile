@@ -541,6 +541,10 @@ jobs:
 
       - name: Register Sentry release
         if: steps.plan.outputs.release_type != 'none'
+        # Release bookkeeping only: it must never block distribution. On
+        # 2026-12-04 `sentry-cli` went missing after the npm install and the
+        # production APK never reached Firebase or /pos/download/.
+        continue-on-error: true
         shell: bash
         env:
           SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
@@ -554,7 +558,9 @@ jobs:
             exit 0
           fi
 
-          npm install --global @sentry/cli
+          npm install --global @sentry/cli@2
+          export PATH="$(npm prefix --global)/bin:$PATH"
+          sentry-cli --version
 
           if ! sentry-cli releases info "$RELEASE_ID" >/dev/null 2>&1; then
             sentry-cli releases new -p "$SENTRY_PROJECT" "$RELEASE_ID"
