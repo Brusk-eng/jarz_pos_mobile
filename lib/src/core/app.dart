@@ -28,6 +28,7 @@ import '../features/app_update/state/app_update_provider.dart';
 import '../features/approvals/presentation/pending_approvals_widgets.dart';
 import '../features/kanban/providers/collect_cash_prompt.dart';
 import '../features/update_channel/presentation/shorebird_restart_gate.dart';
+import '../theme/pos_theme.dart';
 
 class JarzPosApp extends ConsumerWidget {
   const JarzPosApp({super.key});
@@ -60,29 +61,12 @@ class JarzPosApp extends ConsumerWidget {
           orElse: () => supported.first,
         );
       },
-      theme: ThemeData(
-        useMaterial3: true,
-        colorScheme: ColorScheme.fromSeed(seedColor: Colors.deepPurple),
-        appBarTheme: const AppBarTheme(centerTitle: true, elevation: 1),
+      theme: buildPosTheme(
         // Every app bar's menu button carries the pending-approvals badge, so
         // a manager sees that something needs them from any screen without
         // opening the side menu. Set here once instead of on 31 screens.
         actionIconTheme: ActionIconThemeData(
           drawerButtonIconBuilder: (_) => const PendingApprovalsMenuIcon(),
-        ),
-        cardTheme: const CardThemeData(
-          elevation: 2,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.all(Radius.circular(8)),
-          ),
-        ),
-        elevatedButtonTheme: ElevatedButtonThemeData(
-          style: ElevatedButton.styleFrom(
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(8),
-            ),
-            padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
-          ),
         ),
       ),
       routerConfig: router,

@@ -52,6 +52,7 @@ import 'package:jarz_pos/src/features/shift/state/shift_notifier.dart';
 
 import '../helpers/mock_services.dart';
 import '../helpers/test_helpers.dart';
+import 'package:jarz_pos/src/theme/pos_theme.dart';
 
 /// Where the guide expects to find them, relative to this test file.
 const _outDir = '../../web/docs/assets/img';
@@ -117,18 +118,9 @@ Future<void> _loadFonts() async {
 /// Inter for Latin with Tajawal behind it, which is how the app resolves
 /// Arabic on a real device (there via the system font, here via the bundled
 /// one). Without the fallback the Arabic pages render as boxes.
-ThemeData _theme() => ThemeData(
-      useMaterial3: true,
+ThemeData _theme() => buildPosTheme(
       fontFamily: 'Inter',
       fontFamilyFallback: const ['Tajawal', 'Roboto'],
-      colorScheme: ColorScheme.fromSeed(seedColor: Colors.deepPurple),
-      appBarTheme: const AppBarTheme(centerTitle: true, elevation: 1),
-      cardTheme: const CardThemeData(
-        elevation: 2,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.all(Radius.circular(8)),
-        ),
-      ),
     );
 
 // ── Harness ─────────────────────────────────────────────────────────────────

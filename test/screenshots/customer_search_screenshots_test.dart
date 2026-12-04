@@ -19,6 +19,7 @@ import 'package:jarz_pos/src/features/pos/data/models/draft_cart.dart';
 import 'package:jarz_pos/src/features/pos/data/repositories/draft_cart_repository.dart';
 import 'package:jarz_pos/src/features/pos/data/repositories/pos_repository.dart';
 import 'package:jarz_pos/src/features/pos/presentation/widgets/customer_search_widget.dart';
+import 'package:jarz_pos/src/theme/pos_theme.dart';
 
 const _customers = <Map<String, dynamic>>[
   {
@@ -124,11 +125,7 @@ Future<void> _loadFonts() async {
   ]);
 }
 
-ThemeData _appTheme() => ThemeData(
-  useMaterial3: true,
-  colorScheme: ColorScheme.fromSeed(seedColor: Colors.deepPurple),
-  appBarTheme: const AppBarTheme(centerTitle: true, elevation: 1),
-);
+ThemeData _appTheme() => buildPosTheme();
 
 /// Mirrors the POS screen: the customer bar is the topmost element, sitting
 /// directly under the app bar with the item grid below it.

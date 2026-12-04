@@ -695,7 +695,15 @@ class AppDrawer extends ConsumerWidget {
         padding: EdgeInsets.zero,
         children: [
           const DrawerHeader(
-            decoration: BoxDecoration(color: Colors.blue),
+            // Jarz plum into a berry-tinted plum. White text stays above 7:1
+            // across the whole gradient.
+            decoration: BoxDecoration(
+              gradient: LinearGradient(
+                colors: [Color(0xFF434057), Color(0xFF7A3D5E)],
+                begin: AlignmentDirectional.topStart,
+                end: AlignmentDirectional.bottomEnd,
+              ),
+            ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               mainAxisAlignment: MainAxisAlignment.end,
@@ -807,7 +815,7 @@ class _DrawerHeaderTitle extends StatelessWidget {
         const SizedBox(height: 8),
         Text(
           l10n.drawerHeaderSubtitle,
-          style: const TextStyle(color: Colors.white70, fontSize: 14),
+          style: const TextStyle(color: Color(0xE6FFFFFF), fontSize: 14),
         ),
       ],
     );

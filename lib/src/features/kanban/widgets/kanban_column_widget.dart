@@ -57,59 +57,49 @@ class _KanbanColumnWidgetState extends State<KanbanColumnWidget> {
 
   @override
   Widget build(BuildContext context) {
-    final baseColor = _hexToColor(widget.column.color);
-  final headerColor = baseColor.withValues(alpha: 0.85);
+    final accent = kanbanColumnAccent(widget.column);
+    final accentInk = kanbanAccentInk(accent);
 
     return AnimatedContainer(
       duration: const Duration(milliseconds: 220),
       curve: Curves.easeOutQuart,
       margin: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
       decoration: BoxDecoration(
-        gradient: LinearGradient(
-          colors: [baseColor.withValues(alpha: 0.55), baseColor.withValues(alpha: 0.2)],
-          begin: AlignmentDirectional.topStart,
-          end: AlignmentDirectional.bottomEnd,
+        // A soft neutral lane, faintly tinted by the state's accent, so the
+        // white cards lift off it and the red/yellow delivery cues on the
+        // cards stay the loudest colour on the board.
+        color: Color.alphaBlend(
+          accent.withValues(alpha: _isDragOver ? 0.10 : 0.04),
+          const Color(0xFFF0EFF5),
         ),
-        borderRadius: BorderRadius.circular(14),
+        borderRadius: BorderRadius.circular(16),
         border: Border.all(
-          color: _isDragOver ? Colors.blueAccent : Colors.grey[300]!,
+          color: _isDragOver ? accent : const Color(0xFFE3E0EA),
           width: _isDragOver ? 2 : 1,
         ),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.04),
-            blurRadius: 8,
-            offset: const Offset(0, 4),
-          ),
-        ],
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // Header
-          AnimatedContainer(
-            duration: const Duration(milliseconds: 200),
-            padding: const EdgeInsets.fromLTRB(16, 14, 12, 12),
-            width: double.infinity,
+          // State accent strip: tells the columns apart at a glance.
+          Container(
+            height: 4,
             decoration: BoxDecoration(
-              color: headerColor,
-              borderRadius: const BorderRadius.only(
-                topLeft: Radius.circular(14),
-                topRight: Radius.circular(14),
-              ),
-              boxShadow: _isDragOver
-                  ? [
-                      BoxShadow(
-                        color: Colors.blueAccent.withValues(alpha: 0.25),
-                        blurRadius: 12,
-                        spreadRadius: 1,
-                        offset: const Offset(0, 4),
-                      )
-                    ]
-                  : null,
+              color: accent,
+              borderRadius: const BorderRadius.vertical(top: Radius.circular(16)),
             ),
+          ),
+          // Header
+          Padding(
+            padding: const EdgeInsets.fromLTRB(14, 10, 10, 8),
             child: Row(
               children: [
+                Container(
+                  width: 10,
+                  height: 10,
+                  decoration: BoxDecoration(color: accent, shape: BoxShape.circle),
+                ),
+                const SizedBox(width: 8),
                 Expanded(
                   child: Text(
                     localizedKanbanState(context, widget.column.name),
@@ -118,32 +108,29 @@ class _KanbanColumnWidgetState extends State<KanbanColumnWidget> {
                     style: const TextStyle(
                       fontSize: 15,
                       fontWeight: FontWeight.w700,
-                      letterSpacing: 0.3,
+                      color: Color(0xFF2E2B3F),
                     ),
                   ),
                 ),
                 AnimatedScale(
                   duration: const Duration(milliseconds: 180),
+                  curve: Curves.easeOutBack,
                   scale: _isDragOver ? 1.15 : 1,
                   child: Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                     decoration: BoxDecoration(
-                      color: Colors.white,
+                      color: Color.alphaBlend(
+                        accent.withValues(alpha: 0.16),
+                        Colors.white,
+                      ),
                       borderRadius: BorderRadius.circular(30),
-                      boxShadow: [
-                        BoxShadow(
-                          color: Colors.black.withValues(alpha: 0.12),
-                          blurRadius: 6,
-                          offset: const Offset(0, 2),
-                        )
-                      ],
                     ),
                     child: Text(
                       widget.invoices.length.toString(),
                       style: TextStyle(
                         fontSize: 12,
                         fontWeight: FontWeight.bold,
-                        color: _isDragOver ? Colors.blueAccent : Colors.black87,
+                        color: accentInk,
                       ),
                     ),
                   ),
@@ -198,11 +185,11 @@ class _KanbanColumnWidgetState extends State<KanbanColumnWidget> {
                   decoration: BoxDecoration(
                     borderRadius: BorderRadius.circular(12),
                     border: highlight
-                        ? Border.all(color: Colors.blueAccent, width: 2, strokeAlign: BorderSide.strokeAlignOutside)
+                        ? Border.all(color: accent, width: 2, strokeAlign: BorderSide.strokeAlignOutside)
                         : null,
           gradient: highlight
             ? LinearGradient(
-              colors: [Colors.blue.withValues(alpha: 0.08), Colors.blue.withValues(alpha: 0.02)],
+              colors: [accent.withValues(alpha: 0.08), accent.withValues(alpha: 0.02)],
                             begin: Alignment.topCenter,
                             end: Alignment.bottomCenter,
                           )
@@ -435,10 +422,40 @@ class _KanbanColumnWidgetState extends State<KanbanColumnWidget> {
     );
   }
 
-  Color _hexToColor(String hexString) {
-    final buffer = StringBuffer();
-    if (hexString.length == 6 || hexString.length == 7) buffer.write('ff');
-    buffer.write(hexString.replaceFirst('#', ''));
-    return Color(int.parse(buffer.toString(), radix: 16));
+}
+
+/// The accent colour for a Kanban column, chosen on the client by state.
+///
+/// The server's column colours never matched the live state names (see
+/// `kanban.py`), so every production column arrived as the same #F5F5F5 grey.
+/// Red and amber are deliberately not used: they belong to the late /
+/// due-soon delivery cues on the cards.
+Color kanbanColumnAccent(KanbanColumn column) {
+  final key = '${column.id} ${column.name}'.toLowerCase();
+  if (key.contains('return')) return const Color(0xFFD9488F); // berry pink
+  if (key.contains('cancel')) return const Color(0xFF94A3B8); // slate
+  if (key.contains('out for') || key.contains('out_for')) {
+    return const Color(0xFF0D9488); // teal
   }
+  if (key.contains('deliver') || key.contains('complet')) {
+    return const Color(0xFF16A34A); // green
+  }
+  if (key.contains('ready')) return const Color(0xFF0284C7); // sky
+  if (key.contains('progress') ||
+      key.contains('prepar') ||
+      key.contains('process')) {
+    return const Color(0xFF7C3AED); // violet
+  }
+  if (key.contains('recie') || key.contains('recei')) {
+    return const Color(0xFF2563EB); // blue
+  }
+  return const Color(0xFF6E6B80); // muted plum
+}
+
+/// A dark shade of [accent] for text on a light tint of it (the count pill).
+/// Lightness 0.20 keeps every accent at 6.3:1 or more on its 16% tint (teal is
+/// the weakest; 0.28 left teal and green under AA).
+Color kanbanAccentInk(Color accent) {
+  final hsl = HSLColor.fromColor(accent);
+  return hsl.withLightness(0.20).toColor();
 }
