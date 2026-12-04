@@ -1,5 +1,7 @@
 import 'package:latlong2/latlong.dart';
 
+import 'courier_tracking_models.dart';
+
 /// Fallback TTL used when the payload carries none (or a nonsense one).
 ///
 /// Matches the backend default for `get_live_positions`. A position lives in
@@ -61,6 +63,13 @@ class CourierPosition {
     required this.branchAsOf,
     required this.ttl,
     required this.fetchedAt,
+    this.partyType,
+    this.party,
+    this.status,
+    this.statusSince,
+    this.onDuty,
+    this.orders = const [],
+    this.today,
   });
 
   /// Stable identity used to keep the detail sheet pinned to the same courier
@@ -92,8 +101,36 @@ class CourierPosition {
   /// Device clock at the moment the response landed.
   final DateTime fetchedAt;
 
+  /// `party_type` / `party`, needed to ask for the courier's route. Null on a
+  /// server older than the courier-tracking phase-1 fields.
+  final String? partyType;
+  final String? party;
+
+  /// Server-classified status; null on an older server.
+  final CourierLiveStatus? status;
+
+  /// When [status] began; null when unknown.
+  final DateTime? statusSince;
+
+  /// Open Courier Duty or Courier Run; null on an older server.
+  final bool? onDuty;
+
+  /// Invoices Out for Delivery with this courier right now.
+  final List<CourierOrderInHand> orders;
+
+  /// Today's delivered / failed / distance; null on an older server.
+  final CourierTodayStats? today;
+
   /// Whether this courier can be drawn on the map at all.
   bool get hasFix => point != null;
+
+  /// [status], falling back to "offline" for a courier with no fix.
+  CourierLiveStatus? get effectiveStatus =>
+      status ?? (point == null ? CourierLiveStatus.offline : null);
+
+  /// Whether `get_route` can be asked about this courier.
+  bool get canLoadRoute =>
+      (partyType ?? '').isNotEmpty && (party ?? '').isNotEmpty;
 
   /// How old the fix is at [now].
   ///
@@ -152,16 +189,44 @@ class CourierPosition {
       'name',
     ]);
 
+    final rawOrders = json['orders'];
+    final rawToday = json['today'];
+    final partyType = _firstString(json, const ['party_type']);
+    final party = _firstString(json, const ['party']);
+
     return CourierPosition(
       id: id.isNotEmpty ? id : name,
       displayName: name.isNotEmpty ? name : id,
       branch: _firstString(json, const ['branch']).ifEmpty(branch),
       point: _asPoint(lat, lng),
-      timestamp: _asDateTime(json['ts'] ?? json['timestamp']),
+      // A courier on duty with no live fix still carries the run's last ping,
+      // so their age reads as "offline 25 min" rather than "unknown".
+      timestamp: _asDateTime(
+        json['ts'] ?? json['timestamp'] ?? json['last_ping_on'],
+      ),
       accuracyMeters: _asDouble(json['accuracy_m'] ?? json['accuracy']),
       branchAsOf: branchAsOf,
       ttl: ttl,
       fetchedAt: fetchedAt,
+      partyType: partyType.isEmpty ? null : partyType,
+      party: party.isEmpty ? null : party,
+      status: parseCourierLiveStatus(json['status']),
+      statusSince: _asDateTime(json['status_since']),
+      onDuty: parseBool(json['on_duty']),
+      orders: rawOrders is List
+          ? rawOrders
+                .whereType<Map>()
+                .map(
+                  (e) => CourierOrderInHand.fromJson(
+                    Map<String, dynamic>.from(e),
+                  ),
+                )
+                .where((o) => o.invoice.isNotEmpty)
+                .toList()
+          : const [],
+      today: rawToday is Map
+          ? CourierTodayStats.fromJson(Map<String, dynamic>.from(rawToday))
+          : null,
     );
   }
 }

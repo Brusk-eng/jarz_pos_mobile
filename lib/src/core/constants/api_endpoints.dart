@@ -865,6 +865,12 @@ abstract final class ApiEndpoints {
   // a colleague's live position.
   static const getLiveCourierPositions =
       '/api/method/jarz_courier.api.tracking.get_live_positions';
+  // One courier's day (points, stops, orders, alerts) and the per-courier day
+  // summary. Same manager-only, branch-scoped gate; read from the DB.
+  static const getCourierRoute =
+      '/api/method/jarz_courier.api.tracking.get_route';
+  static const getCourierDaySummary =
+      '/api/method/jarz_courier.api.tracking.get_courier_day_summary';
 
   // ── Customer tracking link + order timeline (courier launch) ─────────
   // Staff share the customer's public tracking link (and delivery code) from

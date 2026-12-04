@@ -63,6 +63,9 @@ import '../features/shift/presentation/shift_start_screen.dart';
 import '../features/shift/presentation/shift_end_screen.dart';
 import '../features/trips/screens/trips_screen.dart';
 import '../features/fleet/presentation/screens/fleet_map_screen.dart';
+import '../features/fleet/presentation/courier_tracking_routes.dart';
+import '../features/fleet/presentation/screens/courier_day_replay_screen.dart';
+import '../features/fleet/presentation/screens/couriers_day_report_screen.dart';
 import '../features/courier_alerts/presentation/courier_alerts_screen.dart';
 import '../features/reports/presentation/reports_screen.dart';
 import '../features/reports/presentation/screens/shipping_analytics_screen.dart';
@@ -745,6 +748,32 @@ final routerProvider = Provider<GoRouter>((ref) {
         path: AppRoutes.fleetMap,
         name: 'fleet-map',
         builder: (context, state) => const FleetMapScreen(),
+      ),
+      // Same audience as the live map; each screen applies the role gate
+      // itself (canViewLiveCourierMapProvider), as FleetMapScreen does.
+      GoRoute(
+        path: AppRoutes.fleetDay,
+        name: 'fleet-day',
+        builder: (context, state) {
+          final query = state.uri.queryParameters;
+          final date = parseCourierDayDate(query[CourierDayParams.date]);
+          return CourierDayReplayScreen(
+            partyType: query[CourierDayParams.partyType],
+            party: query[CourierDayParams.party],
+            courierName: query[CourierDayParams.name],
+            date: date,
+            initialAt: parseCourierDayAt(query[CourierDayParams.at], date),
+          );
+        },
+      ),
+      GoRoute(
+        path: AppRoutes.fleetReport,
+        name: 'fleet-report',
+        builder: (context, state) => CouriersDayReportScreen(
+          initialDate: parseCourierDayDate(
+            state.uri.queryParameters[CourierDayParams.date],
+          ),
+        ),
       ),
       GoRoute(
         path: AppRoutes.reports,

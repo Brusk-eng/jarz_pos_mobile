@@ -3,6 +3,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/localization/localization_extensions.dart';
 import '../../../core/localization/localized_formatters.dart';
+import '../../fleet/presentation/courier_tracking_labels.dart';
+import '../../fleet/presentation/courier_tracking_routes.dart';
 import '../../user_admin/presentation/widgets/user_admin_widgets.dart';
 import '../data/courier_alert_models.dart';
 import '../data/courier_alerts_repository.dart';
@@ -64,6 +66,28 @@ class _CourierAlertSheetState extends ConsumerState<CourierAlertSheet> {
         _error = e;
       });
     }
+  }
+
+  bool _canShowOnMap(CourierAlert alert) =>
+      (alert.party ?? '').isNotEmpty &&
+      (alert.partyType ?? '').isNotEmpty &&
+      alert.detectedOn != null;
+
+  /// Closes the sheet and opens the courier's day replay at the alert time.
+  void _showOnMap(CourierAlert alert) {
+    final at = alert.detectedOn!;
+    // Resolve the router before the sheet's context is torn down.
+    final navigator = Navigator.of(context);
+    final outer = navigator.context;
+    navigator.pop();
+    openCourierDayReplay(
+      outer,
+      partyType: alert.partyType,
+      party: alert.party,
+      name: alert.partyName,
+      date: at,
+      at: at,
+    );
   }
 
   @override
@@ -141,6 +165,18 @@ class _CourierAlertSheetState extends ConsumerState<CourierAlertSheet> {
               ),
               row(l10n.courierAlertsFieldDetails, alert.details),
               row(l10n.courierAlertsFieldNote, alert.reviewNote),
+              // The courier's day, scrubbed to the moment of the alert.
+              if (_canShowOnMap(alert)) ...[
+                const SizedBox(height: 8),
+                Align(
+                  alignment: AlignmentDirectional.centerStart,
+                  child: OutlinedButton.icon(
+                    onPressed: _busy ? null : () => _showOnMap(alert),
+                    icon: const Icon(Icons.map_outlined, size: 18),
+                    label: Text(CourierTrackingLabels.of(context).showOnMap),
+                  ),
+                ),
+              ],
               if (alert.isOpen) ...[
                 const SizedBox(height: 12),
                 TextField(

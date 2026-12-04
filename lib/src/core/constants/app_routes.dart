@@ -96,6 +96,14 @@ abstract final class AppRoutes {
   /// couriers, who may see their own run but never a colleague's position.
   static const fleetMap = '/fleet';
 
+  /// One courier's day replayed on a map: `?party_type=&party=&date=&at=`.
+  /// Same audience as [fleetMap].
+  static const fleetDay = '/fleet/day';
+
+  /// Every courier's day totals for a date (`?date=`). Same audience as
+  /// [fleetMap].
+  static const fleetReport = '/fleet/report';
+
   /// Courier anomaly alerts (Detour, Speeding, Mock GPS ...). Same audience as
   /// [fleetMap]: the line-manager tier.
   static const courierAlerts = '/courier-alerts';

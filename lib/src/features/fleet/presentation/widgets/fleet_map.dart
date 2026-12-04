@@ -20,6 +20,8 @@ class FleetMap extends StatelessWidget {
     required this.onMarkerTap,
     this.tileProvider,
     this.fallbackCenter = const LatLng(30.05, 31.24), // Cairo
+    this.mapController,
+    this.underlays = const [],
   });
 
   /// Only couriers with a usable fix; unlocated ones are surfaced elsewhere.
@@ -34,6 +36,13 @@ class FleetMap extends StatelessWidget {
   final TileProvider? tileProvider;
   final LatLng fallbackCenter;
 
+  /// Lets the screen focus a courier or fit a route.
+  final MapController? mapController;
+
+  /// Layers drawn between the tiles and the courier markers — the selected
+  /// courier's path, stops and order pins — so the live dots stay on top.
+  final List<Widget> underlays;
+
   @override
   Widget build(BuildContext context) {
     final points = [
@@ -42,6 +51,7 @@ class FleetMap extends StatelessWidget {
     ];
 
     return FlutterMap(
+      mapController: mapController,
       options: MapOptions(
         initialCenter: points.isNotEmpty ? points.first : fallbackCenter,
         initialZoom: 13,
@@ -64,6 +74,7 @@ class FleetMap extends StatelessWidget {
           maxZoom: 19,
           tileProvider: tileProvider,
         ),
+        ...underlays,
         MarkerLayer(
           markers: [
             for (final courier in _paintOrder(couriers))

@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/constants/api_endpoints.dart';
 import '../../../core/network/dio_provider.dart';
+import 'models/courier_tracking_models.dart';
 import 'models/fleet_models.dart';
 
 final fleetRepositoryProvider = Provider<FleetRepository>((ref) {
@@ -77,9 +78,87 @@ class FleetRepository {
     return FleetSnapshot.fromJson(map, fetchedAt: DateTime.now());
   }
 
+  /// One courier's whole day from `get_route`: the path, stops, orders and
+  /// alerts. Read from the DB, so safe to re-read every minute while a
+  /// courier is selected.
+  Future<CourierRoute> getCourierRoute({
+    required String partyType,
+    required String party,
+    required DateTime date,
+  }) async {
+    final map = await _post(ApiEndpoints.getCourierRoute, {
+      'party_type': partyType,
+      'party': party,
+      'date': fleetApiDate(date),
+    });
+    return CourierRoute.fromJson(map);
+  }
+
+  /// One row per courier for [date] from `get_courier_day_summary`.
+  Future<List<CourierDaySummary>> getCourierDaySummary({
+    required DateTime date,
+    String? branch,
+  }) async {
+    final Response<dynamic> response;
+    try {
+      response = await _dio.post(
+        ApiEndpoints.getCourierDaySummary,
+        data: {
+          'date': fleetApiDate(date),
+          if (branch != null && branch.trim().isNotEmpty) 'branch': branch.trim(),
+        },
+      );
+    } on DioException catch (error) {
+      if (error.response?.statusCode == 403) {
+        throw const FleetPermissionDeniedException();
+      }
+      rethrow;
+    }
+    final payload = _unwrap(response.data);
+    if (payload is Map && payload['success'] == false) {
+      throw FleetMalformedResponseException(
+        (payload['error'] ?? payload['message'] ?? 'request rejected')
+            .toString(),
+      );
+    }
+    return parseCourierDaySummaries(payload);
+  }
+
+  Future<Map<String, dynamic>> _post(
+    String endpoint,
+    Map<String, dynamic> data,
+  ) async {
+    final Response<dynamic> response;
+    try {
+      response = await _dio.post(endpoint, data: data);
+    } on DioException catch (error) {
+      if (error.response?.statusCode == 403) {
+        throw const FleetPermissionDeniedException();
+      }
+      rethrow;
+    }
+    final payload = _unwrap(response.data);
+    if (payload is! Map) {
+      throw const FleetMalformedResponseException('expected a JSON object');
+    }
+    final map = Map<String, dynamic>.from(payload);
+    if (map['success'] == false) {
+      throw FleetMalformedResponseException(
+        (map['error'] ?? map['message'] ?? 'request rejected').toString(),
+      );
+    }
+    return map;
+  }
+
   /// Unwraps Frappe's `{ "message": ... }` envelope.
   dynamic _unwrap(dynamic data) {
     if (data is Map && data.containsKey('message')) return data['message'];
     return data;
   }
 }
+
+/// `YYYY-MM-DD`, the date format every tracking endpoint takes.
+String fleetApiDate(DateTime date) =>
+    '${date.year.toString().padLeft(4, '0')}-'
+    '${date.month.toString().padLeft(2, '0')}-'
+    '${date.day.toString().padLeft(2, '0')}';

@@ -13,6 +13,7 @@ import '../../features/pos/state/pos_notifier.dart';
 import '../../features/shift/state/shift_notifier.dart';
 import '../../features/labels/state/labels_notifier.dart';
 import '../../features/courier_alerts/state/courier_alerts_providers.dart';
+import '../../features/fleet/presentation/courier_tracking_labels.dart';
 import '../../features/purchase_request/state/purchase_request_notifier.dart';
 import '../../features/approvals/presentation/pending_approvals_widgets.dart';
 import '../../features/checklists/state/checklist_providers.dart';
@@ -248,6 +249,14 @@ class AppDrawer extends ConsumerWidget {
           icon: Icons.map_outlined,
           title: l10n.menuLiveCourierMap,
           onTap: () => navigate(AppRoutes.fleetMap),
+        ),
+      // Per-courier day report (and, from it, the day replay). Same audience
+      // and the same server gate as the live map.
+      if (canViewLiveCourierMap)
+        navTile(
+          icon: Icons.insights_outlined,
+          title: CourierTrackingLabels.of(context).reportMenu,
+          onTap: () => navigate(AppRoutes.fleetReport),
         ),
       // Same audience as the map: `jarz_courier.api.alerts` is gated on
       // `ROLES.COURIER_MAP_VIEWER`.
@@ -571,6 +580,8 @@ class AppDrawer extends ConsumerWidget {
         routes: const [
           AppRoutes.trips,
           AppRoutes.fleetMap,
+          AppRoutes.fleetReport,
+          AppRoutes.fleetDay,
           AppRoutes.courierAlerts,
         ],
         // The group starts collapsed, so a dot on the header is the only sign
