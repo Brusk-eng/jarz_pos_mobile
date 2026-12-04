@@ -276,6 +276,50 @@ class _InboxBody extends ConsumerWidget {
             ],
           ),
         ),
+        if (ref.watch(chatBusinessNumbersProvider).valueOrNull
+            case final numbers? when numbers.length > 1)
+          SizedBox(
+            height: 48,
+            child: ListView(
+              key: const ValueKey('chat-number-filters'),
+              scrollDirection: Axis.horizontal,
+              padding: const EdgeInsets.symmetric(horizontal: 12),
+              children: [
+                Padding(
+                  padding: const EdgeInsetsDirectional.only(end: 6),
+                  child: ChoiceChip(
+                    key: const ValueKey('chat-filter-number-all'),
+                    label: Text(chatBi(context, 'All numbers', 'كل الأرقام')),
+                    selected: filter.businessNumber == null,
+                    onSelected: (_) =>
+                        onFilter(filter.copyWith(clearBusinessNumber: true)),
+                  ),
+                ),
+                for (final number in numbers)
+                  Padding(
+                    padding: const EdgeInsetsDirectional.only(end: 6),
+                    child: ChoiceChip(
+                      key: ValueKey('chat-filter-number-${number.name}'),
+                      avatar: const Icon(Icons.phone_outlined, size: 16),
+                      label: Text(
+                        number.isMain
+                            ? chatBi(context, 'Main number', 'الرقم الرئيسي')
+                            : number.label,
+                      ),
+                      selected: filter.businessNumber == number.name,
+                      onSelected: (selected) => onFilter(
+                        selected
+                            ? filter.copyWith(
+                                businessNumber: number.name,
+                                channel: ChatChannels.whatsApp,
+                              )
+                            : filter.copyWith(clearBusinessNumber: true),
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+          ),
         SizedBox(
           height: 48,
           child: ListView(

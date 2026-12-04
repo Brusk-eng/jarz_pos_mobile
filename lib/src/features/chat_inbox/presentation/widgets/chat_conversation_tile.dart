@@ -169,6 +169,20 @@ class ChatConversationTile extends StatelessWidget {
                 Directionality.of(context),
               ),
             ),
+          if (summary.businessNumberDisplay != null)
+            Padding(
+              padding: const EdgeInsets.only(top: 2),
+              child: Align(
+                alignment: AlignmentDirectional.centerStart,
+                child: KeyedSubtree(
+                  key: ValueKey('chat-number-badge-${summary.name}'),
+                  child: _Pill(
+                    label: '\u{1F4CD} ${summary.businessNumberDisplay}',
+                    color: theme.colorScheme.tertiary,
+                  ),
+                ),
+              ),
+            ),
           if (waiting != null || summary.assignedToName != null)
             Padding(
               padding: const EdgeInsets.only(top: 2),

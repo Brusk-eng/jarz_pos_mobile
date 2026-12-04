@@ -629,6 +629,14 @@ class _ChatThreadScreenState extends ConsumerState<ChatThreadScreen> {
                       style: Theme.of(context).textTheme.bodySmall,
                     ),
                   ),
+                  if (state.conversation.businessNumberDisplay != null)
+                    Text(
+                      '\u{1F4CD} ${state.conversation.businessNumberDisplay}',
+                      key: const ValueKey('chat-thread-number'),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: Theme.of(context).textTheme.bodySmall,
+                    ),
                 ],
               ),
         actions: state == null
@@ -908,6 +916,7 @@ class _ThreadBody extends StatelessWidget {
                   final message = messages[messages.length - 1 - index];
                   return ChatMessageBubble(
                     message: message,
+                    onBranchNumber: state.conversation.isBranchNumber,
                     showReceipts: state.conversation.channel !=
                             ChatChannels.facebookComment &&
                         state.conversation.channel !=

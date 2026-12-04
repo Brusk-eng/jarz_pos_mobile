@@ -264,6 +264,30 @@ class ChatConversationSummary {
   /// the server omits it.
   final int openNotes;
 
+  /// The company WhatsApp number this chat is on: a `Jarz WhatsApp Number`
+  /// name, or null for the main number (and for non-WhatsApp channels, and
+  /// an older server that does not send it).
+  final String? businessNumber;
+
+  /// Display label of [businessNumber] (e.g. "Dokki branch").
+  final String? businessNumberLabel;
+
+  /// POS Profile the number belongs to.
+  final String? businessBranch;
+
+  /// True for a WhatsApp chat on a branch (non-main) number.
+  bool get isBranchNumber =>
+      channel == ChatChannels.whatsApp &&
+      businessNumber != null &&
+      businessNumber!.isNotEmpty;
+
+  /// What to show for the branch number: the label, else the number name.
+  String? get businessNumberDisplay {
+    if (!isBranchNumber) return null;
+    final label = businessNumberLabel;
+    return (label != null && label.isNotEmpty) ? label : businessNumber;
+  }
+
   const ChatConversationSummary({
     required this.name,
     this.channel = '',
@@ -294,6 +318,9 @@ class ChatConversationSummary {
     this.canApproveFacts = false,
     this.approveInfoKnown = false,
     this.openNotes = 0,
+    this.businessNumber,
+    this.businessNumberLabel,
+    this.businessBranch,
   });
 
   factory ChatConversationSummary.fromJson(dynamic raw) {
@@ -339,6 +366,9 @@ class ChatConversationSummary {
       canApproveFacts: chatBool(json['can_approve_facts']),
       approveInfoKnown: json.containsKey('can_approve_facts'),
       openNotes: chatInt(json['open_notes']),
+      businessNumber: chatNullableString(json['business_number']),
+      businessNumberLabel: chatNullableString(json['business_number_label']),
+      businessBranch: chatNullableString(json['business_branch']),
     );
   }
 
@@ -396,6 +426,9 @@ class ChatConversationSummary {
       contactCategory: contactCategory,
       contactCategorySource: contactCategorySource,
       contactCategoryReason: contactCategoryReason,
+      businessNumber: businessNumber,
+      businessNumberLabel: businessNumberLabel,
+      businessBranch: businessBranch,
       canSendMedia: canSendMedia,
       reactionChoices: reactionChoices,
       mediaInfoKnown: mediaInfoKnown,
@@ -435,6 +468,9 @@ class ChatConversationSummary {
       contactCategory: contactCategory,
       contactCategorySource: contactCategorySource,
       contactCategoryReason: contactCategoryReason,
+      businessNumber: businessNumber,
+      businessNumberLabel: businessNumberLabel,
+      businessBranch: businessBranch,
       canSendMedia: takeMedia ? previous.canSendMedia : canSendMedia,
       reactionChoices: takeMedia ? previous.reactionChoices : reactionChoices,
       mediaInfoKnown: mediaInfoKnown || takeMedia,
@@ -1480,6 +1516,82 @@ class ChatModeratorMetrics {
   }
 }
 
+/// A company WhatsApp number (`get_business_numbers` row).
+class ChatBusinessNumber {
+  /// `main` or a `Jarz WhatsApp Number` name.
+  final String name;
+  final String label;
+  final String? displayPhoneNumber;
+  final String? posProfile;
+  final bool isMain;
+  final bool enabled;
+
+  const ChatBusinessNumber({
+    required this.name,
+    this.label = '',
+    this.displayPhoneNumber,
+    this.posProfile,
+    this.isMain = false,
+    this.enabled = true,
+  });
+
+  factory ChatBusinessNumber.fromJson(dynamic raw) {
+    final json = _asMap(raw);
+    final name = chatString(json['name']);
+    return ChatBusinessNumber(
+      name: name,
+      label: chatNullableString(json['label']) ?? name,
+      displayPhoneNumber: chatNullableString(json['display_phone_number']),
+      posProfile: chatNullableString(json['pos_profile']),
+      isMain: json.containsKey('is_main')
+          ? chatBool(json['is_main'])
+          : name == ChatBusinessNumber.mainName,
+      enabled: json.containsKey('enabled') ? chatBool(json['enabled']) : true,
+    );
+  }
+
+  static const mainName = 'main';
+}
+
+/// One row of `Metrics.by_number`.
+class ChatNumberMetrics {
+  final String businessNumber;
+  final String label;
+  final int conversations;
+  final int inbound;
+  final int outboundApp;
+  final int outboundPhone;
+  final int unanswered;
+  final double? medianFirstResponseMinutes;
+
+  const ChatNumberMetrics({
+    required this.businessNumber,
+    this.label = '',
+    this.conversations = 0,
+    this.inbound = 0,
+    this.outboundApp = 0,
+    this.outboundPhone = 0,
+    this.unanswered = 0,
+    this.medianFirstResponseMinutes,
+  });
+
+  factory ChatNumberMetrics.fromJson(dynamic raw) {
+    final json = _asMap(raw);
+    final number = chatString(json['business_number']);
+    return ChatNumberMetrics(
+      businessNumber: number,
+      label: chatNullableString(json['label']) ?? number,
+      conversations: chatInt(json['conversations']),
+      inbound: chatInt(json['inbound']),
+      outboundApp: chatInt(json['outbound_app']),
+      outboundPhone: chatInt(json['outbound_phone']),
+      unanswered: chatInt(json['unanswered']),
+      medianFirstResponseMinutes:
+          chatNullableDouble(json['median_first_response_minutes']),
+    );
+  }
+}
+
 /// `get_chat_metrics` answer.
 class ChatMetrics {
   final String fromDate;
@@ -1499,6 +1611,9 @@ class ChatMetrics {
   final double costUsd;
   final List<ChatModeratorMetrics> byModerator;
 
+  /// Per company number; empty when the server predates `by_number`.
+  final List<ChatNumberMetrics> byNumber;
+
   const ChatMetrics({
     this.fromDate = '',
     this.toDate = '',
@@ -1514,6 +1629,7 @@ class ChatMetrics {
     this.plantedCaught = 0,
     this.costUsd = 0,
     this.byModerator = const <ChatModeratorMetrics>[],
+    this.byNumber = const <ChatNumberMetrics>[],
   });
 
   factory ChatMetrics.fromJson(dynamic raw) {
@@ -1541,6 +1657,12 @@ class ChatMetrics {
               .map(ChatModeratorMetrics.fromJson)
               .toList(growable: false)
           : const <ChatModeratorMetrics>[],
+      byNumber: json['by_number'] is List
+          ? (json['by_number'] as List)
+              .whereType<Map>()
+              .map(ChatNumberMetrics.fromJson)
+              .toList(growable: false)
+          : const <ChatNumberMetrics>[],
     );
   }
 

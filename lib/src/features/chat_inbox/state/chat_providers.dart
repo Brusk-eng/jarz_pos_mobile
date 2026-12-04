@@ -56,11 +56,15 @@ class ChatInboxFilter {
   /// chats), or null for every category.
   final String? category;
 
+  /// `main`, a `Jarz WhatsApp Number` name, or null for every number.
+  final String? businessNumber;
+
   const ChatInboxFilter({
     this.segment = ChatInboxSegment.open,
     this.channel,
     this.search = '',
     this.category,
+    this.businessNumber,
   });
 
   /// `status` for `get_conversations`. "Open" means "not Closed" (Open and
@@ -89,12 +93,17 @@ class ChatInboxFilter {
     String? search,
     String? category,
     bool clearCategory = false,
+    String? businessNumber,
+    bool clearBusinessNumber = false,
   }) {
     return ChatInboxFilter(
       segment: segment ?? this.segment,
       channel: clearChannel ? null : (channel ?? this.channel),
       search: search ?? this.search,
       category: clearCategory ? null : (category ?? this.category),
+      businessNumber: clearBusinessNumber
+          ? null
+          : (businessNumber ?? this.businessNumber),
     );
   }
 
@@ -104,10 +113,11 @@ class ChatInboxFilter {
       other.segment == segment &&
       other.channel == channel &&
       other.search == search &&
-      other.category == category;
+      other.category == category &&
+      other.businessNumber == businessNumber;
 
   @override
-  int get hashCode => Object.hash(segment, channel, search, category);
+  int get hashCode => Object.hash(segment, channel, search, category, businessNumber);
 }
 
 /// Whether [summary] belongs in a list loaded with [filter], judged locally
@@ -121,6 +131,17 @@ bool chatSummaryMatchesFilter(
 ) {
   if (filter.channel != null && summary.channel != filter.channel) {
     return false;
+  }
+  final number = filter.businessNumber;
+  if (number != null && number.isNotEmpty) {
+    if (number == ChatBusinessNumber.mainName) {
+      if (summary.channel != ChatChannels.whatsApp ||
+          summary.businessNumber != null) {
+        return false;
+      }
+    } else if (summary.businessNumber != number) {
+      return false;
+    }
   }
   final category = filter.category;
   if (category != null) {
@@ -343,6 +364,7 @@ class ChatInboxNotifier extends AutoDisposeAsyncNotifier<ChatInboxState> {
         before: cursor,
         excludeClosed: filter.excludeClosed,
         category: filter.category,
+        businessNumber: filter.businessNumber,
       );
       if (i == 0) {
         openCount = page.openCount;
@@ -1317,6 +1339,17 @@ final chatMediaBytesProvider =
   ref.onResume(() => release?.cancel());
   ref.onDispose(() => release?.cancel());
   return bytes;
+});
+
+/// The company WhatsApp numbers (main first). A failure reads as an empty
+/// list, so the inbox simply hides the number selector.
+final chatBusinessNumbersProvider =
+    FutureProvider<List<ChatBusinessNumber>>((ref) async {
+  try {
+    return await ref.read(chatRepositoryProvider).fetchBusinessNumbers();
+  } catch (_) {
+    return const <ChatBusinessNumber>[];
+  }
 });
 
 /// `get_chat_metrics` for an inclusive `YYYY-MM-DD` range.

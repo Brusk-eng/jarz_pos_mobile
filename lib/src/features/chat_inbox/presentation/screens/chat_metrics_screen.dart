@@ -8,6 +8,7 @@ import '../../../../core/localization/user_error_message.dart';
 import '../../../../core/network/user_service.dart';
 import '../../data/models/chat_models.dart';
 import '../../state/chat_providers.dart';
+import '../chat_labels.dart';
 
 /// `/chats/metrics` — managers' KPIs from `get_chat_metrics` for a date
 /// range (default: the last 7 days, inclusive of today).
@@ -226,6 +227,48 @@ class _MetricsBody extends StatelessWidget {
                 .format(metrics.costUsd),
           ),
         ]),
+        if (metrics.byNumber.isNotEmpty) ...[
+          section(chatBi(context, 'By number', 'حسب الرقم')),
+          for (final row in metrics.byNumber)
+            Card(
+              key: ValueKey('chat-metrics-number-${row.businessNumber}'),
+              margin: const EdgeInsets.only(bottom: 8),
+              child: Padding(
+                padding: const EdgeInsets.all(12),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      row.businessNumber == ChatBusinessNumber.mainName
+                          ? chatBi(context, 'Main number', 'الرقم الرئيسي')
+                          : row.label,
+                      style: theme.textTheme.titleSmall,
+                    ),
+                    const SizedBox(height: 6),
+                    Text(chatBi(
+                      context,
+                      'Conversations: ${count(row.conversations)}'
+                          ' · Unanswered: ${count(row.unanswered)}'
+                          ' · Median first response: '
+                          '${row.medianFirstResponseMinutes == null ? '—' : '${NumberFormat.decimalPattern(l10n.localeName).format(double.parse(row.medianFirstResponseMinutes!.toStringAsFixed(1)))} min'}',
+                      'المحادثات: ${count(row.conversations)}'
+                          ' · بلا رد: ${count(row.unanswered)}'
+                          ' · متوسط أول رد: '
+                          '${row.medianFirstResponseMinutes == null ? '—' : '${NumberFormat.decimalPattern(l10n.localeName).format(double.parse(row.medianFirstResponseMinutes!.toStringAsFixed(1)))} د'}',
+                    )),
+                    const SizedBox(height: 2),
+                    Text(chatBi(
+                      context,
+                      'Replies from Jarz app: ${count(row.outboundApp)}'
+                          ' · from phone: ${count(row.outboundPhone)}',
+                      'ردود من تطبيق جارز: ${count(row.outboundApp)}'
+                          ' · من الهاتف: ${count(row.outboundPhone)}',
+                    )),
+                  ],
+                ),
+              ),
+            ),
+        ],
         section(l10n.chatMetricsByModerator),
         if (metrics.byModerator.isEmpty)
           Text(l10n.chatMetricsNoModerators)

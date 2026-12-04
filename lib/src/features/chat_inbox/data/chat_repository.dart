@@ -62,6 +62,7 @@ class ChatRepository {
     String? before,
     bool excludeClosed = false,
     String? category,
+    String? businessNumber,
   }) async {
     final trimmedSearch = search?.trim() ?? '';
     final response = await _dio.get(
@@ -73,6 +74,8 @@ class ChatRepository {
         if (mine) 'mine': 1,
         if (excludeClosed) 'exclude_closed': 1,
         if (category != null && category.isNotEmpty) 'category': category,
+        if (businessNumber != null && businessNumber.isNotEmpty)
+          'business_number': businessNumber,
         'limit': limit,
         if (before != null && before.isNotEmpty) 'before': before,
       },
@@ -416,6 +419,20 @@ class ChatRepository {
           withOrder ? Options(receiveTimeout: orderPrefillTimeout) : null,
     );
     return ChatOrderPrefill.fromJson(_payload(response));
+  }
+
+  static const getBusinessNumbersPath =
+      '/api/method/jarz_pos.api.chat.get_business_numbers';
+
+  /// `get_business_numbers`: the main number first, then each branch number.
+  Future<List<ChatBusinessNumber>> fetchBusinessNumbers() async {
+    final response = await _dio.get(getBusinessNumbersPath);
+    final payload = _payload(response);
+    if (payload is! List) return const <ChatBusinessNumber>[];
+    return payload
+        .whereType<Map>()
+        .map(ChatBusinessNumber.fromJson)
+        .toList(growable: false);
   }
 
   /// `get_chat_metrics` for `from_date`..`to_date` (`YYYY-MM-DD`, inclusive).

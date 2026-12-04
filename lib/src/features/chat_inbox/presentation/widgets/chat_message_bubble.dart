@@ -90,9 +90,14 @@ class ChatMessageBubble extends StatelessWidget {
     this.onEditMessage,
     this.onDeleteMessage,
     this.onCorrection,
+    this.onBranchNumber = false,
   });
 
   final ChatMessage message;
+
+  /// The chat is on a branch WhatsApp number: "from phone" reads as the
+  /// branch's phone.
+  final bool onBranchNumber;
 
   /// Our message edited / deleted for everyone (shown when the server's
   /// `can_edit` / `can_delete` allow it).
@@ -155,7 +160,10 @@ class ChatMessageBubble extends StatelessWidget {
 
     final footer = <String>[
       if (time != null) formatDateTime(context, time, pattern: 'h:mm a'),
-      if (outbound && message.sentVia == 'Phone') l10n.chatSentFromPhone,
+      if (outbound && message.sentVia == 'Phone')
+        onBranchNumber
+            ? chatBi(context, 'Sent from branch phone', 'أُرسلت من هاتف الفرع')
+            : l10n.chatSentFromPhone,
       if (outbound && message.sentVia == 'System') l10n.chatSentBySystem,
       if (outbound &&
           message.sentVia != 'Phone' &&
