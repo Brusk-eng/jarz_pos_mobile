@@ -165,6 +165,12 @@ class InvoiceCard {
   // not send the key (an older backend): the POS then leaves the codes to the
   // server instead of sending an empty list that would remove them.
   final List<String>? amendmentPromoCodes;
+  // For the POS edit cart: the territory's own delivery rate, and whether the
+  // order's free delivery was chosen by a person (only that one follows the
+  // edit; a rule's free delivery is re-judged on the edited cart). Null when
+  // an older backend did not send the key.
+  final double? territoryDeliveryIncome;
+  final bool? amendmentKeepsFreeDelivery;
   final bool? canReturnFlag;
   final String? returnBlockCode;
   final String? returnBlockReason;
@@ -302,6 +308,8 @@ class InvoiceCard {
     this.amendmentPaymentMethod,
     this.amendmentPaidAmount,
     this.amendmentPromoCodes,
+    this.territoryDeliveryIncome,
+    this.amendmentKeepsFreeDelivery,
     this.canReturnFlag,
     this.returnBlockCode,
     this.returnBlockReason,
@@ -482,6 +490,12 @@ class InvoiceCard {
                   code.toString().trim(),
             ]
           : null,
+      territoryDeliveryIncome: json['territory_delivery_income'] == null
+          ? null
+          : double.tryParse(json['territory_delivery_income'].toString()),
+      amendmentKeepsFreeDelivery: json['amendment_keeps_free_delivery'] == null
+          ? null
+          : _parseFlag(json['amendment_keeps_free_delivery']),
       canReturnFlag: _parseFlag(json['can_return']),
       returnBlockCode: json['return_block_code']?.toString(),
       returnBlockReason: json['return_block_reason']?.toString(),
@@ -617,6 +631,10 @@ class InvoiceCard {
       'amendment_paid_amount': amendmentPaidAmount,
       if (amendmentPromoCodes != null)
         'amendment_promo_codes': amendmentPromoCodes,
+      if (territoryDeliveryIncome != null)
+        'territory_delivery_income': territoryDeliveryIncome,
+      if (amendmentKeepsFreeDelivery != null)
+        'amendment_keeps_free_delivery': amendmentKeepsFreeDelivery,
       'can_return': canReturnFlag,
       'return_block_code': returnBlockCode,
       'return_block_reason': returnBlockReason,
@@ -714,6 +732,8 @@ class InvoiceCard {
   String? amendmentPaymentMethod,
   double? amendmentPaidAmount,
   List<String>? amendmentPromoCodes,
+  double? territoryDeliveryIncome,
+  bool? amendmentKeepsFreeDelivery,
   double? customDeliveryIncome,
   bool clearCustomDeliveryIncome = false,
   int? wooOrderId,
@@ -806,6 +826,8 @@ class InvoiceCard {
       amendmentPaymentMethod: amendmentPaymentMethod ?? this.amendmentPaymentMethod,
       amendmentPaidAmount: amendmentPaidAmount ?? this.amendmentPaidAmount,
       amendmentPromoCodes: amendmentPromoCodes ?? this.amendmentPromoCodes,
+      territoryDeliveryIncome: territoryDeliveryIncome ?? this.territoryDeliveryIncome,
+      amendmentKeepsFreeDelivery: amendmentKeepsFreeDelivery ?? this.amendmentKeepsFreeDelivery,
       customDeliveryIncome: clearCustomDeliveryIncome ? null : (customDeliveryIncome ?? this.customDeliveryIncome),
       wooOrderId: clearWooOrderId ? null : (wooOrderId ?? this.wooOrderId),
       addressLatitude: addressLatitude ?? this.addressLatitude,

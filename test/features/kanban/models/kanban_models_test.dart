@@ -706,6 +706,21 @@ void main() {
         expect(requested, 'B2B Selling');
       });
 
+      // 2026-12-04: the edit cart's delivery rate and chosen-free flag must
+      // survive the toJson hand-off, which drops unknown keys.
+      test('toJson hands the edit cart its delivery fields', () {
+        final payload = buildCard(overrides: {
+          'territory_delivery_income': 50,
+          'amendment_keeps_free_delivery': 1,
+        }).toJson();
+        expect(payload['territory_delivery_income'], 50.0);
+        expect(payload['amendment_keeps_free_delivery'], isTrue);
+
+        final older = buildCard().toJson();
+        expect(older.containsKey('territory_delivery_income'), isFalse);
+        expect(older.containsKey('amendment_keeps_free_delivery'), isFalse);
+      });
+
       test('an older backend leaves the amendment with no explicit list', () {
         // Absent key must degrade to "no requested price list", NOT to the
         // default Selling list.

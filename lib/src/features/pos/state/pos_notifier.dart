@@ -4023,6 +4023,30 @@ class PosNotifier extends StateNotifier<PosState> {
         invoiceData['full_address']?.toString().trim() ?? '';
 
     final wasFreeShipping = _coerceBool(invoiceData['was_free_shipping']);
+    final sourceShippingIncome = invoiceData['shipping_income'] is num
+        ? (invoiceData['shipping_income'] as num).toDouble()
+        : double.tryParse(invoiceData['shipping_income']?.toString() ?? '') ??
+              0.0;
+    final territoryDeliveryIncome = invoiceData['territory_delivery_income'] is num
+        ? (invoiceData['territory_delivery_income'] as num).toDouble()
+        : double.tryParse(
+            invoiceData['territory_delivery_income']?.toString() ?? '',
+          );
+    // What the edit cart charges for delivery. A paid delivery keeps its
+    // amount. A free one restarts from the territory's own rate unless a
+    // person chose it: a rule's free delivery (free-shipping bundle, >= 999,
+    // a code, the website's free shipping) is re-judged on the edited cart,
+    // so a bundle edited into loose jars charges delivery again (owner,
+    // 2026-12-04). An older backend sends no territory rate: keep the old
+    // behaviour then.
+    final keepsFreeDelivery = _coerceBool(
+      invoiceData['amendment_keeps_free_delivery'],
+    );
+    final double deliveryIncome = sourceShippingIncome > 0
+        ? sourceShippingIncome
+        : keepsFreeDelivery
+        ? 0.0
+        : (territoryDeliveryIncome ?? 0.0);
     return {
       'name': customer,
       'customer_name': invoiceData['customer_name']?.toString() ?? customer,
@@ -4032,14 +4056,7 @@ class PosNotifier extends StateNotifier<PosState> {
           invoiceData['territory']?.toString() ??
           '',
       'territory_name_ar': invoiceData['territory_name_ar']?.toString() ?? '',
-      // Gate delivery_income to zero when the source invoice had free shipping;
-      // otherwise returning the territory default would re-charge on resubmit.
-      'delivery_income': wasFreeShipping
-          ? 0.0
-          : invoiceData['shipping_income'] is num
-          ? (invoiceData['shipping_income'] as num).toDouble()
-          : double.tryParse(invoiceData['shipping_income']?.toString() ?? '') ??
-                0.0,
+      'delivery_income': deliveryIncome,
       'delivery_expense': invoiceData['shipping_expense'] is num
           ? (invoiceData['shipping_expense'] as num).toDouble()
           : double.tryParse(
@@ -4292,8 +4309,10 @@ class PosNotifier extends StateNotifier<PosState> {
             : const [],
         clearDeliverySlots: isPickup || deliverySlot == null,
         isPickup: isPickup,
+        // Only a free delivery a person chose opens switched on; a rule's
+        // free delivery is re-judged on the edited cart by the server.
         zeroShippingOverride:
-            _coerceBool(invoiceData['was_free_shipping']) ||
+            _coerceBool(invoiceData['amendment_keeps_free_delivery']) ||
             _zeroShippingDefaultForPriceList(selectedPriceList),
         isLoading: false,
         isAmendmentDraft: true,

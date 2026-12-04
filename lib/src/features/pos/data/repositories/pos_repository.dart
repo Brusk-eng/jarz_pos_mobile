@@ -1298,11 +1298,9 @@ class PosRepository {
       if (items.any((item) => item[amendmentPricingCarriedKey] == true)) {
         requestData['keep_source_line_pricing'] = 0;
       }
-      // Propagate free-shipping suppression so the backend doesn't re-add
-      // the territory shipping tax row on the replacement invoice.
-      if (customer?['was_free_shipping'] == true) {
-        requestData['suppress_shipping_income'] = 1;
-      }
+      // No blanket shipping suppression on an edit: the server re-judges a
+      // rule's free delivery (free-shipping bundle, >= 999, a code) on the
+      // edited cart, and a chosen one travels as zero_shipping_override.
       if (idempotencyKey != null && idempotencyKey.isNotEmpty) {
         requestData['idempotency_key'] = idempotencyKey;
       }

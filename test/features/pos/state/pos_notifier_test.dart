@@ -2258,28 +2258,59 @@ void main() {
       },
     );
 
-    test(
-      'free-shipping invoice sets delivery_income to zero in customer map',
-      () async {
-        await notifier.startAmendmentDraft({
-          'name': 'INV-AMD-13',
-          'pos_profile': 'Main POS',
-          'customer': 'CUST-001',
-          'customer_name': 'Test Customer',
-          'territory': 'Cairo',
-          'shipping_income': 25.0, // territory default — should be ignored
-          'shipping_expense': 10.0,
-          'was_free_shipping':
-              true, // backend signals this invoice was free-shipped
-          'items': [],
-        });
+    // 2026-12-04: a website free-shipping bundle edited into loose jars kept
+    // its free delivery. A rule's free delivery is re-judged on the edited
+    // cart, so the edit cart starts from the territory's own rate.
+    group('edit cart delivery', () {
+      Map<String, dynamic> source(Map<String, dynamic> extra) => {
+        'name': 'INV-AMD-13',
+        'pos_profile': 'Main POS',
+        'customer': 'CUST-001',
+        'customer_name': 'Test Customer',
+        'territory': 'Cairo',
+        'shipping_expense': 10.0,
+        'items': [],
+        ...extra,
+      };
 
-        final customer = notifier.state.selectedCustomer;
-        expect(customer, isNotNull);
-        expect(customer!['delivery_income'], 0.0);
-        expect(customer['was_free_shipping'], true);
-      },
-    );
+      test('a rule-free source charges the territory rate', () async {
+        await notifier.startAmendmentDraft(
+          source({
+            'shipping_income': 0.0,
+            'territory_delivery_income': 50.0,
+            'amendment_keeps_free_delivery': false,
+            'was_free_shipping': true,
+          }),
+        );
+        expect(notifier.state.selectedCustomer!['delivery_income'], 50.0);
+        expect(notifier.state.zeroShippingOverride, isFalse);
+      });
+
+      test('a chosen free delivery stays free and opens switched on', () async {
+        await notifier.startAmendmentDraft(
+          source({
+            'shipping_income': 0.0,
+            'territory_delivery_income': 50.0,
+            'amendment_keeps_free_delivery': true,
+          }),
+        );
+        expect(notifier.state.selectedCustomer!['delivery_income'], 0.0);
+        expect(notifier.state.zeroShippingOverride, isTrue);
+      });
+
+      test('a paid delivery keeps the amount it charged', () async {
+        await notifier.startAmendmentDraft(
+          source({'shipping_income': 25.0, 'territory_delivery_income': 50.0}),
+        );
+        expect(notifier.state.selectedCustomer!['delivery_income'], 25.0);
+      });
+
+      test('an older backend without the territory rate shows 0', () async {
+        await notifier.startAmendmentDraft(source({'shipping_income': 0.0}));
+        expect(notifier.state.selectedCustomer!['delivery_income'], 0.0);
+        expect(notifier.state.zeroShippingOverride, isFalse);
+      });
+    });
 
     test(
       'checkout uses amendment endpoint when amendment draft is active',
