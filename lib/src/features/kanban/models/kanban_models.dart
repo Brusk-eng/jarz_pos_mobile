@@ -103,6 +103,11 @@ class InvoiceCard {
   final double shippingIncome; // new
   final double shippingExpense; // new
   final String? customerPhone; // optional phone (may come from detailed fetch)
+  // Order call tracking (absent on an old backend: 0 / null / false).
+  final int callCount;
+  final int answeredCallCount;
+  final String? lastCallAt; // ISO timestamp
+  final bool lastCallAnswered;
   final String? docStatus; // ERPNext document status separate from kanban state
   final String? courier; // new: assigned courier
   final String? settlementMode; // legacy compatibility (now: pay_now only)
@@ -255,6 +260,10 @@ class InvoiceCard {
     this.shippingIncome = 0.0,
     this.shippingExpense = 0.0,
   this.customerPhone,
+    this.callCount = 0,
+    this.answeredCallCount = 0,
+    this.lastCallAt,
+    this.lastCallAnswered = false,
     this.docStatus,
     this.courier,
     this.settlementMode,
@@ -408,6 +417,10 @@ class InvoiceCard {
       shippingIncome: (json['shipping_income'] ?? 0).toDouble(),
       shippingExpense: (json['shipping_expense'] ?? 0).toDouble(),
   customerPhone: (json['customer_phone'] ?? json['phone'] ?? json['customerPhone'])?.toString(),
+      callCount: _callInt(json['call_count']),
+      answeredCallCount: _callInt(json['answered_call_count']),
+      lastCallAt: json['last_call_at']?.toString(),
+      lastCallAnswered: json['last_call_answered'] == true || json['last_call_answered'] == 1,
       docStatus: json['doc_status'],
       courier: json['courier'],
       settlementMode: json['settlement_mode'] ?? json['settlement'],
@@ -562,6 +575,10 @@ class InvoiceCard {
       'shipping_income': shippingIncome,
       'shipping_expense': shippingExpense,
   'customer_phone': customerPhone,
+      'call_count': callCount,
+      'answered_call_count': answeredCallCount,
+      'last_call_at': lastCallAt,
+      'last_call_answered': lastCallAnswered,
       'courier': courier,
       'settlement_mode': settlementMode,
   'party_type': courierPartyType,
@@ -649,6 +666,10 @@ class InvoiceCard {
     double? shippingIncome,
     double? shippingExpense,
   String? customerPhone,
+    int? callCount,
+    int? answeredCallCount,
+    String? lastCallAt,
+    bool? lastCallAnswered,
     String? docStatus,
     String? courier,
     String? settlementMode,
@@ -737,6 +758,10 @@ class InvoiceCard {
       shippingIncome: shippingIncome ?? this.shippingIncome,
       shippingExpense: shippingExpense ?? this.shippingExpense,
   customerPhone: customerPhone ?? this.customerPhone,
+      callCount: callCount ?? this.callCount,
+      answeredCallCount: answeredCallCount ?? this.answeredCallCount,
+      lastCallAt: lastCallAt ?? this.lastCallAt,
+      lastCallAnswered: lastCallAnswered ?? this.lastCallAnswered,
       docStatus: docStatus ?? this.docStatus,
       courier: courier ?? this.courier,
       settlementMode: settlementMode ?? this.settlementMode,
@@ -1506,3 +1531,5 @@ class CustomerOption {
     return {'customer': customer, 'customer_name': customerName};
   }
 }
+
+int _callInt(dynamic v) => v is num ? v.toInt() : int.tryParse('${v ?? ''}') ?? 0;

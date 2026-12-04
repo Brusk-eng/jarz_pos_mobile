@@ -19,6 +19,10 @@
     <!-- Staff Assistant: voice notes recorded in-app (record plugin) -->
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
 
+    <!-- Order call tracking: match staff calls to customers on company phones.
+         Play restricts this permission; irrelevant here, the APK is sideloaded. -->
+    <uses-permission android:name="android.permission.READ_CALL_LOG" />
+
     <!-- Bluetooth permissions for POS printer -->
     <uses-permission android:name="android.permission.BLUETOOTH" />
     <uses-permission android:name="android.permission.BLUETOOTH_ADMIN" />

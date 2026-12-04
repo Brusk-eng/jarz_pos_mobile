@@ -22,6 +22,9 @@ import '../../../core/constants/business_constants.dart';
 import '../../../core/network/courier_service.dart';
 import '../../../core/network/user_service.dart';
 import '../../manager/data/manager_api.dart';
+import '../../order_calls/order_call_models.dart';
+import '../../order_calls/presentation/order_call_chip.dart';
+import '../../order_calls/presentation/order_call_dial.dart';
 import '../../manager/state/manager_providers.dart';
 import 'settlement_preview_dialog.dart';
 import 'cancel_order_dialog.dart';
@@ -1289,6 +1292,22 @@ class _InvoiceCardWidgetState extends ConsumerState<InvoiceCardWidget>
                                         ),
                                       ),
                                     ],
+                                  ),
+                                ),
+                                const SizedBox(height: 2),
+                                Align(
+                                  alignment: AlignmentDirectional.centerStart,
+                                  child: OrderCallBadge(
+                                    invoice: widget.invoice.name,
+                                    // Pickups never need a pre-delivery call: an
+                                    // unknown state hides the "Not called" chip.
+                                    state: widget.invoice.isPickup ? 'pickup' : widget.invoice.status,
+                                    baseStatus: OrderCallStatus(
+                                      callCount: widget.invoice.callCount,
+                                      answeredCallCount: widget.invoice.answeredCallCount,
+                                      lastCallAt: DateTime.tryParse(widget.invoice.lastCallAt ?? ''),
+                                      lastCallAnswered: widget.invoice.lastCallAnswered,
+                                    ),
                                   ),
                                 ),
                               ],
@@ -4115,11 +4134,15 @@ class _InvoiceCardWidgetState extends ConsumerState<InvoiceCardWidget>
           TextButton.icon(
             onPressed: () async {
               Navigator.of(context).pop();
-              // Launch phone dialer
-              final uri = Uri(scheme: 'tel', path: cleanNumber);
-              if (await canLaunchUrl(uri)) {
-                await launchUrl(uri);
-              } else {
+              // Launch phone dialer through the call tracker so the call is
+              // attributed to this order.
+              final launched = await dialOrderCustomer(
+                this.context,
+                ref,
+                invoice: widget.invoice.name,
+                phone: cleanNumber,
+              );
+              if (!launched) {
                 if (context.mounted) {
                   ScaffoldMessenger.of(context).showSnackBar(
                     SnackBar(

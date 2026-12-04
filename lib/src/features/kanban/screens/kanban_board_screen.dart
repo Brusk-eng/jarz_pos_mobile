@@ -31,6 +31,8 @@ import '../../../core/localization/user_error_message.dart';
 import '../../../core/localization/localized_display_mappers.dart';
 import '../../../core/utils/territory_label.dart';
 import '../../approvals/state/pending_approvals_provider.dart';
+import '../../order_calls/presentation/call_checks_screen.dart';
+import '../../order_calls/presentation/order_call_sync_host.dart';
 import '../../weekly_count/presentation/widgets/weekly_count_banner.dart';
 
 class KanbanBoardScreen extends ConsumerStatefulWidget {
@@ -217,7 +219,8 @@ class _KanbanBoardScreenState extends ConsumerState<KanbanBoardScreen> with Rout
         appBar: widget.showAppBar
           ? _buildResponsiveAppBar(context)
           : null,
-        body: Column(
+        body: OrderCallSyncHost(
+          child: Column(
           children: [
             // Branch staff land here, so the weekly-count reminder does too.
             // Renders nothing unless a member branch still owes the count.
@@ -251,6 +254,7 @@ class _KanbanBoardScreenState extends ConsumerState<KanbanBoardScreen> with Rout
               ),
             ),
           ],
+        ),
         ),
       ),
     );
@@ -318,6 +322,17 @@ class _KanbanBoardScreenState extends ConsumerState<KanbanBoardScreen> with Rout
         },
       ),
       const _BranchFilterButton(),
+      if (ref.watch(canViewCallChecksProvider))
+        IconButton(
+          tooltip: Localizations.localeOf(context).languageCode == 'ar'
+              ? 'متابعة المكالمات'
+              : 'Call checks',
+          icon: const Icon(Icons.phone_in_talk),
+          visualDensity: isPhone ? VisualDensity.compact : VisualDensity.standard,
+          onPressed: () => Navigator.of(context).push(
+            MaterialPageRoute<void>(builder: (_) => const CallChecksScreen()),
+          ),
+        ),
       if (!isPhone) _buildPrinterChip(context),
       // Badged so an active filter can never be the silent reason the board
       // looks empty — the commonest "the board is broken" report was a filter

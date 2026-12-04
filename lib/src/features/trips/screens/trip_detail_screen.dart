@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:url_launcher/url_launcher.dart';
+import '../../order_calls/presentation/order_call_dial.dart';
 import '../../../core/localization/localized_display_mappers.dart';
 import '../../../core/localization/localized_formatters.dart';
 import '../../../core/localization/localization_extensions.dart';
@@ -319,15 +319,15 @@ class _TripDetailScreenState extends ConsumerState<TripDetailScreen> {
 }
 
 /// Expandable card showing full details of a trip invoice.
-class _TripInvoiceCard extends StatefulWidget {
+class _TripInvoiceCard extends ConsumerStatefulWidget {
   final TripInvoice invoice;
   const _TripInvoiceCard({required this.invoice});
 
   @override
-  State<_TripInvoiceCard> createState() => _TripInvoiceCardState();
+  ConsumerState<_TripInvoiceCard> createState() => _TripInvoiceCardState();
 }
 
-class _TripInvoiceCardState extends State<_TripInvoiceCard> {
+class _TripInvoiceCardState extends ConsumerState<_TripInvoiceCard> {
   bool _expanded = false;
 
   TripInvoice get inv => widget.invoice;
@@ -409,7 +409,7 @@ class _TripInvoiceCardState extends State<_TripInvoiceCard> {
         if (inv.customerPhone.isNotEmpty)
           _infoTile(Icons.phone, inv.customerPhone, onTap: () {
             final cleaned = inv.customerPhone.replaceAll(RegExp(r'[^\d+]'), '');
-            launchUrl(Uri.parse('tel:$cleaned'));
+            dialOrderCustomer(context, ref, invoice: inv.invoice, phone: cleaned);
           }),
         if (inv.address.isNotEmpty)
           _infoTile(Icons.location_on, inv.address),

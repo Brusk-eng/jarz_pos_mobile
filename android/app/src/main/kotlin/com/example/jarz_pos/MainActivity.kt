@@ -9,6 +9,8 @@ import io.flutter.embedding.engine.plugins.util.GeneratedPluginRegister
 import io.flutter.plugin.common.MethodChannel
 
 class MainActivity : FlutterActivity() {
+    private var callLogChannel: CallLogChannel? = null
+
     override fun onCreate(savedInstanceState: Bundle?) {
         OrderAlertChannel.storeLaunchPayload(intent?.extras)
         super.onCreate(savedInstanceState)
@@ -29,6 +31,19 @@ class MainActivity : FlutterActivity() {
         flutterEngine.plugins.add(OrderAlertChannel())
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, WhatsAppShareChannel.CHANNEL)
             .setMethodCallHandler(WhatsAppShareChannel(this))
+        val callLog = CallLogChannel(this)
+        callLogChannel = callLog
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, CallLogChannel.CHANNEL)
+            .setMethodCallHandler(callLog)
+    }
+
+    override fun onRequestPermissionsResult(
+        requestCode: Int,
+        permissions: Array<out String>,
+        grantResults: IntArray
+    ) {
+        if (callLogChannel?.onPermissionResult(requestCode, grantResults) == true) return
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
     }
 
     override fun dispatchKeyEvent(event: KeyEvent): Boolean {
