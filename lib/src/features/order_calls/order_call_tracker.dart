@@ -56,6 +56,7 @@ class OrderCallTracker extends StateNotifier<Map<String, OrderCallStatus>> {
        _now = nowMs ?? (() => DateTime.now().millisecondsSinceEpoch),
        super(const {});
 
+  static const int heartbeatIntervalMs = 5 * 60 * 1000;
   static const int overlapMs = 2 * 60 * 1000;
   static const int maxLookbackMs = 48 * 60 * 60 * 1000;
 
@@ -67,6 +68,8 @@ class OrderCallTracker extends StateNotifier<Map<String, OrderCallStatus>> {
 
   final List<_PendingDial> _pending = [];
   bool _syncing = false;
+  CallLogPermission? _lastReportedPerm;
+  int _lastHeartbeatMs = 0;
   String? _posProfileHint;
 
   /// Asks for call-log access when it is neither granted nor asked before.
@@ -168,11 +171,26 @@ class OrderCallTracker extends StateNotifier<Map<String, OrderCallStatus>> {
     List<OpenOrderPhone> openOrders, {
     String? posProfile,
   }) async {
-    if (_syncing || !_callLog.supported) return;
+    if (_syncing || kIsWeb) return;
+    if (!_callLog.supported) {
+      // iOS / desktop: nothing to read, but still tell the server this phone
+      // is not tracked.
+      _syncing = true;
+      try {
+        await _heartbeat(CallLogPermission.unsupported, posProfile);
+      } finally {
+        _syncing = false;
+      }
+      return;
+    }
     _posProfileHint = posProfile ?? _posProfileHint;
     _syncing = true;
     try {
-      if (await _callLog.status() != CallLogPermission.granted) return;
+      final perm = await _callLog.status();
+      if (perm != CallLogPermission.granted) {
+        await _heartbeat(perm, posProfile);
+        return;
+      }
       final now = _now();
       _pending.removeWhere((p) => now - p.dialedAtMs > maxLookbackMs);
       final last = await _store.lastSyncMs();
@@ -204,10 +222,58 @@ class OrderCallTracker extends StateNotifier<Map<String, OrderCallStatus>> {
           if (p['invoice'] != null) phoneKey(p['phone'] as String?),
       };
       _pending.removeWhere((p) => matchedKeys.contains(phoneKey(p.phone)));
+      await _heartbeat(perm, posProfile);
     } catch (e) {
       debugPrint('order_calls: sync failed: $e');
     } finally {
       _syncing = false;
+    }
+  }
+
+  /// A manager's phone: its call log is never read, but the server should
+  /// list it as "not tracked" rather than missing.
+  Future<void> reportNotTracked({String? posProfile}) async {
+    if (kIsWeb) return;
+    await _heartbeat(CallLogPermission.unsupported, posProfile);
+  }
+
+  /// Tells the server this phone's tracking state. At most once per 5 minutes
+  /// unless the permission changed. Silent on failure.
+  Future<void> _heartbeat(CallLogPermission perm, String? posProfile) async {
+    final now = _now();
+    final changed = _lastReportedPerm != perm;
+    if (!changed && now - _lastHeartbeatMs < heartbeatIntervalMs) return;
+    _lastReportedPerm = perm;
+    _lastHeartbeatMs = now;
+    try {
+      int? lastCall;
+      var seen = 0;
+      if (perm == CallLogPermission.granted) {
+        final rows = await _callLog.query(now - maxLookbackMs);
+        seen = rows.length;
+        for (final r in rows) {
+          if (lastCall == null || r.dateMs > lastCall) lastCall = r.dateMs;
+        }
+      }
+      final lastSync = await _store.lastSyncMs();
+      final profile = posProfile ?? _posProfileHint;
+      await _repo.reportCallDevice({
+        'device_id': await _store.deviceId(),
+        'permission': switch (perm) {
+          CallLogPermission.granted => 'granted',
+          CallLogPermission.denied => 'denied',
+          CallLogPermission.permanentlyDenied => 'permanently_denied',
+          CallLogPermission.unsupported => 'unsupported',
+        },
+        'tracking': perm == CallLogPermission.granted ? 1 : 0,
+        if (profile != null && profile.isNotEmpty) 'pos_profile': profile,
+        if (lastSync != null) 'last_sync_ms': lastSync,
+        if (lastCall != null) 'last_call_ms': lastCall,
+        'calls_seen_48h': seen,
+        'platform': defaultTargetPlatform.name.toLowerCase(),
+      });
+    } catch (e) {
+      debugPrint('order_calls: heartbeat failed: $e');
     }
   }
 

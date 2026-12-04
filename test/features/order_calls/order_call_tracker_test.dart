@@ -29,7 +29,7 @@ class FakeCallLog implements CallLogService {
 
   @override
   Future<List<DeviceCall>> query(int sinceMillis) async {
-    lastSince = sinceMillis;
+    lastSince ??= sinceMillis; // the sync's own read; later reads are heartbeats
     return calls;
   }
 }
@@ -44,11 +44,23 @@ class FakeRepo implements OrderCallRepository {
     batches.add(calls);
     final invs = <String, OrderCallStatus>{
       for (final c in calls)
-        c['invoice'] as String: const OrderCallStatus(
+        if (c['invoice'] != null)
+          c['invoice'] as String: const OrderCallStatus(
             callCount: 1, answeredCallCount: 1, lastCallAnswered: true),
     };
     return LogCallsResult(logged: calls.length, invoices: invs);
   }
+
+  final List<Map<String, dynamic>> heartbeats = [];
+
+  @override
+  Future<void> reportCallDevice(Map<String, dynamic> report) async {
+    if (fail) throw Exception('offline');
+    heartbeats.add(report);
+  }
+
+  @override
+  Future<CallDevices?> getCallDevices() async => null;
 
   @override
   Future<DeviceCalls> getDeviceCalls(
@@ -174,6 +186,7 @@ void main() {
       await t.sync(const []);
       expect(log.lastSince, now - 60 * 1000 - OrderCallTracker.overlapMs);
       store.last = now - 60 * 60 * 60 * 1000;
+      log.lastSince = null;
       await t.sync(const []);
       expect(log.lastSince, now - OrderCallTracker.maxLookbackMs);
     });
@@ -198,6 +211,73 @@ void main() {
       await t.sync(const [OpenOrderPhone('SINV-1', '01012345678')]);
       expect(repo.batches, isEmpty);
       expect(log.lastSince, isNull);
+    });
+  });
+
+  group('heartbeat', () {
+    test('reports permission, tracking, counts and profile; throttled to 5 min', () async {
+      var t = now;
+      final repo = FakeRepo();
+      final tracker = OrderCallTracker(
+        callLog: FakeCallLog(calls: [
+          call('1', '01012345678', DeviceCallType.outgoing, date: now - 5000),
+          call('2', '01099999999', DeviceCallType.incoming, date: now - 9000),
+        ]),
+        repository: repo,
+        store: FakeStore(),
+        nowMs: () => t,
+      );
+      await tracker.sync(const [], posProfile: 'Maadi');
+      expect(repo.heartbeats.length, 1);
+      final h = repo.heartbeats.single;
+      expect(h['device_id'], 'dev-1');
+      expect(h['permission'], 'granted');
+      expect(h['tracking'], 1);
+      expect(h['pos_profile'], 'Maadi');
+      expect(h['last_call_ms'], now - 5000);
+      expect(h['calls_seen_48h'], 2);
+      expect(h['last_sync_ms'], now);
+      expect(h['platform'], isNotEmpty);
+      t += 60 * 1000;
+      await tracker.sync(const []);
+      expect(repo.heartbeats.length, 1, reason: 'throttled');
+      t += 5 * 60 * 1000;
+      await tracker.sync(const []);
+      expect(repo.heartbeats.length, 2);
+    });
+
+    test('a permission change reports at once, with tracking 0', () async {
+      final log = FakeCallLog();
+      final repo = FakeRepo();
+      final tracker = OrderCallTracker(
+          callLog: log, repository: repo, store: FakeStore(), nowMs: () => now);
+      await tracker.sync(const []);
+      log.perm = CallLogPermission.permanentlyDenied;
+      await tracker.sync(const []);
+      expect(repo.heartbeats.length, 2);
+      expect(repo.heartbeats.last['permission'], 'permanently_denied');
+      expect(repo.heartbeats.last['tracking'], 0);
+    });
+
+    test('a manager phone reports not tracked and never reads the log', () async {
+      final log = FakeCallLog();
+      final repo = FakeRepo();
+      final tracker = OrderCallTracker(
+          callLog: log, repository: repo, store: FakeStore(), nowMs: () => now);
+      await tracker.reportNotTracked(posProfile: 'Maadi');
+      expect(repo.heartbeats.single['tracking'], 0);
+      expect(repo.heartbeats.single['permission'], 'unsupported');
+      expect(log.lastSince, isNull);
+    });
+
+    test('a failing heartbeat is silent', () async {
+      final repo = FakeRepo()..fail = true;
+      final tracker = OrderCallTracker(
+          callLog: FakeCallLog(perm: CallLogPermission.denied),
+          repository: repo,
+          store: FakeStore(),
+          nowMs: () => now);
+      await tracker.sync(const []);
     });
   });
 

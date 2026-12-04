@@ -321,3 +321,82 @@ class DeviceCalls {
         ],
       );
 }
+
+/// One phone in `get_call_devices`.
+class CallDevice {
+  final String deviceId;
+  final String user;
+  final String fullName;
+  final String? posProfile;
+  final String permission;
+  final bool tracking;
+  final DateTime? lastSeen;
+  final DateTime? lastSyncAt;
+  final DateTime? lastCallAt;
+  final int callsSeen48h;
+  final int uploads48h;
+  final String status; // ok | permission_off | not_syncing | no_calls | stale | not_tracked
+
+  const CallDevice({
+    required this.deviceId,
+    required this.user,
+    this.fullName = '',
+    this.posProfile,
+    this.permission = '',
+    this.tracking = false,
+    this.lastSeen,
+    this.lastSyncAt,
+    this.lastCallAt,
+    this.callsSeen48h = 0,
+    this.uploads48h = 0,
+    this.status = '',
+  });
+
+  factory CallDevice.fromJson(Map<String, dynamic> j) => CallDevice(
+        deviceId: '${j['device_id'] ?? ''}',
+        user: '${j['user'] ?? ''}',
+        fullName: '${j['full_name'] ?? ''}',
+        posProfile: j['pos_profile']?.toString(),
+        permission: '${j['permission'] ?? ''}',
+        tracking: j['tracking'] == true || j['tracking'] == 1,
+        lastSeen: DateTime.tryParse('${j['last_seen'] ?? ''}'),
+        lastSyncAt: DateTime.tryParse('${j['last_sync_at'] ?? ''}'),
+        lastCallAt: DateTime.tryParse('${j['last_call_at'] ?? ''}'),
+        callsSeen48h: _asInt(j['calls_seen_48h']),
+        uploads48h: _asInt(j['uploads_48h']),
+        status: '${j['status'] ?? ''}',
+      );
+}
+
+class SilentLogin {
+  final String user;
+  final String fullName;
+  final String branches;
+  final DateTime? lastActive;
+  const SilentLogin(this.user, this.fullName, this.branches, this.lastActive);
+}
+
+class CallDevices {
+  final List<CallDevice> devices;
+  final List<SilentLogin> silentLogins;
+  const CallDevices({this.devices = const [], this.silentLogins = const []});
+
+  factory CallDevices.fromJson(Map<String, dynamic> j) => CallDevices(
+        devices: [
+          for (final d in (j['devices'] as List? ?? const []))
+            if (d is Map) CallDevice.fromJson(Map<String, dynamic>.from(d)),
+        ],
+        silentLogins: [
+          for (final s in (j['silent_logins'] as List? ?? const []))
+            if (s is Map)
+              SilentLogin(
+                '${s['user'] ?? ''}',
+                '${s['full_name'] ?? ''}',
+                s['branches'] is List
+                    ? (s['branches'] as List).join(', ')
+                    : '${s['branches'] ?? ''}',
+                DateTime.tryParse('${s['last_active'] ?? ''}'),
+              ),
+        ],
+      );
+}

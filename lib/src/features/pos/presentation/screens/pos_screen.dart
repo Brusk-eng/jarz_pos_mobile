@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../order_calls/presentation/order_call_sync_host.dart';
 import '../../../../core/constants/app_routes.dart';
 import '../../../../core/connectivity/connectivity_service.dart';
 import '../../../../core/localization/localization_extensions.dart';
@@ -407,6 +408,12 @@ class _PosScreenState extends ConsumerState<PosScreen>
   }
 
   Widget _wrapWithAmendmentCleanupGuard(Widget child) {
+    // Branch logins land here, not on the Kanban board: this is where call
+    // tracking starts for them (once per session) and the permission banner shows.
+    return OrderCallSyncHost(child: _guardAmendmentCleanup(child));
+  }
+
+  Widget _guardAmendmentCleanup(Widget child) {
     if (_amendmentInvoiceId() == null) {
       return child;
     }

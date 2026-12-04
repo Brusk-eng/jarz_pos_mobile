@@ -11,6 +11,10 @@ class OrderCallEndpoints {
   static const getOrderCalls = '/api/method/jarz_pos.api.order_calls.get_order_calls';
   static const getCallCompliance =
       '/api/method/jarz_pos.api.order_calls.get_call_compliance';
+  static const reportCallDevice =
+      '/api/method/jarz_pos.api.order_calls.report_call_device';
+  static const getCallDevices =
+      '/api/method/jarz_pos.api.order_calls.get_call_devices';
   static const getDeviceCalls = '/api/method/jarz_pos.api.order_calls.get_device_calls';
 }
 
@@ -25,6 +29,8 @@ abstract class OrderCallRepository {
     required String toDate,
     String? posProfile,
   });
+  Future<void> reportCallDevice(Map<String, dynamic> report);
+  Future<CallDevices?> getCallDevices();
   Future<DeviceCalls> getDeviceCalls({
     required String fromDate,
     required String toDate,
@@ -101,5 +107,25 @@ class DioOrderCallRepository implements OrderCallRepository {
     );
     final m = _message(r);
     return DeviceCalls.fromJson(m is Map ? Map<String, dynamic>.from(m) : const {});
+  }
+
+  @override
+  Future<void> reportCallDevice(Map<String, dynamic> report) async {
+    await _dio.post(OrderCallEndpoints.reportCallDevice, data: report);
+  }
+
+  /// Null when the backend does not have the endpoint yet (old server).
+  @override
+  Future<CallDevices?> getCallDevices() async {
+    try {
+      final r = await _dio.post(OrderCallEndpoints.getCallDevices, data: {});
+      final m = _message(r);
+      if (m is! Map) return null;
+      return CallDevices.fromJson(Map<String, dynamic>.from(m));
+    } on DioException catch (e) {
+      final code = e.response?.statusCode;
+      if (code == 404 || code == 403 || code == 417 || code == 500) return null;
+      rethrow;
+    }
   }
 }

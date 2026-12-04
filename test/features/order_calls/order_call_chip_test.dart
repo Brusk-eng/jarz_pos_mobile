@@ -2,10 +2,12 @@ import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:jarz_pos/src/features/order_calls/order_call_models.dart';
 import 'package:jarz_pos/src/features/order_calls/order_call_tracker.dart';
+import 'package:jarz_pos/src/features/order_calls/presentation/all_calls_tab.dart' show deviceStatusStyle;
+import 'package:jarz_pos/src/features/order_calls/presentation/order_call_background.dart';
 import 'package:jarz_pos/src/features/order_calls/presentation/call_checks_screen.dart';
 import 'order_call_tracker_test.dart' show FakeCallLog, FakeRepo, FakeStore;
-import 'package:jarz_pos/src/features/order_calls/order_call_models.dart';
 import 'package:jarz_pos/src/features/order_calls/presentation/order_call_chip.dart';
 
 Widget host(Widget w, {Locale locale = const Locale('en')}) => MaterialApp(
@@ -130,5 +132,53 @@ void main() {
     expect(d.totals.talkSeconds, 75);
     expect(d.byUser.single.totals.calls, 2);
     expect(DeviceCalls.fromJson(const {}).calls, isEmpty);
+  });
+
+  test('call devices parse; silent logins accept list or text branches', () {
+    final d = CallDevices.fromJson({
+      'devices': [
+        {
+          'device_id': 'abc',
+          'user': 'a@b.c',
+          'full_name': 'Ali',
+          'pos_profile': 'Maadi',
+          'permission': 'granted',
+          'tracking': 1,
+          'last_seen': '2026-12-04T09:30:00',
+          'calls_seen_48h': 12,
+          'uploads_48h': 10,
+          'status': 'ok',
+        },
+      ],
+      'silent_logins': [
+        {'user': 'x@y.z', 'full_name': 'Sara', 'branches': ['A', 'B'], 'last_active': '2026-12-03T10:00:00'},
+        {'user': 'q', 'branches': 'C'},
+      ],
+    });
+    expect(d.devices.single.tracking, isTrue);
+    expect(d.devices.single.status, 'ok');
+    expect(d.devices.single.callsSeen48h, 12);
+    expect(d.silentLogins[0].branches, 'A, B');
+    expect(d.silentLogins[1].branches, 'C');
+    expect(CallDevices.fromJson(const {}).devices, isEmpty);
+    expect(deviceStatusStyle('permission_off').color, Colors.red);
+    expect(deviceStatusStyle('ok').en, 'Sending');
+  });
+
+  test('background start is idempotent (one timer for the session)', () {
+    final c = ProviderContainer(overrides: [
+      orderCallTrackerProvider.overrideWith((ref) => OrderCallTracker(
+            callLog: FakeCallLog(), repository: FakeRepo(), store: FakeStore())),
+    ]);
+    addTearDown(c.dispose);
+    TestWidgetsFlutterBinding.ensureInitialized();
+    final bg = c.read(orderCallBackgroundProvider);
+    expect(bg.started, isFalse);
+    bg.start();
+    bg.start();
+    expect(identical(c.read(orderCallBackgroundProvider), bg), isTrue);
+    expect(bg.started, isTrue);
+    bg.stop();
+    expect(bg.started, isFalse);
   });
 }
