@@ -453,6 +453,10 @@ object OrderAlertNative {
             putExtra("route", data["route"] ?: "")
             // branch_count_*: which weekly count to open on tap.
             putExtra("count_name", data["count_name"] ?: "")
+            // checklist_notification: due_soon opens today's list; overdue /
+            // missed / out_of_range open the compliance view.
+            putExtra("event", data["event"] ?: "")
+            putExtra("location", data["location"] ?: "")
         }
 
         val pendingIntent = PendingIntent.getActivity(

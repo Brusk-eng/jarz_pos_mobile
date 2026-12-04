@@ -15,6 +15,7 @@ import '../../features/labels/state/labels_notifier.dart';
 import '../../features/courier_alerts/state/courier_alerts_providers.dart';
 import '../../features/purchase_request/state/purchase_request_notifier.dart';
 import '../../features/approvals/presentation/pending_approvals_widgets.dart';
+import '../../features/checklists/state/checklist_providers.dart';
 import '../../features/cash_custody/state/cash_custody_notifier.dart';
 import '../../features/chat_inbox/state/chat_providers.dart';
 import '../../features/weekly_count/presentation/widgets/weekly_count_drawer_tiles.dart';
@@ -79,6 +80,11 @@ class AppDrawer extends ConsumerWidget {
         ref.watch(canAccessPartnerSettlementsProvider);
     final canAccessWooSync = ref.watch(canAccessWooSyncProvider);
     final canAccessTaskBoard = ref.watch(canAccessTaskBoardProvider);
+    // Menu hint only: the checklist manager screens trust the server's
+    // `can_manage`, this just decides whether to offer them.
+    final canManageChecklists = ref.watch(canManageChecklistsProvider);
+    // Today's checkpoints still to tick, off the approvals poll (no request).
+    final checklistDue = ref.watch(checklistDueCountProvider);
     final canAccessStockTransfer = ref.watch(canAccessStockTransferProvider);
     // Wider than [canAccessStockTransfer] on purpose: the screen now also holds
     // stock handovers, which the production team and the cashier holding a
@@ -441,6 +447,20 @@ class AppDrawer extends ConsumerWidget {
           title: l10n.tasksMenuTitle,
           onTap: () => navigate(AppRoutes.tasks),
         ),
+      // Recurring checkpoints: the templates and the compliance view. The
+      // line-manager tier, like the board; the screens gate on `can_manage`.
+      if (canManageChecklists)
+        navTile(
+          icon: Icons.playlist_add_check,
+          title: l10n.checklistManageTitle,
+          onTap: () => navigate(AppRoutes.checklistManage),
+        ),
+      if (canManageChecklists)
+        navTile(
+          icon: Icons.fact_check_outlined,
+          title: l10n.checklistComplianceTitle,
+          onTap: () => navigate(AppRoutes.checklistCompliance),
+        ),
       // Gated on the line-manager tier, which is exactly the set
       // `api/roster.py` accepts — a narrower gate here would be a dead tile,
       // a wider one a tile that 403s on tap.
@@ -634,6 +654,8 @@ class AppDrawer extends ConsumerWidget {
         children: teamChildren,
         routes: const [
           AppRoutes.tasks,
+          AppRoutes.checklistManage,
+          AppRoutes.checklistCompliance,
           AppRoutes.roster,
           AppRoutes.attendance,
           AppRoutes.shiftMonitor,
@@ -679,6 +701,22 @@ class AppDrawer extends ConsumerWidget {
               mainAxisAlignment: MainAxisAlignment.end,
               children: [_DrawerHeaderTitle()],
             ),
+          ),
+          // Today's checkpoints, for EVERY signed-in user, first under the
+          // header: the one thing cashiers and factory staff open the menu for.
+          // The badge is what is still to do today.
+          ListTile(
+            leading: Badge(
+              isLabelVisible: checklistDue > 0,
+              label: Text('$checklistDue'),
+              child: const Icon(Icons.checklist),
+            ),
+            title: Text(
+              l10n.checklistTitle,
+              style: const TextStyle(fontWeight: FontWeight.w700),
+            ),
+            selected: currentLocation == AppRoutes.checklist,
+            onTap: () => navigate(AppRoutes.checklist),
           ),
           // One tap from the menu to the day's revenue: top level, above every
           // collapsible group, so it is never hidden inside a closed one.

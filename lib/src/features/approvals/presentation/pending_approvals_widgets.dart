@@ -98,6 +98,8 @@ class _PendingApprovalsDrawerSectionState
         _go(AppRoutes.creditCollections);
       case PendingApprovalKeys.branchCounts:
         _go(AppRoutes.weeklyCountApprovals);
+      case PendingApprovalKeys.checklistDue:
+        _go(AppRoutes.checklist);
       case PendingApprovalKeys.paymentReceipts:
         // Receipts are confirmed in the Kanban's receipts dialog, which runs on
         // the board's provider — so it is opened there, not over any screen
@@ -115,8 +117,15 @@ class _PendingApprovalsDrawerSectionState
   @override
   Widget build(BuildContext context) {
     final data = ref.watch(pendingApprovalsProvider).valueOrNull;
-    final waiting = data?.waiting ?? const <PendingApprovalQueue>[];
+    // Today's checkpoints have their own tile, with the same count as a
+    // badge, at the top of the side menu; listing them here as well would
+    // show staff the same number twice, one tile apart. The menu-button badge
+    // still counts them.
+    final waiting = (data?.waiting ?? const <PendingApprovalQueue>[])
+        .where((q) => q.key != PendingApprovalKeys.checklistDue)
+        .toList(growable: false);
     if (waiting.isEmpty) return const SizedBox.shrink();
+    final sectionTotal = waiting.fold<int>(0, (sum, q) => sum + q.count);
 
     final l10n = context.l10n;
     final scheme = Theme.of(context).colorScheme;
@@ -154,6 +163,10 @@ class _PendingApprovalsDrawerSectionState
         Icons.inventory_2_outlined,
         l10n.approvalsQueueBranchCounts,
       ),
+      PendingApprovalKeys.checklistDue => (
+        Icons.checklist,
+        l10n.checklistQueueDue,
+      ),
       _ => (Icons.local_shipping_outlined, l10n.approvalsQueueCustomShipping),
     };
 
@@ -186,7 +199,7 @@ class _PendingApprovalsDrawerSectionState
                       ),
                     ),
                   ),
-                  _CountPill(count: data!.total),
+                  _CountPill(count: sectionTotal),
                 ],
               ),
             ),

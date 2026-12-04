@@ -22880,4 +22880,312 @@ class AppLocalizationsAr extends AppLocalizations {
   String assistantInStockUom(String uom) {
     return 'الرصيد ($uom)';
   }
+
+  @override
+  String get checklistTitle => 'مهام اليوم';
+
+  @override
+  String get checklistQueueDue => 'مهام اليوم';
+
+  @override
+  String get checklistEmpty => 'مفيش مهام دلوقتي';
+
+  @override
+  String get checklistAllDone => 'كله تمام النهارده';
+
+  @override
+  String checklistOverdueCount(String count) {
+    return '$count متأخر';
+  }
+
+  @override
+  String get checklistForYou => 'لك أنت';
+
+  @override
+  String get checklistOverdue => 'متأخر';
+
+  @override
+  String get checklistMissed => 'فاتت';
+
+  @override
+  String get checklistDoneLate => 'اتعملت متأخر';
+
+  @override
+  String get checklistStatusDone => 'تم';
+
+  @override
+  String get checklistStatusPending => 'لسه';
+
+  @override
+  String checklistDueBy(String time) {
+    return 'قبل $time';
+  }
+
+  @override
+  String get checklistDueEndOfDay => 'قبل آخر اليوم';
+
+  @override
+  String get checklistFrequencyDaily => 'يومي';
+
+  @override
+  String get checklistFrequencyWeekly => 'أسبوعي';
+
+  @override
+  String get checklistFrequencyMonthly => 'شهري';
+
+  @override
+  String get checklistFrequencyOnce => 'مرة واحدة';
+
+  @override
+  String get checklistDaySat => 'السبت';
+
+  @override
+  String get checklistDaySun => 'الأحد';
+
+  @override
+  String get checklistDayMon => 'الاثنين';
+
+  @override
+  String get checklistDayTue => 'الثلاثاء';
+
+  @override
+  String get checklistDayWed => 'الأربعاء';
+
+  @override
+  String get checklistDayThu => 'الخميس';
+
+  @override
+  String get checklistDayFri => 'الجمعة';
+
+  @override
+  String get checklistScheduleEveryDay => 'كل يوم';
+
+  @override
+  String checklistScheduleWeekly(String day) {
+    return 'كل $day';
+  }
+
+  @override
+  String checklistScheduleMonthly(String day) {
+    return 'كل شهر يوم $day';
+  }
+
+  @override
+  String checklistScheduleOnce(String date) {
+    return 'مرة واحدة يوم $date';
+  }
+
+  @override
+  String get checklistTakePhoto => 'صوّر';
+
+  @override
+  String get checklistRetakePhoto => 'صوّر تاني';
+
+  @override
+  String get checklistCameraUnavailable => 'الكاميرا مش متاحة على الجهاز ده';
+
+  @override
+  String get checklistReadingLabel => 'القراءة';
+
+  @override
+  String checklistAllowedRange(String range) {
+    return 'المسموح: $range';
+  }
+
+  @override
+  String get checklistOutOfRangeWarning => 'خارج المسموح';
+
+  @override
+  String get checklistOutOfRangeShort => 'خارج المسموح';
+
+  @override
+  String get checklistOutOfRangeTitle => 'القراءة خارج المسموح';
+
+  @override
+  String checklistOutOfRangeConfirm(String value, String range) {
+    return '$value خارج المسموح ($range). تحفظها برضه؟ المدير هيعرف.';
+  }
+
+  @override
+  String get checklistFixReading => 'أعدّلها';
+
+  @override
+  String get checklistSaveAnyway => 'احفظ برضه';
+
+  @override
+  String get checklistNoteHint => 'ملاحظة (اختياري)';
+
+  @override
+  String get checklistDoneButton => 'تم';
+
+  @override
+  String get checklistSavedToast => 'اتسجلت. شكراً!';
+
+  @override
+  String get checklistUndo => 'تراجع';
+
+  @override
+  String get checklistUndoConfirm => 'ترجّعها مش متعملة؟';
+
+  @override
+  String get checklistErrorClosed => 'المهمة دي وقتها خلص';
+
+  @override
+  String get checklistErrorAlreadyDone => 'حد عملها قبلك';
+
+  @override
+  String checklistErrorAlreadyDoneBy(String name) {
+    return '$name عملها قبلك';
+  }
+
+  @override
+  String get checklistErrorPhotoRequired => 'صوّر الأول';
+
+  @override
+  String get checklistErrorReadingRequired => 'اكتب القراءة الأول';
+
+  @override
+  String get checklistManageTitle => 'نقاط المتابعة';
+
+  @override
+  String get checklistComplianceTitle => 'تقرير المهام';
+
+  @override
+  String get checklistManagersOnly => 'الشاشة دي للمديرين والمشرفين بس.';
+
+  @override
+  String get checklistNewTemplate => 'مهمة جديدة';
+
+  @override
+  String get checklistEditTemplate => 'تعديل المهمة';
+
+  @override
+  String get checklistTemplateSaved => 'اتحفظت المهمة';
+
+  @override
+  String get checklistNoTemplates => 'مفيش مهام لسه. ضيف أول واحدة.';
+
+  @override
+  String get checklistTargetLocations => 'أماكن';
+
+  @override
+  String get checklistTargetPeople => 'أشخاص';
+
+  @override
+  String get checklistResponseCheck => 'تأكيد';
+
+  @override
+  String get checklistResponseReading => 'قراءة رقم';
+
+  @override
+  String get checklistFormTitle => 'المطلوب';
+
+  @override
+  String get checklistFormTitleHint => 'مثلاً: تنضيف التلاجة';
+
+  @override
+  String get checklistFormInstructions => 'إزاي (اختياري)';
+
+  @override
+  String get checklistFormHowOften => 'كل قد إيه';
+
+  @override
+  String get checklistFormDailyDaysHint => 'الأيام (لو مفيش اختيار = كل يوم)';
+
+  @override
+  String get checklistFormMonthDay => 'يوم في الشهر';
+
+  @override
+  String get checklistFormPickDate => 'اختار التاريخ';
+
+  @override
+  String get checklistFormDueTimeNone => 'من غير ميعاد (قبل آخر اليوم)';
+
+  @override
+  String get checklistFormWho => 'فين / مين';
+
+  @override
+  String get checklistFormChoosePeople => 'اختار الأشخاص';
+
+  @override
+  String get checklistFormSearch => 'بحث';
+
+  @override
+  String get checklistFormAnswer => 'الإجابة';
+
+  @override
+  String get checklistFormUnit => 'الوحدة';
+
+  @override
+  String get checklistFormMin => 'أقل حاجة';
+
+  @override
+  String get checklistFormMax => 'أكتر حاجة';
+
+  @override
+  String get checklistFormPhotoRequired => 'لازم صورة';
+
+  @override
+  String get checklistFormActive => 'شغّالة';
+
+  @override
+  String get checklistFormTitleRequired => 'اكتب المطلوب.';
+
+  @override
+  String get checklistFormScheduleRequired => 'اختار امتى تتكرر.';
+
+  @override
+  String get checklistFormTargetRequired => 'اختار مكان أو شخص واحد على الأقل.';
+
+  @override
+  String get checklistFormRangeInvalid => 'راجع أقل وأكتر رقم.';
+
+  @override
+  String get checklistRangeToday => 'النهارده';
+
+  @override
+  String get checklistRange7Days => '٧ أيام';
+
+  @override
+  String get checklistRange30Days => '٣٠ يوم';
+
+  @override
+  String get checklistAllLocations => 'الكل';
+
+  @override
+  String get checklistComplianceEmpty => 'مفيش مهام في الفترة دي.';
+
+  @override
+  String get checklistProblems => 'مشاكل';
+
+  @override
+  String get checklistNoProblems => 'مفيش مشاكل';
+
+  @override
+  String get checklistAllCheckpoints => 'كل المهام';
+
+  @override
+  String checklistCountDone(String done, String total) {
+    return '$done من $total اتعملت';
+  }
+
+  @override
+  String checklistCountLate(String count) {
+    return '$count متأخر';
+  }
+
+  @override
+  String checklistCountMissed(String count) {
+    return '$count فاتت';
+  }
+
+  @override
+  String checklistCountOutOfRange(String count) {
+    return '$count خارج المسموح';
+  }
+
+  @override
+  String checklistCountPending(String count) {
+    return '$count لسه';
+  }
 }

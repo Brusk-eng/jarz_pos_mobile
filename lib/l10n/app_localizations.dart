@@ -37959,6 +37959,570 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'In stock ({uom})'**
   String assistantInStockUom(String uom);
+
+  /// No description provided for @checklistTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Today\'\'s checklist'**
+  String get checklistTitle;
+
+  /// No description provided for @checklistQueueDue.
+  ///
+  /// In en, this message translates to:
+  /// **'Today\'\'s checklist'**
+  String get checklistQueueDue;
+
+  /// No description provided for @checklistEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing to do right now'**
+  String get checklistEmpty;
+
+  /// No description provided for @checklistAllDone.
+  ///
+  /// In en, this message translates to:
+  /// **'All done today'**
+  String get checklistAllDone;
+
+  /// No description provided for @checklistOverdueCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} late'**
+  String checklistOverdueCount(String count);
+
+  /// No description provided for @checklistForYou.
+  ///
+  /// In en, this message translates to:
+  /// **'For you'**
+  String get checklistForYou;
+
+  /// No description provided for @checklistOverdue.
+  ///
+  /// In en, this message translates to:
+  /// **'Late'**
+  String get checklistOverdue;
+
+  /// No description provided for @checklistMissed.
+  ///
+  /// In en, this message translates to:
+  /// **'Missed'**
+  String get checklistMissed;
+
+  /// No description provided for @checklistDoneLate.
+  ///
+  /// In en, this message translates to:
+  /// **'Done late'**
+  String get checklistDoneLate;
+
+  /// No description provided for @checklistStatusDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Done'**
+  String get checklistStatusDone;
+
+  /// No description provided for @checklistStatusPending.
+  ///
+  /// In en, this message translates to:
+  /// **'Not done yet'**
+  String get checklistStatusPending;
+
+  /// No description provided for @checklistDueBy.
+  ///
+  /// In en, this message translates to:
+  /// **'By {time}'**
+  String checklistDueBy(String time);
+
+  /// No description provided for @checklistDueEndOfDay.
+  ///
+  /// In en, this message translates to:
+  /// **'By end of day'**
+  String get checklistDueEndOfDay;
+
+  /// No description provided for @checklistFrequencyDaily.
+  ///
+  /// In en, this message translates to:
+  /// **'Daily'**
+  String get checklistFrequencyDaily;
+
+  /// No description provided for @checklistFrequencyWeekly.
+  ///
+  /// In en, this message translates to:
+  /// **'Weekly'**
+  String get checklistFrequencyWeekly;
+
+  /// No description provided for @checklistFrequencyMonthly.
+  ///
+  /// In en, this message translates to:
+  /// **'Monthly'**
+  String get checklistFrequencyMonthly;
+
+  /// No description provided for @checklistFrequencyOnce.
+  ///
+  /// In en, this message translates to:
+  /// **'Once'**
+  String get checklistFrequencyOnce;
+
+  /// No description provided for @checklistDaySat.
+  ///
+  /// In en, this message translates to:
+  /// **'Saturday'**
+  String get checklistDaySat;
+
+  /// No description provided for @checklistDaySun.
+  ///
+  /// In en, this message translates to:
+  /// **'Sunday'**
+  String get checklistDaySun;
+
+  /// No description provided for @checklistDayMon.
+  ///
+  /// In en, this message translates to:
+  /// **'Monday'**
+  String get checklistDayMon;
+
+  /// No description provided for @checklistDayTue.
+  ///
+  /// In en, this message translates to:
+  /// **'Tuesday'**
+  String get checklistDayTue;
+
+  /// No description provided for @checklistDayWed.
+  ///
+  /// In en, this message translates to:
+  /// **'Wednesday'**
+  String get checklistDayWed;
+
+  /// No description provided for @checklistDayThu.
+  ///
+  /// In en, this message translates to:
+  /// **'Thursday'**
+  String get checklistDayThu;
+
+  /// No description provided for @checklistDayFri.
+  ///
+  /// In en, this message translates to:
+  /// **'Friday'**
+  String get checklistDayFri;
+
+  /// No description provided for @checklistScheduleEveryDay.
+  ///
+  /// In en, this message translates to:
+  /// **'Every day'**
+  String get checklistScheduleEveryDay;
+
+  /// No description provided for @checklistScheduleWeekly.
+  ///
+  /// In en, this message translates to:
+  /// **'Every {day}'**
+  String checklistScheduleWeekly(String day);
+
+  /// No description provided for @checklistScheduleMonthly.
+  ///
+  /// In en, this message translates to:
+  /// **'Monthly, day {day}'**
+  String checklistScheduleMonthly(String day);
+
+  /// No description provided for @checklistScheduleOnce.
+  ///
+  /// In en, this message translates to:
+  /// **'Once, {date}'**
+  String checklistScheduleOnce(String date);
+
+  /// No description provided for @checklistTakePhoto.
+  ///
+  /// In en, this message translates to:
+  /// **'Take photo'**
+  String get checklistTakePhoto;
+
+  /// No description provided for @checklistRetakePhoto.
+  ///
+  /// In en, this message translates to:
+  /// **'Take again'**
+  String get checklistRetakePhoto;
+
+  /// No description provided for @checklistCameraUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Camera not available on this device'**
+  String get checklistCameraUnavailable;
+
+  /// No description provided for @checklistReadingLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Reading'**
+  String get checklistReadingLabel;
+
+  /// No description provided for @checklistAllowedRange.
+  ///
+  /// In en, this message translates to:
+  /// **'Allowed: {range}'**
+  String checklistAllowedRange(String range);
+
+  /// No description provided for @checklistOutOfRangeWarning.
+  ///
+  /// In en, this message translates to:
+  /// **'Outside the allowed range'**
+  String get checklistOutOfRangeWarning;
+
+  /// No description provided for @checklistOutOfRangeShort.
+  ///
+  /// In en, this message translates to:
+  /// **'Out of range'**
+  String get checklistOutOfRangeShort;
+
+  /// No description provided for @checklistOutOfRangeTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Reading out of range'**
+  String get checklistOutOfRangeTitle;
+
+  /// No description provided for @checklistOutOfRangeConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'{value} is outside {range}. Save it anyway? Your manager will be told.'**
+  String checklistOutOfRangeConfirm(String value, String range);
+
+  /// No description provided for @checklistFixReading.
+  ///
+  /// In en, this message translates to:
+  /// **'Fix it'**
+  String get checklistFixReading;
+
+  /// No description provided for @checklistSaveAnyway.
+  ///
+  /// In en, this message translates to:
+  /// **'Save anyway'**
+  String get checklistSaveAnyway;
+
+  /// No description provided for @checklistNoteHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Note (optional)'**
+  String get checklistNoteHint;
+
+  /// No description provided for @checklistDoneButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Done'**
+  String get checklistDoneButton;
+
+  /// No description provided for @checklistSavedToast.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved. Thank you!'**
+  String get checklistSavedToast;
+
+  /// No description provided for @checklistUndo.
+  ///
+  /// In en, this message translates to:
+  /// **'Undo'**
+  String get checklistUndo;
+
+  /// No description provided for @checklistUndoConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Mark this as not done?'**
+  String get checklistUndoConfirm;
+
+  /// No description provided for @checklistErrorClosed.
+  ///
+  /// In en, this message translates to:
+  /// **'This checkpoint has closed'**
+  String get checklistErrorClosed;
+
+  /// No description provided for @checklistErrorAlreadyDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Someone already did this one'**
+  String get checklistErrorAlreadyDone;
+
+  /// No description provided for @checklistErrorAlreadyDoneBy.
+  ///
+  /// In en, this message translates to:
+  /// **'Already done by {name}'**
+  String checklistErrorAlreadyDoneBy(String name);
+
+  /// No description provided for @checklistErrorPhotoRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Take a photo first'**
+  String get checklistErrorPhotoRequired;
+
+  /// No description provided for @checklistErrorReadingRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter the reading first'**
+  String get checklistErrorReadingRequired;
+
+  /// No description provided for @checklistManageTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Checkpoints'**
+  String get checklistManageTitle;
+
+  /// No description provided for @checklistComplianceTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Checklist report'**
+  String get checklistComplianceTitle;
+
+  /// No description provided for @checklistManagersOnly.
+  ///
+  /// In en, this message translates to:
+  /// **'This screen is for managers and line managers.'**
+  String get checklistManagersOnly;
+
+  /// No description provided for @checklistNewTemplate.
+  ///
+  /// In en, this message translates to:
+  /// **'New checkpoint'**
+  String get checklistNewTemplate;
+
+  /// No description provided for @checklistEditTemplate.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit checkpoint'**
+  String get checklistEditTemplate;
+
+  /// No description provided for @checklistTemplateSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Checkpoint saved'**
+  String get checklistTemplateSaved;
+
+  /// No description provided for @checklistNoTemplates.
+  ///
+  /// In en, this message translates to:
+  /// **'No checkpoints yet. Add the first one.'**
+  String get checklistNoTemplates;
+
+  /// No description provided for @checklistTargetLocations.
+  ///
+  /// In en, this message translates to:
+  /// **'Places'**
+  String get checklistTargetLocations;
+
+  /// No description provided for @checklistTargetPeople.
+  ///
+  /// In en, this message translates to:
+  /// **'People'**
+  String get checklistTargetPeople;
+
+  /// No description provided for @checklistResponseCheck.
+  ///
+  /// In en, this message translates to:
+  /// **'Tick'**
+  String get checklistResponseCheck;
+
+  /// No description provided for @checklistResponseReading.
+  ///
+  /// In en, this message translates to:
+  /// **'Number reading'**
+  String get checklistResponseReading;
+
+  /// No description provided for @checklistFormTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'What to do'**
+  String get checklistFormTitle;
+
+  /// No description provided for @checklistFormTitleHint.
+  ///
+  /// In en, this message translates to:
+  /// **'e.g. Clean the fridge'**
+  String get checklistFormTitleHint;
+
+  /// No description provided for @checklistFormInstructions.
+  ///
+  /// In en, this message translates to:
+  /// **'How (optional)'**
+  String get checklistFormInstructions;
+
+  /// No description provided for @checklistFormHowOften.
+  ///
+  /// In en, this message translates to:
+  /// **'How often'**
+  String get checklistFormHowOften;
+
+  /// No description provided for @checklistFormDailyDaysHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Days (none selected = every day)'**
+  String get checklistFormDailyDaysHint;
+
+  /// No description provided for @checklistFormMonthDay.
+  ///
+  /// In en, this message translates to:
+  /// **'Day of the month'**
+  String get checklistFormMonthDay;
+
+  /// No description provided for @checklistFormPickDate.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick a date'**
+  String get checklistFormPickDate;
+
+  /// No description provided for @checklistFormDueTimeNone.
+  ///
+  /// In en, this message translates to:
+  /// **'No set time (by end of day)'**
+  String get checklistFormDueTimeNone;
+
+  /// No description provided for @checklistFormWho.
+  ///
+  /// In en, this message translates to:
+  /// **'Where / who'**
+  String get checklistFormWho;
+
+  /// No description provided for @checklistFormChoosePeople.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose people'**
+  String get checklistFormChoosePeople;
+
+  /// No description provided for @checklistFormSearch.
+  ///
+  /// In en, this message translates to:
+  /// **'Search'**
+  String get checklistFormSearch;
+
+  /// No description provided for @checklistFormAnswer.
+  ///
+  /// In en, this message translates to:
+  /// **'Answer'**
+  String get checklistFormAnswer;
+
+  /// No description provided for @checklistFormUnit.
+  ///
+  /// In en, this message translates to:
+  /// **'Unit'**
+  String get checklistFormUnit;
+
+  /// No description provided for @checklistFormMin.
+  ///
+  /// In en, this message translates to:
+  /// **'Min'**
+  String get checklistFormMin;
+
+  /// No description provided for @checklistFormMax.
+  ///
+  /// In en, this message translates to:
+  /// **'Max'**
+  String get checklistFormMax;
+
+  /// No description provided for @checklistFormPhotoRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Photo required'**
+  String get checklistFormPhotoRequired;
+
+  /// No description provided for @checklistFormActive.
+  ///
+  /// In en, this message translates to:
+  /// **'Active'**
+  String get checklistFormActive;
+
+  /// No description provided for @checklistFormTitleRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Write what needs doing.'**
+  String get checklistFormTitleRequired;
+
+  /// No description provided for @checklistFormScheduleRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose when it repeats.'**
+  String get checklistFormScheduleRequired;
+
+  /// No description provided for @checklistFormTargetRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose at least one place or person.'**
+  String get checklistFormTargetRequired;
+
+  /// No description provided for @checklistFormRangeInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'Check the min and max numbers.'**
+  String get checklistFormRangeInvalid;
+
+  /// No description provided for @checklistRangeToday.
+  ///
+  /// In en, this message translates to:
+  /// **'Today'**
+  String get checklistRangeToday;
+
+  /// No description provided for @checklistRange7Days.
+  ///
+  /// In en, this message translates to:
+  /// **'7 days'**
+  String get checklistRange7Days;
+
+  /// No description provided for @checklistRange30Days.
+  ///
+  /// In en, this message translates to:
+  /// **'30 days'**
+  String get checklistRange30Days;
+
+  /// No description provided for @checklistAllLocations.
+  ///
+  /// In en, this message translates to:
+  /// **'All'**
+  String get checklistAllLocations;
+
+  /// No description provided for @checklistComplianceEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No checkpoints in this period.'**
+  String get checklistComplianceEmpty;
+
+  /// No description provided for @checklistProblems.
+  ///
+  /// In en, this message translates to:
+  /// **'Problems'**
+  String get checklistProblems;
+
+  /// No description provided for @checklistNoProblems.
+  ///
+  /// In en, this message translates to:
+  /// **'No problems'**
+  String get checklistNoProblems;
+
+  /// No description provided for @checklistAllCheckpoints.
+  ///
+  /// In en, this message translates to:
+  /// **'All checkpoints'**
+  String get checklistAllCheckpoints;
+
+  /// No description provided for @checklistCountDone.
+  ///
+  /// In en, this message translates to:
+  /// **'{done} of {total} done'**
+  String checklistCountDone(String done, String total);
+
+  /// No description provided for @checklistCountLate.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} late'**
+  String checklistCountLate(String count);
+
+  /// No description provided for @checklistCountMissed.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} missed'**
+  String checklistCountMissed(String count);
+
+  /// No description provided for @checklistCountOutOfRange.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} out of range'**
+  String checklistCountOutOfRange(String count);
+
+  /// No description provided for @checklistCountPending.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} not done yet'**
+  String checklistCountPending(String count);
 }
 
 class _AppLocalizationsDelegate

@@ -70,6 +70,14 @@ function notificationUrlFor(data) {
       ? `${appBasePath}#/tasks/${encodeURIComponent(data.task_id)}`
       : `${appBasePath}#/tasks`;
   }
+  // Recurring checklists: a staff reminder opens today's list; a problem a
+  // manager must look at (overdue / missed / out of range) opens compliance.
+  if (data.type === 'checklist_notification') {
+    const managerEvents = ['overdue', 'missed', 'out_of_range'];
+    return managerEvents.includes(data.event || data.kind)
+      ? `${appBasePath}#/checklist/compliance`
+      : `${appBasePath}#/checklist`;
+  }
   if (data.type === 'settlement_reminder') {
     return data.customer
       ? `${appBasePath}#/credit-accounts/detail?customer=${encodeURIComponent(data.customer)}`

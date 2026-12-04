@@ -30,6 +30,7 @@ import 'web_push_registration_service.dart';
 import '../../../core/constants/timing_config.dart';
 import '../../approvals/state/pending_approvals_provider.dart';
 import '../../tasks/state/tasks_providers.dart';
+import '../../checklists/state/checklist_providers.dart';
 import '../../credit/data/models/settlement_models.dart' show SettlementParty;
 import '../../credit/state/credit_providers.dart';
 import '../../followups/state/followups_providers.dart';
@@ -560,6 +561,18 @@ class OrderAlertBridge {
           _navigateToTask(data['task_id']?.toString());
         }
         break;
+      case 'checklist_notification':
+        _logger.info(
+          'FCM checklist notification: ${data['event']} at ${data['location']}',
+        );
+        // Due soon (staff), overdue / missed / out of range (managers). Here
+        // an open checklist or compliance screen and the menu badge catch
+        // up; a tap lands on today's list, or on compliance for a problem.
+        _refreshChecklists();
+        if (openedApp) {
+          _navigateTo(checklistRouteForPush(data));
+        }
+        break;
       case 'followup_daily':
         _logger.info('FCM follow-up digest: ${data['count'] ?? ''} due');
         // The 12:00 digest of customer follow-ups due today. The tray entry is
@@ -702,6 +715,15 @@ class OrderAlertBridge {
     );
   }
 
+  /// Badge + any checklist screen already open. Never starts one.
+  void _refreshChecklists() {
+    try {
+      refreshChecklistsAfterPush(_ref);
+    } catch (error, stackTrace) {
+      _logger.error('Failed to refresh checklists after push', error, stackTrace);
+    }
+  }
+
   void _navigateToTask(String? taskId) {
     final id = taskId?.trim() ?? '';
     _navigateTo(id.isEmpty ? AppRoutes.tasks : AppRoutes.taskDetailFor(id));
@@ -818,6 +840,9 @@ class OrderAlertBridge {
     } else if (type == 'task_notification') {
       _refreshTasks(payload['task_id']);
       _navigateToTask(payload['task_id']);
+    } else if (type == 'checklist_notification') {
+      _refreshChecklists();
+      _navigateTo(checklistRouteForPush(payload));
     } else if (type == 'followup_daily') {
       _ref.invalidate(followupsTodayProvider);
       _navigateTo(AppRoutes.followups);

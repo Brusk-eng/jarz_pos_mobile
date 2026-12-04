@@ -52,6 +52,14 @@ class JarzFirebaseMessagingService : FlutterFirebaseMessagingService() {
                 "task_notification" -> {
                     OrderAlertNative.showApprovalNotification(applicationContext, data)
                 }
+                // Recurring checklists: a due-soon reminder for staff, or an
+                // overdue / missed / out-of-range alert for managers. Same
+                // foreground gap, same quiet approvals channel. The tap carries
+                // `event` so _handleLaunchPayload opens today's list or the
+                // compliance view.
+                "checklist_notification" -> {
+                    OrderAlertNative.showApprovalNotification(applicationContext, data)
+                }
                 // B2B collection reminder: same foreground gap, same quiet
                 // approvals channel. The tap carries customer so
                 // _handleLaunchPayload opens that shop's credit account.

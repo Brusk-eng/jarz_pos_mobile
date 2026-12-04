@@ -37,6 +37,9 @@ const kOfflineReplayExcludedPrefixes = <String>[
   '/api/method/jarz_pos.api.chat.',
   // A replayed assistant confirm would post the purchase/expense twice.
   '/api/method/jarz_pos.api.assistant.',
+  // A checkpoint ticked (or undone) offline and replayed later would land
+  // after the staff member already redid it, or after the period closed.
+  '/api/method/jarz_pos.api.checklists.',
 ];
 
 /// Whether a failed request may be parked in the offline queue for replay.

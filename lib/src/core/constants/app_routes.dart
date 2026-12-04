@@ -247,6 +247,14 @@ abstract final class AppRoutes {
   static String taskDetailFor(String name) =>
       '$tasks/${Uri.encodeComponent(name)}';
 
+  // ── Recurring checklists ──────────────────────────────────────────────
+  // `/checklist` is today's list for every signed-in user. The two manager
+  // screens are static segments (no `/checklist/:id`), gated on the server's
+  // `can_manage`.
+  static const checklist = '/checklist';
+  static const checklistManage = '/checklist/manage';
+  static const checklistCompliance = '/checklist/compliance';
+
   // ── User management (JARZ Manager / System Manager) ───────────────────
   // `/users/new` and `/users/couriers` are declared before `/users/:id` so the static segment wins.
   static const users = '/users';

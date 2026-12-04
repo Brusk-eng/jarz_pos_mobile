@@ -20,6 +20,10 @@ class PendingApprovalKeys {
   /// Branch weekly stock counts waiting for a line manager's approval.
   static const branchCounts = 'branch_counts';
 
+  /// Today's checkpoints still to tick at the caller's location, plus the
+  /// ones assigned to them personally. Work to do, not an approval.
+  static const checklistDue = 'checklist_due';
+
   static const known = {
     expenses,
     employeeAdvances,
@@ -30,6 +34,7 @@ class PendingApprovalKeys {
     tasksReview,
     creditCollections,
     branchCounts,
+    checklistDue,
   };
 }
 

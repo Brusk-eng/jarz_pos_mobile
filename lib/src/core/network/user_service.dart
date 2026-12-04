@@ -794,6 +794,12 @@ bool _roleGate(Ref ref, bool Function(UserRoles roles) gate) =>
 final canAccessMasterOrdersProvider =
     Provider<bool>((ref) => _roleGate(ref, (r) => r.canAccessMasterOrders));
 
+/// Whether the side menu offers the checklist manager screens (templates and
+/// compliance): the line-manager tier, the same set as the Task Board. Only a
+/// menu hint — the screens themselves trust `get_checklist_context.can_manage`.
+final canManageChecklistsProvider =
+    Provider<bool>((ref) => _roleGate(ref, (r) => r.canAccessTaskBoard));
+
 final canViewLiveCourierMapProvider =
     Provider<bool>((ref) => _roleGate(ref, (r) => r.canViewLiveCourierMap));
 

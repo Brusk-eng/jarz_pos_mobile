@@ -22906,4 +22906,315 @@ class AppLocalizationsEn extends AppLocalizations {
   String assistantInStockUom(String uom) {
     return 'In stock ($uom)';
   }
+
+  @override
+  String get checklistTitle => 'Today\'s checklist';
+
+  @override
+  String get checklistQueueDue => 'Today\'s checklist';
+
+  @override
+  String get checklistEmpty => 'Nothing to do right now';
+
+  @override
+  String get checklistAllDone => 'All done today';
+
+  @override
+  String checklistOverdueCount(String count) {
+    return '$count late';
+  }
+
+  @override
+  String get checklistForYou => 'For you';
+
+  @override
+  String get checklistOverdue => 'Late';
+
+  @override
+  String get checklistMissed => 'Missed';
+
+  @override
+  String get checklistDoneLate => 'Done late';
+
+  @override
+  String get checklistStatusDone => 'Done';
+
+  @override
+  String get checklistStatusPending => 'Not done yet';
+
+  @override
+  String checklistDueBy(String time) {
+    return 'By $time';
+  }
+
+  @override
+  String get checklistDueEndOfDay => 'By end of day';
+
+  @override
+  String get checklistFrequencyDaily => 'Daily';
+
+  @override
+  String get checklistFrequencyWeekly => 'Weekly';
+
+  @override
+  String get checklistFrequencyMonthly => 'Monthly';
+
+  @override
+  String get checklistFrequencyOnce => 'Once';
+
+  @override
+  String get checklistDaySat => 'Saturday';
+
+  @override
+  String get checklistDaySun => 'Sunday';
+
+  @override
+  String get checklistDayMon => 'Monday';
+
+  @override
+  String get checklistDayTue => 'Tuesday';
+
+  @override
+  String get checklistDayWed => 'Wednesday';
+
+  @override
+  String get checklistDayThu => 'Thursday';
+
+  @override
+  String get checklistDayFri => 'Friday';
+
+  @override
+  String get checklistScheduleEveryDay => 'Every day';
+
+  @override
+  String checklistScheduleWeekly(String day) {
+    return 'Every $day';
+  }
+
+  @override
+  String checklistScheduleMonthly(String day) {
+    return 'Monthly, day $day';
+  }
+
+  @override
+  String checklistScheduleOnce(String date) {
+    return 'Once, $date';
+  }
+
+  @override
+  String get checklistTakePhoto => 'Take photo';
+
+  @override
+  String get checklistRetakePhoto => 'Take again';
+
+  @override
+  String get checklistCameraUnavailable =>
+      'Camera not available on this device';
+
+  @override
+  String get checklistReadingLabel => 'Reading';
+
+  @override
+  String checklistAllowedRange(String range) {
+    return 'Allowed: $range';
+  }
+
+  @override
+  String get checklistOutOfRangeWarning => 'Outside the allowed range';
+
+  @override
+  String get checklistOutOfRangeShort => 'Out of range';
+
+  @override
+  String get checklistOutOfRangeTitle => 'Reading out of range';
+
+  @override
+  String checklistOutOfRangeConfirm(String value, String range) {
+    return '$value is outside $range. Save it anyway? Your manager will be told.';
+  }
+
+  @override
+  String get checklistFixReading => 'Fix it';
+
+  @override
+  String get checklistSaveAnyway => 'Save anyway';
+
+  @override
+  String get checklistNoteHint => 'Note (optional)';
+
+  @override
+  String get checklistDoneButton => 'Done';
+
+  @override
+  String get checklistSavedToast => 'Saved. Thank you!';
+
+  @override
+  String get checklistUndo => 'Undo';
+
+  @override
+  String get checklistUndoConfirm => 'Mark this as not done?';
+
+  @override
+  String get checklistErrorClosed => 'This checkpoint has closed';
+
+  @override
+  String get checklistErrorAlreadyDone => 'Someone already did this one';
+
+  @override
+  String checklistErrorAlreadyDoneBy(String name) {
+    return 'Already done by $name';
+  }
+
+  @override
+  String get checklistErrorPhotoRequired => 'Take a photo first';
+
+  @override
+  String get checklistErrorReadingRequired => 'Enter the reading first';
+
+  @override
+  String get checklistManageTitle => 'Checkpoints';
+
+  @override
+  String get checklistComplianceTitle => 'Checklist report';
+
+  @override
+  String get checklistManagersOnly =>
+      'This screen is for managers and line managers.';
+
+  @override
+  String get checklistNewTemplate => 'New checkpoint';
+
+  @override
+  String get checklistEditTemplate => 'Edit checkpoint';
+
+  @override
+  String get checklistTemplateSaved => 'Checkpoint saved';
+
+  @override
+  String get checklistNoTemplates => 'No checkpoints yet. Add the first one.';
+
+  @override
+  String get checklistTargetLocations => 'Places';
+
+  @override
+  String get checklistTargetPeople => 'People';
+
+  @override
+  String get checklistResponseCheck => 'Tick';
+
+  @override
+  String get checklistResponseReading => 'Number reading';
+
+  @override
+  String get checklistFormTitle => 'What to do';
+
+  @override
+  String get checklistFormTitleHint => 'e.g. Clean the fridge';
+
+  @override
+  String get checklistFormInstructions => 'How (optional)';
+
+  @override
+  String get checklistFormHowOften => 'How often';
+
+  @override
+  String get checklistFormDailyDaysHint => 'Days (none selected = every day)';
+
+  @override
+  String get checklistFormMonthDay => 'Day of the month';
+
+  @override
+  String get checklistFormPickDate => 'Pick a date';
+
+  @override
+  String get checklistFormDueTimeNone => 'No set time (by end of day)';
+
+  @override
+  String get checklistFormWho => 'Where / who';
+
+  @override
+  String get checklistFormChoosePeople => 'Choose people';
+
+  @override
+  String get checklistFormSearch => 'Search';
+
+  @override
+  String get checklistFormAnswer => 'Answer';
+
+  @override
+  String get checklistFormUnit => 'Unit';
+
+  @override
+  String get checklistFormMin => 'Min';
+
+  @override
+  String get checklistFormMax => 'Max';
+
+  @override
+  String get checklistFormPhotoRequired => 'Photo required';
+
+  @override
+  String get checklistFormActive => 'Active';
+
+  @override
+  String get checklistFormTitleRequired => 'Write what needs doing.';
+
+  @override
+  String get checklistFormScheduleRequired => 'Choose when it repeats.';
+
+  @override
+  String get checklistFormTargetRequired =>
+      'Choose at least one place or person.';
+
+  @override
+  String get checklistFormRangeInvalid => 'Check the min and max numbers.';
+
+  @override
+  String get checklistRangeToday => 'Today';
+
+  @override
+  String get checklistRange7Days => '7 days';
+
+  @override
+  String get checklistRange30Days => '30 days';
+
+  @override
+  String get checklistAllLocations => 'All';
+
+  @override
+  String get checklistComplianceEmpty => 'No checkpoints in this period.';
+
+  @override
+  String get checklistProblems => 'Problems';
+
+  @override
+  String get checklistNoProblems => 'No problems';
+
+  @override
+  String get checklistAllCheckpoints => 'All checkpoints';
+
+  @override
+  String checklistCountDone(String done, String total) {
+    return '$done of $total done';
+  }
+
+  @override
+  String checklistCountLate(String count) {
+    return '$count late';
+  }
+
+  @override
+  String checklistCountMissed(String count) {
+    return '$count missed';
+  }
+
+  @override
+  String checklistCountOutOfRange(String count) {
+    return '$count out of range';
+  }
+
+  @override
+  String checklistCountPending(String count) {
+    return '$count not done yet';
+  }
 }

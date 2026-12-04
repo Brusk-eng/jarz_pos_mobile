@@ -216,6 +216,26 @@ void main() {
       expect(find.text('New task'), findsNothing);
       expect(find.text('Task A'), findsOneWidget);
     });
+
+    // Owner decision 2026-12-04: line managers create tasks too. The FAB
+    // follows the server's `can_create`, never `is_manager`; the overview
+    // stays with managers.
+    testWidgets('should offer New task to a line manager the server allows', (
+      tester,
+    ) async {
+      final repo = _FakeRepo(
+        context: TaskBoardContext.fromJson({
+          'can_access': 1,
+          'is_manager': 0,
+          'can_create': 1,
+          'can_view_overview': 0,
+        }),
+        board: _board,
+      );
+      await _pump(tester, repo, const TasksBoardScreen());
+      expect(find.text('New task'), findsOneWidget);
+      expect(find.byTooltip('Team overview'), findsNothing);
+    });
   });
 
   testWidgets('should lay out the board and detail in Arabic on a phone', (

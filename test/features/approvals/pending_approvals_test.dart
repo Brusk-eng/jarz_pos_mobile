@@ -171,4 +171,42 @@ void main() {
     expect(find.byIcon(Icons.menu), findsOneWidget);
     await _dispose(tester);
   });
+
+  // The side menu's own "Today's checklist" tile carries this count, so the
+  // action box does not list it again; the menu-button badge still counts it.
+  testWidgets('checklist count badges the menu but is not a section row', (
+    tester,
+  ) async {
+    await _pump(tester, {
+      'eligible': true,
+      'total': 5,
+      'queues': [
+        {'key': 'checklist_due', 'count': 3},
+        {'key': 'expenses', 'count': 2},
+      ],
+    });
+    expect(find.text('5'), findsOneWidget);
+    await tester.tap(find.byIcon(Icons.menu));
+    await tester.pumpAndSettle();
+    expect(find.text('Needs your action'), findsOneWidget);
+    expect(find.text("Today's checklist"), findsNothing);
+    // Section pill and the expenses row both read 2.
+    expect(find.text('2'), findsNWidgets(2));
+    await _dispose(tester);
+  });
+
+  testWidgets('only checkpoints waiting: no action box', (tester) async {
+    await _pump(tester, {
+      'eligible': true,
+      'total': 3,
+      'queues': [
+        {'key': 'checklist_due', 'count': 3},
+      ],
+    });
+    expect(find.text('3'), findsOneWidget);
+    await tester.tap(find.byIcon(Icons.menu));
+    await tester.pumpAndSettle();
+    expect(find.text('Needs your action'), findsNothing);
+    await _dispose(tester);
+  });
 }

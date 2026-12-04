@@ -12540,5 +12540,196 @@
         "type": "String"
       }
     }
+  },
+  "checklistTitle": "Today''s checklist",
+  "checklistQueueDue": "Today''s checklist",
+  "checklistEmpty": "Nothing to do right now",
+  "checklistAllDone": "All done today",
+  "checklistOverdueCount": "{count} late",
+  "@checklistOverdueCount": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "checklistForYou": "For you",
+  "checklistOverdue": "Late",
+  "checklistMissed": "Missed",
+  "checklistDoneLate": "Done late",
+  "checklistStatusDone": "Done",
+  "checklistStatusPending": "Not done yet",
+  "checklistDueBy": "By {time}",
+  "@checklistDueBy": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "checklistDueEndOfDay": "By end of day",
+  "checklistFrequencyDaily": "Daily",
+  "checklistFrequencyWeekly": "Weekly",
+  "checklistFrequencyMonthly": "Monthly",
+  "checklistFrequencyOnce": "Once",
+  "checklistDaySat": "Saturday",
+  "checklistDaySun": "Sunday",
+  "checklistDayMon": "Monday",
+  "checklistDayTue": "Tuesday",
+  "checklistDayWed": "Wednesday",
+  "checklistDayThu": "Thursday",
+  "checklistDayFri": "Friday",
+  "checklistScheduleEveryDay": "Every day",
+  "checklistScheduleWeekly": "Every {day}",
+  "@checklistScheduleWeekly": {
+    "placeholders": {
+      "day": {
+        "type": "String"
+      }
+    }
+  },
+  "checklistScheduleMonthly": "Monthly, day {day}",
+  "@checklistScheduleMonthly": {
+    "placeholders": {
+      "day": {
+        "type": "String"
+      }
+    }
+  },
+  "checklistScheduleOnce": "Once, {date}",
+  "@checklistScheduleOnce": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "checklistTakePhoto": "Take photo",
+  "checklistRetakePhoto": "Take again",
+  "checklistCameraUnavailable": "Camera not available on this device",
+  "checklistReadingLabel": "Reading",
+  "checklistAllowedRange": "Allowed: {range}",
+  "@checklistAllowedRange": {
+    "placeholders": {
+      "range": {
+        "type": "String"
+      }
+    }
+  },
+  "checklistOutOfRangeWarning": "Outside the allowed range",
+  "checklistOutOfRangeShort": "Out of range",
+  "checklistOutOfRangeTitle": "Reading out of range",
+  "checklistOutOfRangeConfirm": "{value} is outside {range}. Save it anyway? Your manager will be told.",
+  "@checklistOutOfRangeConfirm": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      },
+      "range": {
+        "type": "String"
+      }
+    }
+  },
+  "checklistFixReading": "Fix it",
+  "checklistSaveAnyway": "Save anyway",
+  "checklistNoteHint": "Note (optional)",
+  "checklistDoneButton": "Done",
+  "checklistSavedToast": "Saved. Thank you!",
+  "checklistUndo": "Undo",
+  "checklistUndoConfirm": "Mark this as not done?",
+  "checklistErrorClosed": "This checkpoint has closed",
+  "checklistErrorAlreadyDone": "Someone already did this one",
+  "checklistErrorAlreadyDoneBy": "Already done by {name}",
+  "@checklistErrorAlreadyDoneBy": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "checklistErrorPhotoRequired": "Take a photo first",
+  "checklistErrorReadingRequired": "Enter the reading first",
+  "checklistManageTitle": "Checkpoints",
+  "checklistComplianceTitle": "Checklist report",
+  "checklistManagersOnly": "This screen is for managers and line managers.",
+  "checklistNewTemplate": "New checkpoint",
+  "checklistEditTemplate": "Edit checkpoint",
+  "checklistTemplateSaved": "Checkpoint saved",
+  "checklistNoTemplates": "No checkpoints yet. Add the first one.",
+  "checklistTargetLocations": "Places",
+  "checklistTargetPeople": "People",
+  "checklistResponseCheck": "Tick",
+  "checklistResponseReading": "Number reading",
+  "checklistFormTitle": "What to do",
+  "checklistFormTitleHint": "e.g. Clean the fridge",
+  "checklistFormInstructions": "How (optional)",
+  "checklistFormHowOften": "How often",
+  "checklistFormDailyDaysHint": "Days (none selected = every day)",
+  "checklistFormMonthDay": "Day of the month",
+  "checklistFormPickDate": "Pick a date",
+  "checklistFormDueTimeNone": "No set time (by end of day)",
+  "checklistFormWho": "Where / who",
+  "checklistFormChoosePeople": "Choose people",
+  "checklistFormSearch": "Search",
+  "checklistFormAnswer": "Answer",
+  "checklistFormUnit": "Unit",
+  "checklistFormMin": "Min",
+  "checklistFormMax": "Max",
+  "checklistFormPhotoRequired": "Photo required",
+  "checklistFormActive": "Active",
+  "checklistFormTitleRequired": "Write what needs doing.",
+  "checklistFormScheduleRequired": "Choose when it repeats.",
+  "checklistFormTargetRequired": "Choose at least one place or person.",
+  "checklistFormRangeInvalid": "Check the min and max numbers.",
+  "checklistRangeToday": "Today",
+  "checklistRange7Days": "7 days",
+  "checklistRange30Days": "30 days",
+  "checklistAllLocations": "All",
+  "checklistComplianceEmpty": "No checkpoints in this period.",
+  "checklistProblems": "Problems",
+  "checklistNoProblems": "No problems",
+  "checklistAllCheckpoints": "All checkpoints",
+  "checklistCountDone": "{done} of {total} done",
+  "@checklistCountDone": {
+    "placeholders": {
+      "done": {
+        "type": "String"
+      },
+      "total": {
+        "type": "String"
+      }
+    }
+  },
+  "checklistCountLate": "{count} late",
+  "@checklistCountLate": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "checklistCountMissed": "{count} missed",
+  "@checklistCountMissed": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "checklistCountOutOfRange": "{count} out of range",
+  "@checklistCountOutOfRange": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "checklistCountPending": "{count} not done yet",
+  "@checklistCountPending": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
   }
 }

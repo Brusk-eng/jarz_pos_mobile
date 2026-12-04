@@ -31,6 +31,9 @@ import '../features/recipe_book/presentation/recipe_detail_screen.dart';
 import '../features/replenishment/presentation/replenishment_screen.dart';
 import '../features/cash_transfer/presentation/cash_transfer_screen.dart';
 import '../features/cash_custody/presentation/cash_custody_screen.dart';
+import '../features/checklists/presentation/checklist_compliance_screen.dart';
+import '../features/checklists/presentation/checklist_manage_screen.dart';
+import '../features/checklists/presentation/checklist_screen.dart';
 import '../features/tasks/presentation/task_detail_screen.dart';
 import '../features/tasks/presentation/task_overview_screen.dart';
 import '../features/tasks/presentation/tasks_board_screen.dart';
@@ -633,6 +636,26 @@ final routerProvider = Provider<GoRouter>((ref) {
           final id = state.pathParameters['id'] ?? '';
           return TaskDetailScreen(taskName: Uri.decodeComponent(id));
         },
+      ),
+      // ── Recurring checklists ──────────────────────────────────────────
+      // `/checklist` is open to everyone signed in (the server decides which
+      // checkpoints they see). The two manager screens are static segments,
+      // declared before any parameterised route, and render a refusal unless
+      // `get_checklist_context.can_manage`.
+      GoRoute(
+        path: AppRoutes.checklist,
+        name: 'checklist',
+        builder: (context, state) => const ChecklistScreen(),
+      ),
+      GoRoute(
+        path: AppRoutes.checklistManage,
+        name: 'checklist-manage',
+        builder: (context, state) => const ChecklistManageScreen(),
+      ),
+      GoRoute(
+        path: AppRoutes.checklistCompliance,
+        name: 'checklist-compliance',
+        builder: (context, state) => const ChecklistComplianceScreen(),
       ),
       GoRoute(
         path: AppRoutes.partnerSettlements,

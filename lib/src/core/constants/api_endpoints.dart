@@ -1158,6 +1158,22 @@ abstract final class ApiEndpoints {
   static const tasksOverview = '$_tasks.get_overview';
   static const tasksCounts = '$_tasks.get_task_counts';
 
+  // ── Recurring checklists ──────────────────────────────────────────────
+  // Daily / weekly / monthly checkpoints staff tick at their location, and
+  // the line-manager tier's templates and compliance view. Writes must never
+  // be replayed offline (see kOfflineReplayExcludedPrefixes).
+  static const _checklists = '/api/method/jarz_pos.api.checklists';
+  static const checklistsContext = '$_checklists.get_checklist_context';
+  static const checklistsMine = '$_checklists.get_my_checklist';
+  static const checklistsCompleteItem = '$_checklists.complete_item';
+  static const checklistsUndoItem = '$_checklists.undo_item';
+  static const checklistsItemPhoto = '$_checklists.get_item_photo';
+  static const checklistsListTemplates = '$_checklists.list_templates';
+  static const checklistsSaveTemplate = '$_checklists.save_template';
+  static const checklistsSetTemplateActive =
+      '$_checklists.set_template_active';
+  static const checklistsCompliance = '$_checklists.get_compliance';
+
   // ── User management (manager tier) ────────────────────────────────────
   // ERPNext User accounts: create, edit role profiles, disable, reset a
   // password. The server gates every call on JARZ Manager / System Manager and

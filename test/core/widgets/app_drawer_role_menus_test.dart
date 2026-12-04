@@ -17,6 +17,8 @@ import '../../helpers/role_drawer_harness.dart';
 import '../../helpers/test_helpers.dart';
 
 const _base = {
+  // Top of the menu for every signed-in user.
+  "Today's checklist",
   'Point of Sale',
   'Sales Kanban',
   'Delivery Trips',
@@ -48,6 +50,8 @@ const _allGated = {
   'Production Round',
   'Recipes',
   'Tasks',
+  'Checkpoints',
+  'Checklist report',
   'Shift Distribution',
   'Attendance',
   'Shift Monitor',
@@ -123,6 +127,8 @@ void main() {
         'Send to Branches',
         'Stock Transfer',
         'Tasks',
+        'Checkpoints',
+        'Checklist report',
         'Shift Distribution',
         'Attendance',
         'Shift Monitor',
