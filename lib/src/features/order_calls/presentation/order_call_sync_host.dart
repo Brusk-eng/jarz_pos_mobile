@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'package:flutter/material.dart';
 
+import '../../../core/constants/business_constants.dart';
 import '../../../core/network/user_service.dart';
 import '../../kanban/providers/kanban_provider.dart';
 import '../../pos/state/pos_notifier.dart';
@@ -12,12 +13,13 @@ import '../order_call_tracker.dart';
 import 'order_call_dial.dart';
 import 'order_call_l10n.dart';
 
-/// Whether this device's call log is uploaded: only branch staff accounts
-/// (Jarz POS Staff, not the manager tier). Branch phones log in with those
-/// accounts; managers and line managers run the app on their own phones, whose
-/// calls must never leave the device.
+/// Whether this device's call log is uploaded: only branch accounts (POS User
+/// or Jarz POS Staff — production branch logins hold POS User) outside the
+/// manager tier. Managers, line managers and POS/System Managers run the app on
+/// their own phones, whose calls must never leave the device.
 bool tracksDeviceCalls(UserRoles roles) =>
-    roles.isJarzPosStaff && !roles.canActAsLineManager;
+    (roles.isJarzPosStaff || roles.roles.contains(RoleNames.posUser)) &&
+    !roles.canActAsLineManager;
 
 /// Wrap the Kanban board in this: it uploads new call-log rows when the app
 /// returns to the foreground and every 5 minutes while the board is open.

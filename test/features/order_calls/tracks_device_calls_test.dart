@@ -10,7 +10,14 @@ void main() {
       expect(tracksDeviceCalls(_roles(['Jarz POS Staff'])), isTrue);
     });
 
+    test('a production branch login (POS User, often Moderator) is tracked', () {
+      expect(tracksDeviceCalls(_roles(['POS User'])), isTrue);
+      expect(tracksDeviceCalls(_roles(['POS User', 'Moderator', 'Sales User'])), isTrue);
+    });
+
     test('managers and line managers are never tracked (their own phones)', () {
+      expect(tracksDeviceCalls(_roles(['POS User', 'POS Manager'])), isFalse);
+      expect(tracksDeviceCalls(_roles(['POS User', 'JARZ line manager'])), isFalse);
       expect(tracksDeviceCalls(_roles(['Jarz POS Staff', 'JARZ Manager'])), isFalse);
       expect(tracksDeviceCalls(_roles(['Jarz POS Staff', 'JARZ line manager'])), isFalse);
       expect(tracksDeviceCalls(_roles(['Jarz POS Staff', 'System Manager'])), isFalse);

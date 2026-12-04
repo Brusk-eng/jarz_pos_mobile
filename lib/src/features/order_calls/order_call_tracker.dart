@@ -116,7 +116,7 @@ class OrderCallTracker extends StateNotifier<Map<String, OrderCallStatus>> {
     bool readCallLog = true,
   }) async {
     var perm = CallLogPermission.unsupported;
-    if (readCallLog)
+    if (readCallLog) {
       try {
         perm = await _callLog.status();
         if (perm == CallLogPermission.denied &&
@@ -128,6 +128,7 @@ class OrderCallTracker extends StateNotifier<Map<String, OrderCallStatus>> {
       } catch (e) {
         debugPrint('order_calls: permission step failed: $e');
       }
+    }
 
     final dialedAt = _now();
     final launched = await _launch(phone);
