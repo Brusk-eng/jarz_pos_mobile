@@ -79,6 +79,10 @@ enum DeliveryUrgency {
 
   /// The delivery time has passed and the order has not gone out (red).
   late,
+
+  /// A day or more past the delivery time and still not out: almost always an
+  /// order that should have been cancelled or closed (near-black deep red).
+  stale,
 }
 
 class InvoiceCard {
@@ -1140,7 +1144,11 @@ class InvoiceCard {
     if (_isPostReadyActionBlocked) return DeliveryUrgency.none;
     final start = deliveryStartDateTime;
     if (start == null) return DeliveryUrgency.none;
-    if (!now.isBefore(start)) return DeliveryUrgency.late;
+    if (!now.isBefore(start)) {
+      return now.difference(start) >= deliveryStaleAfter
+          ? DeliveryUrgency.stale
+          : DeliveryUrgency.late;
+    }
     if (start.difference(now) <= deliveryDueSoonWindow) {
       return DeliveryUrgency.dueSoon;
     }
@@ -1149,6 +1157,9 @@ class InvoiceCard {
 
   /// Orders due within this window are shown as "due soon".
   static const deliveryDueSoonWindow = Duration(hours: 2);
+
+  /// Orders this far past their delivery time are shown as "stale".
+  static const deliveryStaleAfter = Duration(hours: 24);
 
   bool get canTransferOrder => !_isPostReadyActionBlocked;
 

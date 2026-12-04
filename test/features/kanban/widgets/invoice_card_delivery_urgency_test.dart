@@ -6,6 +6,8 @@
 // Moving the slot re-judges the card against the new time.
 library;
 
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -120,10 +122,20 @@ Future<void> _pumpCard(
   await tester.pump();
 }
 
-Color? _cardBorder(WidgetTester tester) {
-  final card = tester.widget<Card>(find.byType(Card).first);
-  final shape = card.shape as RoundedRectangleBorder;
-  return shape.side.color;
+Card _card0(WidgetTester tester) => tester.widget<Card>(find.byType(Card).first);
+
+Color? _cardBorder(WidgetTester tester) =>
+    (_card0(tester).shape as RoundedRectangleBorder).side.color;
+
+/// WCAG 2.x contrast ratio between two opaque colours.
+double _contrast(Color a, Color b) {
+  double channel(double c) =>
+      c <= 0.03928 ? c / 12.92 : math.pow((c + 0.055) / 1.055, 2.4).toDouble();
+  double lum(Color c) =>
+      0.2126 * channel(c.r) + 0.7152 * channel(c.g) + 0.0722 * channel(c.b);
+  final la = lum(a), lb = lum(b);
+  final hi = math.max(la, lb), lo = math.min(la, lb);
+  return (hi + 0.05) / (lo + 0.05);
 }
 
 void main() {
@@ -147,7 +159,36 @@ void main() {
           DeliveryUrgency.late);
     });
 
-    test('a slot from yesterday still in Received: late', () {
+    test('just under a day late: still late (red)', () {
+      expect(
+        _card(deliveryDate: '2026-12-03', deliveryTimeFrom: '14:01:00')
+            .deliveryUrgencyAt(_now),
+        DeliveryUrgency.late,
+      );
+    });
+
+    test('a full day late: stale (dark red)', () {
+      expect(
+        _card(deliveryDate: '2026-12-03', deliveryTimeFrom: '14:00:00')
+            .deliveryUrgencyAt(_now),
+        DeliveryUrgency.stale,
+      );
+      expect(
+        _card(deliveryDate: '2026-12-02', deliveryTimeFrom: '10:00:00')
+            .deliveryUrgencyAt(_now),
+        DeliveryUrgency.stale,
+      );
+    });
+
+    test('a stale order already cancelled is not flagged', () {
+      expect(
+        _card(status: 'Cancelled', deliveryDate: '2026-12-01')
+            .deliveryUrgencyAt(_now),
+        DeliveryUrgency.none,
+      );
+    });
+
+    test('a slot from yesterday evening still in Received: late', () {
       expect(
         _card(deliveryDate: '2026-12-03', deliveryTimeFrom: '20:00:00')
             .deliveryUrgencyAt(_now),
@@ -214,7 +255,6 @@ void main() {
       expect(late(DateTime(2026, 12, 4, 15, 25)), 'Late 25 min');
       expect(late(DateTime(2026, 12, 4, 17, 0)), 'Late 2h');
       expect(late(DateTime(2026, 12, 4, 17, 10)), 'Late 2h 10m');
-      expect(late(DateTime(2026, 12, 6, 16, 0)), 'Late 2d');
     });
 
     test('due soon', () {
@@ -226,6 +266,17 @@ void main() {
             arabic: false),
         'Due in 1h 20m',
       );
+    });
+
+    test('stale', () {
+      String stale(DateTime now, {bool arabic = false}) => deliveryUrgencyText(
+          urgency: DeliveryUrgency.stale, start: start, now: now, arabic: arabic);
+      expect(stale(DateTime(2026, 12, 5, 15, 0)), '1 day overdue · check or cancel');
+      expect(stale(DateTime(2026, 12, 6, 20, 0)), '2 days overdue · check or cancel');
+      expect(stale(DateTime(2026, 12, 6, 20, 0), arabic: true),
+          'متأخر يومين · راجِع أو ألغِ الطلب');
+      expect(stale(DateTime(2026, 12, 9, 16, 0), arabic: true),
+          'متأخر 5 أيام · راجِع أو ألغِ الطلب');
     });
 
     test('Arabic', () {
@@ -248,11 +299,40 @@ void main() {
     });
   });
 
+  group('contrast (WCAG AA, 4.5:1 for normal text)', () {
+    for (final urgency in DeliveryUrgency.values.where((u) => u != DeliveryUrgency.none)) {
+      test('${urgency.name} band text is readable', () {
+        final p = deliveryUrgencyPalette(urgency)!;
+        expect(_contrast(p.text, p.band), greaterThanOrEqualTo(4.5));
+      });
+    }
+
+    test('the three levels are told apart by their bands', () {
+      final bands = DeliveryUrgency.values
+          .map(deliveryUrgencyPalette)
+          .whereType<DeliveryUrgencyPalette>()
+          .map((p) => p.band)
+          .toList();
+      for (var i = 0; i < bands.length; i++) {
+        for (var j = i + 1; j < bands.length; j++) {
+          expect(_contrast(bands[i], bands[j]), greaterThan(1.5));
+        }
+      }
+    });
+
+    test('card body text on the (untinted) white card stays AA', () {
+      for (final c in [Colors.black87, Colors.grey[600]!, Colors.blue[700]!]) {
+        final opaque = Color.alphaBlend(c, Colors.white);
+        expect(_contrast(opaque, Colors.white), greaterThanOrEqualTo(4.5));
+      }
+    });
+  });
+
   group('card', () {
     testWidgets('a late order gets a red border and a "Late" strip',
         (tester) async {
       await _pumpCard(tester, _card(deliveryTimeFrom: '13:35:00'), now: _now);
-      expect(_cardBorder(tester), deliveryUrgencyColor(DeliveryUrgency.late));
+      expect(_cardBorder(tester), deliveryUrgencyPalette(DeliveryUrgency.late)!.border);
       expect(find.text('Late 25 min'), findsOneWidget);
     });
 
@@ -260,14 +340,32 @@ void main() {
         (tester) async {
       await _pumpCard(tester, _card(), now: _now);
       expect(
-          _cardBorder(tester), deliveryUrgencyColor(DeliveryUrgency.dueSoon));
+          _cardBorder(tester), deliveryUrgencyPalette(DeliveryUrgency.dueSoon)!.border);
       expect(find.text('Due in 1h'), findsOneWidget);
+    });
+
+    testWidgets('a day-old order gets the dark band and is not tinted',
+        (tester) async {
+      await _pumpCard(
+        tester,
+        _card(deliveryDate: '2026-12-02', deliveryTimeFrom: '10:00:00'),
+        now: _now,
+      );
+      expect(_cardBorder(tester),
+          deliveryUrgencyPalette(DeliveryUrgency.stale)!.border);
+      expect(find.text('2 days overdue · check or cancel'), findsOneWidget);
+      expect(_card0(tester).color, isNull);
+    });
+
+    testWidgets('red and yellow cards are not tinted either', (tester) async {
+      await _pumpCard(tester, _card(deliveryTimeFrom: '13:35:00'), now: _now);
+      expect(_card0(tester).color, isNull);
     });
 
     testWidgets('an order due later today stays plain', (tester) async {
       await _pumpCard(tester, _card(deliveryTimeFrom: '19:00:00'), now: _now);
       expect(find.byType(DeliveryUrgencyStrip), findsNothing);
-      expect(_cardBorder(tester), isNot(deliveryUrgencyColor(DeliveryUrgency.late)));
+      expect(_cardBorder(tester), isNot(deliveryUrgencyPalette(DeliveryUrgency.late)!.border));
     });
 
     testWidgets('an order already out for delivery stays plain',
