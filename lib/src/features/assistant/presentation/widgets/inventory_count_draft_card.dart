@@ -29,9 +29,11 @@ class InventoryCountDraftCard extends StatelessWidget {
   final bool enabled;
 
   void _replaceLine(InventoryCountDraftLine line) {
-    onChanged(draft.copyWith(lines: [
-      for (final l in draft.lines) l.id == line.id ? line : l,
-    ]));
+    onChanged(
+      draft.copyWith(
+        lines: [for (final l in draft.lines) l.id == line.id ? line : l],
+      ),
+    );
   }
 
   Future<void> _pickItem(
@@ -53,15 +55,19 @@ class InventoryCountDraftCard extends StatelessWidget {
       kind: AssistantKind.inventoryCount,
     );
     if (pick == null) return;
-    onChanged(draft.copyWith(lines: [
-      ...draft.lines,
-      InventoryCountDraftLine(
-        itemCode: pick.code,
-        itemName: pick.name,
-        uom: pick.uom,
-        confidence: AssistantConfidence.high,
+    onChanged(
+      draft.copyWith(
+        lines: [
+          ...draft.lines,
+          InventoryCountDraftLine(
+            itemCode: pick.code,
+            itemName: pick.name,
+            uom: pick.uom,
+            confidence: AssistantConfidence.high,
+          ),
+        ],
       ),
-    ]));
+    );
   }
 
   Widget _warehousePicker(
@@ -115,11 +121,14 @@ class InventoryCountDraftCard extends StatelessWidget {
     final theme = Theme.of(context);
     final profiles = posProfiles.where((p) => p.warehouse != null).toList();
     final selected = profiles
-        .where((p) =>
-            p.name == draft.posProfile ||
-            (draft.posProfile == null && p.warehouse == draft.warehouse))
+        .where(
+          (p) =>
+              p.name == draft.posProfile ||
+              (draft.posProfile == null && p.warehouse == draft.warehouse),
+        )
         .firstOrNull;
-    final missingWarehouse = draft.warehouse == null || draft.warehouse!.isEmpty;
+    final missingWarehouse =
+        draft.warehouse == null || draft.warehouse!.isEmpty;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -157,10 +166,12 @@ class InventoryCountDraftCard extends StatelessWidget {
                 : (v) {
                     final p = profiles.where((x) => x.name == v).firstOrNull;
                     if (p == null) return;
-                    onChanged(draft.copyWith(
-                      posProfile: p.name,
-                      warehouse: p.warehouse,
-                    ));
+                    onChanged(
+                      draft.copyWith(
+                        posProfile: p.name,
+                        warehouse: p.warehouse,
+                      ),
+                    );
                   },
           ),
         if (draft.warehouse != null && countWarehouses.isEmpty)
@@ -186,8 +197,9 @@ class InventoryCountDraftCard extends StatelessWidget {
             padding: const EdgeInsets.only(bottom: 8),
             child: Text(
               l10n.assistantNoLines,
-              style: theme.textTheme.bodySmall
-                  ?.copyWith(color: kAssistantWarnColor),
+              style: theme.textTheme.bodySmall?.copyWith(
+                color: kAssistantWarnColor,
+              ),
             ),
           ),
         for (final line in draft.lines)
@@ -195,10 +207,14 @@ class InventoryCountDraftCard extends StatelessWidget {
             key: ValueKey('cnt-${line.id}'),
             warn: !line.isMatched || line.isLowConfidence,
             enabled: enabled,
-            onDelete: () => onChanged(draft.copyWith(lines: [
-              for (final l in draft.lines)
-                if (l.id != line.id) l,
-            ])),
+            onDelete: () => onChanged(
+              draft.copyWith(
+                lines: [
+                  for (final l in draft.lines)
+                    if (l.id != line.id) l,
+                ],
+              ),
+            ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
@@ -206,8 +222,9 @@ class InventoryCountDraftCard extends StatelessWidget {
                   const AssistantCheckBadge(),
                 AssistantPickTile(
                   label: l10n.assistantItemLabel,
-                  value:
-                      line.isMatched ? (line.itemName ?? line.itemCode) : null,
+                  value: line.isMatched
+                      ? (line.itemName ?? line.itemCode)
+                      : null,
                   placeholder: l10n.assistantPickItem,
                   heard: line.sourceText,
                   warn: line.isLowConfidence,
@@ -242,7 +259,7 @@ class InventoryCountDraftCard extends StatelessWidget {
                       child: Text(
                         line.units.stockUom != null
                             ? '${l10n.assistantInStockUom(line.units.stockUom!)}: '
-                                '${line.currentQty == null ? '—' : assistantFormatQty(line.currentQty!)}'
+                                  '${line.currentQty == null ? '—' : assistantFormatQty(line.currentQty!)}'
                             : [
                                 l10n.assistantCurrentQty(
                                   line.currentQty == null
@@ -275,8 +292,9 @@ class InventoryCountDraftCard extends StatelessWidget {
                     child: Text(
                       line.askUnit!,
                       key: ValueKey('cnt-ask-${line.id}'),
-                      style: theme.textTheme.bodySmall
-                          ?.copyWith(color: kAssistantWarnColor),
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: kAssistantWarnColor,
+                      ),
                     ),
                   ),
               ],

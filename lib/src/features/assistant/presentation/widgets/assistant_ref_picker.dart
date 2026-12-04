@@ -19,6 +19,9 @@ abstract final class AssistantRefKind {
 
   /// Version 3: the customer of a phone order.
   static const customer = 'customer';
+
+  /// Version 7: an existing task of the board.
+  static const task = 'task';
 }
 
 /// Searches one reference [kind] (an expense, an employee, a lead...) and

@@ -23188,4 +23188,69 @@ class AppLocalizationsAr extends AppLocalizations {
   String checklistCountPending(String count) {
     return '$count لسه';
   }
+
+  @override
+  String get assistantShortageTitle => 'الناقص';
+
+  @override
+  String get assistantShortageMake => 'تصنيع';
+
+  @override
+  String get assistantShortageCount => 'جرد';
+
+  @override
+  String assistantShortageMissing(String qty, String uom) {
+    return 'ناقص $qty $uom';
+  }
+
+  @override
+  String get assistantShortageSwitch => 'ظبط الناقص مع التأكيد';
+
+  @override
+  String get assistantShortageNeedsManager => 'محتاج مدير';
+
+  @override
+  String get assistantShortageRawHint => 'وكمان ناقص لتصنيعه:';
+
+  @override
+  String get assistantFixAndRetry => 'ظبط وجرب تاني';
+
+  @override
+  String get assistantKindTaskUpdate => 'تحديث تاسك';
+
+  @override
+  String get assistantTaskUpdateTitle => 'تحديث تاسك';
+
+  @override
+  String get assistantTaskLabel => 'التاسك';
+
+  @override
+  String get assistantPickTask => 'اختار التاسك';
+
+  @override
+  String get assistantSubtasksLabel => 'المهام الفرعية';
+
+  @override
+  String get assistantSubtaskTitleLabel => 'مهمة فرعية';
+
+  @override
+  String get assistantAddSubtask => 'إضافة مهمة فرعية';
+
+  @override
+  String get assistantNewStatusLabel => 'انقل إلى';
+
+  @override
+  String get assistantReassignLabel => 'حوّل إلى';
+
+  @override
+  String get assistantCommentLabel => 'ملاحظة متابعة';
+
+  @override
+  String get assistantProgressLabel => 'ملاحظة تقدم';
+
+  @override
+  String get assistantArchiveLabel => 'أرشفة التاسك';
+
+  @override
+  String get assistantTaskUpdateNoOps => 'اختار تغيير واحد على الأقل.';
 }

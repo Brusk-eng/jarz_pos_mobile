@@ -4,6 +4,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:jarz_pos/l10n/app_localizations.dart';
 import 'package:jarz_pos/src/features/assistant/data/assistant_models.dart';
+import 'package:jarz_pos/src/features/assistant/data/assistant_repository.dart';
+import 'package:jarz_pos/src/features/assistant/presentation/assistant_screen.dart';
+import 'package:jarz_pos/src/features/assistant/presentation/widgets/shortage_fix_panel.dart';
+import 'package:jarz_pos/src/features/assistant/state/assistant_notifier.dart';
 import 'package:jarz_pos/src/features/assistant/presentation/widgets/inventory_count_draft_card.dart';
 import 'package:jarz_pos/src/features/assistant/presentation/widgets/production_draft_card.dart';
 import 'package:jarz_pos/src/features/assistant/presentation/widgets/stock_transfer_draft_card.dart';
@@ -494,5 +498,262 @@ void main() {
       expect(draft.lines[0].countedQty, isNull);
       expect(draft.isComplete, isFalse);
     });
+  });
+
+  group('shortage fix (v6)', () {
+    Map<String, dynamic> fixJson({bool enabled = false}) => {
+      'enabled': enabled,
+      'items': [
+        {
+          'item_code': 'Blueberry mix',
+          'item_name': 'Blueberry mix',
+          'uom': 'Kg',
+          'warehouse': 'Raw Material - J',
+          'required': 5,
+          'available': 2.23,
+          'missing': 2.77,
+          'method': 'make',
+          'allowed': ['make', 'count'],
+          'bom_name': 'BOM-1',
+          'batch_qty': 2,
+          'blocked': null,
+          'raw': [
+            {
+              'item_code': 'Blueberry',
+              'item_name': 'Blueberries',
+              'uom': 'Kg',
+              'missing': 1.25,
+              'method': 'count',
+            },
+          ],
+        },
+        {
+          'item_code': 'Label',
+          'uom': 'Nos',
+          'missing': 4,
+          'method': 'count',
+          'allowed': ['count'],
+          'blocked': 'needs a manager',
+        },
+      ],
+      'choices': {},
+    };
+
+    Map<String, dynamic> prodJson(Map<String, dynamic>? fix) => {
+      'lines': [
+        {'item_code': 'JAR', 'qty': 30, 'stock_uom': 'Nos'},
+      ],
+      if (fix != null) 'shortage_fix': fix,
+    };
+
+    test('parses with and without shortage_fix', () {
+      final d = ProductionDraft.fromJson(prodJson(fixJson()));
+      final fix = d.shortageFix!;
+      expect(fix.enabled, isFalse);
+      expect(fix.items.length, 2);
+      expect(fix.items[0].method, 'make');
+      expect(fix.items[0].batches, closeTo(1.385, 1e-3));
+      expect(fix.items[0].raw.single.method, 'count');
+      expect(fix.items[1].isBlocked, isTrue);
+      final none = ProductionDraft.fromJson(prodJson(null));
+      expect(none.shortageFix, isNull);
+      expect(none.toJson().containsKey('shortage_fix'), isFalse);
+    });
+
+    test('parses the final backend shape (blocked_make, times, flags)', () {
+      final fix = AssistantShortageFix.tryParse({
+        'enabled': true,
+        'production_at': '2026-12-03 12:00:00',
+        'base_at': '2026-12-03 11:50:00',
+        'can_make': false,
+        'can_count': true,
+        'items': [
+          {
+            'item_code': 'BLUE',
+            'missing': 2.77,
+            'method': 'count',
+            'allowed': ['make', 'count'],
+            'blocked_make': true,
+            'batch_qty': 1.4,
+          },
+        ],
+      })!;
+      expect(fix.productionAt, '2026-12-03 12:00:00');
+      expect(fix.baseAt, '2026-12-03 11:50:00');
+      expect(fix.canMake, isFalse);
+      expect(fix.items.single.blockedMake, isTrue);
+      expect(fix.items.single.batches, closeTo(1.979, 1e-3));
+    });
+
+    test('choice round trip sends only enabled and choices', () {
+      var d = ProductionDraft.fromJson(prodJson(fixJson()));
+      d = d.copyWith(
+        shortageFix: d.shortageFix!
+            .withChoice('Blueberry mix', 'count')
+            .copyWith(enabled: true),
+      );
+      final sent = d.toJson()['shortage_fix'] as Map;
+      expect(sent.keys.toSet(), {'enabled', 'choices'});
+      expect(sent['enabled'], true);
+      expect(sent['choices'], {'Blueberry mix': 'count', 'Label': 'count'});
+      // A choice the server does not allow is ignored.
+      final bad = d.shortageFix!.withChoice('Label', 'make');
+      expect(bad.methodFor(bad.items[1]), 'count');
+    });
+
+    test('top-level shortage_fix on a failed request lands in the draft', () {
+      final r = AssistantInterpretResult.fromJson({
+        'request': 'AST-9',
+        'kind': 'production',
+        'status': 'Failed',
+        'draft': prodJson(null),
+        'shortage_fix': fixJson(),
+      });
+      expect((r.draft as ProductionDraft).shortageFix!.items.length, 2);
+    });
+
+    testWidgets('panel switches method and the switch', (tester) async {
+      _bigScreen(tester);
+      var fix = AssistantShortageFix.tryParse(fixJson())!;
+      await tester.pumpWidget(
+        _host(
+          StatefulBuilder(
+            builder: (context, setState) => ShortageFixPanel(
+              fix: fix,
+              onChanged: (f) => setState(() => fix = f),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      final l10n = AppLocalizations.of(
+        tester.element(find.byType(ShortageFixPanel)),
+      );
+      expect(find.text(l10n.assistantShortageTitle), findsOneWidget);
+      expect(
+        find.byKey(const ValueKey('shortage-raw-Blueberry')),
+        findsOneWidget,
+      );
+      expect(
+        find.byKey(const ValueKey('shortage-blocked-Label')),
+        findsOneWidget,
+      );
+      expect(
+        find.textContaining(l10n.assistantApproxBatches('1.39')),
+        findsOneWidget,
+      );
+
+      await tester.tap(
+        find.descendant(
+          of: find.byKey(const ValueKey('shortage-method-Blueberry mix')),
+          matching: find.text(l10n.assistantShortageCount),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(fix.methodFor(fix.items[0]), 'count');
+      expect(
+        find.byKey(const ValueKey('shortage-raw-Blueberry')),
+        findsNothing,
+      );
+
+      await tester.tap(find.byKey(const ValueKey('shortage-switch')));
+      await tester.pumpAndSettle();
+      expect(fix.enabled, isTrue);
+    });
+
+    testWidgets('failed card: Fix and try again sends enabled=true', (
+      tester,
+    ) async {
+      tester.view.physicalSize = const Size(1080, 4200);
+      tester.view.devicePixelRatio = 2.75;
+      addTearDown(tester.view.reset);
+      final repo = _ShortRepo(prodJson(fixJson()));
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            assistantNotifierProvider.overrideWith(
+              (ref) => AssistantNotifier(repo),
+            ),
+          ],
+          child: MaterialApp(
+            localizationsDelegates: AppLocalizations.localizationsDelegates,
+            supportedLocales: AppLocalizations.supportedLocales,
+            home: const AssistantScreen(),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      final l10n = AppLocalizations.of(
+        tester.element(find.byType(AssistantScreen)),
+      );
+      await tester.enterText(find.byType(TextField).last, 'made jars');
+      await tester.tap(find.byIcon(Icons.send));
+      await tester.pumpAndSettle();
+
+      // First confirm fails on the shortage with the switch still off.
+      expect(find.text(l10n.commonConfirm), findsOneWidget);
+      await tester.tap(find.byKey(const ValueKey('confirm-0')));
+      await tester.pumpAndSettle();
+      expect(repo.sent.single['shortage_fix']['enabled'], false);
+      expect(find.text(l10n.assistantFixAndRetry), findsOneWidget);
+
+      await tester.tap(find.byKey(const ValueKey('confirm-0')));
+      await tester.pumpAndSettle();
+      expect(repo.sent.length, 2);
+      expect(repo.sent.last['shortage_fix']['enabled'], true);
+      expect(repo.sent.last['shortage_fix']['choices'], {
+        'Blueberry mix': 'make',
+        'Label': 'count',
+      });
+    });
+  });
+}
+
+class _ShortRepo extends AssistantRepository {
+  _ShortRepo(this.draft) : super(Dio());
+
+  final Map<String, dynamic> draft;
+  final sent = <Map<String, dynamic>>[];
+
+  @override
+  Future<AssistantInterpretResult> interpret({
+    String? text,
+    String? audioData,
+    String? audioMime,
+    String? imageData,
+    String? imageMime,
+    String? kind,
+    String? posProfile,
+    String? followUpOf,
+  }) async => AssistantInterpretResult.fromJson({
+    'request': 'AST-1',
+    'kind': 'production',
+    'draft': draft,
+  });
+
+  @override
+  Future<AssistantInterpretResult> getRequest(String request) async =>
+      AssistantInterpretResult.fromJson({
+        'request': request,
+        'kind': 'production',
+        'status': 'Failed',
+        'draft': draft,
+      });
+
+  @override
+  Future<AssistantConfirmResult> confirm({
+    required String request,
+    required AssistantDraft draft,
+  }) async {
+    sent.add(draft.toJson());
+    if (sent.length == 1) throw Exception('Combined material shortage');
+    return AssistantConfirmResult.fromJson({'ok': true, 'request': request});
+  }
+
+  @override
+  Future<AssistantBootstrap> bootstrap() async => AssistantBootstrap.fromJson({
+    'kinds': {'production': true},
+    'pos_profiles': [],
+    'today': '2026-12-04',
   });
 }

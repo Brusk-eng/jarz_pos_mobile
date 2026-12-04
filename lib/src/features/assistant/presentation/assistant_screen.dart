@@ -30,6 +30,7 @@ import 'widgets/sales_order_draft_card.dart';
 import 'widgets/stock_transfer_draft_card.dart';
 import 'widgets/supplier_payment_draft_card.dart';
 import 'widgets/task_draft_card.dart';
+import 'widgets/task_update_draft_card.dart';
 import 'widgets/undo_draft_card.dart';
 
 /// Staff Assistant: a voice note, typed text or an invoice photo becomes a
@@ -114,9 +115,9 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
       );
     } catch (e) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(context.userErrorMessage(e))),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(context.userErrorMessage(e))));
       return;
     }
     if (file == null || !mounted) return;
@@ -199,6 +200,8 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
         return l10n.assistantKindNewLead;
       case AssistantKind.task:
         return l10n.assistantKindTask;
+      case AssistantKind.taskUpdate:
+        return l10n.assistantKindTaskUpdate;
       case AssistantKind.orderNote:
         return l10n.assistantKindOrderNote;
       case AssistantKind.labelOrder:
@@ -276,7 +279,7 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
         text: state.bootstrapError == null
             ? l10n.assistantLoadFailed
             : '${l10n.assistantLoadFailed}\n'
-                '${context.userErrorMessage(state.bootstrapError)}',
+                  '${context.userErrorMessage(state.bootstrapError)}',
         action: FilledButton.tonal(
           onPressed: () => _notifier.loadBootstrap(),
           child: Text(l10n.commonRetry),
@@ -315,12 +318,11 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
                     l10n.assistantIntro,
                     textAlign: TextAlign.center,
                     style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                          color: Theme.of(context).colorScheme.onSurfaceVariant,
-                        ),
+                      color: Theme.of(context).colorScheme.onSurfaceVariant,
+                    ),
                   ),
                 ),
-              if (state.sentImage != null &&
-                  state.phase != AssistantPhase.done)
+              if (state.sentImage != null && state.phase != AssistantPhase.done)
                 Padding(
                   padding: const EdgeInsets.only(bottom: 12),
                   child: ClipRRect(
@@ -425,13 +427,14 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
           ),
         ),
       switch (card.status) {
-        AssistantCardStatus.answered =>
-          AssistantAnswerView(result: card.result),
+        AssistantCardStatus.answered => AssistantAnswerView(
+          result: card.result,
+        ),
         AssistantCardStatus.confirmed => _DoneCard(
-            result: card.confirmResult!,
-            onNew: _notifier.reset,
-            showNew: !pending && confirmedIndexes.last == index,
-          ),
+          result: card.confirmResult!,
+          onNew: _notifier.reset,
+          showNew: !pending && confirmedIndexes.last == index,
+        ),
         _ => _buildDraft(context, state, boot, index),
       },
       if (card.result.askBack != null &&
@@ -479,111 +482,125 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
     void update(AssistantDraft d) => _notifier.updateDraft(d, index: index);
     final Widget card = switch (draft) {
       PurchaseDraft d => PurchaseDraftCard(
-          draft: d,
-          enabled: enabled,
-          onChanged: update,
-        ),
+        draft: d,
+        enabled: enabled,
+        onChanged: update,
+      ),
       ExpenseDraft d => ExpenseDraftCard(
-          draft: d,
-          enabled: enabled,
-          paymentSources: boot.expensePaymentSources,
-          onChanged: update,
-        ),
+        draft: d,
+        enabled: enabled,
+        paymentSources: boot.expensePaymentSources,
+        onChanged: update,
+      ),
       PurchaseRequestDraft d => PurchaseRequestDraftCard(
-          draft: d,
-          enabled: enabled,
-          posProfiles: boot.posProfiles,
-          onChanged: update,
-        ),
+        draft: d,
+        enabled: enabled,
+        posProfiles: boot.posProfiles,
+        onChanged: update,
+      ),
       SupplierPaymentDraft d => SupplierPaymentDraftCard(
-          draft: d,
-          enabled: enabled,
-          onChanged: update,
-        ),
+        draft: d,
+        enabled: enabled,
+        onChanged: update,
+      ),
       StockTransferDraft d => StockTransferDraftCard(
-          draft: d,
-          enabled: enabled,
-          options: boot.transfer,
-          onChanged: update,
-        ),
+        draft: d,
+        enabled: enabled,
+        options: boot.transfer,
+        onChanged: update,
+      ),
       ProductionDraft d => ProductionDraftCard(
-          draft: d,
-          enabled: enabled,
-          onChanged: update,
-        ),
+        draft: d,
+        enabled: enabled,
+        onChanged: update,
+      ),
       InventoryCountDraft d => InventoryCountDraftCard(
-          draft: d,
-          enabled: enabled,
-          posProfiles: boot.posProfiles,
-          countWarehouses: boot.countWarehouses,
-          onChanged: update,
-        ),
+        draft: d,
+        enabled: enabled,
+        posProfiles: boot.posProfiles,
+        countWarehouses: boot.countWarehouses,
+        onChanged: update,
+      ),
       MonthlyPaymentDraft d => MonthlyPaymentDraftCard(
-          draft: d,
-          enabled: enabled,
-          sources: boot.monthlyPaymentSources,
-          onChanged: update,
-        ),
+        draft: d,
+        enabled: enabled,
+        sources: boot.monthlyPaymentSources,
+        onChanged: update,
+      ),
       JourneyNoteDraft d => JourneyNoteDraftCard(
-          draft: d,
-          enabled: enabled,
-          onChanged: update,
-        ),
+        draft: d,
+        enabled: enabled,
+        onChanged: update,
+      ),
       NewLeadDraft d => NewLeadDraftCard(
-          draft: d,
-          enabled: enabled,
-          onChanged: update,
-        ),
+        draft: d,
+        enabled: enabled,
+        onChanged: update,
+      ),
       TaskDraft d => TaskDraftCard(
-          draft: d,
-          enabled: enabled,
-          onChanged: update,
-        ),
+        draft: d,
+        enabled: enabled,
+        branches: [for (final p in boot.posProfiles) p.name],
+        onChanged: update,
+      ),
+      TaskUpdateDraft d => TaskUpdateDraftCard(
+        draft: d,
+        enabled: enabled,
+        onChanged: update,
+      ),
       OrderNoteDraft d => OrderNoteDraftCard(
-          draft: d,
-          enabled: enabled,
-          onChanged: update,
-        ),
+        draft: d,
+        enabled: enabled,
+        onChanged: update,
+      ),
       LabelOrderDraft d => LabelOrderDraftCard(
-          draft: d,
-          enabled: enabled,
-          onChanged: update,
-        ),
+        draft: d,
+        enabled: enabled,
+        onChanged: update,
+      ),
       RosterChangeDraft d => RosterChangeDraftCard(
-          draft: d,
-          enabled: enabled,
-          options: boot.roster,
-          preview: d.preview ?? cardState.result.preview,
-          onChanged: update,
-        ),
+        draft: d,
+        enabled: enabled,
+        options: boot.roster,
+        preview: d.preview ?? cardState.result.preview,
+        onChanged: update,
+      ),
       ApprovalDraft d => ApprovalDraftCard(
-          draft: d,
-          enabled: enabled,
-          onChanged: update,
-        ),
+        draft: d,
+        enabled: enabled,
+        onChanged: update,
+      ),
       UndoDraft d => UndoDraftCard(
-          draft: d,
-          enabled: enabled,
-          onChanged: update,
-        ),
+        draft: d,
+        enabled: enabled,
+        onChanged: update,
+      ),
       DeliveryDraft d => DeliveryDraftCard(
-          draft: d,
-          enabled: enabled,
-          onChanged: update,
-        ),
+        draft: d,
+        enabled: enabled,
+        onChanged: update,
+      ),
       SalesOrderDraft d => SalesOrderDraftCard(
-          draft: d,
-          enabled: enabled,
-          profiles: boot.salesOrderProfiles,
-          onChanged: update,
-        ),
+        draft: d,
+        enabled: enabled,
+        profiles: boot.salesOrderProfiles,
+        onChanged: update,
+      ),
       CashTransferDraft d => CashTransferDraftCard(
-          draft: d,
-          enabled: enabled,
-          accounts: boot.cashAccounts,
-          onChanged: update,
-        ),
+        draft: d,
+        enabled: enabled,
+        accounts: boot.cashAccounts,
+        onChanged: update,
+      ),
     };
+    // A failed production request that carries a shortage plan offers the fix.
+    final failed =
+        cardState.confirmError != null ||
+        cardState.result.status?.toLowerCase() == 'failed';
+    final fixRetry =
+        failed &&
+        draft is ProductionDraft &&
+        (draft.shortageFix?.hasItems ?? false);
     return Card(
       margin: const EdgeInsets.only(top: 4),
       child: Padding(
@@ -618,10 +635,9 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
                 padding: const EdgeInsets.only(bottom: 8),
                 child: Text(
                   l10n.assistantDraftIncomplete,
-                  style: Theme.of(context)
-                      .textTheme
-                      .bodySmall
-                      ?.copyWith(color: kAssistantWarnColor),
+                  style: Theme.of(
+                    context,
+                  ).textTheme.bodySmall?.copyWith(color: kAssistantWarnColor),
                 ),
               ),
             Row(
@@ -647,7 +663,21 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
                         : null,
                     onPressed: confirming || !draft.isComplete
                         ? null
-                        : () => _notifier.confirm(index: index),
+                        : () {
+                            if (fixRetry) {
+                              // "Fix and try again" turns the fix on first.
+                              final d = draft;
+                              _notifier.updateDraft(
+                                d.copyWith(
+                                  shortageFix: d.shortageFix!.copyWith(
+                                    enabled: true,
+                                  ),
+                                ),
+                                index: index,
+                              );
+                            }
+                            _notifier.confirm(index: index);
+                          },
                     icon: confirming
                         ? const SizedBox(
                             width: 18,
@@ -658,11 +688,13 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
                     label: Text(
                       confirming
                           ? l10n.assistantConfirming
-                          : (cardState.confirmError != null
-                              ? l10n.assistantTryAgain
-                              : (draft is UndoDraft
-                                  ? l10n.assistantUndoConfirm
-                                  : l10n.commonConfirm)),
+                          : (fixRetry
+                                ? l10n.assistantFixAndRetry
+                                : cardState.confirmError != null
+                                ? l10n.assistantTryAgain
+                                : (draft is UndoDraft
+                                      ? l10n.assistantUndoConfirm
+                                      : l10n.commonConfirm)),
                     ),
                   ),
                 ),
@@ -701,14 +733,16 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
                   IconButton(
                     tooltip: l10n.assistantCamera,
                     icon: const Icon(Icons.photo_camera_outlined),
-                    onPressed:
-                        canType ? () => _pickImage(ImageSource.camera) : null,
+                    onPressed: canType
+                        ? () => _pickImage(ImageSource.camera)
+                        : null,
                   ),
                 IconButton(
                   tooltip: l10n.assistantGallery,
                   icon: const Icon(Icons.photo_library_outlined),
-                  onPressed:
-                      canType ? () => _pickImage(ImageSource.gallery) : null,
+                  onPressed: canType
+                      ? () => _pickImage(ImageSource.gallery)
+                      : null,
                 ),
                 Expanded(
                   child: TextField(
@@ -791,7 +825,9 @@ class _MicButton extends StatelessWidget {
           children: [
             Semantics(
               button: true,
-              label: recording ? l10n.assistantRecordStop : l10n.assistantRecordStart,
+              label: recording
+                  ? l10n.assistantRecordStop
+                  : l10n.assistantRecordStart,
               child: Material(
                 color: color,
                 shape: const CircleBorder(),
@@ -823,10 +859,7 @@ class _MicButton extends StatelessWidget {
               ),
             ),
             if (recording)
-              Text(
-                l10n.assistantRecordStop,
-                style: theme.textTheme.bodySmall,
-              ),
+              Text(l10n.assistantRecordStop, style: theme.textTheme.bodySmall),
           ],
         ),
         const SizedBox(width: 12),
@@ -882,8 +915,11 @@ class _TranscriptCard extends StatelessWidget {
         children: [
           Row(
             children: [
-              Icon(Icons.record_voice_over_outlined,
-                  size: 16, color: theme.colorScheme.onSurfaceVariant),
+              Icon(
+                Icons.record_voice_over_outlined,
+                size: 16,
+                color: theme.colorScheme.onSurfaceVariant,
+              ),
               const SizedBox(width: 6),
               Text(
                 context.l10n.assistantTranscriptLabel,
@@ -948,10 +984,7 @@ class _ConfirmErrorBox extends StatelessWidget {
           Icon(Icons.error_outline, color: scheme.onErrorContainer),
           const SizedBox(width: 8),
           Expanded(
-            child: Text(
-              text,
-              style: TextStyle(color: scheme.onErrorContainer),
-            ),
+            child: Text(text, style: TextStyle(color: scheme.onErrorContainer)),
           ),
         ],
       ),

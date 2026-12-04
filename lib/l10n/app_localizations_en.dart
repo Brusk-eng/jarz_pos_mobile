@@ -23217,4 +23217,69 @@ class AppLocalizationsEn extends AppLocalizations {
   String checklistCountPending(String count) {
     return '$count not done yet';
   }
+
+  @override
+  String get assistantShortageTitle => 'Missing stock';
+
+  @override
+  String get assistantShortageMake => 'Make';
+
+  @override
+  String get assistantShortageCount => 'Count';
+
+  @override
+  String assistantShortageMissing(String qty, String uom) {
+    return 'Missing $qty $uom';
+  }
+
+  @override
+  String get assistantShortageSwitch => 'Fix these when I confirm';
+
+  @override
+  String get assistantShortageNeedsManager => 'Needs a manager';
+
+  @override
+  String get assistantShortageRawHint => 'Also short for making it:';
+
+  @override
+  String get assistantFixAndRetry => 'Fix and try again';
+
+  @override
+  String get assistantKindTaskUpdate => 'Update task';
+
+  @override
+  String get assistantTaskUpdateTitle => 'Update task';
+
+  @override
+  String get assistantTaskLabel => 'Task';
+
+  @override
+  String get assistantPickTask => 'Choose the task';
+
+  @override
+  String get assistantSubtasksLabel => 'Subtasks';
+
+  @override
+  String get assistantSubtaskTitleLabel => 'Subtask';
+
+  @override
+  String get assistantAddSubtask => 'Add subtask';
+
+  @override
+  String get assistantNewStatusLabel => 'Move to';
+
+  @override
+  String get assistantReassignLabel => 'Reassign to';
+
+  @override
+  String get assistantCommentLabel => 'Follow-up note';
+
+  @override
+  String get assistantProgressLabel => 'Progress note';
+
+  @override
+  String get assistantArchiveLabel => 'Archive the task';
+
+  @override
+  String get assistantTaskUpdateNoOps => 'Choose at least one change.';
 }

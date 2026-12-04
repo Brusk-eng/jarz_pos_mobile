@@ -8345,5 +8345,36 @@
   "checklistCountLate": "{count} متأخر",
   "checklistCountMissed": "{count} فاتت",
   "checklistCountOutOfRange": "{count} خارج المسموح",
-  "checklistCountPending": "{count} لسه"
+  "checklistCountPending": "{count} لسه",
+  "assistantShortageTitle": "الناقص",
+  "assistantShortageMake": "تصنيع",
+  "assistantShortageCount": "جرد",
+  "assistantShortageMissing": "ناقص {qty} {uom}",
+  "@assistantShortageMissing": {
+    "placeholders": {
+      "qty": {
+        "type": "String"
+      },
+      "uom": {
+        "type": "String"
+      }
+    }
+  },
+  "assistantShortageSwitch": "ظبط الناقص مع التأكيد",
+  "assistantShortageNeedsManager": "محتاج مدير",
+  "assistantShortageRawHint": "وكمان ناقص لتصنيعه:",
+  "assistantFixAndRetry": "ظبط وجرب تاني",
+  "assistantKindTaskUpdate": "تحديث تاسك",
+  "assistantTaskUpdateTitle": "تحديث تاسك",
+  "assistantTaskLabel": "التاسك",
+  "assistantPickTask": "اختار التاسك",
+  "assistantSubtasksLabel": "المهام الفرعية",
+  "assistantSubtaskTitleLabel": "مهمة فرعية",
+  "assistantAddSubtask": "إضافة مهمة فرعية",
+  "assistantNewStatusLabel": "انقل إلى",
+  "assistantReassignLabel": "حوّل إلى",
+  "assistantCommentLabel": "ملاحظة متابعة",
+  "assistantProgressLabel": "ملاحظة تقدم",
+  "assistantArchiveLabel": "أرشفة التاسك",
+  "assistantTaskUpdateNoOps": "اختار تغيير واحد على الأقل."
 }

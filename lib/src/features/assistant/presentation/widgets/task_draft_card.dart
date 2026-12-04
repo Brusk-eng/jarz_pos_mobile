@@ -4,6 +4,7 @@ import '../../../../core/localization/localization_extensions.dart';
 import '../../data/assistant_models.dart';
 import 'assistant_card_parts.dart';
 import 'assistant_ref_picker.dart';
+import 'task_subtasks_editor.dart';
 
 /// Editable task / reminder for the task board.
 class TaskDraftCard extends StatelessWidget {
@@ -11,12 +12,16 @@ class TaskDraftCard extends StatelessWidget {
     super.key,
     required this.draft,
     required this.onChanged,
+    this.branches = const [],
     this.enabled = true,
   });
 
   final TaskDraft draft;
   final ValueChanged<TaskDraft> onChanged;
   final bool enabled;
+
+  /// Branches to pick from (optional; empty hides the picker).
+  final List<String> branches;
 
   Future<void> _pickAssignee(BuildContext context) async {
     final hit = await showAssistantRefPicker(
@@ -90,6 +95,30 @@ class TaskDraftCard extends StatelessWidget {
           maxLines: 4,
           enabled: enabled,
           onChanged: (v) => onChanged(draft.copyWith(description: v)),
+        ),
+        if (branches.isNotEmpty || draft.branch != null) ...[
+          const SizedBox(height: 12),
+          AssistantDropdownField(
+            key: const ValueKey('task-branch'),
+            label: l10n.assistantBranchLabel,
+            value: draft.branch,
+            options: [
+              for (final b in branches) AssistantOption(value: b, label: b),
+            ],
+            noneLabel: l10n.assistantNoneOption,
+            enabled: enabled,
+            onChanged: (v) => onChanged(
+              v == null
+                  ? draft.copyWith(clearBranch: true)
+                  : draft.copyWith(branch: v),
+            ),
+          ),
+        ],
+        const SizedBox(height: 12),
+        TaskSubtasksEditor(
+          subtasks: draft.subtasks,
+          enabled: enabled,
+          onChanged: (list) => onChanged(draft.copyWith(subtasks: list)),
         ),
       ],
     );

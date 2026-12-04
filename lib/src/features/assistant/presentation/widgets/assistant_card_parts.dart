@@ -83,10 +83,9 @@ class AssistantNumberField extends StatefulWidget {
 }
 
 class _AssistantNumberFieldState extends State<AssistantNumberField> {
-  late final TextEditingController _controller =
-      TextEditingController(
-        text: widget.value == null ? '' : assistantFormatQty(widget.value!),
-      );
+  late final TextEditingController _controller = TextEditingController(
+    text: widget.value == null ? '' : assistantFormatQty(widget.value!),
+  );
 
   /// The value this field last reported, so a rebuild with it does not
   /// rewrite what the user is mid-way through typing ("1." / "").
@@ -97,8 +96,9 @@ class _AssistantNumberFieldState extends State<AssistantNumberField> {
     super.didUpdateWidget(oldWidget);
     if (widget.value != _lastEmitted) {
       _lastEmitted = widget.value;
-      _controller.text =
-          widget.value == null ? '' : assistantFormatQty(widget.value!);
+      _controller.text = widget.value == null
+          ? ''
+          : assistantFormatQty(widget.value!);
     }
   }
 
@@ -162,8 +162,9 @@ class AssistantTextField extends StatefulWidget {
 }
 
 class _AssistantTextFieldState extends State<AssistantTextField> {
-  late final TextEditingController _controller =
-      TextEditingController(text: widget.value ?? '');
+  late final TextEditingController _controller = TextEditingController(
+    text: widget.value ?? '',
+  );
 
   @override
   void dispose() {
@@ -300,7 +301,10 @@ class AssistantPickTile extends StatelessWidget {
           border: const OutlineInputBorder(),
           enabledBorder: amber
               ? const OutlineInputBorder(
-                  borderSide: BorderSide(color: kAssistantWarnColor, width: 1.5),
+                  borderSide: BorderSide(
+                    color: kAssistantWarnColor,
+                    width: 1.5,
+                  ),
                 )
               : null,
           filled: amber,
@@ -318,16 +322,19 @@ class AssistantPickTile extends StatelessWidget {
             Text(
               missing ? placeholder : value!,
               style: missing
-                  ? theme.textTheme.bodyMedium
-                      ?.copyWith(color: kAssistantWarnColor)
-                  : theme.textTheme.bodyMedium
-                      ?.copyWith(fontWeight: FontWeight.w600),
+                  ? theme.textTheme.bodyMedium?.copyWith(
+                      color: kAssistantWarnColor,
+                    )
+                  : theme.textTheme.bodyMedium?.copyWith(
+                      fontWeight: FontWeight.w600,
+                    ),
             ),
             for (final line in lines)
               Text(
                 line,
-                style: theme.textTheme.bodySmall
-                    ?.copyWith(color: theme.colorScheme.onSurfaceVariant),
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: theme.colorScheme.onSurfaceVariant,
+                ),
               ),
           ],
         ),
@@ -397,10 +404,9 @@ class AssistantCheckBadge extends StatelessWidget {
           const SizedBox(width: 4),
           Text(
             context.l10n.assistantCheckLine,
-            style: Theme.of(context)
-                .textTheme
-                .bodySmall
-                ?.copyWith(color: kAssistantWarnColor),
+            style: Theme.of(
+              context,
+            ).textTheme.bodySmall?.copyWith(color: kAssistantWarnColor),
           ),
         ],
       ),
@@ -410,7 +416,11 @@ class AssistantCheckBadge extends StatelessWidget {
 
 /// Card title row.
 class AssistantCardTitle extends StatelessWidget {
-  const AssistantCardTitle({super.key, required this.icon, required this.title});
+  const AssistantCardTitle({
+    super.key,
+    required this.icon,
+    required this.title,
+  });
 
   final IconData icon;
   final String title;
@@ -424,10 +434,7 @@ class AssistantCardTitle extends StatelessWidget {
           Icon(icon, color: Theme.of(context).colorScheme.primary),
           const SizedBox(width: 8),
           Expanded(
-            child: Text(
-              title,
-              style: Theme.of(context).textTheme.titleMedium,
-            ),
+            child: Text(title, style: Theme.of(context).textTheme.titleMedium),
           ),
         ],
       ),
@@ -534,9 +541,7 @@ class AssistantMonthField extends StatelessWidget {
       value: value,
       required: true,
       enabled: enabled,
-      options: [
-        for (final m in choices) AssistantOption(value: m, label: m),
-      ],
+      options: [for (final m in choices) AssistantOption(value: m, label: m)],
       onChanged: (v) {
         if (v != null) onChanged(v);
       },

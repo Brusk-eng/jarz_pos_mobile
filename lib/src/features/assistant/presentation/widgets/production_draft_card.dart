@@ -5,6 +5,7 @@ import '../../../../core/localization/localization_extensions.dart';
 import '../../data/assistant_models.dart';
 import 'assistant_card_parts.dart';
 import 'assistant_pickers.dart';
+import 'shortage_fix_panel.dart';
 
 /// Editable production draft: what was made, how many, and when (null = now).
 class ProductionDraftCard extends StatelessWidget {
@@ -23,9 +24,11 @@ class ProductionDraftCard extends StatelessWidget {
   static final DateFormat _shown = DateFormat('yyyy-MM-dd HH:mm');
 
   void _replaceLine(ProductionDraftLine line) {
-    onChanged(draft.copyWith(lines: [
-      for (final l in draft.lines) l.id == line.id ? line : l,
-    ]));
+    onChanged(
+      draft.copyWith(
+        lines: [for (final l in draft.lines) l.id == line.id ? line : l],
+      ),
+    );
   }
 
   Future<void> _pickWhen(BuildContext context) async {
@@ -45,8 +48,13 @@ class ProductionDraftCard extends StatelessWidget {
       initialTime: TimeOfDay.fromDateTime(current),
     );
     if (time == null) return;
-    final picked =
-        DateTime(date.year, date.month, date.day, time.hour, time.minute);
+    final picked = DateTime(
+      date.year,
+      date.month,
+      date.day,
+      time.hour,
+      time.minute,
+    );
     onChanged(draft.copyWith(postingDatetime: _wire.format(picked)));
   }
 
@@ -57,12 +65,14 @@ class ProductionDraftCard extends StatelessWidget {
       initialQuery: line.isMatched ? null : line.sourceText,
     );
     if (pick == null) return;
-    _replaceLine(line.withItem(
-      pick.code,
-      pick.name,
-      stockUom: pick.uom,
-      bomName: pick.bomName,
-    ));
+    _replaceLine(
+      line.withItem(
+        pick.code,
+        pick.name,
+        stockUom: pick.uom,
+        bomName: pick.bomName,
+      ),
+    );
   }
 
   Future<void> _addLine(BuildContext context) async {
@@ -71,17 +81,21 @@ class ProductionDraftCard extends StatelessWidget {
       kind: AssistantKind.production,
     );
     if (pick == null) return;
-    onChanged(draft.copyWith(lines: [
-      ...draft.lines,
-      ProductionDraftLine(
-        itemCode: pick.code,
-        itemName: pick.name,
-        qty: 1,
-        stockUom: pick.uom,
-        bomName: pick.bomName,
-        confidence: AssistantConfidence.high,
+    onChanged(
+      draft.copyWith(
+        lines: [
+          ...draft.lines,
+          ProductionDraftLine(
+            itemCode: pick.code,
+            itemName: pick.name,
+            qty: 1,
+            stockUom: pick.uom,
+            bomName: pick.bomName,
+            confidence: AssistantConfidence.high,
+          ),
+        ],
       ),
-    ]));
+    );
   }
 
   @override
@@ -112,8 +126,8 @@ class ProductionDraftCard extends StatelessWidget {
                       icon: const Icon(Icons.restart_alt, size: 18),
                       onPressed: enabled
                           ? () => onChanged(
-                                draft.copyWith(clearPostingDatetime: true),
-                              )
+                              draft.copyWith(clearPostingDatetime: true),
+                            )
                           : null,
                     ),
             ),
@@ -134,8 +148,9 @@ class ProductionDraftCard extends StatelessWidget {
             padding: const EdgeInsets.only(bottom: 8),
             child: Text(
               l10n.assistantNoLines,
-              style: theme.textTheme.bodySmall
-                  ?.copyWith(color: kAssistantWarnColor),
+              style: theme.textTheme.bodySmall?.copyWith(
+                color: kAssistantWarnColor,
+              ),
             ),
           ),
         for (final line in draft.lines)
@@ -143,10 +158,14 @@ class ProductionDraftCard extends StatelessWidget {
             key: ValueKey('prod-${line.id}'),
             warn: !line.isMatched || line.isLowConfidence,
             enabled: enabled,
-            onDelete: () => onChanged(draft.copyWith(lines: [
-              for (final l in draft.lines)
-                if (l.id != line.id) l,
-            ])),
+            onDelete: () => onChanged(
+              draft.copyWith(
+                lines: [
+                  for (final l in draft.lines)
+                    if (l.id != line.id) l,
+                ],
+              ),
+            ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
@@ -154,14 +173,15 @@ class ProductionDraftCard extends StatelessWidget {
                   const AssistantCheckBadge(),
                 AssistantPickTile(
                   label: l10n.assistantItemLabel,
-                  value:
-                      line.isMatched ? (line.itemName ?? line.itemCode) : null,
+                  value: line.isMatched
+                      ? (line.itemName ?? line.itemCode)
+                      : null,
                   placeholder: l10n.assistantPickItem,
                   heard: line.sourceText,
                   subtitle: line.isMatched
                       ? (line.bomName == null
-                          ? l10n.assistantBomDefault
-                          : l10n.assistantBomLabel(line.bomName!))
+                            ? l10n.assistantBomDefault
+                            : l10n.assistantBomLabel(line.bomName!))
                       : null,
                   warn: line.isLowConfidence,
                   enabled: enabled,
@@ -232,6 +252,12 @@ class ProductionDraftCard extends StatelessWidget {
                   ),
               ],
             ),
+          ),
+        if (draft.shortageFix != null && draft.shortageFix!.hasItems)
+          ShortageFixPanel(
+            fix: draft.shortageFix!,
+            enabled: enabled,
+            onChanged: (f) => onChanged(draft.copyWith(shortageFix: f)),
           ),
         Align(
           alignment: AlignmentDirectional.centerStart,

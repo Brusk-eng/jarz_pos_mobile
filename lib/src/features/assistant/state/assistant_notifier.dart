@@ -113,7 +113,9 @@ class AssistantCard {
     status: status ?? this.status,
     draft: draft ?? this.draft,
     confirmResult: confirmResult ?? this.confirmResult,
-    confirmError: clearConfirmError ? null : (confirmError ?? this.confirmError),
+    confirmError: clearConfirmError
+        ? null
+        : (confirmError ?? this.confirmError),
   );
 }
 
@@ -241,8 +243,9 @@ class AssistantState {
       bootstrapError: clearBootstrapError
           ? null
           : (bootstrapError ?? this.bootstrapError),
-      selectedKind:
-          clearSelectedKind ? null : (selectedKind ?? this.selectedKind),
+      selectedKind: clearSelectedKind
+          ? null
+          : (selectedKind ?? this.selectedKind),
       phase: phase ?? this.phase,
       recordingSeconds: recordingSeconds ?? this.recordingSeconds,
       cards: clearCards ? const [] : (cards ?? this.cards),
@@ -251,8 +254,9 @@ class AssistantState {
       sentImage: clearSentImage ? null : (sentImage ?? this.sentImage),
       lastInputWasVoice: lastInputWasVoice ?? this.lastInputWasVoice,
       speakerPref: speakerPref ?? this.speakerPref,
-      followUpIndex:
-          clearFollowUp ? null : (followUpIndex ?? this.followUpIndex),
+      followUpIndex: clearFollowUp
+          ? null
+          : (followUpIndex ?? this.followUpIndex),
       briefing: clearBriefing ? null : (briefing ?? this.briefing),
       briefingLoading: briefingLoading ?? this.briefingLoading,
     );
@@ -260,15 +264,13 @@ class AssistantState {
 }
 
 final assistantNotifierProvider =
-    StateNotifierProvider.autoDispose<AssistantNotifier, AssistantState>(
-  (ref) {
-    return AssistantNotifier(
-      ref.watch(assistantRepositoryProvider),
-      speech: ref.watch(assistantSpeechProvider),
-      speakerStore: ref.watch(assistantSpeakerStoreProvider),
-    );
-  },
-);
+    StateNotifierProvider.autoDispose<AssistantNotifier, AssistantState>((ref) {
+      return AssistantNotifier(
+        ref.watch(assistantRepositoryProvider),
+        speech: ref.watch(assistantSpeechProvider),
+        speakerStore: ref.watch(assistantSpeakerStoreProvider),
+      );
+    });
 
 class AssistantNotifier extends StateNotifier<AssistantState> {
   AssistantNotifier(
@@ -276,9 +278,9 @@ class AssistantNotifier extends StateNotifier<AssistantState> {
     bool loadOnCreate = true,
     AssistantSpeech? speech,
     AssistantSpeakerStore? speakerStore,
-  })  : _speech = speech,
-        _speakerStore = speakerStore,
-        super(const AssistantState()) {
+  }) : _speech = speech,
+       _speakerStore = speakerStore,
+       super(const AssistantState()) {
     _speakerReady = _loadSpeakerPref();
     if (loadOnCreate) loadBootstrap();
   }
@@ -306,8 +308,9 @@ class AssistantNotifier extends StateNotifier<AssistantState> {
       state = AssistantState(
         bootstrapLoading: false,
         bootstrap: boot,
-        selectedKind:
-            kind != null && boot.allowedKinds.contains(kind) ? kind : null,
+        selectedKind: kind != null && boot.allowedKinds.contains(kind)
+            ? kind
+            : null,
         phase: state.phase,
         cards: state.cards,
         errorSerial: state.errorSerial,
@@ -467,13 +470,12 @@ class AssistantNotifier extends StateNotifier<AssistantState> {
 
   /// Runs the voice path without a microphone (tests only).
   @visibleForTesting
-  Future<void> debugSendVoice({String? text, int? followUpIndex}) =>
-      _interpret(
-        text: text,
-        audioData: 'AAAA',
-        audioMime: 'audio/mp4',
-        followUpIndex: followUpIndex,
-      );
+  Future<void> debugSendVoice({String? text, int? followUpIndex}) => _interpret(
+    text: text,
+    audioData: 'AAAA',
+    audioMime: 'audio/mp4',
+    followUpIndex: followUpIndex,
+  );
 
   Future<void> cancelRecording() async {
     if (state.phase != AssistantPhase.recording) return;
@@ -508,11 +510,7 @@ class AssistantNotifier extends StateNotifier<AssistantState> {
   }
 
   /// A photo (purchase invoice). With the Auto chip it is sent as a purchase.
-  Future<void> sendImage(
-    Uint8List bytes, {
-    String? mime,
-    String? text,
-  }) async {
+  Future<void> sendImage(Uint8List bytes, {String? mime, String? text}) async {
     if (!state.acceptsInput) return;
     if (bytes.isEmpty) {
       _fail(AssistantLocalError.imageEmpty);
@@ -575,9 +573,7 @@ class AssistantNotifier extends StateNotifier<AssistantState> {
       await _speakerReady;
       if (!mounted) return;
       if (state.speakerOn) {
-        _speaking = _speakAll([
-          for (final card in cards) ?card.result.spoken,
-        ]);
+        _speaking = _speakAll([for (final card in cards) ?card.result.spoken]);
       }
     } catch (e) {
       if (!mounted) return;
@@ -622,7 +618,8 @@ class AssistantNotifier extends StateNotifier<AssistantState> {
     if (index < 0 || index >= state.cards.length) return null;
     final card = state.cards[index];
     if (card.result.request.isEmpty) return null;
-    final open = card.status == AssistantCardStatus.draft ||
+    final open =
+        card.status == AssistantCardStatus.draft ||
         (card.status == AssistantCardStatus.answered &&
             card.result.askBack != null);
     return open ? card : null;
@@ -774,7 +771,8 @@ class AssistantNotifier extends StateNotifier<AssistantState> {
     cards[index] = change(cards[index]);
     // A mic that is open (or a reply on its way) for another card keeps the
     // screen's phase; editing a card must not end it.
-    final keep = state.followUpIndex != null &&
+    final keep =
+        state.followUpIndex != null &&
         (state.phase == AssistantPhase.recording ||
             state.phase == AssistantPhase.sending);
     state = state.copyWith(
@@ -814,8 +812,10 @@ class AssistantNotifier extends StateNotifier<AssistantState> {
       clearError: true,
     );
     try {
-      final confirmed =
-          await _repository.confirm(request: request, draft: draft);
+      final confirmed = await _repository.confirm(
+        request: request,
+        draft: draft,
+      );
       _patchCard(
         index,
         request,
@@ -838,6 +838,31 @@ class AssistantNotifier extends StateNotifier<AssistantState> {
       // An undo is refused when the target changed meanwhile; the server
       // refreshed the request's card, so show the new effect.
       if (draft is UndoDraft) await _reloadCard(index, request, e);
+      // A production that failed on a shortage: the server stored a fresh plan
+      // for the remaining lines; keep the user's edits and take only the plan.
+      if (draft is ProductionDraft) await _refreshShortage(index, request);
+    }
+  }
+
+  Future<void> _refreshShortage(int index, String request) async {
+    try {
+      final fresh = await _repository.getRequest(request);
+      final fix = (fresh.draft is ProductionDraft)
+          ? (fresh.draft as ProductionDraft).shortageFix
+          : null;
+      if (!mounted || fix == null || !fix.hasItems) return;
+      final cards = [...state.cards];
+      if (index >= cards.length || cards[index].result.request != request) {
+        return;
+      }
+      final current = cards[index].draft;
+      if (current is! ProductionDraft) return;
+      cards[index] = cards[index].copyWith(
+        draft: current.copyWith(shortageFix: fix.copyWith(enabled: false)),
+      );
+      state = state.copyWith(cards: cards, phase: _phaseFor(cards));
+    } catch (_) {
+      // The error is already shown; the card keeps what it has.
     }
   }
 

@@ -12731,5 +12731,36 @@
         "type": "String"
       }
     }
-  }
+  },
+  "assistantShortageTitle": "Missing stock",
+  "assistantShortageMake": "Make",
+  "assistantShortageCount": "Count",
+  "assistantShortageMissing": "Missing {qty} {uom}",
+  "@assistantShortageMissing": {
+    "placeholders": {
+      "qty": {
+        "type": "String"
+      },
+      "uom": {
+        "type": "String"
+      }
+    }
+  },
+  "assistantShortageSwitch": "Fix these when I confirm",
+  "assistantShortageNeedsManager": "Needs a manager",
+  "assistantShortageRawHint": "Also short for making it:",
+  "assistantFixAndRetry": "Fix and try again",
+  "assistantKindTaskUpdate": "Update task",
+  "assistantTaskUpdateTitle": "Update task",
+  "assistantTaskLabel": "Task",
+  "assistantPickTask": "Choose the task",
+  "assistantSubtasksLabel": "Subtasks",
+  "assistantSubtaskTitleLabel": "Subtask",
+  "assistantAddSubtask": "Add subtask",
+  "assistantNewStatusLabel": "Move to",
+  "assistantReassignLabel": "Reassign to",
+  "assistantCommentLabel": "Follow-up note",
+  "assistantProgressLabel": "Progress note",
+  "assistantArchiveLabel": "Archive the task",
+  "assistantTaskUpdateNoOps": "Choose at least one change."
 }

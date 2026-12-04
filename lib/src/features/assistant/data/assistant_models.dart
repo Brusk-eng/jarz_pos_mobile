@@ -18,6 +18,7 @@ abstract final class AssistantKind {
   static const journeyNote = 'journey_note';
   static const newLead = 'new_lead';
   static const task = 'task';
+  static const taskUpdate = 'task_update';
   static const orderNote = 'order_note';
   static const labelOrder = 'label_order';
   static const rosterChange = 'roster_change';
@@ -45,6 +46,7 @@ abstract final class AssistantKind {
     journeyNote,
     newLead,
     task,
+    taskUpdate,
     orderNote,
     labelOrder,
     rosterChange,
@@ -119,7 +121,9 @@ List<Map<String, dynamic>> _mapList(dynamic value) {
 /// A JSON number that reads as an int when it is whole, so `3` goes back as
 /// `3` and not `3.0`.
 num _wireNum(double value) =>
-    value == value.roundToDouble() && value.abs() < 1e15 ? value.toInt() : value;
+    value == value.roundToDouble() && value.abs() < 1e15
+    ? value.toInt()
+    : value;
 
 /// Local identity for a draft line, so a card can key its text controllers and
 /// survive a deletion in the middle of the list. Never sent to the server.
@@ -212,9 +216,7 @@ class AssistantLineUnits {
       conversionFactor: _numOrNull(json['conversion_factor']),
       stockQty: _numOrNull(json['stock_qty']),
       options: raw is List
-          ? [
-              for (final o in raw) ?AssistantUomOption.tryParse(o),
-            ]
+          ? [for (final o in raw) ?AssistantUomOption.tryParse(o)]
           : const [],
     );
   }
@@ -373,9 +375,7 @@ class AssistantRosterOptions {
   factory AssistantRosterOptions.fromJson(dynamic json) {
     final map = _asMap(json);
     List<AssistantOption> parse(dynamic rows) => rows is List
-        ? [
-            for (final row in rows) ?AssistantOption.parse(row),
-          ]
+        ? [for (final row in rows) ?AssistantOption.parse(row)]
         : const [];
     return AssistantRosterOptions(
       shiftTypes: parse(map['shift_types']),
@@ -432,9 +432,9 @@ class AssistantBootstrap {
 
   /// The selectable kinds this user may ask for, in chip order.
   List<String> get allowedKinds => [
-        for (final kind in AssistantKind.selectable)
-          if (kinds[kind] == true) kind,
-      ];
+    for (final kind in AssistantKind.selectable)
+      if (kinds[kind] == true) kind,
+  ];
 
   bool get hasAnyKind => allowedKinds.isNotEmpty;
 
@@ -532,6 +532,8 @@ sealed class AssistantDraft {
         return NewLeadDraft.fromJson(map);
       case AssistantKind.task:
         return TaskDraft.fromJson(map);
+      case AssistantKind.taskUpdate:
+        return TaskUpdateDraft.fromJson(map);
       case AssistantKind.orderNote:
         return OrderNoteDraft.fromJson(map);
       case AssistantKind.labelOrder:
@@ -591,22 +593,21 @@ class PurchaseDraftLine {
     String? uom,
     double? rate,
     String? confidence,
-  }) =>
-      PurchaseDraftLine(
-        id: id,
-        sourceText: sourceText,
-        itemCode: itemCode ?? this.itemCode,
-        itemName: itemName ?? this.itemName,
-        qty: qty ?? this.qty,
-        uom: uom ?? this.uom,
-        rate: rate ?? this.rate,
-        units: uom == null
-            ? (itemCode != null && itemCode != this.itemCode
-                ? AssistantLineUnits.none
-                : units)
-            : units.forUom(uom),
-        confidence: confidence ?? this.confidence,
-      );
+  }) => PurchaseDraftLine(
+    id: id,
+    sourceText: sourceText,
+    itemCode: itemCode ?? this.itemCode,
+    itemName: itemName ?? this.itemName,
+    qty: qty ?? this.qty,
+    uom: uom ?? this.uom,
+    rate: rate ?? this.rate,
+    units: uom == null
+        ? (itemCode != null && itemCode != this.itemCode
+              ? AssistantLineUnits.none
+              : units)
+        : units.forUom(uom),
+    confidence: confidence ?? this.confidence,
+  );
 
   factory PurchaseDraftLine.fromJson(Map<String, dynamic> json) =>
       PurchaseDraftLine(
@@ -676,8 +677,7 @@ class PurchaseDraft extends AssistantDraft {
 
   /// The printed total differs from the lines by more than half a pound.
   bool get totalMismatch =>
-      totalOnDocument != null &&
-      (totalOnDocument! - computedTotal).abs() > 0.5;
+      totalOnDocument != null && (totalOnDocument! - computedTotal).abs() > 0.5;
 
   @override
   bool get isComplete =>
@@ -697,22 +697,21 @@ class PurchaseDraft extends AssistantDraft {
     bool clearPaymentOption = false,
     String? remarks,
     List<PurchaseDraftLine>? lines,
-  }) =>
-      PurchaseDraft(
-        supplier: supplier ?? this.supplier,
-        supplierName: supplierName ?? this.supplierName,
-        supplierText: supplierText,
-        billNo: billNo ?? this.billNo,
-        billDate: billDate ?? this.billDate,
-        postingDate: postingDate ?? this.postingDate,
-        isPaid: isPaid ?? this.isPaid,
-        paymentOption: clearPaymentOption
-            ? null
-            : (paymentOption ?? this.paymentOption),
-        remarks: remarks ?? this.remarks,
-        totalOnDocument: totalOnDocument,
-        lines: lines ?? this.lines,
-      );
+  }) => PurchaseDraft(
+    supplier: supplier ?? this.supplier,
+    supplierName: supplierName ?? this.supplierName,
+    supplierText: supplierText,
+    billNo: billNo ?? this.billNo,
+    billDate: billDate ?? this.billDate,
+    postingDate: postingDate ?? this.postingDate,
+    isPaid: isPaid ?? this.isPaid,
+    paymentOption: clearPaymentOption
+        ? null
+        : (paymentOption ?? this.paymentOption),
+    remarks: remarks ?? this.remarks,
+    totalOnDocument: totalOnDocument,
+    lines: lines ?? this.lines,
+  );
 
   factory PurchaseDraft.fromJson(Map<String, dynamic> json) {
     final option = _str(json['payment_option'])?.toLowerCase();
@@ -724,8 +723,9 @@ class PurchaseDraft extends AssistantDraft {
       billDate: _str(json['bill_date']),
       postingDate: _str(json['posting_date']),
       isPaid: _flag(json['is_paid']),
-      paymentOption:
-          option == paymentCash || option == paymentInstapay ? option : null,
+      paymentOption: option == paymentCash || option == paymentInstapay
+          ? option
+          : null,
       remarks: _str(json['remarks']),
       totalOnDocument: _numOrNull(json['total_on_document']),
       lines: _mapList(json['lines']).map(PurchaseDraftLine.fromJson).toList(),
@@ -734,19 +734,20 @@ class PurchaseDraft extends AssistantDraft {
 
   @override
   Map<String, dynamic> toJson() => {
-        'supplier': supplier,
-        'supplier_name': supplierName,
-        'supplier_text': supplierText,
-        'bill_no': billNo,
-        'bill_date': billDate,
-        'posting_date': postingDate,
-        'is_paid': isPaid ? 1 : 0,
-        'payment_option': isPaid ? paymentOption : null,
-        'remarks': remarks,
-        'total_on_document':
-            totalOnDocument == null ? null : _wireNum(totalOnDocument!),
-        'lines': [for (final line in lines) line.toJson()],
-      };
+    'supplier': supplier,
+    'supplier_name': supplierName,
+    'supplier_text': supplierText,
+    'bill_no': billNo,
+    'bill_date': billDate,
+    'posting_date': postingDate,
+    'is_paid': isPaid ? 1 : 0,
+    'payment_option': isPaid ? paymentOption : null,
+    'remarks': remarks,
+    'total_on_document': totalOnDocument == null
+        ? null
+        : _wireNum(totalOnDocument!),
+    'lines': [for (final line in lines) line.toJson()],
+  };
 }
 
 // Expense -------------------------------------------------------------------
@@ -798,44 +799,222 @@ class ExpenseDraft extends AssistantDraft {
     bool clearPosProfile = false,
     String? payingAccount,
     bool clearPayingAccount = false,
-  }) =>
-      ExpenseDraft(
-        amount: amount ?? this.amount,
-        reasonAccount: reasonAccount ?? this.reasonAccount,
-        reasonLabel: reasonLabel ?? this.reasonLabel,
-        expenseDate: expenseDate ?? this.expenseDate,
-        remarks: remarks ?? this.remarks,
-        posProfile: clearPosProfile ? null : (posProfile ?? this.posProfile),
-        payingAccount:
-            clearPayingAccount ? null : (payingAccount ?? this.payingAccount),
-        periodFrom: periodFrom,
-        periodTo: periodTo,
-      );
+  }) => ExpenseDraft(
+    amount: amount ?? this.amount,
+    reasonAccount: reasonAccount ?? this.reasonAccount,
+    reasonLabel: reasonLabel ?? this.reasonLabel,
+    expenseDate: expenseDate ?? this.expenseDate,
+    remarks: remarks ?? this.remarks,
+    posProfile: clearPosProfile ? null : (posProfile ?? this.posProfile),
+    payingAccount: clearPayingAccount
+        ? null
+        : (payingAccount ?? this.payingAccount),
+    periodFrom: periodFrom,
+    periodTo: periodTo,
+  );
 
   factory ExpenseDraft.fromJson(Map<String, dynamic> json) => ExpenseDraft(
-        amount: _num(json['amount']),
-        reasonAccount: _str(json['reason_account']),
-        reasonLabel: _str(json['reason_label']),
-        expenseDate: _str(json['expense_date']),
-        remarks: _str(json['remarks']),
-        posProfile: _str(json['pos_profile']),
-        payingAccount: _str(json['paying_account']),
-        periodFrom: _str(json['period_from']),
-        periodTo: _str(json['period_to']),
-      );
+    amount: _num(json['amount']),
+    reasonAccount: _str(json['reason_account']),
+    reasonLabel: _str(json['reason_label']),
+    expenseDate: _str(json['expense_date']),
+    remarks: _str(json['remarks']),
+    posProfile: _str(json['pos_profile']),
+    payingAccount: _str(json['paying_account']),
+    periodFrom: _str(json['period_from']),
+    periodTo: _str(json['period_to']),
+  );
 
   @override
   Map<String, dynamic> toJson() => {
-        'amount': _wireNum(amount),
-        'reason_account': reasonAccount,
-        'reason_label': reasonLabel,
-        'expense_date': expenseDate,
-        'remarks': remarks,
-        'pos_profile': posProfile,
-        'paying_account': payingAccount,
-        'period_from': periodFrom,
-        'period_to': periodTo,
-      };
+    'amount': _wireNum(amount),
+    'reason_account': reasonAccount,
+    'reason_label': reasonLabel,
+    'expense_date': expenseDate,
+    'remarks': remarks,
+    'pos_profile': posProfile,
+    'paying_account': payingAccount,
+    'period_from': periodFrom,
+    'period_to': periodTo,
+  };
+}
+
+// Production shortage fix (v6) ---------------------------------------------
+
+abstract final class AssistantShortageMethod {
+  static const make = 'make';
+  static const count = 'count';
+}
+
+/// One short item of a production basket: what is missing and how the server
+/// proposes to cover it. The card never edits the quantities.
+class AssistantShortageItem {
+  const AssistantShortageItem({
+    required this.itemCode,
+    this.itemName,
+    this.uom,
+    this.warehouse,
+    this.required,
+    this.available,
+    this.missing = 0,
+    this.method = AssistantShortageMethod.count,
+    this.allowed = const [],
+    this.bomName,
+    this.batchQty,
+    this.blocked,
+    this.blockedMake = false,
+    this.raw = const [],
+  });
+
+  final String itemCode;
+  final String? itemName;
+  final String? uom;
+  final String? warehouse;
+  final double? required;
+  final double? available;
+  final double missing;
+
+  /// The server's recommended method.
+  final String method;
+  final List<String> allowed;
+  final String? bomName;
+  final double? batchQty;
+
+  /// Why this row cannot be fixed by this user (`needs a manager`), or null.
+  final String? blocked;
+
+  /// The user may not make this item (Make is disabled).
+  final bool blockedMake;
+
+  /// What the base's own manufacture is short of (each counted).
+  final List<AssistantShortageItem> raw;
+
+  bool get isBlocked => blocked != null && blocked!.isNotEmpty;
+  bool get canMake => allowed.contains(AssistantShortageMethod.make);
+
+  /// "About N batches" of a base: missing over the recipe's batch size.
+  double? get batches =>
+      batchQty != null && batchQty! > 0 ? missing / batchQty! : null;
+
+  factory AssistantShortageItem.fromJson(Map<String, dynamic> json) {
+    final allowed = json['allowed'];
+    final method = _str(json['method']);
+    return AssistantShortageItem(
+      itemCode: _str(json['item_code']) ?? '',
+      itemName: _str(json['item_name']),
+      uom: _str(json['uom']),
+      warehouse: _str(json['warehouse']),
+      required: _numOrNull(json['required']),
+      available: _numOrNull(json['available']),
+      missing: _num(json['missing']),
+      method: method == AssistantShortageMethod.make
+          ? AssistantShortageMethod.make
+          : AssistantShortageMethod.count,
+      allowed: allowed is List
+          ? [
+              for (final a in allowed)
+                if (_str(a) != null) _str(a)!,
+            ]
+          : [if (method != null) method],
+      bomName: _str(json['bom_name']),
+      batchQty: _numOrNull(json['batch_qty']),
+      blocked: _str(json['blocked']),
+      blockedMake: _flag(json['blocked_make']),
+      raw: [
+        for (final r in _mapList(json['raw']))
+          AssistantShortageItem.fromJson(r),
+      ].where((r) => r.itemCode.isNotEmpty).toList(),
+    );
+  }
+}
+
+/// `draft.shortage_fix` / the failed request's `shortage_fix`. Only [enabled]
+/// and [choices] go back to the server.
+class AssistantShortageFix {
+  const AssistantShortageFix({
+    this.enabled = false,
+    this.items = const [],
+    this.choices = const {},
+    this.productionAt,
+    this.baseAt,
+    this.canMake = true,
+    this.canCount = true,
+  });
+
+  final bool enabled;
+  final List<AssistantShortageItem> items;
+
+  /// When the jars are recorded, and when the bases would be made (-10 min).
+  final String? productionAt;
+  final String? baseAt;
+  final bool canMake;
+  final bool canCount;
+
+  /// item_code -> method the user picked (absent = the server's pick).
+  final Map<String, String> choices;
+
+  bool get hasItems => items.isNotEmpty;
+
+  /// The method in force for [item]: the user's pick if still allowed.
+  String methodFor(AssistantShortageItem item) {
+    final picked = choices[item.itemCode];
+    if (picked != null &&
+        (item.allowed.isEmpty || item.allowed.contains(picked))) {
+      return picked;
+    }
+    // The user cannot make it: start from Count when that is on offer.
+    if (item.blockedMake &&
+        item.method == AssistantShortageMethod.make &&
+        item.allowed.contains(AssistantShortageMethod.count)) {
+      return AssistantShortageMethod.count;
+    }
+    return item.method;
+  }
+
+  AssistantShortageFix copyWith({
+    bool? enabled,
+    Map<String, String>? choices,
+  }) => AssistantShortageFix(
+    enabled: enabled ?? this.enabled,
+    items: items,
+    choices: choices ?? this.choices,
+    productionAt: productionAt,
+    baseAt: baseAt,
+    canMake: canMake,
+    canCount: canCount,
+  );
+
+  AssistantShortageFix withChoice(String itemCode, String method) =>
+      copyWith(choices: {...choices, itemCode: method});
+
+  static AssistantShortageFix? tryParse(dynamic raw) {
+    if (raw is! Map) return null;
+    final json = Map<String, dynamic>.from(raw);
+    final choices = json['choices'];
+    return AssistantShortageFix(
+      enabled: _flag(json['enabled']),
+      items: [
+        for (final i in _mapList(json['items']))
+          AssistantShortageItem.fromJson(i),
+      ].where((i) => i.itemCode.isNotEmpty).toList(),
+      productionAt: _str(json['production_at']),
+      baseAt: _str(json['base_at']),
+      canMake: json['can_make'] == null ? true : _flag(json['can_make']),
+      canCount: json['can_count'] == null ? true : _flag(json['can_count']),
+      choices: choices is Map
+          ? {
+              for (final e in choices.entries)
+                if (_str(e.value) != null) e.key.toString(): _str(e.value)!,
+            }
+          : const {},
+    );
+  }
+
+  /// Exactly what confirm takes: the switch and the choices, never quantities.
+  Map<String, dynamic> toJson() => {
+    'enabled': enabled,
+    'choices': {for (final i in items) i.itemCode: methodFor(i)},
+  };
 }
 
 // Production ----------------------------------------------------------------
@@ -895,52 +1074,51 @@ class ProductionDraftLine {
     String? name, {
     String? stockUom,
     String? bomName,
-  }) =>
-      ProductionDraftLine(
-        id: id,
-        sourceText: sourceText,
-        itemCode: code,
-        itemName: name,
-        qty: qty,
-        bomName: bomName ?? (code == itemCode ? this.bomName : null),
-        stockUom: stockUom ?? (code == itemCode ? this.stockUom : null),
-        // A different item has a different recipe: its batch size is unknown.
-        batches: code == itemCode ? batches : null,
-        batchQty: code == itemCode ? batchQty : null,
-        batchUom: code == itemCode ? batchUom : null,
-        confidence: AssistantConfidence.high,
-      );
+  }) => ProductionDraftLine(
+    id: id,
+    sourceText: sourceText,
+    itemCode: code,
+    itemName: name,
+    qty: qty,
+    bomName: bomName ?? (code == itemCode ? this.bomName : null),
+    stockUom: stockUom ?? (code == itemCode ? this.stockUom : null),
+    // A different item has a different recipe: its batch size is unknown.
+    batches: code == itemCode ? batches : null,
+    batchQty: code == itemCode ? batchQty : null,
+    batchUom: code == itemCode ? batchUom : null,
+    confidence: AssistantConfidence.high,
+  );
 
   /// Typing a quantity breaks the link to the batch count (it becomes an
   /// estimate); the batch size stays for the "about N batches" hint.
   ProductionDraftLine copyWith({double? qty}) => ProductionDraftLine(
-        id: id,
-        sourceText: sourceText,
-        itemCode: itemCode,
-        itemName: itemName,
-        qty: qty ?? this.qty,
-        bomName: bomName,
-        stockUom: stockUom,
-        batches: qty == null ? batches : null,
-        batchQty: batchQty,
-        batchUom: batchUom,
-        confidence: confidence,
-      );
+    id: id,
+    sourceText: sourceText,
+    itemCode: itemCode,
+    itemName: itemName,
+    qty: qty ?? this.qty,
+    bomName: bomName,
+    stockUom: stockUom,
+    batches: qty == null ? batches : null,
+    batchQty: batchQty,
+    batchUom: batchUom,
+    confidence: confidence,
+  );
 
   /// Typing a batch count sets the quantity to batches x batch size.
   ProductionDraftLine withBatches(double value) => ProductionDraftLine(
-        id: id,
-        sourceText: sourceText,
-        itemCode: itemCode,
-        itemName: itemName,
-        qty: hasBatchSize ? (value * batchQty! * 1000).round() / 1000 : qty,
-        bomName: bomName,
-        stockUom: stockUom,
-        batches: value,
-        batchQty: batchQty,
-        batchUom: batchUom,
-        confidence: confidence,
-      );
+    id: id,
+    sourceText: sourceText,
+    itemCode: itemCode,
+    itemName: itemName,
+    qty: hasBatchSize ? (value * batchQty! * 1000).round() / 1000 : qty,
+    bomName: bomName,
+    stockUom: stockUom,
+    batches: value,
+    batchQty: batchQty,
+    batchUom: batchUom,
+    confidence: confidence,
+  );
 
   factory ProductionDraftLine.fromJson(Map<String, dynamic> json) =>
       ProductionDraftLine(
@@ -957,21 +1135,28 @@ class ProductionDraftLine {
       );
 
   Map<String, dynamic> toJson() => {
-        'source_text': sourceText,
-        'item_code': itemCode,
-        'item_name': itemName,
-        'qty': _wireNum(qty),
-        'bom_name': bomName,
-        'stock_uom': stockUom,
-        if (batches != null) 'batches': _wireNum(batches!),
-        if (batchQty != null) 'batch_qty': _wireNum(batchQty!),
-        if (batchUom != null) 'batch_uom': batchUom,
-        'confidence': confidence,
-      };
+    'source_text': sourceText,
+    'item_code': itemCode,
+    'item_name': itemName,
+    'qty': _wireNum(qty),
+    'bom_name': bomName,
+    'stock_uom': stockUom,
+    if (batches != null) 'batches': _wireNum(batches!),
+    if (batchQty != null) 'batch_qty': _wireNum(batchQty!),
+    if (batchUom != null) 'batch_uom': batchUom,
+    'confidence': confidence,
+  };
 }
 
 class ProductionDraft extends AssistantDraft {
-  const ProductionDraft({this.postingDatetime, this.lines = const []});
+  const ProductionDraft({
+    this.postingDatetime,
+    this.lines = const [],
+    this.shortageFix,
+  });
+
+  /// v6: what is missing for these lines and how to cover it.
+  final AssistantShortageFix? shortageFix;
 
   /// `YYYY-MM-DD HH:MM:SS`; null = now.
   final String? postingDatetime;
@@ -987,26 +1172,30 @@ class ProductionDraft extends AssistantDraft {
     String? postingDatetime,
     bool clearPostingDatetime = false,
     List<ProductionDraftLine>? lines,
-  }) =>
-      ProductionDraft(
-        postingDatetime: clearPostingDatetime
-            ? null
-            : (postingDatetime ?? this.postingDatetime),
-        lines: lines ?? this.lines,
-      );
+    AssistantShortageFix? shortageFix,
+  }) => ProductionDraft(
+    postingDatetime: clearPostingDatetime
+        ? null
+        : (postingDatetime ?? this.postingDatetime),
+    lines: lines ?? this.lines,
+    shortageFix: shortageFix ?? this.shortageFix,
+  );
 
   factory ProductionDraft.fromJson(Map<String, dynamic> json) =>
       ProductionDraft(
         postingDatetime: _str(json['posting_datetime']),
-        lines:
-            _mapList(json['lines']).map(ProductionDraftLine.fromJson).toList(),
+        lines: _mapList(
+          json['lines'],
+        ).map(ProductionDraftLine.fromJson).toList(),
+        shortageFix: AssistantShortageFix.tryParse(json['shortage_fix']),
       );
 
   @override
   Map<String, dynamic> toJson() => {
-        'posting_datetime': postingDatetime,
-        'lines': [for (final line in lines) line.toJson()],
-      };
+    'posting_datetime': postingDatetime,
+    'lines': [for (final line in lines) line.toJson()],
+    if (shortageFix != null) 'shortage_fix': shortageFix!.toJson(),
+  };
 }
 
 // Inventory count -----------------------------------------------------------
@@ -1078,21 +1267,20 @@ class InventoryCountDraftLine {
   InventoryCountDraftLine copyWith({
     double? countedQty,
     bool clearCountedQty = false,
-  }) =>
-      InventoryCountDraftLine(
-        id: id,
-        sourceText: sourceText,
-        itemCode: itemCode,
-        itemName: itemName,
-        countedQty: clearCountedQty ? null : (countedQty ?? this.countedQty),
-        askUnit: askUnit,
-        enteredQty: enteredQty,
-        enteredUom: enteredUom,
-        uom: uom,
-        currentQty: currentQty,
-        units: units,
-        confidence: confidence,
-      );
+  }) => InventoryCountDraftLine(
+    id: id,
+    sourceText: sourceText,
+    itemCode: itemCode,
+    itemName: itemName,
+    countedQty: clearCountedQty ? null : (countedQty ?? this.countedQty),
+    askUnit: askUnit,
+    enteredQty: enteredQty,
+    enteredUom: enteredUom,
+    uom: uom,
+    currentQty: currentQty,
+    units: units,
+    confidence: confidence,
+  );
 
   factory InventoryCountDraftLine.fromJson(Map<String, dynamic> json) =>
       InventoryCountDraftLine(
@@ -1155,31 +1343,30 @@ class InventoryCountDraft extends AssistantDraft {
     String? warehouse,
     String? postingDate,
     List<InventoryCountDraftLine>? lines,
-  }) =>
-      InventoryCountDraft(
-        posProfile: clearPosProfile ? null : (posProfile ?? this.posProfile),
-        warehouse: warehouse ?? this.warehouse,
-        postingDate: postingDate ?? this.postingDate,
-        lines: lines ?? this.lines,
-      );
+  }) => InventoryCountDraft(
+    posProfile: clearPosProfile ? null : (posProfile ?? this.posProfile),
+    warehouse: warehouse ?? this.warehouse,
+    postingDate: postingDate ?? this.postingDate,
+    lines: lines ?? this.lines,
+  );
 
   factory InventoryCountDraft.fromJson(Map<String, dynamic> json) =>
       InventoryCountDraft(
         posProfile: _str(json['pos_profile']),
         warehouse: _str(json['warehouse']),
         postingDate: _str(json['posting_date']),
-        lines: _mapList(json['lines'])
-            .map(InventoryCountDraftLine.fromJson)
-            .toList(),
+        lines: _mapList(
+          json['lines'],
+        ).map(InventoryCountDraftLine.fromJson).toList(),
       );
 
   @override
   Map<String, dynamic> toJson() => {
-        'pos_profile': posProfile,
-        'warehouse': warehouse,
-        'posting_date': postingDate,
-        'lines': [for (final line in lines) line.toJson()],
-      };
+    'pos_profile': posProfile,
+    'warehouse': warehouse,
+    'posting_date': postingDate,
+    'lines': [for (final line in lines) line.toJson()],
+  };
 }
 
 // Purchase request ----------------------------------------------------------
@@ -1768,7 +1955,8 @@ class MonthlyPaymentDraft extends AssistantDraft {
 
   /// More than what is left this month: warned about, never blocked (the
   /// server refuses an overpay itself).
-  bool get exceedsRemaining => remaining != null && amount > remaining! + _epsilon;
+  bool get exceedsRemaining =>
+      remaining != null && amount > remaining! + _epsilon;
 
   @override
   bool get isComplete =>
@@ -2079,10 +2267,9 @@ class NewLeadDraft extends AssistantDraft {
     primaryArea: _str(json['primary_area']),
     notes: _str(json['notes']),
     category: _str(json['category']),
-    possibleDuplicates: _mapList(json['possible_duplicates'])
-        .map(LeadDuplicate.fromJson)
-        .where((d) => d.name.isNotEmpty)
-        .toList(),
+    possibleDuplicates: _mapList(
+      json['possible_duplicates'],
+    ).map(LeadDuplicate.fromJson).where((d) => d.name.isNotEmpty).toList(),
   );
 
   @override
@@ -2099,6 +2286,61 @@ class NewLeadDraft extends AssistantDraft {
 
 // Task ----------------------------------------------------------------------
 
+/// One subtask to create: a title, who does it, and when.
+class TaskSubtaskDraft {
+  TaskSubtaskDraft({
+    int? id,
+    this.title,
+    this.assignedTo,
+    this.assignedLabel,
+    this.assignedText,
+    this.dueDate,
+  }) : id = id ?? _nextLineId();
+
+  final int id;
+  final String? title;
+  final String? assignedTo;
+  final String? assignedLabel;
+  final String? assignedText;
+  final String? dueDate;
+
+  TaskSubtaskDraft copyWith({
+    String? title,
+    String? assignedTo,
+    String? assignedLabel,
+    String? dueDate,
+    bool clearDueDate = false,
+  }) => TaskSubtaskDraft(
+    id: id,
+    title: title ?? this.title,
+    assignedTo: assignedTo ?? this.assignedTo,
+    assignedLabel: assignedLabel ?? this.assignedLabel,
+    assignedText: assignedText,
+    dueDate: clearDueDate ? null : (dueDate ?? this.dueDate),
+  );
+
+  factory TaskSubtaskDraft.fromJson(Map<String, dynamic> json) =>
+      TaskSubtaskDraft(
+        title: _str(json['title']),
+        assignedTo: _str(json['assigned_to']),
+        assignedLabel: _str(json['assigned_label']),
+        assignedText: _str(json['assigned_text']),
+        dueDate: _str(json['due_date']),
+      );
+
+  Map<String, dynamic> toJson() => {
+    'title': _nz(title),
+    'assigned_to': assignedTo,
+    'assigned_label': assignedLabel,
+    'assigned_text': assignedText,
+    'due_date': dueDate,
+  };
+}
+
+List<TaskSubtaskDraft> _subtaskDrafts(dynamic raw) => [
+  for (final r in _mapList(raw)) TaskSubtaskDraft.fromJson(r),
+];
+
 class TaskDraft extends AssistantDraft {
   const TaskDraft({
     this.title,
@@ -2109,6 +2351,7 @@ class TaskDraft extends AssistantDraft {
     this.dueDate,
     this.priority,
     this.branch,
+    this.subtasks = const [],
   });
 
   static const priorities = <String>['Normal', 'High', 'Urgent'];
@@ -2122,16 +2365,18 @@ class TaskDraft extends AssistantDraft {
   final String? priority;
   final String? branch;
 
+  /// v7: the checklist created with the task (optional; none from an old server).
+  final List<TaskSubtaskDraft> subtasks;
+
   @override
   String get kind => AssistantKind.task;
 
+  /// A subtask without a title is not sent; one with no title blocks nothing.
   @override
   bool get isComplete => _filled(title) && _filled(assignedTo);
 
-  TaskDraft withAssignee(String user, String? label) => copyWith(
-    assignedTo: user,
-    assignedLabel: label ?? user,
-  );
+  TaskDraft withAssignee(String user, String? label) =>
+      copyWith(assignedTo: user, assignedLabel: label ?? user);
 
   TaskDraft copyWith({
     String? title,
@@ -2140,7 +2385,10 @@ class TaskDraft extends AssistantDraft {
     String? assignedLabel,
     String? dueDate,
     String? priority,
+    String? branch,
+    bool clearBranch = false,
     bool clearDueDate = false,
+    List<TaskSubtaskDraft>? subtasks,
   }) => TaskDraft(
     title: title ?? this.title,
     description: description ?? this.description,
@@ -2149,7 +2397,8 @@ class TaskDraft extends AssistantDraft {
     assignedText: assignedText,
     dueDate: clearDueDate ? null : (dueDate ?? this.dueDate),
     priority: priority ?? this.priority,
-    branch: branch,
+    branch: clearBranch ? null : (branch ?? this.branch),
+    subtasks: subtasks ?? this.subtasks,
   );
 
   factory TaskDraft.fromJson(Map<String, dynamic> json) => TaskDraft(
@@ -2161,6 +2410,7 @@ class TaskDraft extends AssistantDraft {
     dueDate: _str(json['due_date']),
     priority: _str(json['priority']),
     branch: _str(json['branch']),
+    subtasks: _subtaskDrafts(json['subtasks']),
   );
 
   @override
@@ -2173,7 +2423,240 @@ class TaskDraft extends AssistantDraft {
     'due_date': dueDate,
     'priority': priority,
     'branch': branch,
+    'subtasks': [
+      for (final s in subtasks)
+        if (_filled(s.title)) s.toJson(),
+    ],
   };
+}
+
+// Task update (v7) ----------------------------------------------------------
+
+/// One subtask of the task being updated.
+class TaskUpdateSubtask {
+  const TaskUpdateSubtask({
+    required this.id,
+    this.title,
+    this.done = false,
+    this.assignedTo,
+    this.assigneeLabel,
+  });
+
+  final String id;
+  final String? title;
+  final bool done;
+  final String? assignedTo;
+  final String? assigneeLabel;
+
+  factory TaskUpdateSubtask.fromJson(Map<String, dynamic> json) =>
+      TaskUpdateSubtask(
+        id: _str(json['id']) ?? '',
+        title: _str(json['title']),
+        done: _flag(json['done']),
+        assignedTo: _str(json['assigned_to']),
+        assigneeLabel: _str(json['assignee_label']),
+      );
+
+  Map<String, dynamic> toJson() => {
+    'id': id,
+    'title': title,
+    'done': done,
+    'assigned_to': assignedTo,
+    'assignee_label': assigneeLabel,
+  };
+}
+
+/// The existing task a `task_update` acts on (read-only on the card).
+class TaskUpdateTarget {
+  const TaskUpdateTarget({
+    this.name,
+    this.title,
+    this.assignee,
+    this.assigneeLabel,
+    this.status,
+    this.dueDate,
+    this.priority,
+    this.subtasks = const [],
+  });
+
+  final String? name;
+  final String? title;
+  final String? assignee;
+  final String? assigneeLabel;
+  final String? status;
+  final String? dueDate;
+  final String? priority;
+  final List<TaskUpdateSubtask> subtasks;
+
+  bool get isPicked => name != null && name!.isNotEmpty;
+
+  factory TaskUpdateTarget.fromJson(dynamic raw) {
+    final json = _asMap(raw);
+    return TaskUpdateTarget(
+      name: _str(json['name']),
+      title: _str(json['title']),
+      assignee: _str(json['assignee']),
+      assigneeLabel: _str(json['assignee_label']),
+      status: _str(json['status']),
+      dueDate: _str(json['due_date']),
+      priority: _str(json['priority']),
+      subtasks: [
+        for (final s in _mapList(json['subtasks']))
+          TaskUpdateSubtask.fromJson(s),
+      ].where((s) => s.id.isNotEmpty).toList(),
+    );
+  }
+
+  Map<String, dynamic> toJson() => {
+    'name': name,
+    'title': title,
+    'assignee': assignee,
+    'assignee_label': assigneeLabel,
+    'status': status,
+    'due_date': dueDate,
+    'priority': priority,
+    'subtasks': [for (final s in subtasks) s.toJson()],
+  };
+}
+
+/// What to do to the task. Every operation is optional.
+class TaskUpdateOps {
+  const TaskUpdateOps({
+    this.newStatus,
+    this.reassignTo,
+    this.reassignLabel,
+    this.dueDate,
+    this.priority,
+    this.addSubtasks = const [],
+    this.doneSubtasks = const [],
+    this.comment,
+    this.log,
+    this.archive = false,
+  });
+
+  final String? newStatus;
+  final String? reassignTo;
+  final String? reassignLabel;
+  final String? dueDate;
+  final String? priority;
+  final List<TaskSubtaskDraft> addSubtasks;
+  final List<String> doneSubtasks;
+  final String? comment;
+  final String? log;
+  final bool archive;
+
+  bool get hasAny =>
+      newStatus != null ||
+      reassignTo != null ||
+      dueDate != null ||
+      priority != null ||
+      addSubtasks.any((s) => _filled(s.title)) ||
+      doneSubtasks.isNotEmpty ||
+      _filled(comment) ||
+      _filled(log) ||
+      archive;
+
+  TaskUpdateOps copyWith({
+    String? newStatus,
+    bool clearNewStatus = false,
+    String? reassignTo,
+    String? reassignLabel,
+    bool clearReassign = false,
+    String? dueDate,
+    bool clearDueDate = false,
+    String? priority,
+    bool clearPriority = false,
+    List<TaskSubtaskDraft>? addSubtasks,
+    List<String>? doneSubtasks,
+    String? comment,
+    String? log,
+    bool? archive,
+  }) => TaskUpdateOps(
+    newStatus: clearNewStatus ? null : (newStatus ?? this.newStatus),
+    reassignTo: clearReassign ? null : (reassignTo ?? this.reassignTo),
+    reassignLabel: clearReassign ? null : (reassignLabel ?? this.reassignLabel),
+    dueDate: clearDueDate ? null : (dueDate ?? this.dueDate),
+    priority: clearPriority ? null : (priority ?? this.priority),
+    addSubtasks: addSubtasks ?? this.addSubtasks,
+    doneSubtasks: doneSubtasks ?? this.doneSubtasks,
+    comment: comment ?? this.comment,
+    log: log ?? this.log,
+    archive: archive ?? this.archive,
+  );
+
+  factory TaskUpdateOps.fromJson(dynamic raw) {
+    final json = _asMap(raw);
+    final done = json['done_subtasks'];
+    return TaskUpdateOps(
+      newStatus: _str(json['new_status']),
+      reassignTo: _str(json['reassign_to']),
+      reassignLabel: _str(json['reassign_label']),
+      dueDate: _str(json['due_date']),
+      priority: _str(json['priority']),
+      addSubtasks: _subtaskDrafts(json['add_subtasks']),
+      doneSubtasks: done is List
+          ? [
+              for (final d in done)
+                if (_str(d) != null) _str(d)!,
+            ]
+          : const [],
+      comment: _str(json['comment']),
+      log: _str(json['log']),
+      archive: _flag(json['archive']),
+    );
+  }
+
+  Map<String, dynamic> toJson() => {
+    'new_status': newStatus,
+    'reassign_to': reassignTo,
+    'reassign_label': reassignLabel,
+    'due_date': dueDate,
+    'priority': priority,
+    'add_subtasks': [
+      for (final s in addSubtasks)
+        if (_filled(s.title)) s.toJson(),
+    ],
+    'done_subtasks': doneSubtasks,
+    'comment': _nz(comment),
+    'log': _nz(log),
+    'archive': archive,
+  };
+}
+
+/// "Follow up on the freezer task": changes to ONE existing task.
+class TaskUpdateDraft extends AssistantDraft {
+  const TaskUpdateDraft({
+    this.task = const TaskUpdateTarget(),
+    this.ops = const TaskUpdateOps(),
+  });
+
+  final TaskUpdateTarget task;
+  final TaskUpdateOps ops;
+
+  @override
+  String get kind => AssistantKind.taskUpdate;
+
+  @override
+  bool get isComplete => task.isPicked && ops.hasAny;
+
+  TaskUpdateDraft copyWith({TaskUpdateTarget? task, TaskUpdateOps? ops}) =>
+      TaskUpdateDraft(task: task ?? this.task, ops: ops ?? this.ops);
+
+  /// Another task: its subtasks and state are unknown until the server reads
+  /// it, so the ticked subtasks (they were ids of the old task) are dropped.
+  TaskUpdateDraft withTask(String name, String? title) => TaskUpdateDraft(
+    task: TaskUpdateTarget(name: name, title: title),
+    ops: ops.copyWith(doneSubtasks: const []),
+  );
+
+  factory TaskUpdateDraft.fromJson(Map<String, dynamic> json) =>
+      TaskUpdateDraft(
+        task: TaskUpdateTarget.fromJson(json['task']),
+        ops: TaskUpdateOps.fromJson(json['ops']),
+      );
+
+  @override
+  Map<String, dynamic> toJson() => {'task': task.toJson(), 'ops': ops.toJson()};
 }
 
 // Order note ----------------------------------------------------------------
@@ -2377,15 +2860,11 @@ class RosterChangeDraft extends AssistantDraft {
     return false;
   }
 
-  RosterChangeDraft withEmployee(String code, String? name) => copyWith(
-    employee: code,
-    employeeName: name ?? code,
-  );
+  RosterChangeDraft withEmployee(String code, String? name) =>
+      copyWith(employee: code, employeeName: name ?? code);
 
-  RosterChangeDraft withCover(String code, String? name) => copyWith(
-    coveredBy: code,
-    coveredByName: name ?? code,
-  );
+  RosterChangeDraft withCover(String code, String? name) =>
+      copyWith(coveredBy: code, coveredByName: name ?? code);
 
   /// Nobody covers: the cover's shift goes too.
   RosterChangeDraft withoutCover() => RosterChangeDraft(
@@ -2578,10 +3057,9 @@ class ApprovalDraft extends AssistantDraft {
       action: action == actionReject ? actionReject : actionApprove,
       queue: _str(json['queue']),
       reason: _str(json['reason']),
-      items: _mapList(json['items'])
-          .map(ApprovalItem.fromJson)
-          .where((i) => i.name.isNotEmpty)
-          .toList(),
+      items: _mapList(
+        json['items'],
+      ).map(ApprovalItem.fromJson).where((i) => i.name.isNotEmpty).toList(),
     );
   }
 
@@ -2806,14 +3284,14 @@ class SalesOrderLine {
   /// line again on confirm.
   SalesOrderLine withItem(String code, String? name, {double? rate}) =>
       SalesOrderLine(
-    id: id,
-    sourceText: sourceText,
-    itemCode: code,
-    itemName: name,
-    qty: qty,
-    rate: rate ?? (code == itemCode ? this.rate : null),
-    confidence: AssistantConfidence.high,
-  );
+        id: id,
+        sourceText: sourceText,
+        itemCode: code,
+        itemName: name,
+        qty: qty,
+        rate: rate ?? (code == itemCode ? this.rate : null),
+        confidence: AssistantConfidence.high,
+      );
 
   SalesOrderLine copyWith({double? qty}) => SalesOrderLine(
     id: id,
@@ -3159,6 +3637,14 @@ class AssistantValueRow {
       );
 }
 
+/// A failed production request may carry `shortage_fix` beside its draft
+/// instead of inside it; the card reads it from the draft either way.
+AssistantDraft? _withTopLevelShortage(AssistantDraft? draft, dynamic raw) {
+  if (draft is! ProductionDraft || draft.shortageFix != null) return draft;
+  final fix = AssistantShortageFix.tryParse(raw);
+  return fix == null ? draft : draft.copyWith(shortageFix: fix);
+}
+
 class AssistantInterpretResult {
   const AssistantInterpretResult({
     required this.request,
@@ -3235,8 +3721,8 @@ class AssistantInterpretResult {
     final kind = _str(json['kind']) ?? AssistantKind.unsupported;
     final warnings = json['warnings'];
     final rawRows = _mapList(json['rows']);
-    final business = kind == AssistantKind.businessQuestion ||
-        kind == AssistantKind.ask;
+    final business =
+        kind == AssistantKind.businessQuestion || kind == AssistantKind.ask;
     return AssistantInterpretResult(
       request: _str(json['request']) ?? '',
       kind: kind,
@@ -3248,7 +3734,10 @@ class AssistantInterpretResult {
                 if (_str(w) != null) _str(w)!,
             ]
           : const [],
-      draft: AssistantDraft.fromJson(kind, json['draft']),
+      draft: _withTopLevelShortage(
+        AssistantDraft.fromJson(kind, json['draft']),
+        json['shortage_fix'],
+      ),
       rows: business
           ? const []
           : rawRows.map(AssistantStockRow.fromJson).toList(),
@@ -3290,7 +3779,7 @@ class AssistantRefHit {
     return AssistantRefHit(
       value: value,
       label: _str(json['label']) ?? value,
-      sub: _str(json['sub']),
+      sub: _str(json['sub'] ?? json['description']),
     );
   }
 }

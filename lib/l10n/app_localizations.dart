@@ -38523,6 +38523,132 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{count} not done yet'**
   String checklistCountPending(String count);
+
+  /// No description provided for @assistantShortageTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Missing stock'**
+  String get assistantShortageTitle;
+
+  /// No description provided for @assistantShortageMake.
+  ///
+  /// In en, this message translates to:
+  /// **'Make'**
+  String get assistantShortageMake;
+
+  /// No description provided for @assistantShortageCount.
+  ///
+  /// In en, this message translates to:
+  /// **'Count'**
+  String get assistantShortageCount;
+
+  /// No description provided for @assistantShortageMissing.
+  ///
+  /// In en, this message translates to:
+  /// **'Missing {qty} {uom}'**
+  String assistantShortageMissing(String qty, String uom);
+
+  /// No description provided for @assistantShortageSwitch.
+  ///
+  /// In en, this message translates to:
+  /// **'Fix these when I confirm'**
+  String get assistantShortageSwitch;
+
+  /// No description provided for @assistantShortageNeedsManager.
+  ///
+  /// In en, this message translates to:
+  /// **'Needs a manager'**
+  String get assistantShortageNeedsManager;
+
+  /// No description provided for @assistantShortageRawHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Also short for making it:'**
+  String get assistantShortageRawHint;
+
+  /// No description provided for @assistantFixAndRetry.
+  ///
+  /// In en, this message translates to:
+  /// **'Fix and try again'**
+  String get assistantFixAndRetry;
+
+  /// No description provided for @assistantKindTaskUpdate.
+  ///
+  /// In en, this message translates to:
+  /// **'Update task'**
+  String get assistantKindTaskUpdate;
+
+  /// No description provided for @assistantTaskUpdateTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Update task'**
+  String get assistantTaskUpdateTitle;
+
+  /// No description provided for @assistantTaskLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Task'**
+  String get assistantTaskLabel;
+
+  /// No description provided for @assistantPickTask.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose the task'**
+  String get assistantPickTask;
+
+  /// No description provided for @assistantSubtasksLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Subtasks'**
+  String get assistantSubtasksLabel;
+
+  /// No description provided for @assistantSubtaskTitleLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Subtask'**
+  String get assistantSubtaskTitleLabel;
+
+  /// No description provided for @assistantAddSubtask.
+  ///
+  /// In en, this message translates to:
+  /// **'Add subtask'**
+  String get assistantAddSubtask;
+
+  /// No description provided for @assistantNewStatusLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Move to'**
+  String get assistantNewStatusLabel;
+
+  /// No description provided for @assistantReassignLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Reassign to'**
+  String get assistantReassignLabel;
+
+  /// No description provided for @assistantCommentLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Follow-up note'**
+  String get assistantCommentLabel;
+
+  /// No description provided for @assistantProgressLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Progress note'**
+  String get assistantProgressLabel;
+
+  /// No description provided for @assistantArchiveLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Archive the task'**
+  String get assistantArchiveLabel;
+
+  /// No description provided for @assistantTaskUpdateNoOps.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose at least one change.'**
+  String get assistantTaskUpdateNoOps;
 }
 
 class _AppLocalizationsDelegate

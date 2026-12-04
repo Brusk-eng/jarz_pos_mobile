@@ -42,8 +42,9 @@ class _PurchaseDraftCardState extends ConsumerState<PurchaseDraftCard> {
     if (_uoms.containsKey(itemCode) || _loading.contains(itemCode)) return;
     _loading.add(itemCode);
     try {
-      final detail =
-          await ref.read(purchaseServiceProvider).getItemDetails(itemCode);
+      final detail = await ref
+          .read(purchaseServiceProvider)
+          .getItemDetails(itemCode);
       final units = <String>[];
       final stock = (detail['stock_uom'] ?? '').toString().trim();
       if (stock.isNotEmpty) units.add(stock);
@@ -70,9 +71,11 @@ class _PurchaseDraftCardState extends ConsumerState<PurchaseDraftCard> {
   void _emit(PurchaseDraft next) => widget.onChanged(next);
 
   void _replaceLine(PurchaseDraftLine line) {
-    _emit(_draft.copyWith(lines: [
-      for (final l in _draft.lines) l.id == line.id ? line : l,
-    ]));
+    _emit(
+      _draft.copyWith(
+        lines: [for (final l in _draft.lines) l.id == line.id ? line : l],
+      ),
+    );
   }
 
   Future<void> _pickSupplier() async {
@@ -96,12 +99,14 @@ class _PurchaseDraftCardState extends ConsumerState<PurchaseDraftCard> {
       orElse: () => line,
     );
     final sameItem = pick.code == current.itemCode;
-    _replaceLine(current.copyWith(
-      itemCode: pick.code,
-      itemName: pick.name,
-      uom: sameItem ? current.uom : (pick.uom ?? current.uom),
-      confidence: AssistantConfidence.high,
-    ));
+    _replaceLine(
+      current.copyWith(
+        itemCode: pick.code,
+        itemName: pick.name,
+        uom: sameItem ? current.uom : (pick.uom ?? current.uom),
+        confidence: AssistantConfidence.high,
+      ),
+    );
     _loadUoms(pick.code);
   }
 
@@ -111,16 +116,20 @@ class _PurchaseDraftCardState extends ConsumerState<PurchaseDraftCard> {
       kind: AssistantKind.purchaseInvoice,
     );
     if (pick == null || !mounted) return;
-    _emit(_draft.copyWith(lines: [
-      ..._draft.lines,
-      PurchaseDraftLine(
-        itemCode: pick.code,
-        itemName: pick.name,
-        qty: 1,
-        uom: pick.uom,
-        confidence: AssistantConfidence.high,
+    _emit(
+      _draft.copyWith(
+        lines: [
+          ..._draft.lines,
+          PurchaseDraftLine(
+            itemCode: pick.code,
+            itemName: pick.name,
+            qty: 1,
+            uom: pick.uom,
+            confidence: AssistantConfidence.high,
+          ),
+        ],
       ),
-    ]));
+    );
     _loadUoms(pick.code);
   }
 
@@ -184,10 +193,7 @@ class _PurchaseDraftCardState extends ConsumerState<PurchaseDraftCard> {
           value: draft.isPaid,
           onChanged: !enabled
               ? null
-              : (v) => _emit(draft.copyWith(
-                    isPaid: v,
-                    clearPaymentOption: !v,
-                  )),
+              : (v) => _emit(draft.copyWith(isPaid: v, clearPaymentOption: !v)),
         ),
         if (draft.isPaid) ...[
           SegmentedButton<String>(
@@ -204,9 +210,7 @@ class _PurchaseDraftCardState extends ConsumerState<PurchaseDraftCard> {
                 icon: const Icon(Icons.phone_android),
               ),
             ],
-            selected: {
-              if (draft.paymentOption != null) draft.paymentOption!,
-            },
+            selected: {if (draft.paymentOption != null) draft.paymentOption!},
             onSelectionChanged: !enabled
                 ? null
                 : (sel) {
@@ -222,8 +226,9 @@ class _PurchaseDraftCardState extends ConsumerState<PurchaseDraftCard> {
               padding: const EdgeInsets.only(top: 4),
               child: Text(
                 l10n.assistantPayChoose,
-                style: theme.textTheme.bodySmall
-                    ?.copyWith(color: kAssistantWarnColor),
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: kAssistantWarnColor,
+                ),
               ),
             ),
           const SizedBox(height: 8),
@@ -236,8 +241,9 @@ class _PurchaseDraftCardState extends ConsumerState<PurchaseDraftCard> {
             padding: const EdgeInsets.only(bottom: 8),
             child: Text(
               l10n.assistantNoLines,
-              style: theme.textTheme.bodySmall
-                  ?.copyWith(color: kAssistantWarnColor),
+              style: theme.textTheme.bodySmall?.copyWith(
+                color: kAssistantWarnColor,
+              ),
             ),
           ),
         for (final line in draft.lines) _buildLine(context, line),
@@ -268,9 +274,7 @@ class _PurchaseDraftCardState extends ConsumerState<PurchaseDraftCard> {
     final l10n = context.l10n;
     final enabled = widget.enabled;
     final warn = !line.isMatched || line.isLowConfidence;
-    final units = <String>[
-      ...(_uoms[line.itemCode] ?? line.units.optionNames),
-    ];
+    final units = <String>[...(_uoms[line.itemCode] ?? line.units.optionNames)];
     if (line.uom != null && !units.contains(line.uom)) {
       units.insert(0, line.uom!);
     }
@@ -278,10 +282,14 @@ class _PurchaseDraftCardState extends ConsumerState<PurchaseDraftCard> {
       key: ValueKey('pl-${line.id}'),
       warn: warn,
       enabled: enabled,
-      onDelete: () => _emit(_draft.copyWith(lines: [
-        for (final l in _draft.lines)
-          if (l.id != line.id) l,
-      ])),
+      onDelete: () => _emit(
+        _draft.copyWith(
+          lines: [
+            for (final l in _draft.lines)
+              if (l.id != line.id) l,
+          ],
+        ),
+      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -306,7 +314,8 @@ class _PurchaseDraftCardState extends ConsumerState<PurchaseDraftCard> {
                   value: line.qty,
                   highlight: line.qty <= 0,
                   enabled: enabled,
-                  onChanged: (v) => _replaceLine(_current(line).copyWith(qty: v)),
+                  onChanged: (v) =>
+                      _replaceLine(_current(line).copyWith(qty: v)),
                 ),
               ),
               const SizedBox(width: 8),
@@ -372,8 +381,8 @@ class _PurchaseDraftCardState extends ConsumerState<PurchaseDraftCard> {
   }
 
   /// The latest copy of [line] (the closure may hold a stale one).
-  PurchaseDraftLine _current(PurchaseDraftLine line) => _draft.lines
-      .firstWhere((l) => l.id == line.id, orElse: () => line);
+  PurchaseDraftLine _current(PurchaseDraftLine line) =>
+      _draft.lines.firstWhere((l) => l.id == line.id, orElse: () => line);
 }
 
 class _TotalsBlock extends StatelessWidget {
@@ -389,7 +398,9 @@ class _TotalsBlock extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
-          l10n.assistantComputedTotal(assistantFormatMoney(draft.computedTotal)),
+          l10n.assistantComputedTotal(
+            assistantFormatMoney(draft.computedTotal),
+          ),
           style: theme.textTheme.titleSmall,
         ),
         if (draft.totalOnDocument != null)
@@ -410,8 +421,10 @@ class _TotalsBlock extends StatelessWidget {
             ),
             child: Row(
               children: [
-                const Icon(Icons.warning_amber_rounded,
-                    color: kAssistantWarnColor),
+                const Icon(
+                  Icons.warning_amber_rounded,
+                  color: kAssistantWarnColor,
+                ),
                 const SizedBox(width: 8),
                 Expanded(child: Text(l10n.assistantTotalMismatch)),
               ],

@@ -267,8 +267,7 @@ class _StockTransferDraftCardState
                     Expanded(
                       child: AssistantUomField(
                         value: line.uom,
-                        units: _uoms[line.itemCode] ??
-                            line.units.optionNames,
+                        units: _uoms[line.itemCode] ?? line.units.optionNames,
                         enabled: enabled,
                         onChanged: (v) =>
                             _replaceLine(_current(line).copyWith(uom: v)),
