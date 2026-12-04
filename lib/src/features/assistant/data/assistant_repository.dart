@@ -1,9 +1,11 @@
 import 'dart:convert';
+import 'dart:ui' show PlatformDispatcher;
 
 import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/constants/api_endpoints.dart';
+import '../../../core/localization/locale_notifier.dart';
 import '../../../core/network/dio_provider.dart';
 import 'assistant_models.dart';
 
@@ -23,16 +25,30 @@ const assistantGetThreadPath = '/api/method/jarz_pos.api.assistant.get_thread';
 
 final assistantRepositoryProvider = Provider<AssistantRepository>((ref) {
   final dio = ref.watch(dioProvider);
-  return AssistantRepository(dio);
+  return AssistantRepository(
+    dio,
+    // The app's own language (its chosen locale, else the phone's): the server
+    // answers in the language of the person's words and uses this only when
+    // there are none (a photo alone, the Briefing button).
+    languageCode: () =>
+        ref.read(localeNotifierProvider)?.languageCode ??
+        PlatformDispatcher.instance.locale.languageCode,
+  );
 });
 
 /// Talks to `jarz_pos.api.assistant.*`. Every call is excluded from offline
 /// replay (`kOfflineReplayExcludedPrefixes`): a failure must surface, never be
 /// re-sent later behind the user's back.
 class AssistantRepository {
-  AssistantRepository(this._dio);
+  AssistantRepository(this._dio, {String? Function()? languageCode})
+    : _languageCode = languageCode;
 
   final Dio _dio;
+  final String? Function()? _languageCode;
+
+  /// `en` / `ar` for the app's language, else null (the server then falls back
+  /// to the user's profile language, then Arabic).
+  String? get lang => normalizeAssistantLang(_languageCode?.call());
 
   /// Transcription + a model call, and an invoice photo upload: well past the
   /// app's default receive timeout.
@@ -89,6 +105,7 @@ class AssistantRepository {
         followUpOf: followUpOf,
         thread: thread,
         images: images,
+        lang: lang,
       ),
       options: Options(
         receiveTimeout: interpretReceiveTimeout,
@@ -103,7 +120,7 @@ class AssistantRepository {
   Future<AssistantInterpretResult> getRequest(String request) async {
     final response = await _dio.get(
       assistantGetRequestPath,
-      queryParameters: {'request': request},
+      queryParameters: {'request': request, if (lang != null) 'lang': lang},
     );
     return AssistantInterpretResult.fromJson(_map(response));
   }
@@ -138,6 +155,7 @@ class AssistantRepository {
   Future<AssistantBriefing> briefing() async {
     final response = await _dio.get(
       assistantBriefingPath,
+      queryParameters: {if (lang != null) 'lang': lang},
       options: Options(receiveTimeout: interpretReceiveTimeout),
     );
     return AssistantBriefing.fromJson(_map(response));
@@ -219,6 +237,7 @@ Map<String, dynamic> buildInterpretPayload({
   String? followUpOf,
   String? thread,
   List<AssistantImageInput>? images,
+  String? lang,
 }) {
   final trimmed = text?.trim() ?? '';
   return {
@@ -237,7 +256,14 @@ Map<String, dynamic> buildInterpretPayload({
     if (thread != null && thread.isNotEmpty) 'thread': thread,
     if (images != null && images.isNotEmpty)
       'images': [for (final i in images) i.toJson()],
+    if (lang != null && lang.isNotEmpty) 'lang': lang,
   };
+}
+
+/// `en` / `ar` for a language code like `en`, `en_US`, `AR-EG`; null otherwise.
+String? normalizeAssistantLang(String? code) {
+  final base = (code ?? '').toLowerCase().split(RegExp('[-_]')).first;
+  return (base == 'en' || base == 'ar') ? base : null;
 }
 
 /// The confirm body. The draft goes as a JSON string (the contract accepts a
