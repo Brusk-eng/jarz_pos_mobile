@@ -58,6 +58,21 @@ class PostStatusChip extends StatelessWidget {
   }
 }
 
+/// The outline a post card wears so its status reads from across the room:
+/// green once posted, red when it won't post, orange when it failed, blue
+/// while scheduled or going out. Drafts and checked posts keep the plain edge.
+BorderSide? postStatusBorder(PostStatus status) => switch (status) {
+  PostStatus.published => const BorderSide(color: Color(0xFF2B7A55), width: 3),
+  PostStatus.cancelled => const BorderSide(
+    color: StudioColors.danger,
+    width: 3,
+  ),
+  PostStatus.failed => const BorderSide(color: Color(0xFFE0661B), width: 3),
+  PostStatus.scheduled ||
+  PostStatus.publishing => const BorderSide(color: Color(0xFF4A6CD4), width: 2),
+  _ => null,
+};
+
 /// One post in a day: channel icon, time, thumbnail, title, status and what it
 /// waits on. Tapping opens the post.
 class PostTile extends StatelessWidget {
@@ -90,10 +105,17 @@ class PostTile extends StatelessWidget {
     final waits = post.waitsOn != null && post.waitsOn!.isNotEmpty
         ? s.waitingOn(personName(post.waitsOn))
         : null;
+    final edge = postStatusBorder(post.status);
     return Card(
       margin: EdgeInsets.only(
         bottom: dense ? StudioSpacing.xs : StudioSpacing.sm,
       ),
+      shape: edge == null
+          ? null
+          : RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(StudioRadii.md),
+              side: edge,
+            ),
       child: InkWell(
         key: ValueKey('post-tile-${post.id}'),
         borderRadius: BorderRadius.circular(StudioRadii.md),

@@ -26,6 +26,7 @@ const _w2 = ['m360', 'm390', 'd1024', 'd1440', 'd1920'];
 /// (name, route, sizes, locales)
 final _shots = <(String, String, List<String>, List<String>)>[
   ('today', '/today', ['m390', 'd1024', 'd1440', 'd1920'], ['en', 'ar']),
+  ('today_focus', '/today', ['d1440', 'd1920'], ['en', 'ar']),
   (
     'inbox',
     '/inbox/approve',
@@ -91,6 +92,12 @@ void main() {
                           (w.key! as ValueKey<String>).value.startsWith('dr-'),
                     )
                     .first,
+              );
+              await tester.pumpAndSettle();
+            }
+            if (name == 'today_focus') {
+              await tester.tap(
+                find.byKey(const ValueKey('today-focus-toApprove')),
               );
               await tester.pumpAndSettle();
             }

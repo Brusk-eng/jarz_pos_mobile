@@ -1,6 +1,7 @@
 import '../../../shared/studio_chips.dart';
 import '../../../shared/layout/studio_layout.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../shared/person_text.dart';
 import 'package:go_router/go_router.dart';
@@ -248,6 +249,50 @@ class _WideToday extends ConsumerWidget {
           if (todayBlockTier(b.key) == tier) b,
     ];
     final taskCount = tasks.valueOrNull?.items.length ?? 2;
+    final focusKey = ref.watch(todayFocusProvider);
+    final focused = focusKey == null
+        ? null
+        : ordered.where((b) => b.key == focusKey).firstOrNull;
+    void toggle(BlockKey key) {
+      final focus = ref.read(todayFocusProvider.notifier);
+      focus.state = focus.state == key ? null : key;
+    }
+
+    if (focused != null) {
+      // One section fills the page: every line, as big cards in columns.
+      // Esc (or the button in its header) puts the sections back.
+      return CallbackShortcuts(
+        bindings: {
+          const SingleActivator(LogicalKeyboardKey.escape): () =>
+              ref.read(todayFocusProvider.notifier).state = null,
+        },
+        child: Focus(
+          autofocus: true,
+          child: RefreshIndicator(
+            onRefresh: onRefresh,
+            child: ListView(
+              key: ValueKey('today-focus-${focused.key.name}'),
+              physics: const AlwaysScrollableScrollPhysics(),
+              padding: const EdgeInsets.fromLTRB(
+                StudioSpacing.xl,
+                StudioSpacing.sm,
+                StudioSpacing.xl,
+                StudioSpacing.xl,
+              ),
+              children: [
+                DayBar(view: view, role: role, part: DayBarPart.banner),
+                _BlockCard(
+                  block: focused,
+                  hidden: hidden,
+                  focused: true,
+                  onToggleFocus: () => toggle(focused.key),
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+    }
     return RefreshIndicator(
       onRefresh: onRefresh,
       child: ListView(
@@ -289,7 +334,12 @@ class _WideToday extends ConsumerWidget {
                       1.5 +
                       (b.lines.length > _shown ? _shown : b.lines.length)
                           .toDouble(),
-                  child: _BlockCard(block: b, hidden: hidden, limit: _shown),
+                  child: _BlockCard(
+                    block: b,
+                    hidden: hidden,
+                    limit: _shown,
+                    onToggleFocus: () => toggle(b.key),
+                  ),
                 ),
               if (!other)
                 GridSection(
@@ -318,10 +368,23 @@ class _WideToday extends ConsumerWidget {
 }
 
 class _BlockCard extends ConsumerStatefulWidget {
-  const _BlockCard({required this.block, required this.hidden, this.limit});
+  const _BlockCard({
+    required this.block,
+    required this.hidden,
+    this.limit,
+    this.focused = false,
+    this.onToggleFocus,
+  });
 
   final TodayBlock block;
   final Set<String> hidden;
+
+  /// Filling the page (wide screens): every line, as big cards in columns.
+  final bool focused;
+
+  /// Fills the page with this section, or puts the sections back (wide
+  /// screens only; null on the phone, which shows no button).
+  final VoidCallback? onToggleFocus;
 
   /// Lines shown before "See all" (null: all of them, the phone).
   final int? limit;
@@ -343,7 +406,8 @@ class _BlockCardState extends ConsumerState<_BlockCard> {
       for (final l in block.lines)
         if (!hidden.contains(l.id)) l,
     ];
-    final cap = widget.limit;
+    final focused = widget.focused;
+    final cap = focused ? null : widget.limit;
     final cut = cap != null && !_expanded && all.length > cap;
     final lines = cut ? all.take(cap).toList() : all;
     return Card(
@@ -366,7 +430,9 @@ class _BlockCardState extends ConsumerState<_BlockCard> {
                     StudioLabels.of(
                       context,
                     ).block(block.key, fallback: block.title),
-                    style: theme.textTheme.titleMedium,
+                    style: focused
+                        ? theme.textTheme.headlineSmall
+                        : theme.textTheme.titleMedium,
                   ),
                 ),
                 CountPill(
@@ -377,10 +443,35 @@ class _BlockCardState extends ConsumerState<_BlockCard> {
                       ? StudioColors.warning
                       : StudioColors.deepPlum,
                 ),
+                if (widget.onToggleFocus != null) ...[
+                  const SizedBox(width: StudioSpacing.xs),
+                  if (focused)
+                    FilledButton.tonalIcon(
+                      key: ValueKey('today-unfocus-${block.key.name}'),
+                      onPressed: widget.onToggleFocus,
+                      icon: const Icon(Icons.close_fullscreen, size: 18),
+                      label: Text(t.backToAll),
+                    )
+                  else
+                    IconButton(
+                      key: ValueKey('today-focus-${block.key.name}'),
+                      tooltip: t.fullScreen,
+                      visualDensity: VisualDensity.compact,
+                      onPressed: widget.onToggleFocus,
+                      icon: const Icon(
+                        Icons.open_in_full,
+                        size: 20,
+                        color: StudioColors.plumMuted,
+                      ),
+                    ),
+                ],
               ],
             ),
           ),
-          for (final line in lines) TodayLineTile(line: line),
+          if (focused)
+            _FocusGrid(lines: lines)
+          else
+            for (final line in lines) TodayLineTile(line: line),
           if (const {
             BlockKey.didntGoOut,
             BlockKey.unplanned,
@@ -415,6 +506,50 @@ class _BlockCardState extends ConsumerState<_BlockCard> {
               ),
             ),
         ],
+      ),
+    );
+  }
+}
+
+/// A section's lines as big cards, in as many columns as the page holds.
+class _FocusGrid extends StatelessWidget {
+  const _FocusGrid({required this.lines});
+
+  final List<TodayLine> lines;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(
+        StudioSpacing.lg,
+        StudioSpacing.sm,
+        StudioSpacing.lg,
+        StudioSpacing.lg,
+      ),
+      child: LayoutBuilder(
+        builder: (context, box) {
+          const gap = StudioSpacing.md;
+          final cols = box.maxWidth >= 1500
+              ? 3
+              : box.maxWidth >= 960
+              ? 2
+              : 1;
+          final width = (box.maxWidth - gap * (cols - 1)) / cols;
+          return Wrap(
+            spacing: gap,
+            runSpacing: gap,
+            children: [
+              for (final line in lines)
+                SizedBox(
+                  width: width,
+                  child: Card(
+                    clipBehavior: Clip.antiAlias,
+                    child: TodayLineTile(line: line, large: true),
+                  ),
+                ),
+            ],
+          );
+        },
       ),
     );
   }
@@ -458,8 +593,11 @@ class _MyIdeasLink extends StatelessWidget {
 }
 
 class TodayLineTile extends ConsumerStatefulWidget {
-  const TodayLineTile({super.key, required this.line});
+  const TodayLineTile({super.key, required this.line, this.large = false});
   final TodayLine line;
+
+  /// A card in a section that fills the page: bigger picture and words.
+  final bool large;
 
   @override
   ConsumerState<TodayLineTile> createState() => _TodayLineTileState();
@@ -591,11 +729,15 @@ class _TodayLineTileState extends ConsumerState<TodayLineTile> {
           a,
     ];
     final bar = levelColor(line.level);
+    final large = widget.large;
     return LayoutBuilder(
       builder: (context, box) {
         // Room enough: the buttons sit on the right of the same row.
         final inline =
-            box.maxWidth >= 520 && doneNote == null && buttons.isNotEmpty;
+            !large &&
+            box.maxWidth >= 520 &&
+            doneNote == null &&
+            buttons.isNotEmpty;
         Widget actionRow() => Row(
           mainAxisSize: MainAxisSize.min,
           children: [
@@ -628,9 +770,9 @@ class _TodayLineTileState extends ConsumerState<TodayLineTile> {
                 ),
               ),
             ),
-            padding: const EdgeInsets.symmetric(
+            padding: EdgeInsets.symmetric(
               horizontal: StudioSpacing.lg,
-              vertical: StudioSpacing.sm,
+              vertical: large ? StudioSpacing.md : StudioSpacing.sm,
             ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -641,8 +783,8 @@ class _TodayLineTileState extends ConsumerState<TodayLineTile> {
                     if (line.thumb != null) ...[
                       StudioThumb(
                         media: line.thumb,
-                        width: 44,
-                        height: 56,
+                        width: large ? 120 : 44,
+                        height: large ? 150 : 56,
                         radius: BorderRadius.circular(StudioRadii.sm),
                       ),
                       const SizedBox(width: StudioSpacing.md),
@@ -653,16 +795,20 @@ class _TodayLineTileState extends ConsumerState<TodayLineTile> {
                         children: [
                           PersonText(
                             line.title,
-                            maxLines: 2,
+                            maxLines: large ? 3 : 2,
                             overflow: TextOverflow.ellipsis,
-                            style: theme.textTheme.titleSmall,
+                            style: large
+                                ? theme.textTheme.titleMedium
+                                : theme.textTheme.titleSmall,
                           ),
                           if (line.subtitle != null)
                             Text(
                               context.isAr
                                   ? todayLineArabic(line.subtitle!)
                                   : line.subtitle!,
-                              style: theme.textTheme.bodySmall,
+                              style: large
+                                  ? theme.textTheme.bodyMedium
+                                  : theme.textTheme.bodySmall,
                             ),
                           if (line.due != null)
                             Text(

@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:jarz_pos/src/studio/data/models/studio_enums.dart';
+import 'package:jarz_pos/src/studio/features/calendar/presentation/calendar_widgets.dart'
+    show postStatusBorder;
 import 'package:jarz_pos/src/studio/features/today/presentation/today_view.dart';
 
 import 'package:jarz_pos/src/studio/features/pieces/presentation/piece_screen.dart';
@@ -25,6 +28,19 @@ void main() {
     expect(todayBlockTier(BlockKey.shootTomorrow), 1);
     expect(todayBlockTier(BlockKey.unplanned), 2);
     expect(todayBlockTier(BlockKey.advice), 2);
+  });
+
+  test('Calendar cards: posted green, won\'t post red, drafts plain', () {
+    expect(
+      postStatusBorder(PostStatus.published)!.color,
+      const Color(0xFF2B7A55),
+    );
+    expect(postStatusBorder(PostStatus.cancelled)!.width, 3);
+    expect(
+      postStatusBorder(PostStatus.cancelled)!.color,
+      isNot(postStatusBorder(PostStatus.failed)!.color),
+    );
+    expect(postStatusBorder(PostStatus.draft), isNull);
   });
 
   group('Today on a wide window', () {
@@ -80,6 +96,39 @@ void main() {
       expect(b.dx, greaterThan(a.dx + 300));
     });
 
+    testWidgets('1920: a section fills the page and goes back', (tester) async {
+      useSize(tester, 1920, 1080);
+      await pumpStudio(tester);
+      final before = tester
+          .getRect(find.byKey(const ValueKey('today-block-toApprove')))
+          .width;
+      await tester.tap(find.byKey(const ValueKey('today-focus-toApprove')));
+      await tester.pumpAndSettle();
+      // Only that section, nearly the whole width, others gone.
+      expect(find.byKey(const ValueKey('today-block-decisions')), findsNothing);
+      final full = tester
+          .getRect(find.byKey(const ValueKey('today-block-toApprove')))
+          .width;
+      expect(full, greaterThan(before * 2.5));
+      expect(tester.takeException(), isNull);
+      // The button in its header puts the sections back.
+      await tester.tap(find.byKey(const ValueKey('today-unfocus-toApprove')));
+      await tester.pumpAndSettle();
+      expect(
+        find.byKey(const ValueKey('today-block-decisions')),
+        findsOneWidget,
+      );
+      // Esc does too.
+      await tester.tap(find.byKey(const ValueKey('today-focus-toApprove')));
+      await tester.pumpAndSettle();
+      await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+      await tester.pumpAndSettle();
+      expect(
+        find.byKey(const ValueKey('today-block-decisions')),
+        findsOneWidget,
+      );
+    });
+
     testWidgets('phone: one column, buttons under the line, no overflow', (
       tester,
     ) async {
@@ -95,6 +144,11 @@ void main() {
         final btn = tester.getRect(_keyEnding('-approve').first);
         expect(block.contains(btn.center), isTrue);
         expect(btn.height, greaterThanOrEqualTo(44));
+        // No full-screen button on the phone.
+        expect(
+          find.byKey(const ValueKey('today-focus-toApprove')),
+          findsNothing,
+        );
         expect(tester.takeException(), isNull);
       }
     });

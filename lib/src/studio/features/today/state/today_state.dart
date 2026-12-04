@@ -153,3 +153,6 @@ class TodayTasksNotifier extends PagedNotifier<StudioTask> {
     }
   }
 }
+
+/// The one section the wide Today fills the page with (null: all of them).
+final todayFocusProvider = StateProvider<BlockKey?>((ref) => null);

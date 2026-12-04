@@ -53,6 +53,11 @@ abstract class TodayStrings {
   String get postedNext;
   String get emptyBlockHint;
   String get clearDrift;
+
+  /// The button on a wide-screen section that fills the page with it, and
+  /// the one that puts the sections back.
+  String get fullScreen;
+  String get backToAll;
 }
 
 class TodayStringsEn extends TodayStrings {
@@ -169,6 +174,10 @@ class TodayStringsEn extends TodayStrings {
   @override
   String get clearDrift => 'Clear these one by one';
   @override
+  String get fullScreen => 'Full screen';
+  @override
+  String get backToAll => 'Back to all sections';
+  @override
   String get done => 'Done.';
 }
 
@@ -283,6 +292,10 @@ class TodayStringsAr extends TodayStrings {
   String get emptyBlockHint => 'مفيش حاجة دلوقتي.';
   @override
   String get clearDrift => 'نضّفهم واحد واحد';
+  @override
+  String get fullScreen => 'ملء الشاشة';
+  @override
+  String get backToAll => 'رجوع لكل الأقسام';
   @override
   String get done => 'تمام.';
 }
