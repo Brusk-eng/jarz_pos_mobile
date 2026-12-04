@@ -427,12 +427,18 @@ void main() {
       await pumpScreen(tester, repo, speech, store);
       final l10n =
           AppLocalizations.of(tester.element(find.byType(AssistantScreen)));
+      await tester.tap(find.byKey(const ValueKey('assistant-mode-pill')));
+      await tester.pumpAndSettle();
       expect(find.text(l10n.assistantKindTask), findsOneWidget);
       expect(find.text(l10n.assistantKindBusiness), findsOneWidget);
       expect(find.text(l10n.assistantKindMonthlyPay), findsNothing);
       expect(find.text(l10n.assistantKindRoster), findsNothing);
+      await tester.tapAt(const Offset(10, 10));
+      await tester.pumpAndSettle();
 
       await tester.enterText(find.byType(TextField).last, 'two things');
+
+      await tester.pump();
       await tester.tap(find.byIcon(Icons.send));
       await tester.pumpAndSettle();
 
@@ -475,6 +481,7 @@ void main() {
       expect(store.value, isTrue);
 
       await tester.enterText(find.byType(TextField).last, 'x');
+      await tester.pump();
       await tester.tap(find.byIcon(Icons.send));
       await tester.pumpAndSettle();
       expect(speech.spoken, hasLength(3));

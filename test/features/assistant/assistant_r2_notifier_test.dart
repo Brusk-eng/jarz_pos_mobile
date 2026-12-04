@@ -45,6 +45,8 @@ class MultiRepo extends AssistantRepository {
     String? kind,
     String? posProfile,
     String? followUpOf,
+    String? thread,
+    List<AssistantImageInput>? images,
   }) async =>
       AssistantInterpretResult.fromJson({
         'request': 'AST-1',

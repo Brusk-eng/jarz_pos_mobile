@@ -12762,5 +12762,49 @@
   "assistantCommentLabel": "Follow-up note",
   "assistantProgressLabel": "Progress note",
   "assistantArchiveLabel": "Archive the task",
-  "assistantTaskUpdateNoOps": "Choose at least one change."
+  "assistantTaskUpdateNoOps": "Choose at least one change.",
+  "assistantHistoryTitle": "Conversations",
+  "assistantHistoryTooltip": "History",
+  "assistantNewConversation": "New conversation",
+  "assistantGreeting": "How can I help?",
+  "assistantTryAsking": "Or try one of these",
+  "assistantExampleProduction": "We made 40 medium mango today",
+  "assistantExampleExpense": "Paid 80 for transport",
+  "assistantExampleTask": "Task for Kareem: clean the freezer",
+  "assistantExampleAsk": "What were the sales yesterday?",
+  "assistantExamplePurchase": "Bought 10 kg butter at 300",
+  "assistantModeTooltip": "Choose what to do",
+  "assistantModeSheetTitle": "What do you want to do?",
+  "assistantGroupMoney": "Money",
+  "assistantGroupStock": "Stock & production",
+  "assistantGroupSales": "Sales & customers",
+  "assistantGroupTeam": "Team & tasks",
+  "assistantGroupQuestions": "Questions",
+  "assistantGroupFix": "Fix a mistake",
+  "assistantGroupOther": "Other",
+  "assistantComposerHint": "Type, paste a list or add photos",
+  "assistantRecordingLabel": "Recording",
+  "assistantRecordingSend": "Stop and send",
+  "assistantAddPhoto": "Add photo",
+  "assistantRemovePhoto": "Remove photo",
+  "assistantPhotosMax": "Up to 4 photos per message.",
+  "assistantVoiceNote": "Voice note",
+  "assistantTurnDiscarded": "Discarded",
+  "assistantTurnUnfinished": "Not finished",
+  "assistantTurnOpen": "Open",
+  "assistantHistorySearchHint": "Search conversations",
+  "assistantHistoryEmpty": "No conversations yet.",
+  "assistantHistoryLoadMore": "Load more",
+  "assistantHistoryLoadFailed": "Could not load the history.",
+  "assistantYesterday": "Yesterday",
+  "assistantConversationLoading": "Opening the conversation…",
+  "assistantPhotoCount": "📷 ×{n}",
+  "@assistantPhotoCount": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "assistantRequestFailedGeneric": "This request did not go through. Try again."
 }

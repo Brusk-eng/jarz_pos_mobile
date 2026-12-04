@@ -23282,4 +23282,118 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get assistantTaskUpdateNoOps => 'Choose at least one change.';
+
+  @override
+  String get assistantHistoryTitle => 'Conversations';
+
+  @override
+  String get assistantHistoryTooltip => 'History';
+
+  @override
+  String get assistantNewConversation => 'New conversation';
+
+  @override
+  String get assistantGreeting => 'How can I help?';
+
+  @override
+  String get assistantTryAsking => 'Or try one of these';
+
+  @override
+  String get assistantExampleProduction => 'We made 40 medium mango today';
+
+  @override
+  String get assistantExampleExpense => 'Paid 80 for transport';
+
+  @override
+  String get assistantExampleTask => 'Task for Kareem: clean the freezer';
+
+  @override
+  String get assistantExampleAsk => 'What were the sales yesterday?';
+
+  @override
+  String get assistantExamplePurchase => 'Bought 10 kg butter at 300';
+
+  @override
+  String get assistantModeTooltip => 'Choose what to do';
+
+  @override
+  String get assistantModeSheetTitle => 'What do you want to do?';
+
+  @override
+  String get assistantGroupMoney => 'Money';
+
+  @override
+  String get assistantGroupStock => 'Stock & production';
+
+  @override
+  String get assistantGroupSales => 'Sales & customers';
+
+  @override
+  String get assistantGroupTeam => 'Team & tasks';
+
+  @override
+  String get assistantGroupQuestions => 'Questions';
+
+  @override
+  String get assistantGroupFix => 'Fix a mistake';
+
+  @override
+  String get assistantGroupOther => 'Other';
+
+  @override
+  String get assistantComposerHint => 'Type, paste a list or add photos';
+
+  @override
+  String get assistantRecordingLabel => 'Recording';
+
+  @override
+  String get assistantRecordingSend => 'Stop and send';
+
+  @override
+  String get assistantAddPhoto => 'Add photo';
+
+  @override
+  String get assistantRemovePhoto => 'Remove photo';
+
+  @override
+  String get assistantPhotosMax => 'Up to 4 photos per message.';
+
+  @override
+  String get assistantVoiceNote => 'Voice note';
+
+  @override
+  String get assistantTurnDiscarded => 'Discarded';
+
+  @override
+  String get assistantTurnUnfinished => 'Not finished';
+
+  @override
+  String get assistantTurnOpen => 'Open';
+
+  @override
+  String get assistantHistorySearchHint => 'Search conversations';
+
+  @override
+  String get assistantHistoryEmpty => 'No conversations yet.';
+
+  @override
+  String get assistantHistoryLoadMore => 'Load more';
+
+  @override
+  String get assistantHistoryLoadFailed => 'Could not load the history.';
+
+  @override
+  String get assistantYesterday => 'Yesterday';
+
+  @override
+  String get assistantConversationLoading => 'Opening the conversation…';
+
+  @override
+  String assistantPhotoCount(int n) {
+    return '📷 ×$n';
+  }
+
+  @override
+  String get assistantRequestFailedGeneric =>
+      'This request did not go through. Try again.';
 }

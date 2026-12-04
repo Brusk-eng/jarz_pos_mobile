@@ -55,6 +55,8 @@ class _Repo extends AssistantRepository {
     String? kind,
     String? posProfile,
     String? followUpOf,
+    String? thread,
+    List<AssistantImageInput>? images,
   }) async {
     calls.add({
       'text': text,
@@ -317,11 +319,17 @@ void main() {
         tester.element(find.byType(AssistantScreen)),
       );
       // The chip is offered, and the old top branch dropdown is gone.
+      await tester.tap(find.byKey(const ValueKey('assistant-mode-pill')));
+      await tester.pumpAndSettle();
       expect(find.text(l10n.assistantKindCashTransfer), findsOneWidget);
+      await tester.tapAt(const Offset(10, 10));
+      await tester.pumpAndSettle();
       expect(find.byKey(const ValueKey('ast-profile-Nasr City')), findsNothing);
       expect(find.text(l10n.assistantBranchLabel), findsNothing);
 
       await tester.enterText(find.byType(TextField).last, 'move cash');
+
+      await tester.pump();
       await tester.tap(find.byIcon(Icons.send));
       await tester.pumpAndSettle();
 

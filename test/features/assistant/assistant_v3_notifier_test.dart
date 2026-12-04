@@ -26,6 +26,8 @@ class _V3Repo extends AssistantRepository {
     String? kind,
     String? posProfile,
     String? followUpOf,
+    String? thread,
+    List<AssistantImageInput>? images,
   }) async {
     interpretCalls.add({
       'text': text,

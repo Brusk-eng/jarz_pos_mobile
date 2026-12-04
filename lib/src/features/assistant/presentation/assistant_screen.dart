@@ -1,6 +1,6 @@
-import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:image_picker/image_picker.dart';
 
 import '../../../core/localization/localization_extensions.dart';
@@ -8,11 +8,15 @@ import '../../../core/localization/user_error_message.dart';
 import '../../../core/widgets/app_drawer.dart';
 import '../data/assistant_models.dart';
 import '../state/assistant_notifier.dart';
+import 'assistant_history_screen.dart';
 import 'widgets/approval_draft_card.dart';
 import 'widgets/assistant_answer_view.dart';
 import 'widgets/assistant_briefing_card.dart';
 import 'widgets/assistant_card_parts.dart';
+import 'widgets/assistant_composer.dart';
 import 'widgets/assistant_follow_up_widgets.dart';
+import 'widgets/assistant_kind_ui.dart';
+import 'widgets/assistant_turn_views.dart';
 import 'widgets/cash_transfer_draft_card.dart';
 import 'widgets/delivery_draft_card.dart';
 import 'widgets/expense_draft_card.dart';
@@ -33,8 +37,9 @@ import 'widgets/task_draft_card.dart';
 import 'widgets/task_update_draft_card.dart';
 import 'widgets/undo_draft_card.dart';
 
-/// Staff Assistant: a voice note, typed text or an invoice photo becomes a
-/// draft the user edits and confirms. Nothing is posted until Confirm.
+/// Staff Assistant: a conversation. A voice note, typed text and photos go
+/// out as ONE message and become a draft the user edits and confirms. Nothing
+/// is posted until Confirm.
 class AssistantScreen extends ConsumerStatefulWidget {
   const AssistantScreen({super.key, this.requestId});
 
@@ -47,11 +52,15 @@ class AssistantScreen extends ConsumerStatefulWidget {
 
 class _AssistantScreenState extends ConsumerState<AssistantScreen> {
   final TextEditingController _text = TextEditingController();
+  final ScrollController _scroll = ScrollController();
   final ImagePicker _picker = ImagePicker();
+  AssistantNotifier? _boundNotifier;
 
   @override
   void initState() {
     super.initState();
+    // A recording that stops at the time limit sends the typed text too.
+    _boundNotifier = _notifier..typedTextSource = () => _text.text;
     _openLinkedRequest();
   }
 
@@ -71,33 +80,34 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
 
   @override
   void dispose() {
+    _boundNotifier?.typedTextSource = null;
     _text.dispose();
+    _scroll.dispose();
     super.dispose();
   }
 
   AssistantNotifier get _notifier =>
       ref.read(assistantNotifierProvider.notifier);
 
-  String _typedText() {
-    final text = _text.text.trim();
-    return text;
-  }
+  String _typedText() => _text.text.trim();
 
   Future<void> _sendText() async {
     final text = _typedText();
-    if (text.isEmpty) {
+    final tray = ref.read(assistantNotifierProvider).attachments;
+    if (text.isEmpty && tray.isEmpty) {
       _notifier.sendText('');
       return;
     }
     FocusScope.of(context).unfocus();
-    _text.clear();
+    // The field and the tray empty only once the message is delivered.
     await _notifier.sendText(text);
   }
 
+  /// Mic: starts a recording; stopping sends the voice note together with the
+  /// typed text and the tray's photos.
   Future<void> _toggleMic(AssistantState state) async {
     if (state.phase == AssistantPhase.recording) {
       final text = _typedText();
-      _text.clear();
       await _notifier.stopRecordingAndSend(text: text.isEmpty ? null : text);
     } else {
       FocusScope.of(context).unfocus();
@@ -105,31 +115,57 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
     }
   }
 
-  Future<void> _pickImage(ImageSource source) async {
-    XFile? file;
-    try {
-      file = await _picker.pickImage(
-        source: source,
-        maxWidth: 2000,
-        imageQuality: 80,
-      );
-    } catch (e) {
-      if (!mounted) return;
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(SnackBar(content: Text(context.userErrorMessage(e))));
+  void _toast(String message) {
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(content: Text(message)));
+  }
+
+  /// Photos go into the tray; nothing is sent until the user sends.
+  Future<void> _pickImages(ImageSource source) async {
+    final room =
+        kAssistantMaxPhotos -
+        ref.read(assistantNotifierProvider).attachments.length;
+    if (room <= 0) {
+      _toast(context.l10n.assistantPhotosMax);
       return;
     }
-    if (file == null || !mounted) return;
-    final bytes = await file.readAsBytes();
+    final files = <XFile>[];
+    try {
+      if (source == ImageSource.gallery) {
+        files.addAll(
+          await _picker.pickMultiImage(
+            maxWidth: 2000,
+            imageQuality: 80,
+            limit: room < 2 ? null : room,
+          ),
+        );
+      } else {
+        final file = await _picker.pickImage(
+          source: source,
+          maxWidth: 2000,
+          imageQuality: 80,
+        );
+        if (file != null) files.add(file);
+      }
+    } catch (e) {
+      if (!mounted) return;
+      _toast(context.userErrorMessage(e));
+      return;
+    }
+    if (files.isEmpty || !mounted) return;
+    final photos = <AssistantPhoto>[];
+    for (final file in files) {
+      photos.add(
+        AssistantPhoto(bytes: await file.readAsBytes(), mime: _imageMime(file)),
+      );
+    }
     if (!mounted) return;
-    final text = _typedText();
-    _text.clear();
-    await _notifier.sendImage(
-      bytes,
-      mime: _imageMime(file),
-      text: text.isEmpty ? null : text,
-    );
+    if (!_notifier.addPhotos(photos) &&
+        ref.read(assistantNotifierProvider).attachments.length >=
+            kAssistantMaxPhotos) {
+      _toast(context.l10n.assistantPhotosMax);
+    }
   }
 
   static String _imageMime(XFile file) {
@@ -173,58 +209,51 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
     return detailedServerMessage(error) ?? context.userErrorMessage(error);
   }
 
-  String _kindLabel(String kind) {
-    final l10n = context.l10n;
-    switch (kind) {
-      case AssistantKind.purchaseInvoice:
-        return l10n.assistantKindPurchase;
-      case AssistantKind.expense:
-        return l10n.assistantKindExpense;
-      case AssistantKind.production:
-        return l10n.assistantKindProduction;
-      case AssistantKind.inventoryCount:
-        return l10n.assistantKindCount;
-      case AssistantKind.purchaseRequest:
-        return l10n.assistantKindRequest;
-      case AssistantKind.supplierPayment:
-        return l10n.assistantKindPaySupplier;
-      case AssistantKind.stockTransfer:
-        return l10n.assistantKindSendStock;
-      case AssistantKind.stockQuestion:
-        return l10n.assistantKindAsk;
-      case AssistantKind.monthlyPayment:
-        return l10n.assistantKindMonthlyPay;
-      case AssistantKind.journeyNote:
-        return l10n.assistantKindJourneyNote;
-      case AssistantKind.newLead:
-        return l10n.assistantKindNewLead;
-      case AssistantKind.task:
-        return l10n.assistantKindTask;
-      case AssistantKind.taskUpdate:
-        return l10n.assistantKindTaskUpdate;
-      case AssistantKind.orderNote:
-        return l10n.assistantKindOrderNote;
-      case AssistantKind.labelOrder:
-        return l10n.assistantKindLabelOrder;
-      case AssistantKind.rosterChange:
-        return l10n.assistantKindRoster;
-      case AssistantKind.businessQuestion:
-        return l10n.assistantKindBusiness;
-      case AssistantKind.ask:
-        return l10n.assistantKindAskAnything;
-      case AssistantKind.approval:
-        return l10n.assistantKindApproval;
-      case AssistantKind.undo:
-        return l10n.assistantKindUndo;
-      case AssistantKind.delivery:
-        return l10n.assistantKindDelivery;
-      case AssistantKind.salesOrder:
-        return l10n.assistantKindSalesOrder;
-      case AssistantKind.cashTransfer:
-        return l10n.assistantKindCashTransfer;
-      default:
-        return kind;
+  String _kindLabel(String kind) => assistantKindLabel(context.l10n, kind);
+
+  Future<void> _openHistory() async {
+    final thread = await context.push<String>(assistantHistoryRoute);
+    if (thread == null || thread.isEmpty || !mounted) return;
+    await _notifier.openThread(thread);
+  }
+
+  Future<void> _pickMode(AssistantState state, AssistantBootstrap boot) async {
+    final choice = await showAssistantModeSheet(
+      context,
+      allowedKinds: boot.allowedKinds,
+      selectedKind: state.selectedKind,
+      briefingEnabled: state.acceptsInput && !state.briefingLoading,
+    );
+    if (choice == null || !mounted) return;
+    switch (choice) {
+      case AssistantModeAuto():
+        _notifier.selectKind(null);
+      case AssistantModeBriefing():
+        _notifier.loadBriefing();
+      case AssistantModeKind(:final kind):
+        _notifier.selectKind(kind);
     }
+  }
+
+  int _scrollSignature(AssistantState s) => Object.hash(
+    s.pastTurns.length,
+    s.cards.length,
+    s.phase,
+    s.briefing != null,
+    s.liveText,
+    s.threadLoading,
+    s.cards.map((c) => c.status).join(','),
+  );
+
+  void _scrollToEnd() {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || !_scroll.hasClients) return;
+      _scroll.animateTo(
+        _scroll.position.maxScrollExtent,
+        duration: const Duration(milliseconds: 250),
+        curve: Curves.easeOut,
+      );
+    });
   }
 
   @override
@@ -238,13 +267,36 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
           ..hideCurrentSnackBar()
           ..showSnackBar(SnackBar(content: Text(_errorText(next.error!))));
       }
+      if (next.sentSerial != (prev?.sentSerial ?? 0)) _text.clear();
+      if (prev == null || _scrollSignature(prev) != _scrollSignature(next)) {
+        _scrollToEnd();
+      }
     });
 
+    final hasConversation =
+        !state.isEmptyConversation || state.threadId != null;
+    final locked = state.isBusy || state.phase == AssistantPhase.recording;
+    // Opening another conversation would drop a draft that is still open.
+    final historyLocked =
+        locked || state.phase == AssistantPhase.draft || state.threadLoading;
     return Scaffold(
       drawer: const AppDrawer(),
       appBar: AppBar(
         title: Text(l10n.assistantTitle),
         actions: [
+          IconButton(
+            key: const ValueKey('assistant-history'),
+            tooltip: l10n.assistantHistoryTooltip,
+            icon: const Icon(Icons.history),
+            onPressed: historyLocked ? null : _openHistory,
+          ),
+          if (hasConversation)
+            IconButton(
+              key: const ValueKey('assistant-new'),
+              tooltip: l10n.assistantNewConversation,
+              icon: const Icon(Icons.add_comment_outlined),
+              onPressed: locked ? null : _notifier.newConversation,
+            ),
           IconButton(
             key: const ValueKey('assistant-speaker'),
             tooltip: state.speakerOn
@@ -255,13 +307,6 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
             ),
             onPressed: () => _notifier.setSpeaker(!state.speakerOn),
           ),
-          if (state.phase == AssistantPhase.answer ||
-              state.phase == AssistantPhase.done)
-            IconButton(
-              tooltip: l10n.assistantNewRequest,
-              icon: const Icon(Icons.add_comment_outlined),
-              onPressed: _notifier.reset,
-            ),
         ],
       ),
       body: SafeArea(child: _buildBody(context, state)),
@@ -294,109 +339,107 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
       );
     }
 
+    // A card's own voice reply/edit has its mic on the card; the composer
+    // (and its text) stays out of that correction.
     final showInput =
-        state.acceptsInput || state.phase == AssistantPhase.recording;
+        state.acceptsInput ||
+        (state.phase == AssistantPhase.recording &&
+            state.followUpIndex == null);
+    final live = _buildLive(context, state, boot);
     return Column(
       children: [
         Expanded(
           child: ListView(
-            padding: const EdgeInsets.fromLTRB(12, 12, 12, 24),
+            controller: _scroll,
+            padding: const EdgeInsets.fromLTRB(12, 4, 12, 16),
             children: [
-              if (showInput && state.followUpIndex == null)
-                _buildSelectors(context, state, boot),
-              if (state.briefing != null)
-                AssistantBriefingCard(
-                  briefing: state.briefing!,
-                  onClose: _notifier.closeBriefing,
+              if (state.isEmptyConversation)
+                _EmptyState(
+                  allowedKinds: boot.allowedKinds,
+                  briefingLoading: state.briefingLoading,
+                  onBriefing: state.acceptsInput
+                      ? _notifier.loadBriefing
+                      : null,
+                  onExample: (text) {
+                    _text.text = text;
+                    _text.selection = TextSelection.collapsed(
+                      offset: text.length,
+                    );
+                  },
                 ),
-              if (state.phase == AssistantPhase.idle &&
-                  state.result == null &&
-                  state.briefing == null)
-                Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 16),
-                  child: Text(
-                    l10n.assistantIntro,
-                    textAlign: TextAlign.center,
-                    style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                      color: Theme.of(context).colorScheme.onSurfaceVariant,
-                    ),
+              if (state.threadLoading)
+                _BusyCard(text: l10n.assistantConversationLoading),
+              for (var i = 0; i < state.pastTurns.length; i++) ...[
+                if (state.pastTurns[i].showUser)
+                  AssistantUserBubble(
+                    text: state.pastTurns[i].userText,
+                    transcript: state.pastTurns[i].transcript,
+                    voice: state.pastTurns[i].voice,
+                    images: state.pastTurns[i].images,
+                    imageCount: state.pastTurns[i].imageCount,
                   ),
+                AssistantPastTurnView(
+                  turn: state.pastTurns[i],
+                  onReopen: state.acceptsInput
+                      ? () => _notifier.reopenTurn(i)
+                      : null,
                 ),
-              if (state.sentImage != null && state.phase != AssistantPhase.done)
-                Padding(
-                  padding: const EdgeInsets.only(bottom: 12),
-                  child: ClipRRect(
-                    borderRadius: BorderRadius.circular(8),
-                    child: Image.memory(
-                      state.sentImage!,
-                      height: 140,
-                      fit: BoxFit.cover,
-                      gaplessPlayback: true,
-                    ),
-                  ),
-                ),
-              if (state.phase == AssistantPhase.sending)
-                _BusyCard(text: l10n.assistantSending),
-              if (state.result?.transcript != null &&
-                  state.phase != AssistantPhase.done)
-                _TranscriptCard(text: state.result!.transcript!),
-              for (var i = 0; i < state.cards.length; i++)
-                ..._buildCard(context, state, boot, i),
+              ],
+              ...live,
             ],
           ),
         ),
-        if (showInput) _buildInputBar(context, state),
+        if (showInput)
+          AssistantComposer(
+            state: state,
+            controller: _text,
+            modeLabel: state.selectedKind == null
+                ? l10n.assistantKindAuto
+                : _kindLabel(state.selectedKind!),
+            onModeTap: () => _pickMode(state, boot),
+            onSend: _sendText,
+            onMic: () => _toggleMic(state),
+            onCancelRecording: _notifier.cancelRecording,
+            onCamera: () => _pickImages(ImageSource.camera),
+            onGallery: () => _pickImages(ImageSource.gallery),
+            onRemovePhoto: _notifier.removePhoto,
+          ),
       ],
     );
   }
 
-  Widget _buildSelectors(
+  /// The live exchange: the user's bubble, the briefing, the busy card and
+  /// the fully interactive cards.
+  List<Widget> _buildLive(
     BuildContext context,
     AssistantState state,
     AssistantBootstrap boot,
   ) {
     final l10n = context.l10n;
-    final enabled = state.phase != AssistantPhase.recording;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Wrap(
-          spacing: 6,
-          runSpacing: 0,
-          children: [
-            ActionChip(
-              key: const ValueKey('assistant-briefing'),
-              label: Text(l10n.assistantBriefingChip),
-              avatar: state.briefingLoading
-                  ? const SizedBox(
-                      width: 16,
-                      height: 16,
-                      child: CircularProgressIndicator(strokeWidth: 2),
-                    )
-                  : const Icon(Icons.wb_sunny_outlined, size: 16),
-              onPressed: enabled && state.acceptsInput && !state.briefingLoading
-                  ? _notifier.loadBriefing
-                  : null,
-            ),
-            ChoiceChip(
-              label: Text(l10n.assistantKindAuto),
-              avatar: const Icon(Icons.auto_awesome, size: 16),
-              selected: state.selectedKind == null,
-              onSelected: enabled ? (_) => _notifier.selectKind(null) : null,
-            ),
-            for (final kind in boot.allowedKinds)
-              ChoiceChip(
-                label: Text(_kindLabel(kind)),
-                selected: state.selectedKind == kind,
-                onSelected: enabled
-                    ? (sel) => _notifier.selectKind(sel ? kind : null)
-                    : null,
-              ),
-          ],
-        ),
-        const SizedBox(height: 8),
-      ],
+    final transcript = state.result?.transcript;
+    final typed = state.liveText;
+    final sending = state.phase == AssistantPhase.sending;
+    final bubble = AssistantUserBubble(
+      text: typed,
+      transcript: transcript,
+      voice: sending && state.lastInputWasVoice && transcript == null,
+      images: state.liveImages,
+      imageCount: state.liveImages.isEmpty
+          ? (state.result?.imageCount ?? 0)
+          : 0,
     );
+    return [
+      if (bubble.hasContent && (state.cards.isNotEmpty || sending)) bubble,
+      if (state.briefing != null)
+        AssistantBriefingCard(
+          briefing: state.briefing!,
+          onClose: _notifier.closeBriefing,
+        ),
+      if (sending && !state.threadLoading)
+        _BusyCard(text: l10n.assistantSending),
+      for (var i = 0; i < state.cards.length; i++)
+        ..._buildCard(context, state, boot, i),
+    ];
   }
 
   /// One action of the note: warnings, "n of m", then the card itself.
@@ -427,12 +470,13 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
           ),
         ),
       switch (card.status) {
-        AssistantCardStatus.answered => AssistantAnswerView(
-          result: card.result,
-        ),
-        AssistantCardStatus.confirmed => _DoneCard(
+        AssistantCardStatus.answered =>
+          card.result.isFailed && !card.result.hasDraft
+              ? AssistantFailedLine(result: card.result)
+              : AssistantAnswerView(result: card.result),
+        AssistantCardStatus.confirmed => AssistantDoneTile(
           result: card.confirmResult!,
-          onNew: _notifier.reset,
+          onNew: _notifier.newConversation,
           showNew: !pending && confirmedIndexes.last == index,
         ),
         _ => _buildDraft(context, state, boot, index),
@@ -705,166 +749,103 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
       ),
     );
   }
-
-  Widget _buildInputBar(BuildContext context, AssistantState state) {
-    final l10n = context.l10n;
-    final theme = Theme.of(context);
-    final recording = state.phase == AssistantPhase.recording;
-    final canType = state.acceptsInput;
-    return Material(
-      elevation: 6,
-      color: theme.colorScheme.surface,
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(8, 10, 8, 8),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            _MicButton(
-              recording: recording,
-              seconds: state.recordingSeconds,
-              maxSeconds: state.maxAudioSeconds,
-              onTap: () => _toggleMic(state),
-              onCancel: _notifier.cancelRecording,
-            ),
-            const SizedBox(height: 8),
-            Row(
-              children: [
-                if (!kIsWeb)
-                  IconButton(
-                    tooltip: l10n.assistantCamera,
-                    icon: const Icon(Icons.photo_camera_outlined),
-                    onPressed: canType
-                        ? () => _pickImage(ImageSource.camera)
-                        : null,
-                  ),
-                IconButton(
-                  tooltip: l10n.assistantGallery,
-                  icon: const Icon(Icons.photo_library_outlined),
-                  onPressed: canType
-                      ? () => _pickImage(ImageSource.gallery)
-                      : null,
-                ),
-                Expanded(
-                  child: TextField(
-                    controller: _text,
-                    enabled: canType || recording,
-                    minLines: 1,
-                    maxLines: 4,
-                    textInputAction: TextInputAction.send,
-                    onSubmitted: canType ? (_) => _sendText() : null,
-                    decoration: InputDecoration(
-                      isDense: true,
-                      hintText: l10n.assistantTextHint,
-                      border: const OutlineInputBorder(
-                        borderRadius: BorderRadius.all(Radius.circular(20)),
-                      ),
-                      contentPadding: const EdgeInsets.symmetric(
-                        horizontal: 14,
-                        vertical: 10,
-                      ),
-                    ),
-                  ),
-                ),
-                IconButton(
-                  tooltip: l10n.assistantSend,
-                  // Flips with the reading direction.
-                  icon: const Icon(Icons.send),
-                  onPressed: canType ? _sendText : null,
-                ),
-              ],
-            ),
-          ],
-        ),
-      ),
-    );
-  }
 }
 
-String _clock(int seconds) {
-  final m = seconds ~/ 60;
-  final s = (seconds % 60).toString().padLeft(2, '0');
-  return '$m:$s';
-}
-
-class _MicButton extends StatelessWidget {
-  const _MicButton({
-    required this.recording,
-    required this.seconds,
-    required this.maxSeconds,
-    required this.onTap,
-    required this.onCancel,
+class _EmptyState extends StatelessWidget {
+  const _EmptyState({
+    required this.allowedKinds,
+    required this.briefingLoading,
+    required this.onBriefing,
+    required this.onExample,
   });
 
-  final bool recording;
-  final int seconds;
-  final int maxSeconds;
-  final VoidCallback onTap;
-  final VoidCallback onCancel;
+  final List<String> allowedKinds;
+  final bool briefingLoading;
+  final VoidCallback? onBriefing;
+  final void Function(String text) onExample;
 
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     final theme = Theme.of(context);
-    final color = recording ? Colors.red.shade600 : theme.colorScheme.primary;
-    return Row(
-      mainAxisAlignment: MainAxisAlignment.center,
-      children: [
-        SizedBox(
-          width: 48,
-          child: recording
-              ? IconButton(
-                  tooltip: l10n.assistantRecordCancel,
-                  icon: const Icon(Icons.delete_outline),
-                  onPressed: onCancel,
-                )
-              : null,
-        ),
-        const SizedBox(width: 12),
-        Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Semantics(
-              button: true,
-              label: recording
-                  ? l10n.assistantRecordStop
-                  : l10n.assistantRecordStart,
-              child: Material(
-                color: color,
-                shape: const CircleBorder(),
-                elevation: recording ? 6 : 2,
-                child: InkWell(
-                  customBorder: const CircleBorder(),
-                  onTap: onTap,
-                  child: SizedBox(
-                    width: 72,
-                    height: 72,
-                    child: Icon(
-                      recording ? Icons.stop_rounded : Icons.mic,
-                      color: Colors.white,
-                      size: 36,
-                    ),
-                  ),
-                ),
-              ),
+    final examples = <(String, String)>[
+      if (allowedKinds.contains(AssistantKind.production))
+        (AssistantKind.production, l10n.assistantExampleProduction),
+      if (allowedKinds.contains(AssistantKind.expense))
+        (AssistantKind.expense, l10n.assistantExampleExpense),
+      if (allowedKinds.contains(AssistantKind.purchaseInvoice))
+        (AssistantKind.purchaseInvoice, l10n.assistantExamplePurchase),
+      if (allowedKinds.contains(AssistantKind.task))
+        (AssistantKind.task, l10n.assistantExampleTask),
+      if (allowedKinds.contains(AssistantKind.ask))
+        (AssistantKind.ask, l10n.assistantExampleAsk),
+    ].take(4).toList();
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(4, 28, 4, 8),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.center,
+        children: [
+          Icon(Icons.auto_awesome, size: 36, color: theme.colorScheme.primary),
+          const SizedBox(height: 10),
+          Text(
+            l10n.assistantGreeting,
+            style: theme.textTheme.titleLarge,
+            textAlign: TextAlign.center,
+          ),
+          const SizedBox(height: 6),
+          Text(
+            l10n.assistantIntro,
+            textAlign: TextAlign.center,
+            style: theme.textTheme.bodyMedium?.copyWith(
+              color: theme.colorScheme.onSurfaceVariant,
             ),
-            const SizedBox(height: 4),
+          ),
+          const SizedBox(height: 16),
+          FilledButton.tonalIcon(
+            key: const ValueKey('assistant-briefing'),
+            onPressed: onBriefing == null || briefingLoading
+                ? null
+                : onBriefing,
+            icon: briefingLoading
+                ? const SizedBox(
+                    width: 16,
+                    height: 16,
+                    child: CircularProgressIndicator(strokeWidth: 2),
+                  )
+                : const Icon(Icons.wb_sunny_outlined, size: 18),
+            label: Text(l10n.assistantBriefingChip),
+          ),
+          if (examples.isNotEmpty) ...[
+            const SizedBox(height: 20),
             Text(
-              recording
-                  ? '${_clock(seconds)} / ${_clock(maxSeconds)}'
-                  : l10n.assistantRecordStart,
-              textDirection: recording ? TextDirection.ltr : null,
-              style: theme.textTheme.bodySmall?.copyWith(
-                color: recording ? color : theme.colorScheme.onSurfaceVariant,
-                fontWeight: recording ? FontWeight.w600 : null,
+              l10n.assistantTryAsking,
+              style: theme.textTheme.labelMedium?.copyWith(
+                color: theme.colorScheme.onSurfaceVariant,
               ),
             ),
-            if (recording)
-              Text(l10n.assistantRecordStop, style: theme.textTheme.bodySmall),
+            const SizedBox(height: 8),
+            Wrap(
+              alignment: WrapAlignment.center,
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                for (final (kind, text) in examples)
+                  ActionChip(
+                    key: ValueKey('example-$kind'),
+                    avatar: Icon(assistantKindIcon(kind), size: 16),
+                    label: ConstrainedBox(
+                      constraints: BoxConstraints(
+                        maxWidth: MediaQuery.sizeOf(context).width - 120,
+                      ),
+                      child: Text(text, overflow: TextOverflow.ellipsis),
+                    ),
+                    onPressed: () => onExample(text),
+                  ),
+              ],
+            ),
           ],
-        ),
-        const SizedBox(width: 12),
-        const SizedBox(width: 48),
-      ],
+        ],
+      ),
     );
   }
 }
@@ -876,59 +857,17 @@ class _BusyCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Row(
-          children: [
-            const SizedBox(
-              width: 22,
-              height: 22,
-              child: CircularProgressIndicator(strokeWidth: 2.5),
-            ),
-            const SizedBox(width: 12),
-            Expanded(child: Text(text)),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _TranscriptCard extends StatelessWidget {
-  const _TranscriptCard({required this.text});
-
-  final String text;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    return Container(
-      margin: const EdgeInsets.only(bottom: 8),
-      padding: const EdgeInsets.all(10),
-      decoration: BoxDecoration(
-        color: theme.colorScheme.surfaceContainerHighest,
-        borderRadius: BorderRadius.circular(8),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 8),
+      child: Row(
         children: [
-          Row(
-            children: [
-              Icon(
-                Icons.record_voice_over_outlined,
-                size: 16,
-                color: theme.colorScheme.onSurfaceVariant,
-              ),
-              const SizedBox(width: 6),
-              Text(
-                context.l10n.assistantTranscriptLabel,
-                style: theme.textTheme.labelMedium,
-              ),
-            ],
+          const SizedBox(
+            width: 20,
+            height: 20,
+            child: CircularProgressIndicator(strokeWidth: 2.5),
           ),
-          const SizedBox(height: 4),
-          SelectableText(text),
+          const SizedBox(width: 12),
+          Expanded(child: Text(text)),
         ],
       ),
     );
@@ -987,92 +926,6 @@ class _ConfirmErrorBox extends StatelessWidget {
             child: Text(text, style: TextStyle(color: scheme.onErrorContainer)),
           ),
         ],
-      ),
-    );
-  }
-}
-
-class _DoneCard extends StatelessWidget {
-  const _DoneCard({
-    required this.result,
-    required this.onNew,
-    this.showNew = true,
-  });
-
-  final AssistantConfirmResult result;
-  final VoidCallback onNew;
-  final bool showNew;
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = context.l10n;
-    final theme = Theme.of(context);
-    final doc = [
-      if (result.resultDoctype != null) result.resultDoctype!,
-      if (result.resultName != null) result.resultName!,
-    ].join(' ');
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(20),
-        child: Column(
-          children: [
-            Icon(Icons.check_circle, color: Colors.green.shade600, size: 56),
-            const SizedBox(height: 8),
-            Text(l10n.assistantDoneTitle, style: theme.textTheme.titleLarge),
-            if (doc.isNotEmpty) ...[
-              const SizedBox(height: 8),
-              SelectableText(
-                doc,
-                textDirection: TextDirection.ltr,
-                style: theme.textTheme.titleMedium,
-              ),
-            ],
-            if (result.message != null) ...[
-              const SizedBox(height: 8),
-              Text(result.message!, textAlign: TextAlign.center),
-            ],
-            if (result.itemResults.isNotEmpty) ...[
-              const SizedBox(height: 8),
-              for (final item in result.itemResults)
-                ListTile(
-                  key: ValueKey('item-result-${item.name}'),
-                  dense: true,
-                  contentPadding: EdgeInsets.zero,
-                  leading: Icon(
-                    item.ok ? Icons.check_circle : Icons.error_outline,
-                    color: item.ok
-                        ? Colors.green.shade600
-                        : theme.colorScheme.error,
-                  ),
-                  title: Text(item.label ?? item.name),
-                  subtitle: Text(
-                    item.ok
-                        ? l10n.assistantApprovalItemDone
-                        : [
-                            l10n.assistantApprovalItemFailed,
-                            if (item.message != null) item.message!,
-                          ].join(' · '),
-                  ),
-                ),
-            ],
-            if (result.alreadyConfirmed) ...[
-              const SizedBox(height: 8),
-              Text(
-                l10n.assistantAlreadyConfirmed,
-                textAlign: TextAlign.center,
-                style: theme.textTheme.bodySmall,
-              ),
-            ],
-            if (showNew) ...[
-              const SizedBox(height: 16),
-              FilledButton.icon(
-                onPressed: onNew,
-                icon: const Icon(Icons.add_comment_outlined),
-                label: Text(l10n.assistantNewRequest),
-              ),
-            ],
-          ],
-        ),
       ),
     );
   }

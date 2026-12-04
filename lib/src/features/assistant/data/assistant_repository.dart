@@ -17,6 +17,10 @@ const assistantGetRequestPath =
     '/api/method/jarz_pos.api.assistant.get_request';
 const assistantBriefingPath = '/api/method/jarz_pos.api.assistant.briefing';
 
+/// `jarz_pos.api.assistant.threads` / `.get_thread` (v8 conversations).
+const assistantThreadsPath = '/api/method/jarz_pos.api.assistant.threads';
+const assistantGetThreadPath = '/api/method/jarz_pos.api.assistant.get_thread';
+
 final assistantRepositoryProvider = Provider<AssistantRepository>((ref) {
   final dio = ref.watch(dioProvider);
   return AssistantRepository(dio);
@@ -69,6 +73,8 @@ class AssistantRepository {
     String? kind,
     String? posProfile,
     String? followUpOf,
+    String? thread,
+    List<AssistantImageInput>? images,
   }) async {
     final response = await _dio.post(
       ApiEndpoints.assistantInterpret,
@@ -81,6 +87,8 @@ class AssistantRepository {
         kind: kind,
         posProfile: posProfile,
         followUpOf: followUpOf,
+        thread: thread,
+        images: images,
       ),
       options: Options(
         receiveTimeout: interpretReceiveTimeout,
@@ -98,6 +106,32 @@ class AssistantRepository {
       queryParameters: {'request': request},
     );
     return AssistantInterpretResult.fromJson(_map(response));
+  }
+
+  /// The caller's conversations, newest activity first (v8).
+  Future<AssistantThreadPage> threads({
+    int limit = 30,
+    int start = 0,
+    String search = '',
+  }) async {
+    final response = await _dio.get(
+      assistantThreadsPath,
+      queryParameters: {
+        'limit': limit,
+        'start': start,
+        if (search.trim().isNotEmpty) 'search': search.trim(),
+      },
+    );
+    return AssistantThreadPage.fromJson(_map(response));
+  }
+
+  /// Every turn of one of the caller's conversations (v8).
+  Future<AssistantThreadDetail> getThread(String thread) async {
+    final response = await _dio.get(
+      assistantGetThreadPath,
+      queryParameters: {'thread': thread},
+    );
+    return AssistantThreadDetail.fromJson(_map(response));
   }
 
   /// The morning briefing (sections the user may see, plus a sentence to read).
@@ -169,10 +203,7 @@ class AssistantRepository {
   }
 
   Future<void> discard(String request) async {
-    await _dio.post(
-      ApiEndpoints.assistantDiscard,
-      data: {'request': request},
-    );
+    await _dio.post(ApiEndpoints.assistantDiscard, data: {'request': request});
   }
 }
 
@@ -186,6 +217,8 @@ Map<String, dynamic> buildInterpretPayload({
   String? kind,
   String? posProfile,
   String? followUpOf,
+  String? thread,
+  List<AssistantImageInput>? images,
 }) {
   final trimmed = text?.trim() ?? '';
   return {
@@ -201,6 +234,9 @@ Map<String, dynamic> buildInterpretPayload({
     if (kind != null && kind.isNotEmpty) 'kind': kind,
     if (posProfile != null && posProfile.isNotEmpty) 'pos_profile': posProfile,
     if (followUpOf != null && followUpOf.isNotEmpty) 'follow_up_of': followUpOf,
+    if (thread != null && thread.isNotEmpty) 'thread': thread,
+    if (images != null && images.isNotEmpty)
+      'images': [for (final i in images) i.toJson()],
   };
 }
 
@@ -209,21 +245,16 @@ Map<String, dynamic> buildInterpretPayload({
 Map<String, dynamic> buildConfirmPayload({
   required String request,
   required AssistantDraft draft,
-}) =>
-    {
-      'request': request,
-      'draft': jsonEncode(draft.toJson()),
-    };
+}) => {'request': request, 'draft': jsonEncode(draft.toJson())};
 
 /// `search_items` params: `{query, kind, limit: 20}`.
 Map<String, dynamic> buildSearchItemsParams({
   String query = '',
   String? kind,
   String? posProfile,
-}) =>
-    {
-      'query': query.trim(),
-      'kind': kind ?? '',
-      'limit': 20,
-      if (posProfile != null && posProfile.isNotEmpty) 'pos_profile': posProfile,
-    };
+}) => {
+  'query': query.trim(),
+  'kind': kind ?? '',
+  'limit': 20,
+  if (posProfile != null && posProfile.isNotEmpty) 'pos_profile': posProfile,
+};

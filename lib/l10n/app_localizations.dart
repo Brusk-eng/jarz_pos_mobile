@@ -38649,6 +38649,228 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Choose at least one change.'**
   String get assistantTaskUpdateNoOps;
+
+  /// No description provided for @assistantHistoryTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Conversations'**
+  String get assistantHistoryTitle;
+
+  /// No description provided for @assistantHistoryTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'History'**
+  String get assistantHistoryTooltip;
+
+  /// No description provided for @assistantNewConversation.
+  ///
+  /// In en, this message translates to:
+  /// **'New conversation'**
+  String get assistantNewConversation;
+
+  /// No description provided for @assistantGreeting.
+  ///
+  /// In en, this message translates to:
+  /// **'How can I help?'**
+  String get assistantGreeting;
+
+  /// No description provided for @assistantTryAsking.
+  ///
+  /// In en, this message translates to:
+  /// **'Or try one of these'**
+  String get assistantTryAsking;
+
+  /// No description provided for @assistantExampleProduction.
+  ///
+  /// In en, this message translates to:
+  /// **'We made 40 medium mango today'**
+  String get assistantExampleProduction;
+
+  /// No description provided for @assistantExampleExpense.
+  ///
+  /// In en, this message translates to:
+  /// **'Paid 80 for transport'**
+  String get assistantExampleExpense;
+
+  /// No description provided for @assistantExampleTask.
+  ///
+  /// In en, this message translates to:
+  /// **'Task for Kareem: clean the freezer'**
+  String get assistantExampleTask;
+
+  /// No description provided for @assistantExampleAsk.
+  ///
+  /// In en, this message translates to:
+  /// **'What were the sales yesterday?'**
+  String get assistantExampleAsk;
+
+  /// No description provided for @assistantExamplePurchase.
+  ///
+  /// In en, this message translates to:
+  /// **'Bought 10 kg butter at 300'**
+  String get assistantExamplePurchase;
+
+  /// No description provided for @assistantModeTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose what to do'**
+  String get assistantModeTooltip;
+
+  /// No description provided for @assistantModeSheetTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'What do you want to do?'**
+  String get assistantModeSheetTitle;
+
+  /// No description provided for @assistantGroupMoney.
+  ///
+  /// In en, this message translates to:
+  /// **'Money'**
+  String get assistantGroupMoney;
+
+  /// No description provided for @assistantGroupStock.
+  ///
+  /// In en, this message translates to:
+  /// **'Stock & production'**
+  String get assistantGroupStock;
+
+  /// No description provided for @assistantGroupSales.
+  ///
+  /// In en, this message translates to:
+  /// **'Sales & customers'**
+  String get assistantGroupSales;
+
+  /// No description provided for @assistantGroupTeam.
+  ///
+  /// In en, this message translates to:
+  /// **'Team & tasks'**
+  String get assistantGroupTeam;
+
+  /// No description provided for @assistantGroupQuestions.
+  ///
+  /// In en, this message translates to:
+  /// **'Questions'**
+  String get assistantGroupQuestions;
+
+  /// No description provided for @assistantGroupFix.
+  ///
+  /// In en, this message translates to:
+  /// **'Fix a mistake'**
+  String get assistantGroupFix;
+
+  /// No description provided for @assistantGroupOther.
+  ///
+  /// In en, this message translates to:
+  /// **'Other'**
+  String get assistantGroupOther;
+
+  /// No description provided for @assistantComposerHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Type, paste a list or add photos'**
+  String get assistantComposerHint;
+
+  /// No description provided for @assistantRecordingLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Recording'**
+  String get assistantRecordingLabel;
+
+  /// No description provided for @assistantRecordingSend.
+  ///
+  /// In en, this message translates to:
+  /// **'Stop and send'**
+  String get assistantRecordingSend;
+
+  /// No description provided for @assistantAddPhoto.
+  ///
+  /// In en, this message translates to:
+  /// **'Add photo'**
+  String get assistantAddPhoto;
+
+  /// No description provided for @assistantRemovePhoto.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove photo'**
+  String get assistantRemovePhoto;
+
+  /// No description provided for @assistantPhotosMax.
+  ///
+  /// In en, this message translates to:
+  /// **'Up to 4 photos per message.'**
+  String get assistantPhotosMax;
+
+  /// No description provided for @assistantVoiceNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Voice note'**
+  String get assistantVoiceNote;
+
+  /// No description provided for @assistantTurnDiscarded.
+  ///
+  /// In en, this message translates to:
+  /// **'Discarded'**
+  String get assistantTurnDiscarded;
+
+  /// No description provided for @assistantTurnUnfinished.
+  ///
+  /// In en, this message translates to:
+  /// **'Not finished'**
+  String get assistantTurnUnfinished;
+
+  /// No description provided for @assistantTurnOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'Open'**
+  String get assistantTurnOpen;
+
+  /// No description provided for @assistantHistorySearchHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Search conversations'**
+  String get assistantHistorySearchHint;
+
+  /// No description provided for @assistantHistoryEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No conversations yet.'**
+  String get assistantHistoryEmpty;
+
+  /// No description provided for @assistantHistoryLoadMore.
+  ///
+  /// In en, this message translates to:
+  /// **'Load more'**
+  String get assistantHistoryLoadMore;
+
+  /// No description provided for @assistantHistoryLoadFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not load the history.'**
+  String get assistantHistoryLoadFailed;
+
+  /// No description provided for @assistantYesterday.
+  ///
+  /// In en, this message translates to:
+  /// **'Yesterday'**
+  String get assistantYesterday;
+
+  /// No description provided for @assistantConversationLoading.
+  ///
+  /// In en, this message translates to:
+  /// **'Opening the conversation…'**
+  String get assistantConversationLoading;
+
+  /// No description provided for @assistantPhotoCount.
+  ///
+  /// In en, this message translates to:
+  /// **'📷 ×{n}'**
+  String assistantPhotoCount(int n);
+
+  /// No description provided for @assistantRequestFailedGeneric.
+  ///
+  /// In en, this message translates to:
+  /// **'This request did not go through. Try again.'**
+  String get assistantRequestFailedGeneric;
 }
 
 class _AppLocalizationsDelegate

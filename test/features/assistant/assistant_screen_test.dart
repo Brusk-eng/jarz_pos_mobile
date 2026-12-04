@@ -43,6 +43,8 @@ class _FakeRepo extends AssistantRepository {
     String? kind,
     String? posProfile,
     String? followUpOf,
+    String? thread,
+    List<AssistantImageInput>? images,
   }) async {
     interpretCalls.add({'text': text, 'kind': kind, 'pos_profile': posProfile});
     return AssistantInterpretResult.fromJson({
@@ -124,16 +126,20 @@ void main() {
       tester.element(find.byType(AssistantScreen)),
     );
     // Only allowed kinds: production / count chips are absent.
-    expect(find.text(l10n.assistantKindAuto), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('assistant-mode-pill')));
+    await tester.pumpAndSettle();
+    expect(find.text(l10n.assistantKindAuto), findsWidgets);
     expect(find.text(l10n.assistantKindPurchase), findsOneWidget);
     expect(find.text(l10n.assistantKindExpense), findsOneWidget);
     expect(find.text(l10n.assistantKindAsk), findsOneWidget);
     expect(find.text(l10n.assistantKindProduction), findsNothing);
     expect(find.text(l10n.assistantKindCount), findsNothing);
 
+    // Picking a kind in the sheet closes it and sets the mode pill.
     await tester.tap(find.text(l10n.assistantKindExpense));
-    await tester.pump();
+    await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextField).last, 'دفعت ٨٠ مواصلات');
+    await tester.pump();
     await tester.tap(find.byIcon(Icons.send));
     await tester.pumpAndSettle();
 

@@ -687,6 +687,7 @@ void main() {
         tester.element(find.byType(AssistantScreen)),
       );
       await tester.enterText(find.byType(TextField).last, 'made jars');
+      await tester.pump();
       await tester.tap(find.byIcon(Icons.send));
       await tester.pumpAndSettle();
 
@@ -725,6 +726,8 @@ class _ShortRepo extends AssistantRepository {
     String? kind,
     String? posProfile,
     String? followUpOf,
+    String? thread,
+    List<AssistantImageInput>? images,
   }) async => AssistantInterpretResult.fromJson({
     'request': 'AST-1',
     'kind': 'production',

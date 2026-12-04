@@ -52,6 +52,18 @@ enum AssistantLocalError {
   requestClosed,
 }
 
+/// One photo waiting in the composer's tray.
+@immutable
+class AssistantPhoto {
+  const AssistantPhoto({required this.bytes, this.mime = 'image/jpeg'});
+
+  final Uint8List bytes;
+  final String mime;
+}
+
+/// Photos per message (addendum A).
+const int kAssistantMaxPhotos = 4;
+
 /// Decoded upload caps from the contract.
 const int kAssistantMaxAudioBytes = 14 * 1024 * 1024;
 const int kAssistantMaxImageBytes = 8 * 1024 * 1024;
@@ -119,6 +131,100 @@ class AssistantCard {
   );
 }
 
+/// How a finished turn of the conversation ended.
+enum AssistantTurnStatus {
+  /// A text answer.
+  answered,
+
+  /// Posted.
+  confirmed,
+
+  /// Thrown away.
+  discarded,
+
+  /// Failed with nothing to edit (an error line).
+  failed,
+
+  /// A draft that was never confirmed or discarded (can be reopened).
+  open,
+}
+
+/// One earlier exchange of the conversation: what the user said and what the
+/// assistant did with it. Rendered read-only and compact.
+@immutable
+class AssistantTurn {
+  const AssistantTurn({
+    required this.result,
+    required this.status,
+    this.confirmResult,
+    this.userText,
+    this.transcript,
+    this.voice = false,
+    this.imageCount = 0,
+    this.images = const [],
+    this.showUser = true,
+  });
+
+  /// The request payload (kind, answer, draft, status...).
+  final AssistantInterpretResult result;
+  final AssistantTurnStatus status;
+  final AssistantConfirmResult? confirmResult;
+
+  /// What the user typed.
+  final String? userText;
+
+  /// What a voice note said (shown with a mic icon, after the typed text).
+  final String? transcript;
+  final bool voice;
+
+  /// How many photos came with the message ("📷 ×N").
+  final int imageCount;
+
+  /// The photos sent in this session (not kept for turns from the history).
+  final List<Uint8List> images;
+
+  /// False for the 2nd..nth action of one note (the bubble is shown once).
+  final bool showUser;
+
+  /// A turn rebuilt from a request the server returned (history).
+  factory AssistantTurn.fromResult(
+    AssistantInterpretResult result, {
+    bool showUser = true,
+  }) {
+    final typed = result.inputText;
+    final spoken = result.transcript;
+    final status = result.isDiscarded
+        ? AssistantTurnStatus.discarded
+        : result.isConfirmed
+        ? AssistantTurnStatus.confirmed
+        : (result.hasDraft
+              ? AssistantTurnStatus.open
+              : (result.isFailed
+                    ? AssistantTurnStatus.failed
+                    : AssistantTurnStatus.answered));
+    return AssistantTurn(
+      result: result,
+      status: status,
+      confirmResult: status == AssistantTurnStatus.confirmed
+          ? AssistantConfirmResult(
+              ok: true,
+              request: result.request,
+              kind: result.kind,
+              resultDoctype: result.resultDoctype,
+              resultName: result.resultName,
+              message: result.answer,
+              alreadyConfirmed: true,
+            )
+          : null,
+      userText: (typed != null && typed.isNotEmpty) ? typed : null,
+      transcript: spoken,
+      voice: spoken != null,
+      imageCount: result.imageCount,
+      showUser: showUser,
+    );
+  }
+}
+
 @immutable
 class AssistantState {
   const AssistantState({
@@ -131,13 +237,43 @@ class AssistantState {
     this.cards = const [],
     this.error,
     this.errorSerial = 0,
-    this.sentImage,
+    this.liveImages = const [],
+    this.attachments = const [],
     this.lastInputWasVoice = false,
     this.speakerPref,
     this.followUpIndex,
     this.briefing,
     this.briefingLoading = false,
+    this.threadId,
+    this.pastTurns = const [],
+    this.liveText,
+    this.threadLoading = false,
+    this.sentSerial = 0,
   });
+
+  /// The conversation the next message continues; null = a new one (v8).
+  final String? threadId;
+
+  /// Earlier exchanges of this conversation, oldest first (v8).
+  final List<AssistantTurn> pastTurns;
+
+  /// What was typed for the live exchange (its user bubble).
+  final String? liveText;
+
+  /// A conversation is being opened from the history.
+  final bool threadLoading;
+
+  /// Bumped when a message was delivered: the screen then empties the field
+  /// (a failed send leaves the typed text and photos where they were).
+  final int sentSerial;
+
+  /// Nothing on screen yet: no turns, no live exchange, no briefing.
+  bool get isEmptyConversation =>
+      pastTurns.isEmpty &&
+      cards.isEmpty &&
+      briefing == null &&
+      (phase == AssistantPhase.idle || phase == AssistantPhase.recording) &&
+      !threadLoading;
 
   /// The card a voice reply / voice edit is recording or sending for; null
   /// when the mic or the request belongs to a fresh note.
@@ -165,8 +301,11 @@ class AssistantState {
   /// Bumped on every new [error], so the screen shows each one once.
   final int errorSerial;
 
-  /// A thumbnail of the photo that was sent with the current request.
-  final Uint8List? sentImage;
+  /// Thumbnails of the photos sent with the live exchange.
+  final List<Uint8List> liveImages;
+
+  /// The composer's photo tray (max [kAssistantMaxPhotos]).
+  final List<AssistantPhoto> attachments;
 
   /// Whether the last request was a voice note (drives the speaker default).
   final bool lastInputWasVoice;
@@ -211,7 +350,10 @@ class AssistantState {
 
   /// Input (mic, camera, text) is accepted only when nothing is pending.
   bool get acceptsInput =>
-      phase == AssistantPhase.idle || phase == AssistantPhase.answer;
+      !threadLoading &&
+      (phase == AssistantPhase.idle ||
+          phase == AssistantPhase.answer ||
+          phase == AssistantPhase.done);
 
   AssistantState copyWith({
     bool? bootstrapLoading,
@@ -226,8 +368,9 @@ class AssistantState {
     bool clearCards = false,
     Object? error,
     bool clearError = false,
-    Uint8List? sentImage,
+    List<Uint8List>? liveImages,
     bool clearSentImage = false,
+    List<AssistantPhoto>? attachments,
     bool? lastInputWasVoice,
     bool? speakerPref,
     int? followUpIndex,
@@ -235,6 +378,13 @@ class AssistantState {
     AssistantBriefing? briefing,
     bool clearBriefing = false,
     bool? briefingLoading,
+    String? threadId,
+    bool clearThread = false,
+    List<AssistantTurn>? pastTurns,
+    String? liveText,
+    bool clearLiveText = false,
+    bool? threadLoading,
+    bool bumpSent = false,
   }) {
     final newError = clearError ? null : (error ?? this.error);
     return AssistantState(
@@ -251,7 +401,8 @@ class AssistantState {
       cards: clearCards ? const [] : (cards ?? this.cards),
       error: newError,
       errorSerial: error != null ? errorSerial + 1 : errorSerial,
-      sentImage: clearSentImage ? null : (sentImage ?? this.sentImage),
+      liveImages: liveImages ?? (clearSentImage ? const [] : this.liveImages),
+      attachments: attachments ?? this.attachments,
       lastInputWasVoice: lastInputWasVoice ?? this.lastInputWasVoice,
       speakerPref: speakerPref ?? this.speakerPref,
       followUpIndex: clearFollowUp
@@ -259,6 +410,11 @@ class AssistantState {
           : (followUpIndex ?? this.followUpIndex),
       briefing: clearBriefing ? null : (briefing ?? this.briefing),
       briefingLoading: briefingLoading ?? this.briefingLoading,
+      threadId: clearThread ? null : (threadId ?? this.threadId),
+      pastTurns: pastTurns ?? this.pastTurns,
+      liveText: clearLiveText ? null : (liveText ?? this.liveText),
+      threadLoading: threadLoading ?? this.threadLoading,
+      sentSerial: bumpSent ? sentSerial + 1 : sentSerial,
     );
   }
 }
@@ -295,6 +451,10 @@ class AssistantNotifier extends StateNotifier<AssistantState> {
   Timer? _ticker;
   bool _stopping = false;
 
+  /// The screen's typed text, so a recording that stops by itself at the time
+  /// limit sends it too (like the stop button does).
+  String Function()? typedTextSource;
+
   AudioRecorder get _audio => _recorder ??= AudioRecorder();
 
   // ── Bootstrap ───────────────────────────────────────────────────────────
@@ -314,12 +474,18 @@ class AssistantNotifier extends StateNotifier<AssistantState> {
         phase: state.phase,
         cards: state.cards,
         errorSerial: state.errorSerial,
-        sentImage: state.sentImage,
+        liveImages: state.liveImages,
+        attachments: state.attachments,
         lastInputWasVoice: state.lastInputWasVoice,
         speakerPref: state.speakerPref,
         followUpIndex: state.followUpIndex,
         briefing: state.briefing,
         briefingLoading: state.briefingLoading,
+        threadId: state.threadId,
+        pastTurns: state.pastTurns,
+        liveText: state.liveText,
+        threadLoading: state.threadLoading,
+        sentSerial: state.sentSerial,
       );
     } catch (e) {
       if (!mounted) return;
@@ -389,8 +555,6 @@ class AssistantNotifier extends StateNotifier<AssistantState> {
         phase: AssistantPhase.recording,
         recordingSeconds: 0,
         clearError: true,
-        clearCards: followUpIndex == null,
-        clearSentImage: true,
         clearBriefing: followUpIndex == null,
         followUpIndex: followUpIndex,
         clearFollowUp: followUpIndex == null,
@@ -400,7 +564,12 @@ class AssistantNotifier extends StateNotifier<AssistantState> {
         if (!mounted || state.phase != AssistantPhase.recording) return;
         final next = state.recordingSeconds + 1;
         state = state.copyWith(recordingSeconds: next);
-        if (next >= state.maxAudioSeconds) stopRecordingAndSend();
+        if (next >= state.maxAudioSeconds) {
+          final text = state.followUpIndex == null
+              ? typedTextSource?.call().trim()
+              : null;
+          stopRecordingAndSend(text: (text ?? '').isEmpty ? null : text);
+        }
       });
     } catch (e) {
       _fail(AssistantLocalError.recordingFailed);
@@ -455,6 +624,7 @@ class AssistantNotifier extends StateNotifier<AssistantState> {
       audioData: base64Encode(bytes),
       audioMime: kIsWeb ? 'audio/wav' : 'audio/mp4',
       followUpIndex: followUp,
+      photos: followUp == null ? state.attachments : const [],
     );
   }
 
@@ -475,6 +645,7 @@ class AssistantNotifier extends StateNotifier<AssistantState> {
     audioData: 'AAAA',
     audioMime: 'audio/mp4',
     followUpIndex: followUpIndex,
+    photos: followUpIndex == null ? state.attachments : const [],
   );
 
   Future<void> cancelRecording() async {
@@ -491,11 +662,43 @@ class AssistantNotifier extends StateNotifier<AssistantState> {
 
   Future<void> sendText(String text) async {
     if (!state.acceptsInput) return;
-    if (text.trim().isEmpty) {
+    if (text.trim().isEmpty && state.attachments.isEmpty) {
       _fail(AssistantLocalError.nothingToSend);
       return;
     }
-    await _interpret(text: text);
+    await _interpret(text: text, photos: state.attachments);
+  }
+
+  /// Adds photos to the tray (up to [kAssistantMaxPhotos]); nothing is sent.
+  /// Returns false when some were dropped (too large / over the limit).
+  bool addPhotos(List<AssistantPhoto> photos) {
+    var ok = true;
+    final tray = [...state.attachments];
+    for (final photo in photos) {
+      if (photo.bytes.isEmpty) {
+        _fail(AssistantLocalError.imageEmpty);
+        ok = false;
+        continue;
+      }
+      if (photo.bytes.length > kAssistantMaxImageBytes) {
+        _fail(AssistantLocalError.imageTooLarge);
+        ok = false;
+        continue;
+      }
+      if (tray.length >= kAssistantMaxPhotos) {
+        ok = false;
+        break;
+      }
+      tray.add(photo);
+    }
+    state = state.copyWith(attachments: tray);
+    return ok;
+  }
+
+  void removePhoto(int index) {
+    if (index < 0 || index >= state.attachments.length) return;
+    final tray = [...state.attachments]..removeAt(index);
+    state = state.copyWith(attachments: tray);
   }
 
   /// A typed reply to card [index]'s question, or a typed edit of its draft.
@@ -509,7 +712,7 @@ class AssistantNotifier extends StateNotifier<AssistantState> {
     await _interpret(text: text, followUpIndex: index);
   }
 
-  /// A photo (purchase invoice). With the Auto chip it is sent as a purchase.
+  /// A photo sent on its own (with the tray's photos and [text]).
   Future<void> sendImage(Uint8List bytes, {String? mime, String? text}) async {
     if (!state.acceptsInput) return;
     if (bytes.isEmpty) {
@@ -520,12 +723,12 @@ class AssistantNotifier extends StateNotifier<AssistantState> {
       _fail(AssistantLocalError.imageTooLarge);
       return;
     }
-    state = state.copyWith(sentImage: bytes);
     await _interpret(
       text: text,
-      imageData: base64Encode(bytes),
-      imageMime: mime ?? 'image/jpeg',
-      kind: state.selectedKind ?? AssistantKind.purchaseInvoice,
+      photos: [
+        ...state.attachments,
+        AssistantPhoto(bytes: bytes, mime: mime ?? 'image/jpeg'),
+      ].take(kAssistantMaxPhotos).toList(),
     );
   }
 
@@ -537,6 +740,7 @@ class AssistantNotifier extends StateNotifier<AssistantState> {
     String? imageMime,
     String? kind,
     int? followUpIndex,
+    List<AssistantPhoto> photos = const [],
   }) async {
     if (followUpIndex != null) {
       await _interpretFollowUp(
@@ -547,29 +751,65 @@ class AssistantNotifier extends StateNotifier<AssistantState> {
       );
       return;
     }
-    final keepImage = imageData != null;
     stopSpeaking();
+    // The finished exchange stays on screen as history; the new message
+    // continues the same conversation.
+    final before = state;
+    final past = _archivedTurns();
+    final typed = text?.trim() ?? '';
     state = state.copyWith(
       phase: AssistantPhase.sending,
       clearError: true,
+      pastTurns: past,
       clearCards: true,
-      clearSentImage: !keepImage,
+      clearSentImage: true,
+      liveImages: [for (final p in photos) p.bytes],
       clearBriefing: true,
       clearFollowUp: true,
       lastInputWasVoice: audioData != null,
+      liveText: typed,
+      clearLiveText: typed.isEmpty,
     );
     try {
       final result = await _repository.interpret(
         text: text,
         audioData: audioData,
         audioMime: audioMime,
-        imageData: imageData,
-        imageMime: imageMime,
-        kind: kind ?? state.selectedKind,
+        // Photo 1 travels as image_data (a pre-v8 server reads only that);
+        // photos 2..4 go in `images`.
+        imageData: photos.isEmpty
+            ? imageData
+            : base64Encode(photos.first.bytes),
+        imageMime: photos.isEmpty ? imageMime : photos.first.mime,
+        images: photos.length < 2
+            ? null
+            : [
+                for (final p in photos.skip(1))
+                  AssistantImageInput(
+                    data: base64Encode(p.bytes),
+                    mime: p.mime,
+                  ),
+              ],
+        // A photo alone is an invoice unless the user picked a mode.
+        kind:
+            kind ??
+            state.selectedKind ??
+            (photos.isNotEmpty &&
+                    (text ?? '').trim().isEmpty &&
+                    audioData == null
+                ? AssistantKind.purchaseInvoice
+                : null),
+        thread: state.threadId,
       );
       if (!mounted) return;
       final cards = [for (final action in result.allActions) _cardFor(action)];
-      state = state.copyWith(cards: cards, phase: _phaseFor(cards));
+      state = state.copyWith(
+        cards: cards,
+        phase: _phaseFor(cards),
+        threadId: result.thread,
+        attachments: const [],
+        bumpSent: true,
+      );
       await _speakerReady;
       if (!mounted) return;
       if (state.speakerOn) {
@@ -577,9 +817,191 @@ class AssistantNotifier extends StateNotifier<AssistantState> {
       }
     } catch (e) {
       if (!mounted) return;
-      state = state.copyWith(phase: AssistantPhase.idle);
+      // Nothing was delivered: the screen goes back as it was, with the typed
+      // text and the photos still there to send again.
+      state = state.copyWith(
+        phase: before.phase == AssistantPhase.recording
+            ? _phaseFor(before.cards)
+            : before.phase,
+        pastTurns: before.pastTurns,
+        cards: before.cards,
+        liveImages: before.liveImages,
+        liveText: before.liveText,
+        clearLiveText: before.liveText == null,
+        briefing: before.briefing,
+        clearBriefing: before.briefing == null,
+        lastInputWasVoice: before.lastInputWasVoice,
+      );
       _fail(e);
     }
+  }
+
+  // ── Conversation ────────────────────────────────────────────────────────
+
+  /// Turns the live exchange into read-only history entries (none when the
+  /// screen shows no exchange).
+  List<AssistantTurn> _archivedTurns() {
+    if (state.cards.isEmpty) return state.pastTurns;
+    final first = state.cards.first.result;
+    final typed = state.liveText;
+    final spoken = first.transcript;
+    final turns = <AssistantTurn>[];
+    for (var i = 0; i < state.cards.length; i++) {
+      final card = state.cards[i];
+      final status = switch (card.status) {
+        AssistantCardStatus.answered =>
+          card.result.isFailed && !card.result.hasDraft
+              ? AssistantTurnStatus.failed
+              : AssistantTurnStatus.answered,
+        AssistantCardStatus.confirmed => AssistantTurnStatus.confirmed,
+        AssistantCardStatus.discarded => AssistantTurnStatus.discarded,
+        _ => AssistantTurnStatus.open,
+      };
+      turns.add(
+        AssistantTurn(
+          result: card.result,
+          status: status,
+          confirmResult: card.confirmResult,
+          userText: (typed != null && typed.isNotEmpty) ? typed : null,
+          transcript: spoken,
+          voice: state.lastInputWasVoice || spoken != null,
+          imageCount: i == 0
+              ? (state.liveImages.length > first.imageCount
+                    ? state.liveImages.length
+                    : first.imageCount)
+              : 0,
+          images: i == 0 ? state.liveImages : const [],
+          showUser: i == 0,
+        ),
+      );
+    }
+    return [...state.pastTurns, ...turns];
+  }
+
+  /// Back to an empty screen: a brand-new conversation.
+  void newConversation() {
+    stopSpeaking();
+    state = state.copyWith(
+      phase: AssistantPhase.idle,
+      recordingSeconds: 0,
+      clearCards: true,
+      clearError: true,
+      clearSentImage: true,
+      clearBriefing: true,
+      clearFollowUp: true,
+      clearThread: true,
+      clearLiveText: true,
+      pastTurns: const [],
+      attachments: const [],
+      threadLoading: false,
+    );
+  }
+
+  /// Opens a conversation from the history: its last unfinished draft(s)
+  /// become the live exchange, everything else is read-only history.
+  Future<void> openThread(String thread) async {
+    final id = thread.trim();
+    if (id.isEmpty) return;
+    // An open draft or a running request is not abandoned silently.
+    if (state.isBusy ||
+        state.phase == AssistantPhase.recording ||
+        state.phase == AssistantPhase.draft ||
+        state.threadLoading) {
+      return;
+    }
+    stopSpeaking();
+    state = state.copyWith(threadLoading: true, clearError: true);
+    try {
+      final detail = await _repository.getThread(id);
+      if (!mounted) return;
+      final turns = detail.turns;
+      // The trailing run of unfinished drafts of the same note is live.
+      var liveFrom = turns.length;
+      for (var i = turns.length - 1; i >= 0; i--) {
+        final t = turns[i];
+        if (!t.hasDraft || t.isDiscarded || t.isConfirmed) break;
+        final last = turns[turns.length - 1];
+        final sameNote =
+            i == turns.length - 1 ||
+            (last.batch != null && last.batch == t.batch);
+        if (!sameNote) break;
+        liveFrom = i;
+      }
+      final past = <AssistantTurn>[];
+      for (var i = 0; i < liveFrom; i++) {
+        past.add(
+          AssistantTurn.fromResult(
+            turns[i],
+            showUser: !_sameMessageAsPrevious(turns, i),
+          ),
+        );
+      }
+      final live = [for (var i = liveFrom; i < turns.length; i++) turns[i]];
+      final cards = [for (final r in live) _cardFor(r)];
+      final first = live.isEmpty ? null : live.first;
+      // Swap only now that everything loaded.
+      state = state.copyWith(
+        pastTurns: past,
+        cards: cards,
+        phase: _phaseFor(cards),
+        clearSentImage: true,
+        clearBriefing: true,
+        clearFollowUp: true,
+        attachments: const [],
+        threadId: detail.thread.isEmpty ? id : detail.thread,
+        liveText: first?.inputText,
+        clearLiveText: first?.inputText == null,
+        lastInputWasVoice:
+            first != null &&
+            (first.inputText ?? '').isEmpty &&
+            first.transcript != null,
+        threadLoading: false,
+      );
+    } catch (e) {
+      if (!mounted) return;
+      // The current conversation stays exactly as it was.
+      state = state.copyWith(threadLoading: false);
+      _fail(e);
+    }
+  }
+
+  static bool _sameMessageAsPrevious(
+    List<AssistantInterpretResult> turns,
+    int i,
+  ) {
+    if (i == 0) return false;
+    final a = turns[i - 1];
+    final b = turns[i];
+    // The extra actions of one note are created seconds later than the
+    // first; `batch` (the first request's name) ties them together.
+    final batch = b.batch;
+    return batch != null && (batch == a.batch || batch == a.request);
+  }
+
+  /// "Open" on an unfinished draft of the history: it becomes the live
+  /// exchange again (the current one, if finished, goes to the history).
+  void reopenTurn(int index) {
+    if (index < 0 || index >= state.pastTurns.length) return;
+    if (!state.acceptsInput) return;
+    final turn = state.pastTurns[index];
+    if (turn.status != AssistantTurnStatus.open || !turn.result.hasDraft) {
+      return;
+    }
+    final archived = _archivedTurns();
+    // The turn moved by one place if the live exchange was appended after it
+    // (it was: appended at the end), so the index is unchanged.
+    final past = [...archived]..removeAt(index);
+    final cards = [_cardFor(turn.result)];
+    state = state.copyWith(
+      pastTurns: past,
+      cards: cards,
+      phase: _phaseFor(cards),
+      liveText: turn.userText,
+      clearLiveText: turn.userText == null,
+      lastInputWasVoice: turn.voice,
+      clearSentImage: true,
+      clearBriefing: true,
+    );
   }
 
   // ── Cards ───────────────────────────────────────────────────────────────
@@ -652,6 +1074,7 @@ class AssistantNotifier extends StateNotifier<AssistantState> {
         audioData: audioData,
         audioMime: audioMime,
         followUpOf: request,
+        thread: state.threadId,
       );
       if (!mounted) return;
       final cards = [...state.cards];
@@ -692,6 +1115,9 @@ class AssistantNotifier extends StateNotifier<AssistantState> {
       clearSentImage: true,
       clearBriefing: true,
       clearFollowUp: true,
+      clearLiveText: true,
+      pastTurns: const [],
+      clearThread: true,
     );
     try {
       final result = await _repository.getRequest(name);
@@ -702,7 +1128,13 @@ class AssistantNotifier extends StateNotifier<AssistantState> {
         return;
       }
       final cards = [for (final action in result.allActions) _cardFor(action)];
-      state = state.copyWith(cards: cards, phase: _phaseFor(cards));
+      state = state.copyWith(
+        cards: cards,
+        phase: _phaseFor(cards),
+        threadId: result.thread,
+        liveText: result.inputText,
+        clearLiveText: result.inputText == null,
+      );
     } catch (e) {
       if (!mounted) return;
       state = state.copyWith(phase: AssistantPhase.idle);
@@ -908,22 +1340,22 @@ class AssistantNotifier extends StateNotifier<AssistantState> {
     final left = state.cards.where(
       (c) => c.status != AssistantCardStatus.discarded,
     );
-    if (left.isEmpty) reset();
+    if (left.isEmpty) {
+      // The conversation stays; only the live exchange goes (as a muted line).
+      stopSpeaking();
+      state = state.copyWith(
+        pastTurns: _archivedTurns(),
+        phase: AssistantPhase.idle,
+        clearCards: true,
+        clearSentImage: true,
+        clearLiveText: true,
+        clearFollowUp: true,
+      );
+    }
   }
 
-  /// Back to an empty screen for the next request.
-  void reset() {
-    stopSpeaking();
-    state = state.copyWith(
-      phase: AssistantPhase.idle,
-      recordingSeconds: 0,
-      clearCards: true,
-      clearError: true,
-      clearSentImage: true,
-      clearBriefing: true,
-      clearFollowUp: true,
-    );
-  }
+  /// Back to an empty screen for the next request (a new conversation).
+  void reset() => newConversation();
 
   // ── Spoken replies ──────────────────────────────────────────────────────
 

@@ -279,8 +279,13 @@ void main() {
     final l10n = AppLocalizations.of(
       tester.element(find.byType(AssistantScreen)),
     );
+    await tester.tap(find.byKey(const ValueKey('assistant-mode-pill')));
+    await tester.pumpAndSettle();
     expect(find.text(l10n.assistantKindTaskUpdate), findsOneWidget);
+    await tester.tapAt(const Offset(10, 10));
+    await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextField).last, 'follow up freezer');
+    await tester.pump();
     await tester.tap(find.byIcon(Icons.send));
     await tester.pumpAndSettle();
     expect(find.byType(TaskUpdateDraftCard), findsOneWidget);
@@ -307,6 +312,8 @@ class _Repo extends AssistantRepository {
     String? kind,
     String? posProfile,
     String? followUpOf,
+    String? thread,
+    List<AssistantImageInput>? images,
   }) async => AssistantInterpretResult.fromJson({
     'request': 'AST-1',
     'kind': 'task_update',

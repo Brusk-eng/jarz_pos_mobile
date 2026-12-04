@@ -23253,4 +23253,117 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get assistantTaskUpdateNoOps => 'اختار تغيير واحد على الأقل.';
+
+  @override
+  String get assistantHistoryTitle => 'المحادثات';
+
+  @override
+  String get assistantHistoryTooltip => 'السجل';
+
+  @override
+  String get assistantNewConversation => 'محادثة جديدة';
+
+  @override
+  String get assistantGreeting => 'أقدر أساعدك في إيه؟';
+
+  @override
+  String get assistantTryAsking => 'أو جرّب واحدة من دول';
+
+  @override
+  String get assistantExampleProduction => 'عملنا ٤٠ مانجو ميديم النهارده';
+
+  @override
+  String get assistantExampleExpense => 'دفعت ٨٠ مواصلات';
+
+  @override
+  String get assistantExampleTask => 'تاسك لكريم: تنضيف الفريزر';
+
+  @override
+  String get assistantExampleAsk => 'المبيعات امبارح كانت كام؟';
+
+  @override
+  String get assistantExamplePurchase => 'اشتريت ١٠ كيلو زبدة بـ ٣٠٠';
+
+  @override
+  String get assistantModeTooltip => 'اختار هتعمل إيه';
+
+  @override
+  String get assistantModeSheetTitle => 'عايز تعمل إيه؟';
+
+  @override
+  String get assistantGroupMoney => 'الفلوس';
+
+  @override
+  String get assistantGroupStock => 'المخزون والإنتاج';
+
+  @override
+  String get assistantGroupSales => 'المبيعات والعملاء';
+
+  @override
+  String get assistantGroupTeam => 'الفريق والمهام';
+
+  @override
+  String get assistantGroupQuestions => 'أسئلة';
+
+  @override
+  String get assistantGroupFix => 'تصحيح غلطة';
+
+  @override
+  String get assistantGroupOther => 'أخرى';
+
+  @override
+  String get assistantComposerHint => 'اكتب أو الصق قايمة أو ضيف صور';
+
+  @override
+  String get assistantRecordingLabel => 'بيسجّل';
+
+  @override
+  String get assistantRecordingSend => 'إيقاف وإرسال';
+
+  @override
+  String get assistantAddPhoto => 'إضافة صورة';
+
+  @override
+  String get assistantRemovePhoto => 'شيل الصورة';
+
+  @override
+  String get assistantPhotosMax => 'لحد ٤ صور في الرسالة.';
+
+  @override
+  String get assistantVoiceNote => 'رسالة صوتية';
+
+  @override
+  String get assistantTurnDiscarded => 'اتلغى';
+
+  @override
+  String get assistantTurnUnfinished => 'لسه ما خلصش';
+
+  @override
+  String get assistantTurnOpen => 'افتح';
+
+  @override
+  String get assistantHistorySearchHint => 'ابحث في المحادثات';
+
+  @override
+  String get assistantHistoryEmpty => 'مفيش محادثات لسه.';
+
+  @override
+  String get assistantHistoryLoadMore => 'المزيد';
+
+  @override
+  String get assistantHistoryLoadFailed => 'تعذّر تحميل السجل.';
+
+  @override
+  String get assistantYesterday => 'امبارح';
+
+  @override
+  String get assistantConversationLoading => 'بنفتح المحادثة…';
+
+  @override
+  String assistantPhotoCount(int n) {
+    return '📷 ×$n';
+  }
+
+  @override
+  String get assistantRequestFailedGeneric => 'الطلب ما تمّش. جرّب تاني.';
 }

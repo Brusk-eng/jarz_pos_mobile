@@ -434,6 +434,13 @@ class AssistantBootstrap {
   List<String> get allowedKinds => [
     for (final kind in AssistantKind.selectable)
       if (kinds[kind] == true) kind,
+    // A kind a newer server offers that this app has no name for yet: it
+    // lands in the sheet's "Other" group under its raw name.
+    for (final entry in kinds.entries)
+      if (entry.value &&
+          entry.key != AssistantKind.unsupported &&
+          !AssistantKind.selectable.contains(entry.key))
+        entry.key,
   ];
 
   bool get hasAnyKind => allowedKinds.isNotEmpty;
@@ -3664,7 +3671,29 @@ class AssistantInterpretResult {
     this.preview,
     this.resultDoctype,
     this.resultName,
+    this.thread,
+    this.createdAt,
+    this.inputText,
+    this.hasImage = false,
+    this.imageCount = 0,
+    this.error,
   });
+
+  /// How many photos came with the request (v8 addendum A; 1 on a server that
+  /// only sends `has_image`).
+  final int imageCount;
+
+  /// The conversation this request belongs to (v8; null on an older server).
+  final String? thread;
+
+  /// `YYYY-MM-DD HH:MM:SS` (v8), what the history shows as the time.
+  final String? createdAt;
+
+  /// What the user typed (v8); a voice note's words are in [transcript].
+  final String? inputText;
+
+  /// The request came with a photo (v8).
+  final bool hasImage;
 
   /// ONE short question when a required field is missing or ambiguous
   /// (Version 3); the card shows it and offers a voice reply.
@@ -3682,6 +3711,10 @@ class AssistantInterpretResult {
 
   bool get isConfirmed => status?.toLowerCase() == 'confirmed';
   bool get isDiscarded => status?.toLowerCase() == 'discarded';
+  bool get isFailed => status?.toLowerCase() == 'failed';
+
+  /// Why a request failed, when the server says (v8).
+  final String? error;
 
   /// The request's status when the server sends it (`Draft`, `Answered`...).
   final String? status;
@@ -3759,11 +3792,96 @@ class AssistantInterpretResult {
       preview: _previewText(json['preview']),
       resultDoctype: _str(json['result_doctype']),
       resultName: _str(json['result_name']),
+      thread: _str(json['thread']),
+      createdAt: _str(json['created_at']),
+      inputText: _str(json['input_text']),
+      hasImage: _flag(json['has_image']),
+      error: _str(json['error']),
+      imageCount:
+          _intOrNull(json['image_count']) ?? (_flag(json['has_image']) ? 1 : 0),
     );
   }
 
   /// This action followed by [more]: the cards the screen shows, in order.
   List<AssistantInterpretResult> get allActions => [this, ...more];
+}
+
+/// One photo of a message: base64 [data] (no data: prefix) and its [mime].
+class AssistantImageInput {
+  const AssistantImageInput({required this.data, required this.mime});
+
+  final String data;
+  final String mime;
+
+  Map<String, String> toJson() => {'data': data, 'mime': mime};
+}
+
+/// One row of `jarz_pos.api.assistant.threads` (v8): a conversation.
+class AssistantThreadSummary {
+  const AssistantThreadSummary({
+    required this.thread,
+    this.title = '',
+    this.lastAt,
+    this.count = 1,
+    this.lastKind,
+    this.lastStatus,
+    this.preview = '',
+  });
+
+  final String thread;
+
+  /// The first message; empty when it had no text (show the kind label).
+  final String title;
+  final String? lastAt;
+  final int count;
+  final String? lastKind;
+  final String? lastStatus;
+  final String preview;
+
+  factory AssistantThreadSummary.fromJson(Map<String, dynamic> json) =>
+      AssistantThreadSummary(
+        thread: _str(json['thread']) ?? '',
+        title: _str(json['title']) ?? '',
+        lastAt: _str(json['last_at']),
+        count: _intOrNull(json['count']) ?? 1,
+        lastKind: _str(json['last_kind']),
+        lastStatus: _str(json['last_status']),
+        preview: _str(json['preview']) ?? '',
+      );
+}
+
+/// One page of the history list.
+class AssistantThreadPage {
+  const AssistantThreadPage({this.threads = const [], this.hasMore = false});
+
+  final List<AssistantThreadSummary> threads;
+  final bool hasMore;
+
+  factory AssistantThreadPage.fromJson(Map<String, dynamic> json) =>
+      AssistantThreadPage(
+        threads: [
+          for (final row in _mapList(json['threads']))
+            AssistantThreadSummary.fromJson(row),
+        ].where((t) => t.thread.isNotEmpty).toList(),
+        hasMore: _flag(json['has_more']),
+      );
+}
+
+/// `get_thread`: every turn of a conversation, oldest first.
+class AssistantThreadDetail {
+  const AssistantThreadDetail({required this.thread, this.turns = const []});
+
+  final String thread;
+  final List<AssistantInterpretResult> turns;
+
+  factory AssistantThreadDetail.fromJson(Map<String, dynamic> json) =>
+      AssistantThreadDetail(
+        thread: _str(json['thread']) ?? '',
+        turns: [
+          for (final row in _mapList(json['turns']))
+            AssistantInterpretResult.fromJson(row),
+        ],
+      );
 }
 
 /// One row of `jarz_pos.api.assistant.search_refs`.

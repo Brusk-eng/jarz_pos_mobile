@@ -559,11 +559,15 @@ void main() {
         (tester) async {
       await _pumpScreen(tester, _Repo());
       final l10n = _l10n(tester, AssistantScreen);
+      await tester.tap(find.byKey(const ValueKey('assistant-mode-pill')));
+      await tester.pumpAndSettle();
       expect(find.text(l10n.assistantKindAskAnything), findsOneWidget);
       expect(find.text(l10n.assistantKindApproval), findsOneWidget);
       expect(find.text(l10n.assistantKindUndo), findsOneWidget);
       expect(find.text(l10n.assistantKindSalesOrder), findsOneWidget);
       expect(find.text(l10n.assistantKindDelivery), findsNothing);
+      await tester.tapAt(const Offset(10, 10));
+      await tester.pumpAndSettle();
 
       await tester.tap(find.byKey(const ValueKey('assistant-briefing')));
       await tester.pumpAndSettle();

@@ -19,6 +19,7 @@ import '../features/roster/presentation/roster_screen.dart';
 import '../features/attendance/presentation/attendance_screen.dart';
 import '../features/branch_access/presentation/branch_access_screen.dart';
 import '../features/shift_monitor/presentation/shift_monitor_screen.dart';
+import '../features/assistant/presentation/assistant_history_screen.dart';
 import '../features/assistant/presentation/assistant_screen.dart';
 import '../features/purchase/presentation/purchase_screen.dart';
 import '../features/purchase_request/presentation/purchase_requests_screen.dart';
@@ -529,6 +530,12 @@ final routerProvider = Provider<GoRouter>((ref) {
         builder: (context, state) => AssistantScreen(
           requestId: state.uri.queryParameters['request'],
         ),
+      ),
+      GoRoute(
+        // The assistant's conversation list; pops with the chosen thread id.
+        path: assistantHistoryRoute,
+        name: 'assistant-history',
+        builder: (context, state) => const AssistantHistoryScreen(),
       ),
       GoRoute(
         path: AppRoutes.itemRequests,
