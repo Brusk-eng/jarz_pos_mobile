@@ -12,6 +12,8 @@ import '../models/courier_run_progress.dart';
 import '../models/kanban_models.dart';
 import '../providers/courier_run_progress_provider.dart';
 import '../providers/kanban_provider.dart';
+import '../providers/kanban_clock_provider.dart';
+import 'delivery_urgency_strip.dart';
 import '../../pos/state/pos_notifier.dart';
 import '../../pos/domain/models/delivery_slot.dart';
 import '../../pos/presentation/utils/amendment_refusal_message.dart';
@@ -1110,14 +1112,28 @@ class _InvoiceCardWidgetState extends ConsumerState<InvoiceCardWidget>
     final hasNoteSignal = widget.invoice.hasNoteSignal;
     final isAcceptedTreatment = widget.invoice.isAccepted || _isAccepting;
 
+    // Late (red) / due within two hours (yellow). Selecting the urgency off the
+    // minute clock rebuilds this card only when its colour changes.
+    final invoiceForUrgency = widget.invoice;
+    final urgency = ref.watch(kanbanClockProvider.select(
+      (clock) => invoiceForUrgency.deliveryUrgencyAt(kanbanNow(clock)),
+    ));
+    final urgencyColor = deliveryUrgencyColor(urgency);
+
     Color borderColor;
     double borderWidth;
-    if (isAcceptedTreatment) {
-      borderColor = Colors.green[600]!;
-      borderWidth = 2;
-    } else if (widget.isDragging) {
+    if (widget.isDragging) {
       borderColor = Colors.blue;
       borderWidth = 2;
+    } else if (urgency == DeliveryUrgency.late) {
+      borderColor = urgencyColor;
+      borderWidth = 2.5;
+    } else if (isAcceptedTreatment) {
+      borderColor = Colors.green[600]!;
+      borderWidth = 2;
+    } else if (urgency == DeliveryUrgency.dueSoon) {
+      borderColor = urgencyColor;
+      borderWidth = 2.5;
     } else if (hasNoteSignal) {
       borderColor = _noteAccentColor;
       borderWidth = 2;
@@ -1137,12 +1153,19 @@ class _InvoiceCardWidgetState extends ConsumerState<InvoiceCardWidget>
         // the column gradient bleed through and dimming the card so its text was
         // hard to read. Blend the low-alpha accent over the theme card color so
         // the wash is preserved but the card renders at full opacity.
-        color: hasNoteSignal
+        color: urgency != DeliveryUrgency.none
             ? Color.alphaBlend(
-                _noteAccentColor.withValues(alpha: 0.06),
+                urgencyColor.withValues(
+                  alpha: urgency == DeliveryUrgency.late ? 0.08 : 0.12,
+                ),
                 Theme.of(context).cardColor,
               )
-            : null,
+            : hasNoteSignal
+                ? Color.alphaBlend(
+                    _noteAccentColor.withValues(alpha: 0.06),
+                    Theme.of(context).cardColor,
+                  )
+                : null,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(12),
           side: BorderSide(
@@ -1426,6 +1449,10 @@ class _InvoiceCardWidgetState extends ConsumerState<InvoiceCardWidget>
                         ),
                       ],
                     ),
+
+                    // "Late 25 min" / "Due in 1h 20m" for an order not yet out.
+                    if (urgency != DeliveryUrgency.none)
+                      DeliveryUrgencyStrip(invoice: widget.invoice),
 
                     // Latest note preview, on the card body so staff can read it
                     // without opening the notes sheet. Gated on the combined

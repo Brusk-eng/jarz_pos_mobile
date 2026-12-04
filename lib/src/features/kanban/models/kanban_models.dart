@@ -68,6 +68,19 @@ class KanbanColumn {
   }
 }
 
+/// Board colour cue for an order that has not gone out yet.
+/// See [InvoiceCard.deliveryUrgencyAt].
+enum DeliveryUrgency {
+  /// No cue: not due within the window, already out, or not a delivery.
+  none,
+
+  /// The delivery time is within the next two hours (yellow).
+  dueSoon,
+
+  /// The delivery time has passed and the order has not gone out (red).
+  late,
+}
+
 class InvoiceCard {
   static const _postReadyActionBlockedStatuses = {
     DeliveryStatus.outForDelivery,
@@ -1114,6 +1127,28 @@ class InvoiceCard {
   }
 
   bool get canChangeDeliverySlot => !isPickup && !_isPostReadyActionBlocked;
+
+  /// How close this order is to its delivery time, for the board's colour cue.
+  ///
+  /// Only a delivery that has not left yet is judged: once the card is Out for
+  /// Delivery (or Delivered, Cancelled, Returned) it is no longer the branch's
+  /// to send. Pickup orders, return documents and cancelled invoices are never
+  /// flagged. The slot start is the deadline, so changing the delivery slot
+  /// re-judges the card against the new time.
+  DeliveryUrgency deliveryUrgencyAt(DateTime now) {
+    if (isPickup || isReturn || docstatusValue == 2) return DeliveryUrgency.none;
+    if (_isPostReadyActionBlocked) return DeliveryUrgency.none;
+    final start = deliveryStartDateTime;
+    if (start == null) return DeliveryUrgency.none;
+    if (!now.isBefore(start)) return DeliveryUrgency.late;
+    if (start.difference(now) <= deliveryDueSoonWindow) {
+      return DeliveryUrgency.dueSoon;
+    }
+    return DeliveryUrgency.none;
+  }
+
+  /// Orders due within this window are shown as "due soon".
+  static const deliveryDueSoonWindow = Duration(hours: 2);
 
   bool get canTransferOrder => !_isPostReadyActionBlocked;
 
