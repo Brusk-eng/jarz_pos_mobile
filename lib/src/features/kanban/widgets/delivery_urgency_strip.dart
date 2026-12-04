@@ -124,8 +124,8 @@ class DeliveryUrgencyStrip extends ConsumerWidget {
     }
     final arabic = Localizations.localeOf(context).languageCode == 'ar';
     final icon = switch (urgency) {
-      DeliveryUrgency.stale => Icons.report,
-      DeliveryUrgency.late => Icons.alarm,
+      DeliveryUrgency.stale => Icons.error,
+      DeliveryUrgency.late => Icons.warning_amber_rounded,
       _ => Icons.schedule,
     };
     return Container(
