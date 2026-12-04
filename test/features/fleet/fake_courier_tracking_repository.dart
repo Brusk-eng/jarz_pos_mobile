@@ -21,10 +21,12 @@ class FakeCourierTrackingRepository extends FleetRepository {
   Object? summaryError;
 
   final List<String> routeCalls = [];
+  int liveCalls = 0;
   final List<DateTime> summaryCalls = [];
 
   @override
   Future<FleetSnapshot> getLivePositions({String? branch}) async {
+    liveCalls++;
     return FleetSnapshot.fromJson(
       liveJson ?? const {'branches': []},
       fetchedAt: DateTime.now(),

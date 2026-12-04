@@ -58,10 +58,7 @@ class CourierOrderInHand {
   factory CourierOrderInHand.fromJson(Map<String, dynamic> json) {
     return CourierOrderInHand(
       invoice: firstNonEmpty(json, const ['invoice', 'name', 'sales_invoice']),
-      customerName: firstNonEmpty(json, const [
-        'customer_name',
-        'customer',
-      ]),
+      customerName: firstNonEmpty(json, const ['customer_name', 'customer']),
       address: firstNonEmpty(json, const [
         'address',
         'address_line',
@@ -333,7 +330,9 @@ OrderStage? classifyOrderStage(dynamic value) {
       text.contains('undeliver')) {
     return OrderStage.failed;
   }
-  if (text.contains('out') || text.contains('ofd') || text.contains('dispatch')) {
+  if (text.contains('out') ||
+      text.contains('ofd') ||
+      text.contains('dispatch')) {
     return OrderStage.out;
   }
   if (text.contains('arriv')) return OrderStage.arrived;
@@ -405,14 +404,16 @@ class RouteOrder {
     } else if (raw is List) {
       for (final entry in raw.whereType<Map>()) {
         final map = Map<String, dynamic>.from(entry);
-        final key = map['stage'] ??
+        final key =
+            map['stage'] ??
             map['state'] ??
             map['status'] ??
             map['to_state'] ??
             map['name'] ??
             map['label'] ??
             map['event'];
-        final time = map['at'] ??
+        final time =
+            map['at'] ??
             map['time'] ??
             map['ts'] ??
             map['on'] ??
@@ -495,10 +496,21 @@ class CourierRoute {
   List<LatLng> pathForDrawing({int maxPoints = kRouteDrawMaxPoints}) =>
       thinPath([for (final p in points) p.point], maxPoints: maxPoints);
 
+  /// The timed fixes, built once per route. The replay asks [positionAt] ten
+  /// times a second; rebuilding a day of points each time was pure waste.
+  /// An [Expando] rather than a field, because the class stays `const`.
+  static final Expando<List<RoutePoint>> _timedCache = Expando(
+    'CourierRoute.timedPoints',
+  );
+
+  List<RoutePoint> get _timedPoints => _timedCache[this] ??= points
+      .where((p) => p.time != null)
+      .toList(growable: false);
+
   /// Where the courier was at [time], interpolated between the two fixes
   /// around it. Before the first fix → first fix; after the last → last.
   LatLng? positionAt(DateTime time) {
-    final timed = points.where((p) => p.time != null).toList(growable: false);
+    final timed = _timedPoints;
     if (timed.isEmpty) return points.isEmpty ? null : points.last.point;
     if (!time.isAfter(timed.first.time!)) return timed.first.point;
     if (!time.isBefore(timed.last.time!)) return timed.last.point;
@@ -562,10 +574,9 @@ class CourierRoute {
       anomalies: maps(
         json['anomalies'] ?? json['alerts'],
       ).map(RouteAnomaly.fromJson).toList(),
-      orders: maps(json['orders'])
-          .map(RouteOrder.fromJson)
-          .where((o) => o.invoice.isNotEmpty)
-          .toList(),
+      orders: maps(
+        json['orders'],
+      ).map(RouteOrder.fromJson).where((o) => o.invoice.isNotEmpty).toList(),
     );
   }
 }
@@ -576,7 +587,10 @@ const int kRouteDrawMaxPoints = 3000;
 /// Evenly drops points so at most [maxPoints] remain, always keeping the
 /// first and last. A day of 5-second fixes is ~10k points; drawing every one
 /// costs frames for no visible gain at street zoom.
-List<LatLng> thinPath(List<LatLng> path, {int maxPoints = kRouteDrawMaxPoints}) {
+List<LatLng> thinPath(
+  List<LatLng> path, {
+  int maxPoints = kRouteDrawMaxPoints,
+}) {
   if (maxPoints < 2 || path.length <= maxPoints) return path;
   final step = (path.length - 1) / (maxPoints - 1);
   return [
@@ -744,7 +758,8 @@ class CourierDaySummary {
       json,
       for (final key in const ['totals', 'today', 'summary', 'counts', 'stats'])
         if (json[key] is Map) Map<String, dynamic>.from(json[key] as Map),
-      if (json['orders'] is Map) Map<String, dynamic>.from(json['orders'] as Map),
+      if (json['orders'] is Map)
+        Map<String, dynamic>.from(json['orders'] as Map),
     ];
     dynamic pick(List<String> keys) {
       for (final scope in scopes) {
@@ -779,9 +794,9 @@ class CourierDaySummary {
     ]);
     // An orders *list* instead of counts: count it ourselves.
     if (json['orders'] is List && (delivered == null || failed == null)) {
-      final orders = (json['orders'] as List)
-          .whereType<Map>()
-          .map((e) => RouteOrder.fromJson(Map<String, dynamic>.from(e)));
+      final orders = (json['orders'] as List).whereType<Map>().map(
+        (e) => RouteOrder.fromJson(Map<String, dynamic>.from(e)),
+      );
       var d = 0, f = 0, o = 0;
       for (final order in orders) {
         if (order.isFailed) {
@@ -847,7 +862,12 @@ class CourierDaySummary {
       stoppedSeconds: seconds('stationary') ?? seconds('stopped') ?? 0,
       alertsByType: alerts,
       alertTotal:
-          count(const ['alert_total', 'alerts_total', 'alert_count', 'anomaly_count']) ??
+          count(const [
+            'alert_total',
+            'alerts_total',
+            'alert_count',
+            'anomaly_count',
+          ]) ??
           alertSum,
     );
   }

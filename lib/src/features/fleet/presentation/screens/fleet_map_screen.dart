@@ -128,16 +128,29 @@ class _FleetMapScreenState extends ConsumerState<FleetMapScreen>
     ref.read(fleetControllerProvider.notifier).setActive(active);
   }
 
+  /// Another route (the day replay, say) is on top of this one. Resuming the
+  /// app must not restart the poll, the ticker or the route timer behind it;
+  /// only popping back to this screen does.
+  bool _covered = false;
+
   // Covered by another route → stop polling and ticking.
   @override
-  void didPushNext() => _setActive(false);
+  void didPushNext() {
+    _covered = true;
+    _setActive(false);
+  }
 
   @override
-  void didPopNext() => _setActive(true);
+  void didPopNext() {
+    _covered = false;
+    _setActive(true);
+  }
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    _setActive(state == AppLifecycleState.resumed);
+    final resumed = state == AppLifecycleState.resumed;
+    if (resumed && _covered) return;
+    _setActive(resumed);
   }
 
   @override

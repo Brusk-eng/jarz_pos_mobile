@@ -5,10 +5,12 @@ import 'package:flutter/foundation.dart' show ValueListenable;
 import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:latlong2/latlong.dart';
 
 import 'package:jarz_pos/l10n/app_localizations.dart';
 
+import '../../../../core/constants/app_routes.dart';
 import '../../../../core/localization/localization_extensions.dart';
 import '../../../../core/localization/user_error_message.dart';
 import '../../../../core/network/user_service.dart';
@@ -33,6 +35,13 @@ const List<int> _kSpeeds = [60, 300, 900, 1800];
 /// Playback frame interval. 10 fps is smooth enough for a dot on a city map
 /// and keeps the CPU cool on a shop tablet.
 const Duration _kFrame = Duration(milliseconds: 100);
+
+/// Everything the replay map should frame: the drawn path and the order pins.
+List<LatLng> replayRouteExtent(CourierRoute route) => [
+  ...route.pathForDrawing(),
+  for (final order in route.orders)
+    if (order.point != null) order.point!,
+];
 
 /// One courier's whole day on a map, with a scrubber and a timeline.
 class CourierDayReplayScreen extends ConsumerStatefulWidget {
@@ -60,8 +69,8 @@ class CourierDayReplayScreen extends ConsumerStatefulWidget {
       _CourierDayReplayScreenState();
 }
 
-class _CourierDayReplayScreenState
-    extends ConsumerState<CourierDayReplayScreen> {
+class _CourierDayReplayScreenState extends ConsumerState<CourierDayReplayScreen>
+    with WidgetsBindingObserver {
   late String? _partyType = _blankToNull(widget.partyType);
   late String? _party = _blankToNull(widget.party);
   late String? _name = _blankToNull(widget.courierName);
@@ -98,11 +107,20 @@ class _CourierDayReplayScreenState
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     _cursor.addListener(_syncActiveIndex);
+  }
+
+  /// Backgrounded: stop the 10 fps playback. It stays paused on return; the
+  /// manager presses play again when they are looking.
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state != AppLifecycleState.resumed && _playTimer != null) _pause();
   }
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     _playTimer?.cancel();
     _cursor.removeListener(_syncActiveIndex);
     _cursor.dispose();
@@ -192,8 +210,33 @@ class _CourierDayReplayScreenState
         try {
           _mapController.move(point, 16);
         } catch (_) {}
+        return;
       }
+      // A new courier or day: frame its whole route. The map's
+      // initialCameraFit only applies on first layout, and the controller
+      // outlives the map key, so a switch would otherwise keep the old view.
+      _fitRoute(route);
     });
+  }
+
+  void _fitRoute(CourierRoute route) {
+    final extent = replayRouteExtent(route);
+    if (extent.isEmpty) return;
+    try {
+      if (extent.length == 1) {
+        _mapController.move(extent.first, 15);
+      } else {
+        _mapController.fitCamera(
+          CameraFit.bounds(
+            bounds: LatLngBounds.fromPoints(extent),
+            padding: const EdgeInsets.all(40),
+            maxZoom: 16,
+          ),
+        );
+      }
+    } catch (_) {
+      // Not laid out yet; the map's initial fit stands.
+    }
   }
 
   List<CourierTimelineEntry> _timelineOf(CourierRoute route) {
@@ -259,7 +302,23 @@ class _CourierDayReplayScreenState
     final canView = ref.watch(canViewLiveCourierMapProvider);
 
     return Scaffold(
-      appBar: AppBar(title: Text(labels.replayTitle)),
+      appBar: AppBar(
+        // Opened by direct URL on web there is nothing to pop; go to the
+        // live map instead of leaving the manager stranded.
+        leading: IconButton(
+          tooltip: MaterialLocalizations.of(context).backButtonTooltip,
+          icon: const BackButtonIcon(),
+          onPressed: () {
+            final navigator = Navigator.of(context);
+            if (navigator.canPop()) {
+              navigator.pop();
+            } else {
+              GoRouter.maybeOf(context)?.go(AppRoutes.fleetMap);
+            }
+          },
+        ),
+        title: Text(labels.replayTitle),
+      ),
       body: !canView
           ? FleetMessagePanel(
               icon: Icons.lock_outline,
@@ -676,11 +735,7 @@ class _ReplayMap extends StatelessWidget {
     final labels = CourierTrackingLabels.of(context);
     final path = route.pathForDrawing();
     final orders = numberedRouteOrders(route.orders);
-    final extent = [
-      ...path,
-      for (final order in orders)
-        if (order.point != null) order.point!,
-    ];
+    final extent = replayRouteExtent(route);
 
     return FlutterMap(
       mapController: controller,
