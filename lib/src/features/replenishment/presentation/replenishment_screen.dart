@@ -12,6 +12,7 @@ import '../data/models/branch_replenishment.dart';
 import '../domain/carton_packing.dart';
 import '../domain/replenishment_draft.dart';
 import '../state/replenishment_providers.dart';
+import 'send_history_page.dart';
 import 'widgets/branch_moves_card.dart';
 import 'widgets/packing_guide_sheet.dart';
 import 'widgets/replenishment_format.dart';
@@ -45,6 +46,21 @@ class ReplenishmentScreen extends ConsumerWidget {
               icon: const Icon(Icons.event_repeat),
               onPressed: () => context.go(AppRoutes.productionRound),
             ),
+          IconButton(
+            tooltip: Localizations.localeOf(context).languageCode == 'ar'
+                ? 'المرسل للفروع'
+                : 'Sent to branches',
+            icon: const Icon(Icons.history),
+            onPressed: () => showSendHistory(
+              context,
+              ref
+                      .read(replenishmentPlanProvider)
+                      .valueOrNull
+                      ?.source
+                      .warehouse ??
+                  '',
+            ),
+          ),
           IconButton(
             tooltip: l10n.replenishmentRefresh,
             icon: const Icon(Icons.refresh),

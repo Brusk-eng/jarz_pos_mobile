@@ -5,7 +5,7 @@ import 'package:jarz_pos/l10n/app_localizations.dart';
 import 'package:jarz_pos/src/features/replenishment/data/models/branch_replenishment.dart';
 import 'package:jarz_pos/src/features/replenishment/presentation/widgets/packing_guide_sheet.dart';
 
-/// 24 medium Lotus = two full B2B cartons.
+/// 12 medium Lotus + 12 medium Mango = two different full B2B cartons.
 ReplenishmentBranch _branch() => ReplenishmentBranch.fromJson({
   'warehouse': 'Dokki - J',
   'branch': 'Dokki',
@@ -18,9 +18,24 @@ ReplenishmentBranch _branch() => ReplenishmentBranch.fromJson({
       'reserved_qty': 3,
       'sells_per_day': 2.0,
       'target_days': 21,
-      'suggested_qty': 24,
+      'suggested_qty': 12,
       'available_at_source': 100,
-      'send_now': 24,
+      'send_now': 12,
+      'short_by': 0,
+      'item_group': 'Medium',
+      'jar_size': 'medium',
+    },
+    {
+      'item_code': 'MANGO-M',
+      'item_name': 'Mango Medium',
+      'stock_uom': 'Nos',
+      'on_hand': 2,
+      'reserved_qty': 3,
+      'sells_per_day': 2.0,
+      'target_days': 21,
+      'suggested_qty': 12,
+      'available_at_source': 100,
+      'send_now': 12,
       'short_by': 0,
       'item_group': 'Medium',
       'jar_size': 'medium',

@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/localization/localization_extensions.dart';
+import '../../../replenishment/domain/carton_groups.dart';
+import '../../../replenishment/presentation/widgets/carton_group_card.dart';
 import '../../../replenishment/presentation/widgets/done_cartons_section.dart';
 import '../../data/stock_handover_models.dart';
 
@@ -10,6 +12,10 @@ import '../../data/stock_handover_models.dart';
 final receivedCartonsProvider = StateProvider.family<Set<int>, String>(
   (ref, handoverName) => const <int>{},
 );
+
+/// Same type and the same lines (item code and qty, in order).
+String cartonPlanSignature(CartonPlanCarton c) =>
+    '${c.type}|${c.lines.map((l) => '${l.itemCode}x${l.qty}').join(',')}';
 
 /// "Cartons to receive: 3 (1 large carton + 2 B2B cartons)", then one tickable
 /// row per carton with its lines, so the branch counts cartons before jars.
@@ -43,6 +49,54 @@ class HandoverCartonPlanCard extends ConsumerWidget {
       if (!next.remove(number)) next.add(number);
       ref.read(provider.notifier).state = next;
     }
+
+    final groups = groupIdentical(plan.cartons, cartonPlanSignature);
+    void toggleAll(List<CartonPlanCarton> group) {
+      final next = {...ticked};
+      if (group.every((c) => next.contains(c.number))) {
+        next.removeAll(group.map((c) => c.number));
+      } else {
+        next.addAll(group.map((c) => c.number));
+      }
+      ref.read(provider.notifier).state = next;
+    }
+
+    Widget groupWidget(List<CartonPlanCarton> group) {
+      if (group.length == 1) {
+        final carton = group.first;
+        return _ReceivedCartonRow(
+          key: ValueKey(carton.number),
+          carton: carton,
+          received: ticked.contains(carton.number),
+          onToggle: () => toggle(carton.number),
+        );
+      }
+      final ar = Localizations.localeOf(context).languageCode == 'ar';
+      final type = group.first.isLarge
+          ? l10n.replenishmentCartonTypeLarge
+          : l10n.replenishmentCartonTypeB2b;
+      return CartonGroupCard(
+        key: ValueKey('group:${group.first.number}'),
+        title: ar
+            ? '${group.length} × كرتونة $type'
+            : '${group.length} × $type carton',
+        numbersLabel: cartonNumbersLabel([for (final c in group) c.number]),
+        lines: [for (final l in group.first.lines) '${l.itemName} × ${l.qty}'],
+        members: [
+          for (final c in group)
+            CartonGroupMember(
+              number: c.number,
+              ticked: ticked.contains(c.number),
+            ),
+        ],
+        onToggleMember: (i) => toggle(group[i].number),
+        onToggleAll: () => toggleAll(group),
+        packedLabel: (t, n) => ar ? '$t من $n مستلمة' : '$t of $n received',
+      );
+    }
+
+    bool allTicked(List<CartonPlanCarton> g) =>
+        g.every((c) => ticked.contains(c.number));
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -93,14 +147,8 @@ class HandoverCartonPlanCard extends ConsumerWidget {
         ),
         const SizedBox(height: 4),
         // Still to receive, in order; ticked cartons leave this list.
-        for (final carton in plan.cartons)
-          if (!ticked.contains(carton.number))
-            _ReceivedCartonRow(
-              key: ValueKey(carton.number),
-              carton: carton,
-              received: false,
-              onToggle: () => toggle(carton.number),
-            ),
+        for (final group in groups)
+          if (!allTicked(group)) groupWidget(group),
         if (plan.unpacked.isNotEmpty)
           Card(
             margin: const EdgeInsets.symmetric(vertical: 4),
@@ -122,14 +170,8 @@ class HandoverCartonPlanCard extends ConsumerWidget {
           ),
         DoneCartonsSection(
           children: [
-            for (final carton in plan.cartons)
-              if (ticked.contains(carton.number))
-                _ReceivedCartonRow(
-                  key: ValueKey(carton.number),
-                  carton: carton,
-                  received: true,
-                  onToggle: () => toggle(carton.number),
-                ),
+            for (final group in groups)
+              if (allTicked(group)) groupWidget(group),
           ],
         ),
       ],

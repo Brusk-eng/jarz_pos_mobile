@@ -5,9 +5,11 @@ import 'package:share_plus/share_plus.dart';
 import '../../../../../l10n/app_localizations.dart';
 import '../../../../core/localization/localization_extensions.dart';
 import '../../data/models/branch_replenishment.dart';
+import '../../domain/carton_groups.dart';
 import '../../domain/carton_packing.dart';
 import '../../domain/replenishment_draft.dart';
 import '../../state/replenishment_providers.dart';
+import 'carton_group_card.dart';
 import 'done_cartons_section.dart';
 
 /// "3 B2B cartons" / "1 large carton + 2 B2B cartons"; empty when nothing packs.
@@ -30,6 +32,24 @@ String _fillLabel(AppLocalizations l10n, Carton carton) =>
     ? l10n.replenishmentCartonFull
     : l10n.replenishmentCartonPercent(carton.fillPercent);
 
+// Group wording is inline EN/AR (not `.arb`) so this ships as a patch.
+String _groupTitle(
+  AppLocalizations l10n,
+  List<Carton> group, {
+  required bool ar,
+}) {
+  final first = group.first;
+  final type = _typeLabel(l10n, first.type);
+  final fill = _fillLabel(l10n, first);
+  final n = group.length;
+  return ar
+      ? '$n × كرتونة $type · $fill'
+      : '$n × $type carton · ${_capitalize(fill)}';
+}
+
+String _capitalize(String s) =>
+    s.isEmpty ? s : '${s[0].toUpperCase()}${s.substring(1)}';
+
 /// Plain-text version of the guide, for sharing.
 String packingGuideText(
   AppLocalizations l10n,
@@ -41,18 +61,31 @@ String packingGuideText(
     ..writeln(
       l10n.replenishmentPackingSummary(result.cartons.length, result.totalJars),
     );
-  for (final carton in result.cartons) {
-    out
-      ..writeln()
-      ..writeln(
+  final ar = l10n.localeName == 'ar';
+  for (final group in groupIdentical(result.cartons, cartonSignature)) {
+    final carton = group.first;
+    out.writeln();
+    if (group.length == 1) {
+      out.writeln(
         l10n.replenishmentCartonTitle(
           carton.number,
           _typeLabel(l10n, carton.type),
           _fillLabel(l10n, carton),
         ),
       );
-    for (final line in carton.lines) {
-      out.writeln('- ${line.name} × ${line.qty}');
+      for (final line in carton.lines) {
+        out.writeln('- ${line.name} × ${line.qty}');
+      }
+    } else {
+      final numbers = cartonNumbersLabel([for (final c in group) c.number]);
+      final label = _groupTitle(l10n, group, ar: ar).replaceAll(' · ', ', ');
+      out.writeln(
+        ar ? 'الكراتين $numbers ($label)' : 'Cartons $numbers ($label)',
+      );
+      final each = ar ? 'كل كرتونة' : 'each';
+      for (final line in carton.lines) {
+        out.writeln('- ${line.name} × ${line.qty} $each');
+      }
     }
   }
   if (result.unpacked.isNotEmpty) {
@@ -104,6 +137,18 @@ class PackingGuideSheet extends ConsumerWidget {
     void toggle(String key) {
       final next = {...ticked.where(keys.contains)};
       if (!next.remove(key)) next.add(key);
+      ref.read(packedProvider.notifier).state = next;
+    }
+
+    final groups = groupIdentical(result.cartons, cartonSignature);
+    void toggleAll(List<Carton> group) {
+      final groupKeys = [for (final c in group) cartonPackKey(c)];
+      final next = {...ticked.where(keys.contains)};
+      if (groupKeys.every(next.contains)) {
+        next.removeAll(groupKeys);
+      } else {
+        next.addAll(groupKeys);
+      }
       ref.read(packedProvider.notifier).state = next;
     }
 
@@ -192,15 +237,10 @@ class PackingGuideSheet extends ConsumerWidget {
                         : null,
                   ),
                   const SizedBox(height: 4),
-                  // Still to pack, in order; ticked cartons leave this list.
-                  for (var i = 0; i < result.cartons.length; i++)
-                    if (!ticked.contains(keys[i]))
-                      _CartonCard(
-                        key: ValueKey(keys[i]),
-                        carton: result.cartons[i],
-                        packed: false,
-                        onToggle: () => toggle(keys[i]),
-                      ),
+                  // Still to pack, in order; fully ticked groups leave this list.
+                  for (final group in groups)
+                    if (!_allTicked(group, ticked))
+                      _groupWidget(context, group, ticked, toggle, toggleAll),
                   if (result.unpacked.isNotEmpty)
                     Card(
                       color: theme.colorScheme.tertiaryContainer,
@@ -221,13 +261,14 @@ class PackingGuideSheet extends ConsumerWidget {
                     ),
                   DoneCartonsSection(
                     children: [
-                      for (var i = 0; i < result.cartons.length; i++)
-                        if (ticked.contains(keys[i]))
-                          _CartonCard(
-                            key: ValueKey(keys[i]),
-                            carton: result.cartons[i],
-                            packed: true,
-                            onToggle: () => toggle(keys[i]),
+                      for (final group in groups)
+                        if (_allTicked(group, ticked))
+                          _groupWidget(
+                            context,
+                            group,
+                            ticked,
+                            toggle,
+                            toggleAll,
                           ),
                     ],
                   ),
@@ -263,6 +304,47 @@ class PackingGuideSheet extends ConsumerWidget {
       ),
     );
   }
+}
+
+bool _allTicked(List<Carton> group, Set<String> ticked) =>
+    group.every((c) => ticked.contains(cartonPackKey(c)));
+
+/// A single carton as before; a run of identical ones as one group card.
+Widget _groupWidget(
+  BuildContext context,
+  List<Carton> group,
+  Set<String> ticked,
+  void Function(String key) toggle,
+  void Function(List<Carton> group) toggleAll,
+) {
+  if (group.length == 1) {
+    final carton = group.first;
+    final key = cartonPackKey(carton);
+    return _CartonCard(
+      key: ValueKey(key),
+      carton: carton,
+      packed: ticked.contains(key),
+      onToggle: () => toggle(key),
+    );
+  }
+  final l10n = context.l10n;
+  final ar = Localizations.localeOf(context).languageCode == 'ar';
+  return CartonGroupCard(
+    key: ValueKey('group:${cartonPackKey(group.first)}'),
+    title: _groupTitle(l10n, group, ar: ar),
+    numbersLabel: cartonNumbersLabel([for (final c in group) c.number]),
+    lines: [for (final l in group.first.lines) '${l.name} × ${l.qty}'],
+    members: [
+      for (final c in group)
+        CartonGroupMember(
+          number: c.number,
+          ticked: ticked.contains(cartonPackKey(c)),
+        ),
+    ],
+    onToggleMember: (i) => toggle(cartonPackKey(group[i])),
+    onToggleAll: () => toggleAll(group),
+    packedLabel: (t, n) => ar ? '$t من $n جاهزة' : '$t of $n packed',
+  );
 }
 
 /// "3 of 7 cartons packed", a bar, and a way to start over.
