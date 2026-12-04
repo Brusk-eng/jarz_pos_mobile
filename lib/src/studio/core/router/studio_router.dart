@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../features/assistant/assistant_routes.dart';
 import '../../features/calendar/calendar_routes.dart';
 import '../../features/inbox/inbox_routes.dart';
 import '../../features/pieces/pieces_routes.dart';
@@ -121,6 +122,7 @@ final studioRouterProvider = Provider<GoRouter>((ref) {
       // paths. `/prep/:token` is public: the redirect lets it through.
       ...shootsRoutes(),
       ...assetsRoutes(),
+      ...assistantRoutes(),
       StatefulShellRoute.indexedStack(
         builder: (_, _, shell) => StudioShellScaffold(navigationShell: shell),
         branches: [

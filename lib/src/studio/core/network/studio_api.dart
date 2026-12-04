@@ -34,6 +34,18 @@ abstract class StudioApi extends StudioApiEndpoints {
   /// what that write changes; no screen does it itself.
   Stream<String> get writes => _writes.stream;
 
+  /// Like [call], with its own send / receive timeouts for the few calls that
+  /// legitimately take long (the assistant's model calls). The default
+  /// implementation ignores the timeouts; [DioStudioApi] applies them to that
+  /// one request only. Other Studio calls keep the Dio's defaults.
+  Future<dynamic> callWith(
+    String method, {
+    Map<String, dynamic>? params,
+    bool get = false,
+    Duration? sendTimeout,
+    Duration? receiveTimeout,
+  }) => call(method, params: params, get: get);
+
   /// Called by an implementation after a call succeeded.
   void announceCall(String method) {
     final key = method.startsWith(studioMethodPrefix)
@@ -82,6 +94,15 @@ class DioStudioApi extends StudioApi {
     String method, {
     Map<String, dynamic>? params,
     bool get = false,
+  }) => callWith(method, params: params, get: get);
+
+  @override
+  Future<dynamic> callWith(
+    String method, {
+    Map<String, dynamic>? params,
+    bool get = false,
+    Duration? sendTimeout,
+    Duration? receiveTimeout,
   }) async {
     final wire = <String, dynamic>{
       // Lists and objects travel as JSON strings, like materials_repository.
@@ -93,16 +114,28 @@ class DioStudioApi extends StudioApi {
     try {
       Response<dynamic> response;
       try {
-        response = await _send(method, wire, get);
+        response = await _send(method, wire, get, sendTimeout, receiveTimeout);
       } on DioException catch (e) {
         if (get && _isGatewayError(e)) {
           // A read behind a restarting or overloaded server: one quiet retry.
           await Future<void>.delayed(retryDelay);
-          response = await _send(method, wire, get);
+          response = await _send(
+            method,
+            wire,
+            get,
+            sendTimeout,
+            receiveTimeout,
+          );
         } else if (!get && _isCsrfError(e)) {
           // A stale CSRF token: fetch a fresh one and send the request once more.
           await sessionMe();
-          response = await _send(method, wire, get);
+          response = await _send(
+            method,
+            wire,
+            get,
+            sendTimeout,
+            receiveTimeout,
+          );
         } else {
           rethrow;
         }
@@ -123,16 +156,30 @@ class DioStudioApi extends StudioApi {
   Future<Response<dynamic>> _send(
     String method,
     Map<String, dynamic> wire,
-    bool get,
-  ) {
-    if (get) return _dio.get('/api/method/$method', queryParameters: wire);
+    bool get, [
+    Duration? sendTimeout,
+    Duration? receiveTimeout,
+  ]) {
+    if (get) {
+      return _dio.get(
+        '/api/method/$method',
+        queryParameters: wire,
+        options: receiveTimeout == null
+            ? null
+            : Options(receiveTimeout: receiveTimeout),
+      );
+    }
     final token = _csrfToken;
     return _dio.post(
       '/api/method/$method',
       data: wire,
-      options: token == null
+      options: token == null && sendTimeout == null && receiveTimeout == null
           ? null
-          : Options(headers: {'X-Frappe-CSRF-Token': token}),
+          : Options(
+              headers: token == null ? null : {'X-Frappe-CSRF-Token': token},
+              sendTimeout: sendTimeout,
+              receiveTimeout: receiveTimeout,
+            ),
     );
   }
 }

@@ -10,6 +10,8 @@ import '../../../core/roles/studio_role.dart';
 import '../../../core/theme/studio_tokens.dart';
 import '../../../shared/studio_async_view.dart';
 import '../../../shared/view_edit_scaffold.dart';
+import '../../assistant/presentation/assistant_screen.dart';
+import '../../assistant/presentation/assistant_strings.dart';
 import '../../session/state/studio_session_notifier.dart';
 import '../../walkthrough/walkthrough_sheet.dart';
 import '../../walkthrough/walkthrough_strings.dart';
@@ -120,6 +122,16 @@ class StudioMoreScreen extends ConsumerWidget {
           title: Text(_labelOf(t, item)),
           trailing: const _Chevron(),
           onTap: () => context.go(_moreRoutes[item]!),
+        ),
+      // Only roles with a Studio role have the assistant (the server refuses
+      // the rest).
+      if (role != null)
+        ListTile(
+          key: const ValueKey('more-assistant'),
+          leading: const Icon(Icons.auto_awesome, color: StudioColors.deepPlum),
+          title: Text(StudioAssistantStrings.of(context).studioAssistantMore),
+          trailing: const _Chevron(),
+          onTap: () => context.push(studioAssistantRoute),
         ),
       ListTile(
         key: const ValueKey('more-notifications'),

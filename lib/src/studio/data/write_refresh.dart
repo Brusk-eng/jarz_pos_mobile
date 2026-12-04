@@ -168,6 +168,22 @@ final Map<String, List<ProviderOrFamily>> studioWriteRefreshes = () {
     'pieces.unpark': piece,
     'pieces.update': piece,
     'pieces.create': piece,
+    // The assistant posts through those endpoints in-process, so the app sees
+    // only this call: refresh everything a confirmed draft can change.
+    // Posts and the calendar, the review queue and versions, decisions, paid
+    // and results too: the assistant can touch all of them.
+    'assistant.confirm': [
+      ...idea,
+      ...shot,
+      ...task,
+      ...reference,
+      ...pieces,
+      ...posts,
+      ...reviewed,
+      decisionProvider,
+      ...paid,
+      ...read,
+    ],
   };
 }();
 

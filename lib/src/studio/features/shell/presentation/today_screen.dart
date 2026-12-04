@@ -1,11 +1,14 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../../core/l10n/studio_strings.dart';
 import '../../../core/router/studio_screen.dart';
 import '../../../shared/view_edit_scaffold.dart';
 import '../../inbox/presentation/inbox_strings.dart';
 import '../../review/data/review_repository.dart';
+import '../../assistant/presentation/assistant_screen.dart';
+import '../../assistant/presentation/assistant_strings.dart';
 import '../../today/data/today_repository.dart';
 import '../../today/presentation/day_bar.dart';
 import '../../today/presentation/task_form.dart';
@@ -40,6 +43,15 @@ class StudioTodayScreen extends ConsumerWidget {
       screen: StudioScreen.today,
       showLanguageSwitch: true,
       actions: [
+        if (role != null)
+          IconButton(
+            key: const ValueKey('today-assistant'),
+            tooltip: StudioAssistantStrings.of(
+              context,
+            ).studioAssistantTodayTooltip,
+            icon: const Icon(Icons.mic_none),
+            onPressed: () => context.push(studioAssistantRoute),
+          ),
         if (wide && !other && canAddTasks(role))
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 8),
