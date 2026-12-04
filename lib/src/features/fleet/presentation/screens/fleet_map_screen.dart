@@ -11,6 +11,7 @@ import '../../../../core/network/user_service.dart';
 import '../../../../core/router.dart';
 import '../../../../core/widgets/app_drawer.dart';
 import '../../../geo/presentation/widgets/location_preview_map.dart';
+import '../../../../theme/pos_theme.dart';
 import '../../data/models/courier_tracking_models.dart';
 import '../../data/models/fleet_models.dart';
 import '../../state/courier_tracking_providers.dart';
@@ -34,6 +35,11 @@ const Duration _kTickInterval = Duration(seconds: 10);
 /// From this width the courier list sits beside the map instead of in a
 /// bottom sheet over it (tablets, desktop web).
 const double _kSidePanelBreakpoint = 900;
+
+/// Phone sheet heights: resting (the list), and with a courier selected —
+/// tall enough to show the first one or two orders in hand.
+const double _kSheetRest = 0.34;
+const double _kSheetSelected = 0.52;
 
 /// Dispatcher view of where every working courier is right now.
 class FleetMapScreen extends ConsumerStatefulWidget {
@@ -66,6 +72,10 @@ class _FleetMapScreenState extends ConsumerState<FleetMapScreen>
 
   /// The latest courier list, for the route timer (which has no build).
   List<CourierPosition> _lastCouriers = const [];
+
+  /// The unlocated set the manager dismissed the pill for. A different set
+  /// (someone new lost their fix) brings the pill back.
+  String? _dismissedUnlocated;
 
   @override
   void initState() {
@@ -191,13 +201,17 @@ class _FleetMapScreenState extends ConsumerState<FleetMapScreen>
 
     return Column(
       children: [
+        // The legend lives in the status bar: inline on a wide screen, behind
+        // an info button on a phone, so the map keeps the height.
         FleetStatusBar(
           snapshot: snapshot,
           now: _now,
           isRefreshing: state.isRefreshing,
           refreshFailed: state.isShowingStaleAfterFailure,
+          trailing: MediaQuery.sizeOf(context).width >= _kSidePanelBreakpoint
+              ? FleetInlineLegend(ttl: snapshot.ttl)
+              : FleetLegendButton(ttl: snapshot.ttl),
         ),
-        FleetLegend(ttl: snapshot.ttl),
         Expanded(child: _buildContent(context, snapshot)),
       ],
     );
@@ -263,6 +277,23 @@ class _FleetMapScreenState extends ConsumerState<FleetMapScreen>
               ),
             ),
           ),
+        if (emptyReason == null &&
+            unlocated.isNotEmpty &&
+            _unlocatedSignature(unlocated) != _dismissedUnlocated)
+          PositionedDirectional(
+            top: 10,
+            start: 10,
+            end: 10,
+            child: Align(
+              alignment: AlignmentDirectional.topStart,
+              child: FleetUnlocatedBanner(
+                couriers: unlocated,
+                onDismiss: () => setState(
+                  () => _dismissedUnlocated = _unlocatedSignature(unlocated),
+                ),
+              ),
+            ),
+          ),
       ],
     );
 
@@ -301,8 +332,6 @@ class _FleetMapScreenState extends ConsumerState<FleetMapScreen>
 
     return Column(
       children: [
-        if (unlocated.isNotEmpty && emptyReason == null)
-          FleetUnlocatedBanner(couriers: unlocated),
         Expanded(
           child: LayoutBuilder(
             builder: (context, constraints) {
@@ -310,7 +339,7 @@ class _FleetMapScreenState extends ConsumerState<FleetMapScreen>
                 return Row(
                   children: [
                     SizedBox(
-                      width: 380,
+                      width: (constraints.maxWidth * 0.3).clamp(360.0, 420.0),
                       child: Material(
                         color: Theme.of(context).colorScheme.surface,
                         child: panel(header: const SizedBox(height: 8)),
@@ -326,21 +355,40 @@ class _FleetMapScreenState extends ConsumerState<FleetMapScreen>
                   Positioned.fill(child: map),
                   DraggableScrollableSheet(
                     controller: _sheetController,
-                    initialChildSize: 0.34,
+                    initialChildSize: _kSheetRest,
                     minChildSize: 0.12,
                     maxChildSize: 0.9,
                     snap: true,
-                    snapSizes: const [0.34, 0.6],
-                    builder: (context, controller) => Material(
-                      elevation: 8,
-                      color: Theme.of(context).colorScheme.surface,
-                      borderRadius: const BorderRadius.vertical(
-                        top: Radius.circular(20),
+                    snapSizes: const [_kSheetRest, _kSheetSelected],
+                    // A white card with a hairline and a soft lift, not a
+                    // Material elevation: the physical shadow read as a dark
+                    // band along the rounded top edge.
+                    builder: (context, controller) => DecoratedBox(
+                      decoration: const BoxDecoration(
+                        color: Colors.white,
+                        borderRadius: BorderRadius.vertical(
+                          top: Radius.circular(20),
+                        ),
+                        border: Border(top: BorderSide(color: PosBrand.line)),
+                        boxShadow: [
+                          BoxShadow(
+                            color: Color(0x14000000),
+                            blurRadius: 14,
+                            offset: Offset(0, -2),
+                          ),
+                        ],
                       ),
-                      clipBehavior: Clip.antiAlias,
-                      child: panel(
-                        controller: controller,
-                        header: const SheetHandle(),
+                      child: ClipRRect(
+                        borderRadius: const BorderRadius.vertical(
+                          top: Radius.circular(20),
+                        ),
+                        child: Material(
+                          type: MaterialType.transparency,
+                          child: panel(
+                            controller: controller,
+                            header: const SheetHandle(),
+                          ),
+                        ),
                       ),
                     ),
                   ),
@@ -355,10 +403,7 @@ class _FleetMapScreenState extends ConsumerState<FleetMapScreen>
 
   /// Path, stops, numbered order pins, and (for a courier with no live fix)
   /// the last place the path saw them.
-  List<Widget> _selectionLayers(
-    CourierPosition courier,
-    CourierRoute? route,
-  ) {
+  List<Widget> _selectionLayers(CourierPosition courier, CourierRoute? route) {
     final path = route?.pathForDrawing() ?? const <LatLng>[];
     final lastKnown = courier.point == null && path.isNotEmpty
         ? path.last
@@ -384,10 +429,7 @@ class _FleetMapScreenState extends ConsumerState<FleetMapScreen>
               point: lastKnown,
               width: 30,
               height: 30,
-              child: const Opacity(
-                opacity: 0.55,
-                child: ReplayCourierMarker(),
-              ),
+              child: const Opacity(opacity: 0.55, child: ReplayCourierMarker()),
             ),
         ],
       ),
@@ -410,9 +452,10 @@ class _FleetMapScreenState extends ConsumerState<FleetMapScreen>
     });
     _frameCourier(courier);
     _startRouteTimer();
-    if (_sheetController.isAttached && _sheetController.size < 0.45) {
+    if (_sheetController.isAttached &&
+        _sheetController.size < _kSheetSelected) {
       _sheetController.animateTo(
-        0.45,
+        _kSheetSelected,
         duration: const Duration(milliseconds: 220),
         curve: Curves.easeOutCubic,
       );
@@ -490,6 +533,9 @@ class _FleetMapScreenState extends ConsumerState<FleetMapScreen>
       // Not laid out yet.
     }
   }
+
+  String _unlocatedSignature(List<CourierPosition> unlocated) =>
+      (unlocated.map((courier) => courier.id).toList()..sort()).join('|');
 
   /// Re-resolves the selection against the latest poll. A courier who loses
   /// their fix stays selected: the list still holds them, and their path and

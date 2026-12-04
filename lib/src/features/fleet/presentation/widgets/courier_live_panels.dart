@@ -38,7 +38,8 @@ Duration? courierStatusAge(CourierPosition courier, DateTime now) {
     final asOf = courier.branchAsOf;
     final elapsed = now.difference(courier.fetchedAt);
     final age = asOf != null
-        ? asOf.difference(since) + (elapsed.isNegative ? Duration.zero : elapsed)
+        ? asOf.difference(since) +
+              (elapsed.isNegative ? Duration.zero : elapsed)
         : now.difference(since);
     return age.isNegative ? Duration.zero : age;
   }
@@ -52,7 +53,11 @@ Duration? courierStatusAge(CourierPosition courier, DateTime now) {
 /// The courier's state chip: the server's status when it sent one, else the
 /// old freshness bucket (an older server), else "offline".
 class CourierStateBadge extends StatelessWidget {
-  const CourierStateBadge({super.key, required this.courier, required this.now});
+  const CourierStateBadge({
+    super.key,
+    required this.courier,
+    required this.now,
+  });
 
   final CourierPosition courier;
   final DateTime now;
@@ -177,9 +182,7 @@ class _CourierRow extends StatelessWidget {
     final status = courier.effectiveStatus;
     final dotColor = status != null
         ? courierStatusColor(status)
-        : fleetFreshnessColor(
-            courier.freshnessAt(now) ?? FleetFreshness.stale,
-          );
+        : fleetFreshnessColor(courier.freshnessAt(now) ?? FleetFreshness.stale);
     final today = courier.today;
     final name = courier.displayName.isEmpty
         ? context.l10n.commonNotSpecified
@@ -196,10 +199,7 @@ class _CourierRow extends StatelessWidget {
               backgroundColor: dotColor.withValues(alpha: 0.12),
               child: Text(
                 name.characters.first.toUpperCase(),
-                style: TextStyle(
-                  color: dotColor,
-                  fontWeight: FontWeight.w800,
-                ),
+                style: TextStyle(color: dotColor, fontWeight: FontWeight.w800),
               ),
             ),
             const SizedBox(width: 12),
@@ -342,65 +342,79 @@ class CourierDetailPanel extends StatelessWidget {
               ),
             ),
             CourierStateBadge(courier: courier, now: now),
+            if (onReplay != null)
+              IconButton(
+                tooltip: labels.replayDay,
+                visualDensity: VisualDensity.compact,
+                icon: const Icon(
+                  Icons.replay_circle_filled_outlined,
+                  size: 20,
+                  color: PosBrand.plum,
+                ),
+                onPressed: onReplay,
+              ),
             IconButton(
               tooltip: l10n.commonClose,
+              visualDensity: VisualDensity.compact,
               icon: const Icon(Icons.close, size: 20),
               onPressed: onClose,
             ),
           ],
         ),
-        _InfoRow(
-          label: l10n.fleetBranchLabel,
-          value: courier.branch.isEmpty ? l10n.fleetBranchUnknown : courier.branch,
-        ),
-        _InfoRow(
-          label: l10n.fleetLastFixLabel,
-          value: fleetRelativeAge(l10n, age),
-          valueColor: freshness == null ? null : fleetFreshnessColor(freshness),
-        ),
-        _InfoRow(
-          label: l10n.fleetAccuracyLabel,
-          value: accuracy == null
-              ? l10n.fleetAccuracyUnknown
-              : l10n.fleetAccuracyValue(formatCount(context, accuracy.round())),
+        // One compact line of facts instead of a three-row table, so the
+        // orders in hand fit in the sheet's resting height on a phone.
+        Wrap(
+          spacing: 14,
+          runSpacing: 2,
+          children: [
+            _InfoPair(
+              label: l10n.fleetBranchLabel,
+              value: courier.branch.isEmpty
+                  ? l10n.fleetBranchUnknown
+                  : courier.branch,
+            ),
+            _InfoPair(
+              label: l10n.fleetLastFixLabel,
+              value: fleetRelativeAge(l10n, age),
+              valueColor: freshness == null
+                  ? null
+                  : fleetFreshnessColor(freshness),
+            ),
+            _InfoPair(
+              label: l10n.fleetAccuracyLabel,
+              value: accuracy == null
+                  ? l10n.fleetAccuracyUnknown
+                  : l10n.fleetAccuracyValue(
+                      formatCount(context, accuracy.round()),
+                    ),
+            ),
+          ],
         ),
         if (today != null) ...[
-          const SizedBox(height: 10),
+          const SizedBox(height: 8),
           Wrap(
-            spacing: 8,
-            runSpacing: 8,
+            spacing: 6,
+            runSpacing: 6,
             children: [
-              TrackingStat(
-                label: labels.deliveredLabel,
-                value: '${today.delivered}',
+              TrackingPill(
+                label: labels.delivered(today.delivered),
                 color: kTrackingGood,
                 icon: Icons.check_circle_outline,
               ),
-              TrackingStat(
-                label: labels.failedLabel,
-                value: '${today.failed}',
-                color: today.failed > 0 ? kTrackingBad : null,
+              TrackingPill(
+                label: labels.failed(today.failed),
+                color: today.failed > 0 ? kTrackingBad : kFleetUnknownColor,
                 icon: Icons.cancel_outlined,
               ),
-              TrackingStat(
-                label: labels.distance,
-                value: labels.km(today.distanceMeters),
+              TrackingPill(
+                label: labels.km(today.distanceMeters),
+                color: PosBrand.plum,
                 icon: Icons.route_outlined,
               ),
             ],
           ),
         ],
         const SizedBox(height: 12),
-        _RouteStatusLine(route: route),
-        if (onReplay != null) ...[
-          const SizedBox(height: 10),
-          FilledButton.tonalIcon(
-            onPressed: onReplay,
-            icon: const Icon(Icons.replay_circle_filled_outlined, size: 18),
-            label: Text(labels.replayDay),
-          ),
-        ],
-        const SizedBox(height: 14),
         Text(
           '${labels.ordersInHand} (${courier.orders.length})',
           style: theme.textTheme.titleSmall?.copyWith(
@@ -408,7 +422,7 @@ class CourierDetailPanel extends StatelessWidget {
             color: PosBrand.plum,
           ),
         ),
-        const SizedBox(height: 6),
+        const SizedBox(height: 4),
         if (courier.orders.isEmpty)
           Text(
             labels.noOrdersInHand,
@@ -425,6 +439,16 @@ class CourierDetailPanel extends StatelessWidget {
                 ? null
                 : () => onOrderTap!(courier.orders[i]),
           ),
+        const SizedBox(height: 12),
+        _RouteStatusLine(route: route),
+        if (onReplay != null) ...[
+          const SizedBox(height: 10),
+          FilledButton.tonalIcon(
+            onPressed: onReplay,
+            icon: const Icon(Icons.replay_circle_filled_outlined, size: 18),
+            label: Text(labels.replayDay),
+          ),
+        ],
       ],
     );
   }
@@ -535,9 +559,7 @@ class _OrderInHandTile extends StatelessWidget {
           children: [
             CircleAvatar(
               radius: 12,
-              backgroundColor: order.point == null
-                  ? kFleetUnknownColor
-                  : color,
+              backgroundColor: order.point == null ? kFleetUnknownColor : color,
               child: Text(
                 '$number',
                 style: const TextStyle(
@@ -553,7 +575,9 @@ class _OrderInHandTile extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    order.customerName.isEmpty ? order.invoice : order.customerName,
+                    order.customerName.isEmpty
+                        ? order.invoice
+                        : order.customerName,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: theme.textTheme.bodyMedium?.copyWith(
@@ -606,8 +630,9 @@ class _OrderInHandTile extends StatelessWidget {
   }
 }
 
-class _InfoRow extends StatelessWidget {
-  const _InfoRow({required this.label, required this.value, this.valueColor});
+/// "Label value" on one line, for the compact facts row.
+class _InfoPair extends StatelessWidget {
+  const _InfoPair({required this.label, required this.value, this.valueColor});
 
   final String label;
   final String value;
@@ -616,31 +641,28 @@ class _InfoRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 3),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          SizedBox(
-            width: 96,
-            child: Text(
-              label,
-              style: theme.textTheme.bodySmall?.copyWith(
-                color: theme.colorScheme.outline,
-              ),
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Text(
+          label,
+          style: theme.textTheme.bodySmall?.copyWith(
+            color: theme.colorScheme.outline,
+          ),
+        ),
+        const SizedBox(width: 4),
+        Flexible(
+          child: Text(
+            value,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: theme.textTheme.bodySmall?.copyWith(
+              fontWeight: FontWeight.w700,
+              color: valueColor,
             ),
           ),
-          Expanded(
-            child: Text(
-              value,
-              style: theme.textTheme.bodySmall?.copyWith(
-                fontWeight: FontWeight.w600,
-                color: valueColor,
-              ),
-            ),
-          ),
-        ],
-      ),
+        ),
+      ],
     );
   }
 }

@@ -44,29 +44,35 @@ class CourierTrackingLabels {
     return _t('$text km', '$text كم');
   }
 
-  String clock(DateTime time) {
+  /// Formats with the screen's locale, then swaps the invisible spacing and
+  /// direction marks some locales put around "AM/PM" (U+202F, U+200F, ...)
+  /// for a plain space: not every bundled font has those glyphs, and a
+  /// missing one renders as a box after the time.
+  String _format(String pattern, DateTime value) {
+    String raw;
     try {
-      return DateFormat('h:mm a', localeName).format(time);
+      raw = DateFormat(pattern, localeName).format(value);
     } catch (_) {
-      return DateFormat('h:mm a').format(time);
+      raw = DateFormat(pattern).format(value);
     }
+    return cleanDateText(raw);
   }
 
-  String clockWithSeconds(DateTime time) {
-    try {
-      return DateFormat('h:mm:ss a', localeName).format(time);
-    } catch (_) {
-      return DateFormat('h:mm:ss a').format(time);
-    }
-  }
+  String clock(DateTime time) => _format('h:mm a', time);
 
-  String day(DateTime date) {
-    try {
-      return DateFormat('EEE d MMM yyyy', localeName).format(date);
-    } catch (_) {
-      return DateFormat('EEE d MMM yyyy').format(date);
-    }
-  }
+  String clockWithSeconds(DateTime time) => _format('h:mm:ss a', time);
+
+  String day(DateTime date) => _format('EEE d MMM yyyy', date);
+
+  /// Without the year, for tight headers.
+  String dayShort(DateTime date) => _format('EEE d MMM', date);
+
+  /// Date and time for a detail row: "3 Dec 2026, 10:05 AM" /
+  /// "3 ديسمبر 2026، 10:05 ص". Day-first in both, so the Arabic line has no
+  /// Latin comma stranded between right-to-left words.
+  String dateTime(DateTime value) => isArabic
+      ? _format("d MMMM y، h:mm a", value)
+      : _format('d MMM y, h:mm a', value);
 
   // ── live status ───────────────────────────────────────────────────────────
 
@@ -90,18 +96,19 @@ class CourierTrackingLabels {
       _t(n == 1 ? '1 order in hand' : '$n orders in hand', '$n طلب معه');
   String get ordersInHand => _t('Orders in hand', 'الطلبات معه');
   String get noOrdersInHand => _t('No orders in hand', 'لا توجد طلبات معه');
-  String get noCouriers => _t('No couriers on duty', 'لا يوجد مندوبون في الخدمة');
+  String get noCouriers =>
+      _t('No couriers on duty', 'لا يوجد مندوبون في الخدمة');
   String get todayRoute => _t("Today's route", 'مسار اليوم');
-  String get routeLoading => _t("Loading today's route…", 'جارٍ تحميل مسار اليوم…');
+  String get routeLoading =>
+      _t("Loading today's route…", 'جارٍ تحميل مسار اليوم…');
   String get routeFailed =>
       _t("Couldn't load today's route", 'تعذر تحميل مسار اليوم');
   String get routeEmpty =>
       _t('No route recorded yet today', 'لم يُسجَّل مسار اليوم بعد');
-  String get routeUnavailable => _t(
-    'Route needs a newer server',
-    'المسار يحتاج تحديث الخادم',
-  );
-  String outFor(Duration d) => _t('Out ${duration(d)}', 'خرج منذ ${duration(d)}');
+  String get routeUnavailable =>
+      _t('Route needs a newer server', 'المسار يحتاج تحديث الخادم');
+  String outFor(Duration d) =>
+      _t('Out ${duration(d)}', 'خرج منذ ${duration(d)}');
   String arrivedAt(DateTime t) => _t('Arrived ${clock(t)}', 'وصل ${clock(t)}');
   String get onTheWay => _t('On the way', 'في الطريق');
   String get noAddress => _t('No address', 'بدون عنوان');
@@ -131,6 +138,7 @@ class CourierTrackingLabels {
   String get outLabel => _t('Out', 'بالخارج');
   String get firstPing => _t('First ping', 'أول إشارة');
   String get lastPing => _t('Last ping', 'آخر إشارة');
+  String get pingSpan => _t('First – last ping', 'أول – آخر إشارة');
   String get play => _t('Play', 'تشغيل');
   String get pause => _t('Pause', 'إيقاف مؤقت');
   String get speed => _t('Playback speed', 'سرعة العرض');
@@ -201,3 +209,9 @@ class CourierTrackingLabels {
     return '$a – $b';
   }
 }
+
+/// Plain spaces instead of the narrow / no-break spaces and bidi marks intl
+/// can emit, so every glyph exists in the app's fonts.
+String cleanDateText(String text) => text
+    .replaceAll(RegExp('[\u202F\u00A0\u2009]'), ' ')
+    .replaceAll(RegExp('[\u200E\u200F\u061C]'), '');

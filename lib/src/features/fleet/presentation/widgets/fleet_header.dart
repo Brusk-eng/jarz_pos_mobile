@@ -14,12 +14,17 @@ class FleetStatusBar extends StatelessWidget {
     required this.now,
     required this.isRefreshing,
     required this.refreshFailed,
+    this.trailing,
   });
 
   final FleetSnapshot snapshot;
   final DateTime now;
   final bool isRefreshing;
   final bool refreshFailed;
+
+  /// Sits at the end of the first line: the legend (inline on a wide screen,
+  /// an info button on a phone).
+  final Widget? trailing;
 
   @override
   Widget build(BuildContext context) {
@@ -30,38 +35,45 @@ class FleetStatusBar extends StatelessWidget {
 
     return Container(
       width: double.infinity,
-      padding: const EdgeInsets.fromLTRB(16, 10, 16, 10),
+      padding: const EdgeInsetsDirectional.fromSTEB(16, 6, 4, 6),
       color: theme.colorScheme.surfaceContainerHighest,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Wrap(
-            spacing: 12,
-            runSpacing: 6,
-            crossAxisAlignment: WrapCrossAlignment.center,
+          Row(
             children: [
-              Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  const Icon(Icons.schedule, size: 16),
-                  const SizedBox(width: 6),
-                  Text(
-                    isRefreshing
-                        ? l10n.fleetUpdating
-                        : l10n.fleetUpdatedAgo(
-                            fleetRelativeAge(
-                              l10n,
-                              age.isNegative ? Duration.zero : age,
-                            ),
-                          ),
-                    style: theme.textTheme.bodySmall,
-                  ),
-                ],
+              Expanded(
+                child: Wrap(
+                  spacing: 12,
+                  runSpacing: 6,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  children: [
+                    Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        const Icon(Icons.schedule, size: 16),
+                        const SizedBox(width: 6),
+                        Text(
+                          isRefreshing
+                              ? l10n.fleetUpdating
+                              : l10n.fleetUpdatedAgo(
+                                  fleetRelativeAge(
+                                    l10n,
+                                    age.isNegative ? Duration.zero : age,
+                                  ),
+                                ),
+                          style: theme.textTheme.bodySmall,
+                        ),
+                      ],
+                    ),
+                    Text(
+                      l10n.fleetCouriersOnMap(snapshot.located.length),
+                      style: theme.textTheme.bodySmall,
+                    ),
+                  ],
+                ),
               ),
-              Text(
-                l10n.fleetCouriersOnMap(snapshot.located.length),
-                style: theme.textTheme.bodySmall,
-              ),
+              ?trailing,
             ],
           ),
           if (refreshFailed) ...[
@@ -200,12 +212,20 @@ class _LegendEntry extends StatelessWidget {
   }
 }
 
-/// Shown above the map when some couriers are reporting in but cannot be
-/// placed — otherwise they would silently vanish from the dispatcher's count.
+/// Compact pill over the map when some couriers are reporting in but cannot
+/// be placed — otherwise they would silently vanish from the dispatcher's
+/// count. One line, so the map keeps the screen; dismissible.
 class FleetUnlocatedBanner extends StatelessWidget {
-  const FleetUnlocatedBanner({super.key, required this.couriers});
+  const FleetUnlocatedBanner({
+    super.key,
+    required this.couriers,
+    this.onDismiss,
+  });
 
   final List<CourierPosition> couriers;
+
+  /// Shows a small close button when set.
+  final VoidCallback? onDismiss;
 
   @override
   Widget build(BuildContext context) {
@@ -216,37 +236,130 @@ class FleetUnlocatedBanner extends StatelessWidget {
         .where((name) => name.isNotEmpty)
         .toList();
 
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
-      color: kFleetUnknownColor.withValues(alpha: 0.10),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              const Icon(Icons.place, size: 16, color: kFleetUnknownColor),
-              const SizedBox(width: 6),
-              Expanded(
-                child: Text(
-                  l10n.fleetUnlocatedBanner(couriers.length),
-                  style: theme.textTheme.bodySmall,
-                ),
-              ),
-            ],
-          ),
-          if (names.isNotEmpty)
-            Padding(
-              padding: const EdgeInsetsDirectional.only(start: 22, top: 2),
-              child: Text(
-                l10n.fleetEmptyNoPositionsNames(names.join('، ')),
-                style: theme.textTheme.bodySmall?.copyWith(
-                  color: theme.textTheme.bodySmall?.color?.withValues(
-                    alpha: 0.75,
-                  ),
+    return Material(
+      color: theme.colorScheme.surface,
+      elevation: 0,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(16),
+        side: BorderSide(color: kFleetUnknownColor.withValues(alpha: 0.35)),
+      ),
+      child: Padding(
+        padding: EdgeInsetsDirectional.fromSTEB(
+          12,
+          6,
+          onDismiss == null ? 14 : 2,
+          6,
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Icon(Icons.place, size: 15, color: kFleetUnknownColor),
+            const SizedBox(width: 6),
+            Flexible(
+              child: Tooltip(
+                message: names.join('، '),
+                // Two short lines: the message in full, then who.
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      l10n.fleetUnlocatedBanner(couriers.length),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: theme.textTheme.labelSmall?.copyWith(
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    if (names.isNotEmpty)
+                      Text(
+                        l10n.fleetEmptyNoPositionsNames(names.join('، ')),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: theme.textTheme.labelSmall?.copyWith(
+                          color: theme.colorScheme.outline,
+                        ),
+                      ),
+                  ],
                 ),
               ),
             ),
+            if (onDismiss != null)
+              IconButton(
+                tooltip: l10n.commonClose,
+                visualDensity: VisualDensity.compact,
+                padding: EdgeInsets.zero,
+                constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
+                iconSize: 16,
+                icon: const Icon(Icons.close_rounded),
+                onPressed: onDismiss,
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// The legend as an info button: on a phone the three-line legend took a
+/// fifth of the screen, and it is read once, not every second.
+class FleetLegendButton extends StatelessWidget {
+  const FleetLegendButton({super.key, required this.ttl});
+
+  final Duration ttl;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    return MenuAnchor(
+      alignmentOffset: const Offset(0, 4),
+      menuChildren: [SizedBox(width: 280, child: FleetLegend(ttl: ttl))],
+      builder: (context, controller, _) => IconButton(
+        tooltip: l10n.fleetLegendTitle,
+        visualDensity: VisualDensity.compact,
+        icon: const Icon(Icons.info_outline, size: 20),
+        onPressed: () =>
+            controller.isOpen ? controller.close() : controller.open(),
+      ),
+    );
+  }
+}
+
+/// The legend's three dots on one line, for a wide screen's status bar.
+class FleetInlineLegend extends StatelessWidget {
+  const FleetInlineLegend({super.key, required this.ttl});
+
+  final Duration ttl;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    final ageingFrom = fleetFreshnessThreshold(
+      FleetFreshness.ageing,
+      ttl,
+    ).inMinutes;
+    final staleFrom = fleetFreshnessThreshold(
+      FleetFreshness.stale,
+      ttl,
+    ).inMinutes;
+    return Padding(
+      padding: const EdgeInsetsDirectional.only(end: 12),
+      child: Wrap(
+        spacing: 14,
+        runSpacing: 2,
+        children: [
+          _LegendEntry(
+            freshness: FleetFreshness.fresh,
+            label: l10n.fleetLegendFresh(ageingFrom),
+          ),
+          _LegendEntry(
+            freshness: FleetFreshness.ageing,
+            label: l10n.fleetLegendAgeing(ageingFrom, staleFrom),
+          ),
+          _LegendEntry(
+            freshness: FleetFreshness.stale,
+            label: l10n.fleetLegendStale(staleFrom),
+          ),
         ],
       ),
     );
@@ -365,11 +478,7 @@ class CourierPositionSheet extends StatelessWidget {
 }
 
 class _SheetRow extends StatelessWidget {
-  const _SheetRow({
-    required this.label,
-    required this.value,
-    this.valueColor,
-  });
+  const _SheetRow({required this.label, required this.value, this.valueColor});
 
   final String label;
   final String value;

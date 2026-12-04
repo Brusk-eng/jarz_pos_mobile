@@ -279,7 +279,6 @@ class _CourierDayReplayScreenState
                       ? () => _changeDay(_date.add(const Duration(days: 1)))
                       : null,
                 ),
-                const Divider(height: 1),
                 Expanded(child: _buildBody(context)),
               ],
             ),
@@ -398,16 +397,12 @@ class _CourierDayReplayScreenState
             ],
           );
         }
-        final mapHeight = (constraints.maxHeight * 0.42).clamp(200.0, 460.0);
+        final mapHeight = (constraints.maxHeight * 0.40).clamp(200.0, 460.0);
         return Column(
           children: [
-            SizedBox(
-              height: 74,
-              child: SingleChildScrollView(
-                scrollDirection: Axis.horizontal,
-                padding: const EdgeInsets.fromLTRB(12, 8, 12, 6),
-                child: totals,
-              ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(12, 10, 12, 8),
+              child: _ReplayTotals(route: route, compact: true),
             ),
             SizedBox(height: mapHeight, child: map),
             scrubber,
@@ -442,48 +437,103 @@ class _ReplayToolbar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final labels = CourierTrackingLabels.of(context);
+    final theme = Theme.of(context);
     final rtl = Directionality.of(context) == TextDirection.rtl;
+    final name = courierLabel;
+
+    // A full-width white band under the app bar (same surface, one hairline
+    // below), so the pickers read as part of the header, not a floating box.
     return Container(
-      color: Theme.of(context).colorScheme.surface,
-      padding: const EdgeInsets.fromLTRB(12, 8, 12, 8),
-      child: Wrap(
-        spacing: 8,
-        runSpacing: 8,
-        crossAxisAlignment: WrapCrossAlignment.center,
+      width: double.infinity,
+      decoration: const BoxDecoration(
+        color: Colors.white,
+        border: Border(bottom: BorderSide(color: PosBrand.line)),
+      ),
+      padding: const EdgeInsets.fromLTRB(12, 8, 4, 8),
+      child: Row(
         children: [
-          OutlinedButton.icon(
-            onPressed: onPickCourier,
-            icon: const Icon(Icons.person_search_outlined, size: 18),
-            label: Text(
-              courierLabel ?? labels.chooseCourier,
-              overflow: TextOverflow.ellipsis,
-            ),
-          ),
-          Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              IconButton(
-                tooltip: labels.previousDay,
-                onPressed: onPreviousDay,
-                icon: Icon(rtl ? Icons.chevron_right : Icons.chevron_left),
-              ),
-              Flexible(
-                child: TextButton.icon(
-                  onPressed: onPickDate,
-                  icon: const Icon(Icons.calendar_today_outlined, size: 16),
-                  label: Text(
-                    labels.day(date),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
+          Expanded(
+            child: Material(
+              color: PosBrand.blush.withValues(alpha: 0.55),
+              borderRadius: BorderRadius.circular(22),
+              child: InkWell(
+                borderRadius: BorderRadius.circular(22),
+                onTap: onPickCourier,
+                child: Padding(
+                  padding: const EdgeInsetsDirectional.fromSTEB(4, 4, 10, 4),
+                  child: Row(
+                    children: [
+                      CircleAvatar(
+                        radius: 15,
+                        backgroundColor: PosBrand.plum,
+                        child: name == null || name.isEmpty
+                            ? const Icon(
+                                Icons.person_search_outlined,
+                                size: 16,
+                                color: Colors.white,
+                              )
+                            : Text(
+                                name.characters.first.toUpperCase(),
+                                style: const TextStyle(
+                                  color: Colors.white,
+                                  fontWeight: FontWeight.w800,
+                                  fontSize: 13,
+                                ),
+                              ),
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Text(
+                          name ?? labels.chooseCourier,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: theme.textTheme.bodyMedium?.copyWith(
+                            fontWeight: FontWeight.w700,
+                            color: PosBrand.plum,
+                          ),
+                        ),
+                      ),
+                      const Icon(
+                        Icons.expand_more,
+                        size: 18,
+                        color: PosBrand.plum,
+                      ),
+                    ],
                   ),
                 ),
               ),
-              IconButton(
-                tooltip: labels.nextDay,
-                onPressed: onNextDay,
-                icon: Icon(rtl ? Icons.chevron_left : Icons.chevron_right),
+            ),
+          ),
+          const SizedBox(width: 4),
+          IconButton(
+            tooltip: labels.previousDay,
+            visualDensity: VisualDensity.compact,
+            onPressed: onPreviousDay,
+            icon: Icon(rtl ? Icons.chevron_right : Icons.chevron_left),
+          ),
+          // Sized to its text (capped), so the courier pill, not the date,
+          // gets the spare width.
+          ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 132),
+            child: TextButton(
+              onPressed: onPickDate,
+              style: TextButton.styleFrom(
+                padding: const EdgeInsets.symmetric(horizontal: 6),
+                foregroundColor: PosBrand.plum,
               ),
-            ],
+              child: Text(
+                labels.dayShort(date),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(fontWeight: FontWeight.w700),
+              ),
+            ),
+          ),
+          IconButton(
+            tooltip: labels.nextDay,
+            visualDensity: VisualDensity.compact,
+            onPressed: onNextDay,
+            icon: Icon(rtl ? Icons.chevron_left : Icons.chevron_right),
           ),
         ],
       ),
@@ -494,9 +544,12 @@ class _ReplayToolbar extends StatelessWidget {
 // ── totals ──────────────────────────────────────────────────────────────────
 
 class _ReplayTotals extends StatelessWidget {
-  const _ReplayTotals({required this.route});
+  const _ReplayTotals({required this.route, this.compact = false});
 
   final CourierRoute route;
+
+  /// Phone: four paired chips in a 2×2 grid that always fits the width.
+  final bool compact;
 
   @override
   Widget build(BuildContext context) {
@@ -505,6 +558,53 @@ class _ReplayTotals extends StatelessWidget {
     final delivered = route.orders.where((o) => o.isDelivered && !o.isFailed);
     final failed = route.orders.where((o) => o.isFailed);
     final first = route.firstTime, last = route.lastTime;
+    if (compact) {
+      final chips = [
+        TrackingStat(
+          label: labels.distance,
+          value: labels.km(totals.distanceMeters),
+          icon: Icons.route_outlined,
+        ),
+        TrackingStat(
+          label: '${labels.moving} / ${labels.stopped}',
+          value: labels.duration(Duration(seconds: totals.movingSeconds)),
+          color: kTrackingGood,
+          secondValue: labels.duration(
+            Duration(seconds: totals.stationarySeconds),
+          ),
+          secondColor: kTrackingWarn,
+          icon: Icons.two_wheeler,
+        ),
+        TrackingStat(
+          label: '${labels.deliveredLabel} / ${labels.failedLabel}',
+          value: '${delivered.length}',
+          color: kTrackingGood,
+          secondValue: '${failed.length}',
+          secondColor: failed.isEmpty ? null : kTrackingBad,
+          icon: Icons.check_circle_outline,
+        ),
+        TrackingStat(
+          label: labels.pingSpan,
+          value: first == null ? '—' : labels.clock(first),
+          secondValue: last == null ? '—' : labels.clock(last),
+          separator: ' – ',
+          icon: Icons.schedule,
+        ),
+      ];
+      return LayoutBuilder(
+        builder: (context, constraints) {
+          const gap = 8.0;
+          final cell = (constraints.maxWidth - gap) / 2;
+          return Wrap(
+            spacing: gap,
+            runSpacing: gap,
+            children: [
+              for (final chip in chips) SizedBox(width: cell, child: chip),
+            ],
+          );
+        },
+      );
+    }
     return Wrap(
       spacing: 8,
       runSpacing: 8,
@@ -620,7 +720,7 @@ class _ReplayMap extends StatelessWidget {
               if (orders[i].point != null)
                 Marker(
                   point: orders[i].point!,
-                  width: 72,
+                  width: 104,
                   height: 50,
                   alignment: Alignment.topCenter,
                   child: OrderPinMarker(
@@ -630,6 +730,9 @@ class _ReplayMap extends StatelessWidget {
                       failed: orders[i].isFailed,
                     ),
                     caption: _orderCaption(labels, orders[i]),
+                    captionIcon: orders[i].failedAt != null
+                        ? Icons.close
+                        : (orders[i].deliveredAt != null ? Icons.check : null),
                     onTap: () {
                       final order = orders[i];
                       final at =
@@ -673,9 +776,9 @@ class _ReplayMap extends StatelessWidget {
 
   String? _orderCaption(CourierTrackingLabels labels, RouteOrder order) {
     final failed = order.failedAt;
-    if (failed != null) return '✕ ${labels.clock(failed)}';
+    if (failed != null) return labels.clock(failed);
     final delivered = order.deliveredAt;
-    if (delivered != null) return '✓ ${labels.clock(delivered)}';
+    if (delivered != null) return labels.clock(delivered);
     return null;
   }
 }
@@ -706,8 +809,7 @@ class _Scrubber extends StatelessWidget {
     final labels = CourierTrackingLabels.of(context);
     final theme = Theme.of(context);
     final first = route.firstTime, last = route.lastTime;
-    final canPlay =
-        first != null && last != null && last.isAfter(first);
+    final canPlay = first != null && last != null && last.isAfter(first);
 
     return Container(
       color: theme.colorScheme.surface,
@@ -871,7 +973,9 @@ class _TimelineTile extends StatelessWidget {
     final (icon, color, title, subtitle) = _describe(labels, l10n);
 
     return Material(
-      color: isActive ? PosBrand.blush.withValues(alpha: 0.6) : Colors.transparent,
+      color: isActive
+          ? PosBrand.blush.withValues(alpha: 0.6)
+          : Colors.transparent,
       child: InkWell(
         onTap: onTap,
         child: IntrinsicHeight(
@@ -1055,9 +1159,9 @@ class _CourierPickerSheet extends StatelessWidget {
               padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
               child: Text(
                 labels.chooseCourier,
-                style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                  fontWeight: FontWeight.w800,
-                ),
+                style: Theme.of(
+                  context,
+                ).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800),
               ),
             ),
             Expanded(

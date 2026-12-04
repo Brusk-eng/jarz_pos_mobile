@@ -105,11 +105,7 @@ class TrackingPill extends StatelessWidget {
 
 /// Status chip for a live courier.
 class CourierStatusChip extends StatelessWidget {
-  const CourierStatusChip({
-    super.key,
-    required this.status,
-    this.since,
-  });
+  const CourierStatusChip({super.key, required this.status, this.since});
 
   final CourierLiveStatus status;
   final Duration? since;
@@ -137,12 +133,21 @@ class TrackingStat extends StatelessWidget {
     required this.value,
     this.color,
     this.icon,
+    this.secondValue,
+    this.secondColor,
+    this.separator = ' / ',
   });
 
   final String label;
   final String value;
   final Color? color;
   final IconData? icon;
+
+  /// A paired figure shown after [value] ("1h 25m / 35m"), each in its own
+  /// colour, so two related totals share one chip on a phone.
+  final String? secondValue;
+  final Color? secondColor;
+  final String separator;
 
   @override
   Widget build(BuildContext context) {
@@ -166,21 +171,45 @@ class TrackingStat extends StatelessWidget {
                 Icon(icon, size: 13, color: theme.colorScheme.outline),
                 const SizedBox(width: 4),
               ],
-              Text(
-                label,
-                style: theme.textTheme.labelSmall?.copyWith(
-                  color: theme.colorScheme.outline,
+              Flexible(
+                child: Text(
+                  label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: theme.textTheme.labelSmall?.copyWith(
+                    color: theme.colorScheme.outline,
+                  ),
                 ),
               ),
             ],
           ),
           const SizedBox(height: 2),
-          Text(
-            value,
-            style: theme.textTheme.titleSmall?.copyWith(
-              fontWeight: FontWeight.w800,
-              color: color ?? theme.colorScheme.onSurface,
-            ),
+          Wrap(
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              Text(
+                value,
+                style: theme.textTheme.titleSmall?.copyWith(
+                  fontWeight: FontWeight.w800,
+                  color: color ?? theme.colorScheme.onSurface,
+                ),
+              ),
+              if (secondValue != null) ...[
+                Text(
+                  separator,
+                  style: theme.textTheme.titleSmall?.copyWith(
+                    color: theme.colorScheme.outline,
+                  ),
+                ),
+                Text(
+                  secondValue!,
+                  style: theme.textTheme.titleSmall?.copyWith(
+                    fontWeight: FontWeight.w800,
+                    color: secondColor ?? theme.colorScheme.onSurface,
+                  ),
+                ),
+              ],
+            ],
           ),
         ],
       ),
@@ -223,12 +252,17 @@ class OrderPinMarker extends StatelessWidget {
     required this.number,
     required this.color,
     this.caption,
+    this.captionIcon,
     this.onTap,
   });
 
   final int number;
   final Color color;
   final String? caption;
+
+  /// Drawn before [caption] (delivered tick / failed cross). An icon rather
+  /// than a ✓ glyph, which the app's fonts do not all carry.
+  final IconData? captionIcon;
   final VoidCallback? onTap;
 
   @override
@@ -249,14 +283,27 @@ class OrderPinMarker extends StatelessWidget {
                 borderRadius: BorderRadius.circular(6),
                 border: Border.all(color: color.withValues(alpha: 0.5)),
               ),
-              child: Text(
-                caption!,
-                maxLines: 1,
-                style: TextStyle(
-                  fontSize: 10,
-                  fontWeight: FontWeight.w700,
-                  color: color,
-                ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  if (captionIcon != null) ...[
+                    Icon(captionIcon, size: 11, color: color),
+                    const SizedBox(width: 2),
+                  ],
+                  Flexible(
+                    child: Text(
+                      caption!,
+                      maxLines: 1,
+                      overflow: TextOverflow.clip,
+                      softWrap: false,
+                      style: TextStyle(
+                        fontSize: 10,
+                        fontWeight: FontWeight.w700,
+                        color: color,
+                      ),
+                    ),
+                  ),
+                ],
               ),
             ),
           Container(

@@ -80,7 +80,9 @@ class FleetMap extends StatelessWidget {
             for (final courier in _paintOrder(couriers))
               Marker(
                 point: courier.point!,
-                width: 132,
+                // Wide enough for "Firstname Lastname · 12 min"; the selected
+                // courier gets more room still.
+                width: courier.id == selectedId ? 240 : 180,
                 height: 54,
                 // Anchors the widget's bottom edge on the point, so the pin
                 // tip sits where the courier actually is.
@@ -174,7 +176,11 @@ class _CourierMarker extends StatelessWidget {
             color: color,
             size: isSelected ? 32 : 28,
             shadows: const [
-              Shadow(color: Colors.black38, blurRadius: 3, offset: Offset(0, 1)),
+              Shadow(
+                color: Colors.black38,
+                blurRadius: 3,
+                offset: Offset(0, 1),
+              ),
             ],
           ),
         ],

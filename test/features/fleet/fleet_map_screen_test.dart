@@ -225,10 +225,17 @@ void main() {
 
     expect(find.byType(FlutterMap), findsOneWidget);
     // The age rides on the label, so staleness survives a colour-blind reader.
-    expect(find.text('Ahmed · ${l10n.fleetAgeShortMinutes(1)}'), findsOneWidget);
+    expect(
+      find.text('Ahmed · ${l10n.fleetAgeShortMinutes(1)}'),
+      findsOneWidget,
+    );
     expect(find.text('Mona · ${l10n.fleetAgeShortMinutes(7)}'), findsOneWidget);
     expect(find.text(l10n.fleetCouriersOnMap(2)), findsOneWidget);
     // Legend thresholds come from the server's TTL (900 s → 5 / 10 min).
+    // On a narrow screen the legend sits behind the info button.
+    expect(find.text(l10n.fleetLegendFresh(5)), findsNothing);
+    await tester.tap(find.byTooltip(l10n.fleetLegendTitle));
+    await tester.pump();
     expect(find.text(l10n.fleetLegendFresh(5)), findsOneWidget);
     expect(find.text(l10n.fleetLegendStale(10)), findsOneWidget);
 

@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/localization/localization_extensions.dart';
-import '../../../core/localization/localized_formatters.dart';
 import '../../fleet/presentation/courier_tracking_labels.dart';
 import '../../fleet/presentation/courier_tracking_routes.dart';
 import '../../user_admin/presentation/widgets/user_admin_widgets.dart';
@@ -55,9 +54,9 @@ class _CourierAlertSheetState extends ConsumerState<CourierAlertSheet> {
             note: _note.text,
           );
       if (!mounted) return;
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(SnackBar(content: Text(context.l10n.courierAlertsUpdated)));
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(context.l10n.courierAlertsUpdated)),
+      );
       Navigator.of(context).pop(true);
     } catch (e) {
       if (!mounted) return;
@@ -157,7 +156,7 @@ class _CourierAlertSheetState extends ConsumerState<CourierAlertSheet> {
                 l10n.courierAlertsFieldDetected,
                 detected == null
                     ? null
-                    : formatDateTime(context, detected),
+                    : CourierTrackingLabels.of(context).dateTime(detected),
               ),
               row(
                 l10n.courierAlertsFieldStatus,
