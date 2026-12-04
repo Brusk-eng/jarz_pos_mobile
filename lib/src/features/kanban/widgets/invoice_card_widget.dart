@@ -1294,7 +1294,6 @@ class _InvoiceCardWidgetState extends ConsumerState<InvoiceCardWidget>
                                     ],
                                   ),
                                 ),
-                                const SizedBox(height: 2),
                                 Align(
                                   alignment: AlignmentDirectional.centerStart,
                                   child: OrderCallBadge(

@@ -128,10 +128,17 @@ class OrderCallBadge extends ConsumerWidget {
     final status = (overlay != null && overlay.callCount >= baseStatus.callCount)
         ? overlay
         : baseStatus;
-    return OrderCallChip(
-      state: state,
-      status: status,
-      onTap: () => showOrderCallsSheet(context, invoice),
+    if (chipKindFor(state, status) == OrderCallChipKind.hidden) {
+      return const SizedBox.shrink();
+    }
+    // The gap lives here, so a card without a chip keeps its old height.
+    return Padding(
+      padding: const EdgeInsetsDirectional.only(top: 2),
+      child: OrderCallChip(
+        state: state,
+        status: status,
+        onTap: () => showOrderCallsSheet(context, invoice),
+      ),
     );
   }
 }
