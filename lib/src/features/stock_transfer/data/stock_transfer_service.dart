@@ -142,6 +142,7 @@ class StockTransferService {
     String? postingDate,
     bool direct = false,
     String? cartonPlan,
+    bool checkDuplicates = false,
   }) async {
     final resp = await _dio.post(ApiEndpoints.submitTransfer, data: {
       'source_warehouse': sourceWarehouse,
@@ -153,6 +154,9 @@ class StockTransferService {
       if (direct) 'direct': 1,
       // JSON string of the carton packing plan (replenishment sends only).
       if (cartonPlan != null) 'carton_plan': cartonPlan,
+      // Ask the server to refuse (needs_confirmation) when this stock may
+      // already have moved; omitted otherwise so an older server is unaffected.
+      if (checkDuplicates) 'check_duplicates': 1,
     });
     final payload = resp.data;
     if (payload is Map && payload['message'] is Map) return Map<String, dynamic>.from(payload['message'] as Map);
@@ -338,16 +342,52 @@ class StockTransferService {
     String? reason,
     String? posProfile,
     String? actAs,
+    bool checkDuplicates = false,
+  }) async {
+    final outcome = await respondToHandoverChecked(
+      name: name,
+      action: action,
+      lines: lines,
+      reason: reason,
+      posProfile: posProfile,
+      actAs: actAs,
+      checkDuplicates: checkDuplicates,
+    );
+    return outcome.handover;
+  }
+
+  /// Like [respondToHandover], but also reports a `needs_confirmation` reply
+  /// (only possible with [checkDuplicates]); nothing was changed then.
+  Future<HandoverRespondOutcome> respondToHandoverChecked({
+    required String name,
+    required String action,
+    List<Map<String, dynamic>>? lines,
+    String? reason,
+    String? posProfile,
+    String? actAs,
+    bool checkDuplicates = false,
   }) async {
     final resp = await _dio.post(ApiEndpoints.stockHandoverRespond, data: {
       'name': name,
       'action': action,
       if (lines != null) 'lines': positiveHandoverLines(lines),
       if (reason != null && reason.trim().isNotEmpty) 'reason': reason.trim(),
+      if (checkDuplicates) 'check_duplicates': 1,
       ..._handoverScope(posProfile: posProfile, actAs: actAs),
     });
-    return _handoverFrom(resp.data);
+    final message = unwrapFrappeMap(resp.data);
+    if (_isTruthy(message['needs_confirmation'])) {
+      return HandoverRespondOutcome(
+        needsConfirmation: true,
+        possibleDuplicates:
+            PossibleDuplicate.listFrom(message['possible_duplicates']),
+      );
+    }
+    return HandoverRespondOutcome(handover: _handoverFrom(resp.data));
   }
+
+  static bool _isTruthy(Object? v) =>
+      v == true || v == 1 || v == '1' || v == 'true';
 
   Future<StockHandover?> cancelHandover({
     required String name,

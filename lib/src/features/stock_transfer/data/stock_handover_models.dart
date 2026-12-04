@@ -1043,7 +1043,15 @@ class TransferSubmitOutcome {
     this.handover,
     this.pending = false,
     this.direct = false,
+    this.needsConfirmation = false,
+    this.possibleDuplicates = const [],
   });
+
+  /// The server found this may already have been moved and posted NOTHING;
+  /// the caller must ask the user and re-send without `check_duplicates`.
+  /// An older server never sets it, so it stays false.
+  final bool needsConfirmation;
+  final List<PossibleDuplicate> possibleDuplicates;
 
   final String? stockEntry;
   final String? handover;
@@ -1060,8 +1068,94 @@ class TransferSubmitOutcome {
       // A handover name alone also means "not posted yet", whatever the flag.
       pending: _toBool(json['pending']) || handover != null,
       direct: _toBool(json['direct']),
+      needsConfirmation: _toBool(json['needs_confirmation']),
+      possibleDuplicates: PossibleDuplicate.listFrom(json['possible_duplicates']),
     );
   }
+}
+
+/// One item of a [PossibleDuplicate].
+class PossibleDuplicateItem {
+  const PossibleDuplicateItem({
+    required this.itemCode,
+    this.itemName = '',
+    this.qty = 0,
+  });
+
+  final String itemCode;
+  final String itemName;
+  final double qty;
+
+  String get label => itemName.isNotEmpty ? itemName : itemCode;
+
+  factory PossibleDuplicateItem.fromJson(Map<String, dynamic> json) =>
+      PossibleDuplicateItem(
+        itemCode: _toStr(json['item_code']),
+        itemName: _toStr(json['item_name']),
+        qty: _toDouble(json['qty']),
+      );
+}
+
+/// An earlier or pending move of the same stock, returned by the server when
+/// `check_duplicates` finds one. Parsed leniently: nothing here ever throws.
+class PossibleDuplicate {
+  const PossibleDuplicate({
+    this.reference = '',
+    this.doctype = '',
+    this.state = '',
+    this.createdAt,
+    this.postingDate,
+    this.by = '',
+    this.byName = '',
+    this.items = const [],
+  });
+
+  final String reference;
+  final String doctype;
+
+  /// `posted` or `pending`.
+  final String state;
+  final String? createdAt;
+  final String? postingDate;
+  final String by;
+  final String byName;
+  final List<PossibleDuplicateItem> items;
+
+  bool get isPending => state.toLowerCase() == 'pending';
+
+  /// Who did it: the full name when known, else the user id.
+  String get who => byName.isNotEmpty ? byName : by;
+
+  factory PossibleDuplicate.fromJson(Map<String, dynamic> json) =>
+      PossibleDuplicate(
+        reference: _toStr(json['reference']),
+        doctype: _toStr(json['doctype']),
+        state: _toStr(json['state']),
+        createdAt: _toOptStr(json['created_at']),
+        postingDate: _toOptStr(json['posting_date']),
+        by: _toStr(json['by']),
+        byName: _toStr(json['by_name']),
+        items: _maps(json['items'])
+            .map(PossibleDuplicateItem.fromJson)
+            .toList(),
+      );
+
+  static List<PossibleDuplicate> listFrom(Object? value) =>
+      _maps(value).map(PossibleDuplicate.fromJson).toList();
+}
+
+/// What `stock_handover.respond` answered: the handover, or (with
+/// `check_duplicates`) a request to confirm that nothing was changed for.
+class HandoverRespondOutcome {
+  const HandoverRespondOutcome({
+    this.handover,
+    this.needsConfirmation = false,
+    this.possibleDuplicates = const [],
+  });
+
+  final StockHandover? handover;
+  final bool needsConfirmation;
+  final List<PossibleDuplicate> possibleDuplicates;
 }
 
 double? _toOptDouble(Object? value) {

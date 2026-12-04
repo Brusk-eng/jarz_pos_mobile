@@ -10,6 +10,7 @@ import '../stock_handover_editor_screen.dart';
 import '../stock_transit_screen.dart';
 import 'handover_format.dart';
 import 'handover_named_send_strings.dart';
+import 'possible_duplicate_dialog.dart';
 import 'stock_handover_card.dart';
 
 /// Which handovers this user's screen lists. Managers (and anyone acting for
@@ -284,6 +285,8 @@ class _StockHandoverViewState extends ConsumerState<StockHandoverView>
       if (mounted) setState(() => _handled.add(h.name));
       ref.invalidate(stockHandoverListsProvider);
       ref.invalidate(transitBoardProvider);
+    } on _ConfirmCancelled {
+      // The user backed out at the duplicate warning: nothing changed.
     } catch (e) {
       if (!mounted) return;
       messenger.showSnackBar(
@@ -316,11 +319,27 @@ class _StockHandoverViewState extends ConsumerState<StockHandoverView>
     if (ok != true || !mounted) return;
     await _run(
       h,
-      (s) => s.respondToHandover(
-        name: h.name,
-        action: 'confirm',
-        posProfile: profile,
-      ),
+      (s) async {
+        final first = await s.respondToHandoverChecked(
+          name: h.name,
+          action: 'confirm',
+          posProfile: profile,
+          checkDuplicates: true,
+        );
+        if (!first.needsConfirmation) return first.handover;
+        if (!mounted) throw const _ConfirmCancelled();
+        final goAhead = await showPossibleDuplicateDialog(
+          context,
+          duplicates: first.possibleDuplicates,
+          confirming: true,
+        );
+        if (!goAhead) throw const _ConfirmCancelled();
+        return s.respondToHandover(
+          name: h.name,
+          action: 'confirm',
+          posProfile: profile,
+        );
+      },
       (result) => l10n.stockHandoverConfirmedSnack(
         handoverLtr(result?.stockEntry ?? '-'),
       ),
@@ -828,4 +847,9 @@ class _Message extends StatelessWidget {
     );
     return compact ? content : Center(child: content);
   }
+}
+
+/// Thrown inside a confirm call when the user cancels the duplicate warning.
+class _ConfirmCancelled implements Exception {
+  const _ConfirmCancelled();
 }

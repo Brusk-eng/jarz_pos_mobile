@@ -12,6 +12,7 @@ import '../data/stock_transfer_service.dart';
 import '../state/handover_badge.dart';
 import '../state/stock_handover_providers.dart';
 import 'widgets/handover_act_as.dart';
+import 'widgets/possible_duplicate_dialog.dart';
 import 'widgets/stock_handover_view.dart';
 import 'widgets/stock_transfer_history.dart';
 
@@ -872,14 +873,34 @@ class _FullTransferPanelState extends ConsumerState<_FullTransferPanel>
             ? formatPostingDateForApi(resolvedPostingDate)
             : formatPostingDateTimeForApi(chosen);
       }
-      final res = await service.submitTransfer(
+      // A manager's one-step post asks the server to check for a move of the
+      // same stock first; a possible duplicate comes back for confirmation.
+      var res = await service.submitTransfer(
         sourceWarehouse: sourceWarehouse!,
         targetWarehouse: targetWarehouse!,
         lines: payload,
         postingDate: postingDateStr,
         direct: direct,
+        checkDuplicates: direct,
       );
-      final outcome = TransferSubmitOutcome.fromJson(res);
+      var outcome = TransferSubmitOutcome.fromJson(res);
+      if (outcome.needsConfirmation) {
+        if (!mounted) return;
+        final goAhead = await showPossibleDuplicateDialog(
+          context,
+          duplicates: outcome.possibleDuplicates,
+          confirming: false,
+        );
+        if (!goAhead || !mounted) return;
+        res = await service.submitTransfer(
+          sourceWarehouse: sourceWarehouse!,
+          targetWarehouse: targetWarehouse!,
+          lines: payload,
+          postingDate: postingDateStr,
+          direct: direct,
+        );
+        outcome = TransferSubmitOutcome.fromJson(res);
+      }
       // A pair touching a branch is a pending handover now: nothing has moved
       // until the other side confirms, so there is no entry to name.
       messenger.showSnackBar(
