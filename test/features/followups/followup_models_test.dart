@@ -440,7 +440,7 @@ void main() {
     expect(item.replies[2].isStop, isTrue);
     expect(item.orders, hasLength(2));
     expect(item.orders.first.usedCode, isTrue);
-    expect(item.orders.first.displayId, '17901');
+    expect(item.orders.first.displayId, '#17901');
     expect(item.orders.last.displayId, 'SINV-2');
     expect(item.orders.last.grandTotal, 300);
     expect(item.reorderTotal, 700);

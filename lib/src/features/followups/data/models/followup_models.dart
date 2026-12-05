@@ -4,6 +4,8 @@
 // uses, because Frappe sends ints as bool / num / str depending on the field
 // type and leaves keys out when they are empty.
 
+import '../../../../core/utils/order_display_id.dart';
+
 /// Lenient int: `true`/`false`, `3`, `3.0`, `"3"`, `"3.0"`, `null`.
 int followupInt(dynamic value, {int fallback = 0}) {
   if (value == null) return fallback;
@@ -589,7 +591,7 @@ class FollowupSentOrder {
 
   /// What the user knows the order as: the website order number when there is
   /// one, the invoice name otherwise.
-  String get displayId => wooOrderId.isNotEmpty ? wooOrderId : invoice;
+  String get displayId => orderDisplayId(invoice, wooOrderId: wooOrderId);
 }
 
 List<T> _mapList<T>(dynamic value, T Function(Map) parse) => [

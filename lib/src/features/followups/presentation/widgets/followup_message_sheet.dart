@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../../../core/localization/localization_extensions.dart';
 import '../../../../core/localization/localized_formatters.dart';
+import '../../../../core/utils/order_display_id.dart';
 import '../../data/models/followup_models.dart';
 import 'followup_results_common.dart';
 
@@ -314,7 +315,7 @@ class FollowupOrderLine extends StatelessWidget {
                   Text(
                     order.wooOrderId.isNotEmpty
                         ? l10n.followupsWooOrder(order.wooOrderId)
-                        : order.invoice,
+                        : orderDisplayId(order.invoice),
                     style: theme.textTheme.bodyMedium?.copyWith(
                       fontWeight: FontWeight.w700,
                     ),

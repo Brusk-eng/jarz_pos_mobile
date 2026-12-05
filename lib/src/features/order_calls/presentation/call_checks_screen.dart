@@ -162,7 +162,7 @@ class _Body extends StatelessWidget {
           ListTile(
             dense: true,
             leading: const Icon(Icons.phone_disabled, color: Colors.red, size: 20),
-            title: Text('${o.invoice}  ·  ${o.customerName.isEmpty ? o.customer : o.customerName}'),
+            title: Text('${o.displayId}  ·  ${o.customerName.isEmpty ? o.customer : o.customerName}'),
             subtitle: Text([
               o.posProfile,
               if (o.dispatchedAt != null)

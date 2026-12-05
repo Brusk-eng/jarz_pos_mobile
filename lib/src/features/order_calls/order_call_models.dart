@@ -1,3 +1,5 @@
+import '../../core/utils/order_display_id.dart';
+
 /// Call state of one invoice, as the backend reports it.
 class OrderCallStatus {
   final int callCount;
@@ -147,6 +149,10 @@ class ComplianceUser {
 
 class UncalledOrder {
   final String invoice;
+
+  /// WooCommerce order number, when the backend sends one (older servers do
+  /// not). Staff see this, never the invoice name.
+  final int? wooOrderId;
   final String posProfile;
   final String customer;
   final String customerName;
@@ -154,12 +160,15 @@ class UncalledOrder {
   final int callsTotal;
   const UncalledOrder({
     required this.invoice,
+    this.wooOrderId,
     required this.posProfile,
     required this.customer,
     required this.customerName,
     this.dispatchedAt,
     this.callsTotal = 0,
   });
+
+  String get displayId => orderDisplayId(invoice, wooOrderId: wooOrderId);
 }
 
 class CallCompliance {
@@ -202,6 +211,7 @@ class CallCompliance {
         for (final u in rows('uncalled'))
           UncalledOrder(
             invoice: '${u['invoice'] ?? ''}',
+            wooOrderId: normalizeWooOrderId(u['woo_order_id']),
             posProfile: '${u['pos_profile'] ?? ''}',
             customer: '${u['customer'] ?? ''}',
             customerName: '${u['customer_name'] ?? ''}',
@@ -226,6 +236,9 @@ class DeviceCallRow {
   final String? loggedByName;
   final String? posProfile;
   final List<String> invoices;
+
+  /// Invoice name -> WooCommerce number, for the invoices that have one.
+  final Map<String, int> wooOrderIds;
   final String customerName;
 
   const DeviceCallRow({
@@ -240,6 +253,7 @@ class DeviceCallRow {
     this.loggedByName,
     this.posProfile,
     this.invoices = const [],
+    this.wooOrderIds = const {},
     this.customerName = '',
   });
 
@@ -257,8 +271,25 @@ class DeviceCallRow {
         invoices: [
           for (final i in (j['invoices'] as List? ?? const [])) '$i',
         ],
+        wooOrderIds: _wooIdMap(j['woo_order_ids']),
         customerName: '${j['customer_name'] ?? ''}',
       );
+
+  /// What a person should read for [invoice] in this call row.
+  String displayFor(String invoice) =>
+      orderDisplayId(invoice, wooOrderId: wooOrderIds[invoice]);
+}
+
+/// Tolerant parse of an `{invoice: woo_order_id}` map; absent or malformed
+/// input gives an empty map.
+Map<String, int> _wooIdMap(dynamic v) {
+  if (v is! Map) return const {};
+  final out = <String, int>{};
+  v.forEach((k, val) {
+    final id = normalizeWooOrderId(val);
+    if (id != null) out['$k'] = id;
+  });
+  return out;
 }
 
 class DeviceCallTotals {

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/utils/order_display_id.dart';
 import '../order_call_models.dart';
 import '../order_call_tracker.dart';
 import 'call_checks_screen.dart' show canViewCallChecksProvider;
@@ -110,11 +111,13 @@ class OrderCallBadge extends ConsumerWidget {
   const OrderCallBadge({
     super.key,
     required this.invoice,
+    this.wooOrderId,
     required this.state,
     required this.baseStatus,
   });
 
   final String invoice;
+  final int? wooOrderId;
   final String state;
   final OrderCallStatus baseStatus;
 
@@ -137,7 +140,11 @@ class OrderCallBadge extends ConsumerWidget {
       child: OrderCallChip(
         state: state,
         status: status,
-        onTap: () => showOrderCallsSheet(context, invoice),
+        onTap: () => showOrderCallsSheet(
+          context,
+          invoice,
+          wooOrderId: wooOrderId,
+        ),
       ),
     );
   }
@@ -148,21 +155,27 @@ final orderCallsProvider =
   return ref.watch(orderCallRepositoryProvider).getOrderCalls(invoice);
 });
 
-Future<void> showOrderCallsSheet(BuildContext context, String invoice) {
+Future<void> showOrderCallsSheet(
+  BuildContext context,
+  String invoice, {
+  int? wooOrderId,
+}) {
   return showModalBottomSheet<void>(
     context: context,
     isScrollControlled: true,
-    builder: (_) => _OrderCallsSheet(invoice: invoice),
+    builder: (_) => _OrderCallsSheet(invoice: invoice, wooOrderId: wooOrderId),
   );
 }
 
 class _OrderCallsSheet extends ConsumerWidget {
-  const _OrderCallsSheet({required this.invoice});
+  const _OrderCallsSheet({required this.invoice, this.wooOrderId});
   final String invoice;
+  final int? wooOrderId;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final calls = ref.watch(orderCallsProvider(invoice));
+    final shownId = orderDisplayId(invoice, wooOrderId: wooOrderId);
     return SafeArea(
       child: ConstrainedBox(
         constraints: BoxConstraints(maxHeight: MediaQuery.of(context).size.height * 0.6),
@@ -173,7 +186,7 @@ class _OrderCallsSheet extends ConsumerWidget {
             Padding(
               padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
               child: Text(
-                tr(context, 'Calls for $invoice', 'مكالمات $invoice'),
+                tr(context, 'Calls for $shownId', 'مكالمات $shownId'),
                 style: Theme.of(context).textTheme.titleMedium,
               ),
             ),

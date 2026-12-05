@@ -157,7 +157,7 @@ class DeviceCallTile extends StatelessWidget {
                   style: const TextStyle(fontSize: 10)),
               visualDensity: VisualDensity.compact,
             )
-          : Text(call.invoices.join('\n'), style: const TextStyle(fontSize: 10)),
+          : Text(call.invoices.map(call.displayFor).join('\n'), style: const TextStyle(fontSize: 10)),
     );
   }
 }

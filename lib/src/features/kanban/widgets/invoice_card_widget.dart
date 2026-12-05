@@ -1323,6 +1323,7 @@ class _InvoiceCardWidgetState extends ConsumerState<InvoiceCardWidget>
                                   alignment: AlignmentDirectional.centerStart,
                                   child: OrderCallBadge(
                                     invoice: widget.invoice.name,
+                                    wooOrderId: widget.invoice.wooOrderId,
                                     // Pickups never need a pre-delivery call: an
                                     // unknown state hides the "Not called" chip.
                                     state: widget.invoice.isPickup ? 'pickup' : widget.invoice.status,
