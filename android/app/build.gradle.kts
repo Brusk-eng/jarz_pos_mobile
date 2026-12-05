@@ -82,6 +82,26 @@ android {
             applicationId = "com.orderjarz.studio"
             manifestPlaceholders["appLabel"] = "Jarz Studio"
         }
+
+        // Jarz Staff (lib/main_staff.dart): employee self-service app on its own package, installed
+        // beside POS and Studio. It uses the stock MainActivity, so these flavours need no manifest
+        // override. Identity and label only; the server comes from --dart-define=ENV. Release builds
+        // use the same signing env vars as every other flavour. The version name comes from
+        // staff_version.txt (--build-name in the Staff workflow), not from pubspec.yaml. Each flavour
+        // reads its own src/<flavor>/google-services.json (restored by the Staff workflow from
+        // STAFF_GOOGLE_SERVICES_JSON_BASE64); the file is git-ignored.
+        create("staffStaging") {
+            dimension = "environment"
+            applicationId = "com.orderjarz.staff.staging"
+            versionNameSuffix = "-staging"
+            manifestPlaceholders["appLabel"] = "Jarz Staff Staging"
+        }
+
+        create("staffProduction") {
+            dimension = "environment"
+            applicationId = "com.orderjarz.staff"
+            manifestPlaceholders["appLabel"] = "Jarz Staff"
+        }
     }
 
     signingConfigs {

@@ -12,7 +12,10 @@ param(
     # exactly as before. 'studio' builds lib/main_studio.dart with --base-href /studio/
     # and serves it beside the POS app at /studio/ from the same pos-web container (same
     # origin as the API, so the session cookie works). Staging only for now.
-    [ValidateSet('pos', 'studio')]
+    # 'staff' builds lib/main_staff.dart (Jarz Staff) with --base-href /staff/ into
+    # pos-web/staff-web. Its version comes from staff_version.txt, never from pubspec.yaml,
+    # and a staff deploy touches only staff-web (POS and Studio directories are left alone).
+    [ValidateSet('pos', 'studio', 'staff')]
     [string]$App = 'pos',
 
     # Pin the deploy to a known commit; mirrors deploy_backend.ps1 -Commit so
@@ -39,13 +42,14 @@ $remoteMetaPath = "$remoteWebDir/release-metadata.json"
 $localNginxConfigPath = Join-Path $repoRoot 'scripts\pos-web\nginx.conf'
 $remoteNginxConfigPath = '/home/ubuntu/pos-web/nginx.conf'
 # Tracked copies of the container's Dockerfile and compose file. Applied on staging, and on
-# production only for -App studio (it needs the studio-web COPY and the /studio Traefik route);
+# production only for -App studio|staff (they need the studio-web / staff-web COPY and the /studio /staff Traefik route);
 # the compose file is tracked with the staging Host() rule and production's is substituted below.
 $localDockerfilePath = Join-Path $repoRoot 'scripts\pos-web\Dockerfile'
 $localComposePath = Join-Path $repoRoot 'scripts\pos-web\docker-compose.yml'
 $remoteDockerfilePath = '/home/ubuntu/pos-web/Dockerfile'
 $remoteComposePath = '/home/ubuntu/pos-web/docker-compose.yml'
 $remoteStudioDir = '/home/ubuntu/pos-web/studio-web'
+$remoteStaffDir = '/home/ubuntu/pos-web/staff-web'
 
 if (-not (Test-Path $SshKeyPath)) {
     throw "SSH key not found at $SshKeyPath"
@@ -76,6 +80,12 @@ if ($App -eq 'studio') {
     $remoteWebDir = $remoteStudioDir
     $remoteMetaPath = "$remoteWebDir/release-metadata.json"
     $config.PosUrl = $config.PosUrl -replace '/pos/$', '/studio/'
+}
+
+if ($App -eq 'staff') {
+    $remoteWebDir = $remoteStaffDir
+    $remoteMetaPath = "$remoteWebDir/release-metadata.json"
+    $config.PosUrl = $config.PosUrl -replace '/pos/$', '/staff/'
 }
 
 $sshTarget = "ubuntu@$($config.ServerIp)"
@@ -127,6 +137,14 @@ function Invoke-Git {
 
 function Test-WebRuntimeImpact([string[]]$Paths) {
     foreach ($path in $Paths) {
+        # Jarz Staff-only files never make the POS (or Studio) web bundle stale.
+        if ($App -ne 'staff' -and (
+            $path -eq 'lib/main_staff.dart' -or
+            $path -eq 'staff_version.txt' -or
+            $path.StartsWith('lib/src/staff/') -or
+            $path.StartsWith('test/staff/'))) {
+            continue
+        }
         if (
             $path.StartsWith('assets/') -or
             $path.StartsWith('lib/') -or
@@ -345,11 +363,24 @@ Write-Step 'Resolving Sentry release id...'
 # the Android workflow uses so web and Android share one release scheme
 # (e.g. staging-v1.0.0+327-c994c5f). build_release.bat forwards these as
 # --dart-define when they are present in the environment.
+$staffVersion = ''
+if ($App -eq 'staff') {
+    # Staff owns its version: staff_version.txt, not pubspec.yaml (POS-owned). The build number is the
+    # commit count, a counter of its own that no POS or Studio release moves.
+    $staffVersionPath = Join-Path $repoRoot 'staff_version.txt'
+    if (-not (Test-Path $staffVersionPath)) { throw "staff_version.txt not found at $staffVersionPath" }
+    $staffVersion = (Get-Content -Path $staffVersionPath -TotalCount 1).Trim()
+    if ($staffVersion -notmatch '^\d+\.\d+\.\d+$') { throw "staff_version.txt must hold x.y.z, got '$staffVersion'" }
+    $staffBuild = (Invoke-Git -Arguments @('rev-list', '--count', 'HEAD')).Trim()
+    $releaseMetaRaw = @("RELEASE_ID=staff-$Environment-v$staffVersion+$staffBuild-$($localHead.Substring(0,7))", "BUILD_NUMBER=$staffBuild")
+}
 Push-Location $repoRoot
 try {
+    if ($App -ne 'staff') {
     $releaseMetaRaw = & dart run tool/release_metadata.dart --channel $Environment 2>&1
     if ($LASTEXITCODE -ne 0) {
         throw "Failed to resolve release metadata:`n$($releaseMetaRaw -join "`n")"
+    }
     }
 }
 finally {
@@ -381,6 +412,10 @@ try {
         # Same names build_release.bat uses: production builds with ENV=prod and the .env.prod file.
         $studioEnvDefine = if ($Environment -eq 'production') { 'prod' } else { $Environment }
         $buildCommand = "flutter build web --release -t lib/main_studio.dart --base-href /studio/ --dart-define=ENV=$studioEnvDefine --dart-define=SENTRY_ENVIRONMENT=$Environment --dart-define=SENTRY_RELEASE=$sentryRelease --dart-define=SENTRY_DIST=$sentryDist --dart-define-from-file=.env.$studioEnvDefine"
+    }
+    if ($App -eq 'staff') {
+        $staffEnvDefine = if ($Environment -eq 'production') { 'prod' } else { $Environment }
+        $buildCommand = "flutter build web --release -t lib/main_staff.dart --base-href /staff/ --build-name=$staffVersion --build-number=$sentryDist --dart-define=ENV=$staffEnvDefine --dart-define=STAFF_VERSION=$staffVersion --dart-define=SENTRY_ENVIRONMENT=$Environment --dart-define=SENTRY_RELEASE=$sentryRelease --dart-define=SENTRY_DIST=$sentryDist --dart-define-from-file=.env.$staffEnvDefine"
     }
     $buildProcess = Start-Process -FilePath 'cmd.exe' `
         -ArgumentList '/c', $buildCommand `
@@ -425,6 +460,11 @@ $releaseMetadata = [ordered]@{
     main_dart_js_sha256 = $localHash
     pos_web_nginx_conf_sha256 = $localNginxConfigHash
 }
+if ($App -eq 'staff') {
+    $releaseMetadata['app'] = 'staff'
+    $releaseMetadata['staff_version'] = $staffVersion
+    $releaseMetadata['staff_build'] = $sentryDist
+}
 $localMetaPath = Join-Path $repoRoot 'build\web\release-metadata.json'
 $releaseMetadata | ConvertTo-Json | Set-Content -Path $localMetaPath -Encoding UTF8
 
@@ -434,7 +474,7 @@ $remoteWebParentDir = $remoteWebDir.Substring(0, $remoteWebDir.TrimEnd('/').Last
 $null = Invoke-Remote "rm -rf $remoteWebDir"
 # scp -r of build\web into a path that no longer exists names the copy after that path:
 # the POS build lands as pos-web/web, the Studio build as pos-web/studio-web.
-$scpTarget = if ($App -eq 'studio') { $remoteWebDir } else { "$remoteWebParentDir/" }
+$scpTarget = if ($App -eq 'studio' -or $App -eq 'staff') { $remoteWebDir } else { "$remoteWebParentDir/" }
 & scp -o StrictHostKeyChecking=no -i $SshKeyPath -r "$repoRoot\build\web" "${sshTarget}:$scpTarget" 2>&1 | ForEach-Object { Write-Host $_ }
 if ($LASTEXITCODE -ne 0) {
     throw 'Web bundle upload failed'
@@ -475,7 +515,7 @@ if ($LASTEXITCODE -ne 0) {
 }
 Write-Host ''
 
-if ($Environment -eq 'staging' -or $App -eq 'studio') {
+if ($Environment -eq 'staging' -or $App -eq 'studio' -or $App -eq 'staff') {
     Write-Step "Applying the tracked pos-web Dockerfile and compose file ($Environment)..."
     # The compose file is staged with LF endings whatever the checkout's autocrlf did.
     $composeTmp = [System.IO.Path]::GetTempFileName()
@@ -494,8 +534,8 @@ if ($Environment -eq 'staging' -or $App -eq 'studio') {
     }
     & scp -o StrictHostKeyChecking=no -i $SshKeyPath "$localDockerfilePath" "${sshTarget}:$remoteDockerfilePath" 2>&1 | ForEach-Object { Write-Host $_ }
     if ($LASTEXITCODE -ne 0) { throw 'pos-web Dockerfile upload failed' }
-    # The Dockerfile COPYs studio-web/, so the directory must exist even before a Studio deploy.
-    $null = Invoke-Remote "mkdir -p $remoteStudioDir"
+    # The Dockerfile COPYs studio-web/ and staff-web/, so both must exist even before their first deploy.
+    $null = Invoke-Remote "mkdir -p $remoteStudioDir $remoteStaffDir"
     Write-Host ''
 }
 

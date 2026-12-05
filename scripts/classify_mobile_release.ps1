@@ -57,7 +57,22 @@ function Get-ChangedPaths {
     )
 }
 
+# The Jarz Staff app (lib/main_staff.dart) ships on its own channel (staff-android-distribution.yml),
+# never through the POS Android Release / Shorebird. Its Dart-only files must not count as POS runtime
+# changes. android/** is NOT listed here on purpose: Gradle changes can affect every flavour.
+function Is-StaffOnlyPath([string]$Path) {
+    return (
+        $Path -eq 'lib/main_staff.dart' -or
+        $Path -eq 'staff_version.txt' -or
+        $Path -like '.github/workflows/staff-*' -or
+        $Path -like 'android/app/src/staff*' -or
+        $Path -like 'lib/src/staff/*' -or
+        $Path -like 'test/staff/*'
+    )
+}
+
 function Is-MobileRuntimePath([string]$Path) {
+    if (Is-StaffOnlyPath $Path) { return $false }
     return (
         $Path -like 'android/*' -or
         $Path -like 'assets/*' -or

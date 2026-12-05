@@ -1,0 +1,140 @@
+name: Staff Android build check
+
+run-name: Staff build check / ${{ inputs.flavor || 'staffStaging' }} / ${{ github.ref_name }}
+
+# Test build of Jarz Staff (lib/main_staff.dart): analyze + tests + a debug APK as a workflow artifact.
+# Triggers ONLY on Staff paths (and manual dispatch), so a POS or Studio change never starts it, and it
+# never touches the POS Android Release, Shorebird or Firebase distribution. No signing, no distribution.
+on:
+  workflow_dispatch:
+    inputs:
+      flavor:
+        description: Staff flavor to build
+        required: true
+        default: staffStaging
+        type: choice
+        options:
+          - staffStaging
+          - staffProduction
+  push:
+    paths:
+      - 'lib/main_staff.dart'
+      - 'lib/src/staff/**'
+      - 'test/staff/**'
+      - 'staff_version.txt'
+      - 'android/app/src/staff*/**'
+      - '.github/workflows/staff-android-build.yml'
+  pull_request:
+    paths:
+      - 'lib/main_staff.dart'
+      - 'lib/src/staff/**'
+      - 'test/staff/**'
+      - 'staff_version.txt'
+      - 'android/app/src/staff*/**'
+      - '.github/workflows/staff-android-build.yml'
+
+permissions:
+  contents: read
+
+env:
+  FLUTTER_VERSION: "3.44.6"
+
+concurrency:
+  group: staff-build-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Build (${{ inputs.flavor || 'staffStaging' }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      FLAVOR: ${{ inputs.flavor || 'staffStaging' }}
+
+    steps:
+      - name: Checkout source revision
+        uses: actions/checkout@v6
+
+      - name: Set up Java
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '17'
+          cache: gradle
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          channel: stable
+          cache: true
+
+      - name: Restore pub cache
+        uses: actions/cache@v5
+        with:
+          path: ~/.pub-cache
+          key: ${{ runner.os }}-pub-${{ hashFiles('pubspec.lock') }}
+          restore-keys: |
+            ${{ runner.os }}-pub-
+
+      - name: Install dependencies
+        run: flutter pub get
+
+      - name: Analyze Staff
+        run: flutter analyze lib/src/staff lib/main_staff.dart test/staff
+
+      # Goldens (if any) are made on Windows and differ on the Linux runner, so they are left to the local run.
+      - name: Test Staff (without goldens)
+        shell: bash
+        run: |
+          files=$(find test/staff -name '*_test.dart' ! -name '*golden*' | sort)
+          if [ -n "$files" ]; then flutter test $files; else echo "no staff tests yet"; fi
+
+      - name: Restore google-services.json (Staff)
+        id: gs
+        shell: bash
+        env:
+          CFG: ${{ secrets.STAFF_GOOGLE_SERVICES_JSON_BASE64 }}
+        run: |
+          set -euo pipefail
+          if [ -z "$CFG" ]; then
+            echo "::warning::STAFF_GOOGLE_SERVICES_JSON_BASE64 is not set (or not available to fork PRs): skipping the APK build"
+            echo "have=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          mkdir -p "android/app/src/$FLAVOR"
+          echo "$CFG" | base64 -d > "android/app/src/$FLAVOR/google-services.json"
+          test -s "android/app/src/$FLAVOR/google-services.json"
+          echo "have=true" >> "$GITHUB_OUTPUT"
+
+      - name: Build debug APK
+        id: build
+        if: steps.gs.outputs.have == 'true'
+        shell: bash
+        run: |
+          case "$FLAVOR" in
+            staffProduction) env_define=prod; env_file=.env.prod ;;
+            *) env_define=staging; env_file=.env.staging ;;
+          esac
+          staff_version="$(head -n1 staff_version.txt | tr -d '[:space:]')"
+          flutter build apk --debug \
+            --flavor "$FLAVOR" \
+            -t lib/main_staff.dart \
+            --build-name="$staff_version" \
+            --dart-define=ENV="$env_define" \
+            --dart-define=STAFF_VERSION="$staff_version" \
+            --dart-define-from-file="$env_file" \
+            --build-number="${{ github.run_number }}"
+          flavor_lc=$(echo "$FLAVOR" | tr '[:upper:]' '[:lower:]')
+          apk="build/app/outputs/flutter-apk/app-${flavor_lc}-debug.apk"
+          test -f "$apk"
+          echo "apk_path=$apk" >> "$GITHUB_OUTPUT"
+
+      - name: Upload APK
+        if: steps.gs.outputs.have == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ env.FLAVOR }}-debug-apk
+          path: ${{ steps.build.outputs.apk_path }}
+          retention-days: 7
+          if-no-files-found: error

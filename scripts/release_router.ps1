@@ -176,6 +176,9 @@ function Test-MobileRuntimeImpact([string[]]$Paths) {
 
 function Test-WebRuntimeImpact([string[]]$Paths) {
     foreach ($path in $Paths) {
+        # Jarz Staff-only files never make the POS web bundle stale (staff releases on its own).
+        if ($path -eq 'lib/main_staff.dart' -or $path -eq 'staff_version.txt' -or
+            $path.StartsWith('lib/src/staff/') -or $path.StartsWith('test/staff/')) { continue }
         if (
             $path.StartsWith('assets/') -or
             $path.StartsWith('lib/') -or
