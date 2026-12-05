@@ -524,6 +524,12 @@ class PushReadReporter {
 /// push at all (no `history_key` and no `type`). Firebase's own transport
 /// keys (`google.*`, `gcm.*`), which the launch intent carries alongside the
 /// payload, are dropped.
+///
+/// Known gap: a push the app draws natively while it is open (approvals
+/// channel, `OrderAlertNative.kt`) forwards only selected extras, not
+/// `history_key`, so its tap usually matches no row. Adding
+/// `putExtra("history_key", …)` there is a Kotlin change: ship it with the
+/// next full APK, not in a Shorebird patch.
 Map<String, dynamic>? pushReadPayload(Map<String, dynamic> data) {
   final out = <String, dynamic>{
     for (final e in data.entries)
