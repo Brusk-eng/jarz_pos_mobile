@@ -193,6 +193,8 @@ class LoginNotifier extends AsyncNotifier<bool> {
     // branch the previous user picked is one a line manager may not be
     // allowed to read, so every ops report refused until "All branches".
     ref.invalidate(reportBranchProvider);
+    // The Materials report's store: the next user opens on All locations.
+    ref.invalidate(materialsWarehouseProvider);
     ref.invalidate(reportRangeProvider);
     ref.invalidate(unitEconomicsInputsProvider);
     // Cash Custody overview: keep-alive, and it answers "is this user a

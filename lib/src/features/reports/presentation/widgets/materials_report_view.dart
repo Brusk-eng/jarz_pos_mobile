@@ -433,6 +433,14 @@ class _MaterialsReportViewState extends ConsumerState<MaterialsReportView>
         f: inCategory.where((r) => _statusMatches(r.status, f)).length,
     };
 
+    // A category picked at another location stays on the chip row (with a
+    // 0) so an empty list never has an invisible cause.
+    final categoryKeys = [
+      ...data.categories,
+      if (_category != null && !data.categories.contains(_category))
+        _category!,
+    ];
+
     final mq = MediaQuery.sizeOf(context);
     final side = mq.width > 984 ? (mq.width - 960) / 2 : 12.0;
 
@@ -446,7 +454,7 @@ class _MaterialsReportViewState extends ConsumerState<MaterialsReportView>
             selected: _category == null,
             onTap: () => setState(() => _category = null),
           ),
-          for (final key in data.categories)
+          for (final key in categoryKeys)
             _CountChip(
               key: ValueKey('materials-category-$key'),
               label: materialCategoryLabel(l10n, key),

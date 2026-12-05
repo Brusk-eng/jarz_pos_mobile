@@ -716,6 +716,34 @@ void main() {
       expect(dokki.selected, isTrue);
     });
 
+    testWidgets('a category picked elsewhere stays on the chip row',
+        (tester) async {
+      // Dokki holds consumables only: its payload has no Labels category.
+      final dokki = Map<String, dynamic>.from(_materialsFull)
+        ..['raw_materials'] = <Object>[]
+        ..['sub_assemblies'] = <Object>[]
+        ..['categories'] = [
+          for (final c in _materialsFull['categories'] as List)
+            if ((c as Map)['key'] == 'Consumable') c,
+        ];
+      await _pump(
+        tester,
+        initialTab: 1,
+        onMaterials: (q) async =>
+            q.warehouse == 'Dokki - J' ? dokki : _materialsFull,
+      );
+      await tapKey(tester, 'materials-category-Labels');
+      await tapKey(tester, 'materials-location-Dokki - J');
+      expect(tester.takeException(), isNull);
+      final labels = tester.widget<ChoiceChip>(
+        find.descendant(
+          of: find.byKey(const ValueKey('materials-category-Labels')),
+          matching: find.byType(ChoiceChip),
+        ),
+      );
+      expect(labels.selected, isTrue);
+    });
+
     testWidgets('the location chips stay while another location loads',
         (tester) async {
       final pending = Completer<Map<String, dynamic>>();
