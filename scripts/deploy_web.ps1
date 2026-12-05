@@ -447,6 +447,12 @@ finally {
 }
 Write-Host ''
 
+# Per app+environment web branding (favicon, PWA icons, manifest names). web/ holds the POS
+# production defaults; web_branding/<app>_<env>/ overrides them in the build output.
+Write-Step 'Applying web branding...'
+& (Join-Path $PSScriptRoot 'apply_web_branding.ps1') -App $App -Environment $Environment -RepoRoot $repoRoot -BuildDir (Join-Path $repoRoot 'build\web')
+Write-Host ''
+
 $localMainPath = Join-Path $repoRoot 'build\web\main.dart.js'
 if (-not (Test-Path $localMainPath)) {
     throw "Web build output not found at $localMainPath"
@@ -535,7 +541,8 @@ if ($Environment -eq 'staging' -or $App -eq 'studio' -or $App -eq 'staff') {
     & scp -o StrictHostKeyChecking=no -i $SshKeyPath "$localDockerfilePath" "${sshTarget}:$remoteDockerfilePath" 2>&1 | ForEach-Object { Write-Host $_ }
     if ($LASTEXITCODE -ne 0) { throw 'pos-web Dockerfile upload failed' }
     # The Dockerfile COPYs studio-web/ and staff-web/, so both must exist even before their first deploy.
-    $null = Invoke-Remote "mkdir -p $remoteStudioDir $remoteStaffDir"
+    # ...and downloads/ (the APK store), which the Dockerfile COPYs for the Studio/Staff download pages.
+    $null = Invoke-Remote "mkdir -p $remoteStudioDir $remoteStaffDir $remoteDownloadStore"
     Write-Host ''
 }
 

@@ -1,7 +1,8 @@
 <#
 .SYNOPSIS
-    Publishes the signed Android APK to the pos-web server so internal staff can install it
-    from https://<host>/pos/download/ without a Firebase App Distribution account.
+    Publishes a signed Android APK (Jarz POS, Studio or Staff) to the pos-web server so
+    internal staff can install it from https://<host>/<app>/download/ without a Firebase
+    App Distribution account.
 
 .DESCRIPTION
     Firebase App Distribution stays the primary channel (invite links, in-app update
@@ -13,8 +14,14 @@
       * pos-web/Dockerfile COPYs web/ into the image, so the container MUST be rebuilt after
         the file lands; dropping the APK on the host alone serves nothing.
       * deploy_web.ps1 wipes web/ before every upload, so the APK cannot live in web/ alone.
-        The durable copy lives in /home/ubuntu/pos-web/downloads and is mirrored into
-        web/download here, and again at the end of every web deploy.
+        The durable copy lives in /home/ubuntu/pos-web/downloads (POS at its top level,
+        Studio in downloads/studio, Staff in downloads/staff). POS is mirrored into
+        web/download here and at the end of every POS web deploy; Studio and Staff are copied
+        into the image by the Dockerfile straight from the store, so any web deploy keeps them.
+
+    -App picks the app: pos (default, every existing call keeps working), studio or staff.
+    Studio and Staff have no in-app update gate, so the Android update floor is raised for POS
+    only. -DryRun resolves the artifact, renders the page and stops before any server contact.
 
 .EXAMPLE
     powershell -ExecutionPolicy Bypass -File scripts\publish_apk.ps1 -Environment production
@@ -22,11 +29,21 @@
 
 .EXAMPLE
     powershell -ExecutionPolicy Bypass -File scripts\publish_apk.ps1 -Environment staging -RunId 32481123362
+
+.EXAMPLE
+    powershell -ExecutionPolicy Bypass -File scripts\publish_apk.ps1 -App studio -Environment staging
+
+.EXAMPLE
+    powershell -ExecutionPolicy Bypass -File scripts\publish_apk.ps1 -App staff -Environment production -DryRun -ApkPath C:\tmp\x.apk -Version 1.0.0 -BuildNumber 9 -CommitSha abc1234 -OutDir C:\tmp\preview
 #>
 param(
     [Parameter(Mandatory = $true)]
     [ValidateSet('staging', 'production')]
     [string]$Environment,
+
+    # Which Jarz app to publish. Defaults to pos so existing invocations are unchanged.
+    [ValidateSet('pos', 'studio', 'staff')]
+    [string]$App = 'pos',
 
     # Specific Android Release run to publish. Defaults to the newest successful run for
     # this environment that produced an APK artifact.
@@ -37,6 +54,18 @@ param(
 
     [string]$SshKeyPath,
     [switch]$PlanOnly,
+
+    # Resolve the artifact and render the download page locally, then stop: no SSH key is
+    # needed, nothing is uploaded, no container is rebuilt, no update floor is touched.
+    # The page and its icon land in -OutDir (default: the temp working folder).
+    [switch]$DryRun,
+    [string]$OutDir,
+
+    # Override the version details otherwise read from the CI metadata artifact. Meant for
+    # -ApkPath / -DryRun runs, where there is no metadata to read.
+    [string]$Version,
+    [string]$BuildNumber,
+    [string]$CommitSha,
 
     # Publish the page WITHOUT making this build mandatory. The default raises the
     # Android update floor to the published build, which is what forces every installed
@@ -58,14 +87,44 @@ if (-not $SshKeyPath) {
 
 $ghRepo = 'poparab/jarz_pos_mobile'
 $remoteRoot = '/home/ubuntu/pos-web'
-$remoteStoreDir = "$remoteRoot/downloads"
+$remoteDownloadsRoot = "$remoteRoot/downloads"
 $remoteWebDir = "$remoteRoot/web"
 $remoteServedDir = "$remoteWebDir/download"
 # Built up a segment at a time rather than with a 'scripts\pos-web\...' literal: this
 # script also runs under pwsh on the Linux CI runner, where a backslash is an ordinary
 # filename character and the literal would not resolve. Nested Join-Path because the
 # multi-argument form is PowerShell 6+ and this must still run on Windows 5.1.
-$localPageTemplate = Join-Path (Join-Path (Join-Path $repoRoot 'scripts') 'pos-web') 'download-page.html'
+$posWebDir = Join-Path (Join-Path $repoRoot 'scripts') 'pos-web'
+$localPageTemplate = Join-Path $posWebDir 'download-page.html'
+$localIconDir = Join-Path $posWebDir 'download-icons'
+
+# Per-app facts. Store: POS keeps its original top-level path; the others get a subdirectory
+# beside it, so a publish only ever rewrites (and prunes APKs in) its own app's folder.
+# Workflow/ArtifactPrefix: the CI run that builds the app and the artifact names it uploads
+# (<prefix>-release-v<version>+<build> for the APK, <prefix>-release-metadata-... for the JSON).
+$appConfig = switch ($App) {
+    'pos' {
+        @{
+            Name = 'Jarz POS'; Workflow = 'Android Release'; ArtifactPrefix = $Environment
+            StoreDir = $remoteDownloadsRoot; ApkPrefix = 'jarz-pos'
+        }
+    }
+    'studio' {
+        @{
+            Name = 'Jarz Studio'; Workflow = 'Studio Android Distribution'; ArtifactPrefix = "studio-$Environment"
+            StoreDir = "$remoteDownloadsRoot/studio"; ApkPrefix = 'jarz-studio'
+        }
+    }
+    'staff' {
+        @{
+            Name = 'Jarz Staff'; Workflow = 'Staff Android Distribution'; ArtifactPrefix = "staff-$Environment"
+            StoreDir = "$remoteDownloadsRoot/staff"; ApkPrefix = 'jarz-staff'
+        }
+    }
+}
+$remoteStoreDir = $appConfig.StoreDir
+$artifactApkPattern = "$($appConfig.ArtifactPrefix)-release-v*"
+$artifactMetaPattern = "$($appConfig.ArtifactPrefix)-release-metadata-*"
 
 $config = switch ($Environment) {
     'staging' {
@@ -84,8 +143,8 @@ $config = switch ($Environment) {
     }
 }
 
-$apkFileName = "jarz-pos-$Environment-latest.apk"
-$downloadUrl = "$($config.BaseUrl)/pos/download/"
+$apkFileName = "$($appConfig.ApkPrefix)-$Environment-latest.apk"
+$downloadUrl = "$($config.BaseUrl)/$App/download/"
 $apkUrl = "$downloadUrl$apkFileName"
 $sshTarget = "ubuntu@$($config.ServerIp)"
 
@@ -145,21 +204,30 @@ function Get-RunArtifacts {
 
 # --- Preflight ---------------------------------------------------------------
 
-if (-not (Test-Path $SshKeyPath)) {
+if (-not $DryRun -and -not (Test-Path $SshKeyPath)) {
     throw "SSH key not found at $SshKeyPath"
 }
 if (-not (Test-Path $localPageTemplate)) {
     throw "Download page template not found at $localPageTemplate"
 }
+$localIcon = Join-Path $localIconDir "${App}_$Environment.png"
+if (-not (Test-Path $localIcon)) {
+    throw "App icon not found at $localIcon"
+}
 
-Write-Step "Publishing the $($config.EnvLabel) APK to $($config.ServerIp)"
+if ($DryRun) {
+    Write-Step "DRY RUN: $($appConfig.Name) $($config.EnvLabel) (no server contact)"
+}
+else {
+    Write-Step "Publishing the $($appConfig.Name) $($config.EnvLabel) APK to $($config.ServerIp)"
+}
 Write-Info "download_page=$downloadUrl"
 Write-Info "apk_url=$apkUrl"
 Write-Host ''
 
 # --- Resolve the APK ---------------------------------------------------------
 
-$tempDir = Join-Path ([System.IO.Path]::GetTempPath()) "jarz-apk-publish-$Environment"
+$tempDir = Join-Path ([System.IO.Path]::GetTempPath()) "jarz-apk-publish-$App-$Environment"
 $metadata = $null
 $localApk = $null
 
@@ -176,7 +244,7 @@ else {
 
     if (-not $RunId) {
         $runsRaw = Invoke-Gh -Arguments @(
-            'run', 'list', '--repo', $ghRepo, '--workflow', 'Android Release',
+            'run', 'list', '--repo', $ghRepo, '--workflow', $appConfig.Workflow,
             '--branch', 'main', '--limit', '40',
             '--json', 'databaseId,displayTitle,conclusion,createdAt'
         )
@@ -188,7 +256,7 @@ else {
             # -- not the run title -- decides which run is publishable.
             $artifacts = Get-RunArtifacts -Id $run.databaseId
             $candidate = $artifacts |
-                Where-Object { $_.name -like "$Environment-release-v*" -and -not $_.expired } |
+                Where-Object { $_.name -like $artifactApkPattern -and -not $_.expired } |
                 Select-Object -First 1
             if ($candidate) {
                 $RunId = "$($run.databaseId)"
@@ -198,20 +266,20 @@ else {
         }
 
         if (-not $RunId) {
-            throw "No successful $Environment run in the last 40 carries an unexpired APK artifact. GitHub keeps artifacts for 14 days -- dispatch a fresh full_apk build, or pass -ApkPath."
+            throw "No successful $App $Environment run in the last 40 carries an unexpired APK artifact. GitHub keeps artifacts for 14 days -- dispatch a fresh full_apk build, or pass -ApkPath."
         }
     }
 
     $artifacts = Get-RunArtifacts -Id $RunId
-    $apkArtifact = $artifacts | Where-Object { $_.name -like "$Environment-release-v*" } | Select-Object -First 1
+    $apkArtifact = $artifacts | Where-Object { $_.name -like $artifactApkPattern } | Select-Object -First 1
     if (-not $apkArtifact) {
-        throw "Run $RunId has no $Environment APK artifact (Shorebird patch runs do not produce one)."
+        throw "Run $RunId has no $App $Environment APK artifact (Shorebird patch runs do not produce one)."
     }
     if ($apkArtifact.expired) {
         throw "Artifact $($apkArtifact.name) has expired; dispatch a fresh full_apk build."
     }
     $metaArtifact = $artifacts |
-        Where-Object { $_.name -like "$Environment-release-metadata-*" -and -not $_.expired } |
+        Where-Object { $_.name -like $artifactMetaPattern -and -not $_.expired } |
         Select-Object -First 1
 
     if (Test-Path $tempDir) { Remove-Item -Recurse -Force $tempDir }
@@ -246,12 +314,20 @@ if ($metadata) {
     $version = "$($metadata.version)"
     $buildNumber = "$($metadata.build_number)"
     if ($metadata.source -and $metadata.source.short_sha) { $commit = "$($metadata.source.short_sha)" }
+    # Studio/Staff metadata carries the APK hash: a mismatch means the wrong file was paired up.
+    if ($metadata.sha256 -and "$($metadata.sha256)".ToLowerInvariant() -ne $localSha) {
+        throw "APK hash does not match the CI metadata: apk=$localSha metadata=$($metadata.sha256)"
+    }
 }
-elseif ($apkItem.Name -match 'jarz-pos-[a-z]+-v(?<version>.+)-(?<sha>[0-9a-f]{7})\.apk') {
+elseif ($apkItem.Name -match "$($appConfig.ApkPrefix)-[a-z]+-v(?<version>.+)-(?<sha>[0-9a-f]{7})\.apk") {
     $version = $Matches['version']
     $commit = $Matches['sha']
     if ($version -match '\+(?<build>\d+)$') { $buildNumber = $Matches['build'] }
 }
+
+if ($Version) { $version = $Version }
+if ($BuildNumber) { $buildNumber = $BuildNumber }
+if ($CommitSha) { $commit = $CommitSha }
 
 $publishedAtUtc = (Get-Date).ToUniversalTime().ToString('yyyy-MM-dd HH:mm')
 
@@ -273,6 +349,14 @@ Write-Step 'Rendering the download page...'
 # which turns the page's Arabic half into mojibake.
 $page = Get-Content -Path $localPageTemplate -Raw -Encoding UTF8
 $replacements = [ordered]@{
+    '{{APP_NAME}}'     = $appConfig.Name
+    '{{APP_SLUG}}'     = $App
+    '{{ENV_SLUG}}'     = $Environment
+    '{{ICON_FILE}}'    = 'icon.png'
+    '{{CUR_POS}}'      = $(if ($App -eq 'pos') { ' class="cur"' } else { '' })
+    '{{CUR_STUDIO}}'   = $(if ($App -eq 'studio') { ' class="cur"' } else { '' })
+    '{{CUR_STAFF}}'    = $(if ($App -eq 'staff') { ' class="cur"' } else { '' })
+    '{{CUR_COURIER}}'  = ''
     '{{ENV_LABEL}}'    = "$($config.EnvLabel)"
     '{{VERSION}}'      = $version
     '{{BUILD_NUMBER}}' = $buildNumber
@@ -285,12 +369,17 @@ $replacements = [ordered]@{
 foreach ($key in $replacements.Keys) {
     $page = $page.Replace($key, $replacements[$key])
 }
+$leftover = [regex]::Matches($page, '\{\{[A-Z_]+\}\}') | ForEach-Object { $_.Value } | Sort-Object -Unique
+if ($leftover) {
+    throw "Download page still has unfilled placeholders: $($leftover -join ', ')"
+}
 
 $localPage = Join-Path $tempDir 'index.html'
 # Set-Content -Encoding UTF8 would prepend a BOM on 5.1; write the bytes directly instead.
 [System.IO.File]::WriteAllText($localPage, $page, (New-Object System.Text.UTF8Encoding($false)))
 
 $downloadMetadata = [ordered]@{
+    app              = $App
     environment      = $Environment
     apk_file         = $apkFileName
     version          = $version
@@ -306,11 +395,31 @@ $localMeta = Join-Path $tempDir 'download-metadata.json'
 # No BOM: Invoke-RestMethod in resolve_prod_patch_base.ps1 returns a BOM-prefixed body as a raw string.
 [System.IO.File]::WriteAllText($localMeta, ($downloadMetadata | ConvertTo-Json), (New-Object System.Text.UTF8Encoding($false)))
 
+if ($DryRun) {
+    if (-not $OutDir) { $OutDir = Join-Path $tempDir 'dryrun' }
+    if (-not (Test-Path $OutDir)) { New-Item -ItemType Directory -Path $OutDir -Force | Out-Null }
+    $outPage = Join-Path $OutDir "$App-$Environment.html"
+    Copy-Item -Path $localPage -Destination $outPage -Force
+    Copy-Item -Path $localIcon -Destination (Join-Path $OutDir 'icon.png') -Force
+    Write-Warn "DryRun: nothing was uploaded. Page: $outPage (open it next to the icon.png in the same folder; the APK link points at $apkFileName)"
+    return
+}
+
 # --- Upload ------------------------------------------------------------------
+
+# The Dockerfile must COPY the download store, or a rebuild serves nothing for Studio/Staff.
+# Production's Dockerfile is only refreshed by a studio/staff web deploy, so check rather than assume.
+if ($App -ne 'pos') {
+    $dockerfileHasStore = Invoke-Remote "grep -q 'COPY downloads/' /home/ubuntu/pos-web/Dockerfile && echo yes || echo no"
+    if ($dockerfileHasStore -ne 'yes') {
+        throw "The pos-web Dockerfile on $($config.ServerIp) does not copy downloads/ yet. Deploy the tracked Dockerfile first (deploy_web.ps1 -App studio or staff, or staging's any web deploy); then re-run."
+    }
+}
 
 Write-Step 'Uploading to the durable download store...'
 $null = Invoke-Remote 'echo ok'
-$null = Invoke-Remote "mkdir -p $remoteStoreDir"
+# downloads/ itself must always exist: the Dockerfile COPYs it on every build, whatever the app.
+$null = Invoke-Remote "mkdir -p $remoteDownloadsRoot $remoteStoreDir"
 
 # Upload under a temporary name and move it into place, so an interrupted transfer never
 # leaves a truncated APK sitting behind a live download link.
@@ -318,8 +427,10 @@ Invoke-Scp -LocalPath $localApk -RemotePath "$remoteStoreDir/.upload.apk"
 $null = Invoke-Remote "mv -f $remoteStoreDir/.upload.apk $remoteStoreDir/$apkFileName"
 Invoke-Scp -LocalPath $localPage -RemotePath "$remoteStoreDir/index.html"
 Invoke-Scp -LocalPath $localMeta -RemotePath "$remoteStoreDir/download-metadata.json"
+Invoke-Scp -LocalPath $localIcon -RemotePath "$remoteStoreDir/icon.png"
 
-# Drop APKs left by earlier naming schemes so the store holds exactly one build.
+# Drop APKs left by earlier naming schemes so the store holds exactly one build. -maxdepth 1 on
+# this app's own folder: publishing Staff can never delete the POS (or Studio) APK.
 $null = Invoke-Remote "find $remoteStoreDir -maxdepth 1 -name '*.apk' ! -name '$apkFileName' -delete"
 
 $remoteStoreSha = (Invoke-Remote "sha256sum $remoteStoreDir/$apkFileName | cut -d ' ' -f1").Trim().ToLowerInvariant()
@@ -329,11 +440,19 @@ if ($remoteStoreSha -ne $localSha) {
 Write-Info 'upload verified'
 Write-Host ''
 
-Write-Step 'Mirroring into the served web directory...'
-$null = Invoke-Remote "mkdir -p $remoteWebDir && rm -rf $remoteServedDir && mkdir -p $remoteServedDir && cp -a $remoteStoreDir/. $remoteServedDir/"
-Write-Host ''
+if ($App -eq 'pos') {
+    Write-Step 'Mirroring into the served web directory...'
+    # Top-level files only: the studio/ and staff/ subfolders of the store are not POS content.
+    $null = Invoke-Remote "mkdir -p $remoteWebDir && rm -rf $remoteServedDir && mkdir -p $remoteServedDir && find $remoteStoreDir -maxdepth 1 -type f -exec cp -a {} $remoteServedDir/ \;"
+    Write-Host ''
+}
+else {
+    Write-Info "The Dockerfile copies $remoteStoreDir into /usr/share/nginx/html/$App/download/ during the rebuild."
+}
 
 Write-Step 'Rebuilding pos-web container...'
+# NOTE: this rebuilds the one shared pos-web container (POS, Studio and Staff web). The other
+# apps' web bundles come from web/, studio-web/ and staff-web/ as they stand on the server.
 # Required: the Dockerfile COPYs web/ into the image, so a file on the host is not served
 # until the image is rebuilt.
 $null = Invoke-Remote "docker ps -aq --filter name=pos-web | xargs -r docker rm -f >/dev/null 2>&1 || true ; cd $remoteRoot && docker compose up -d --build --no-deps pos-web >/dev/null 2>&1 || docker-compose up -d --build --no-deps pos-web >/dev/null 2>&1"
@@ -348,7 +467,13 @@ Write-Host ''
 try { [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12 } catch { }
 
 Write-Step 'Verifying the published download...'
-$servedSha = (Invoke-Remote "sha256sum $remoteServedDir/$apkFileName | cut -d ' ' -f1").Trim().ToLowerInvariant()
+if ($App -eq 'pos') {
+    $servedSha = (Invoke-Remote "sha256sum $remoteServedDir/$apkFileName | cut -d ' ' -f1").Trim().ToLowerInvariant()
+}
+else {
+    # Studio/Staff are baked into the image, so read the hash inside the running container.
+    $servedSha = (Invoke-Remote "docker exec pos-web sha256sum /usr/share/nginx/html/$App/download/$apkFileName | cut -d ' ' -f1").Trim().ToLowerInvariant()
+}
 if ($servedSha -ne $localSha) {
     throw "Served APK hash mismatch: local=$localSha served=$servedSha"
 }
@@ -378,6 +503,14 @@ catch {
     Write-Warn "Could not verify the landing page at $downloadUrl -- $($_.Exception.Message)"
 }
 
+try {
+    $iconHead = Invoke-WebRequest -Uri "${downloadUrl}icon.png" -Method Head -UseBasicParsing -TimeoutSec 30
+    Write-Info "icon_status=$($iconHead.StatusCode)"
+}
+catch {
+    Write-Warn "Could not verify the page icon at ${downloadUrl}icon.png -- $($_.Exception.Message)"
+}
+
 # --- Force installed apps onto this build ------------------------------------
 #
 # Publishing the APK only helps people who go looking for it. What makes an update
@@ -394,7 +527,10 @@ catch {
 # bench execute, not HTTP: the raise is deliberately not a whitelisted endpoint, so the
 # only way to move the floor is to already hold a shell on that server.
 Write-Host ''
-if ($SkipForceUpdate) {
+if ($App -ne 'pos') {
+    Write-Info "No update floor for $($appConfig.Name): the download page is the update channel."
+}
+elseif ($SkipForceUpdate) {
     Write-Warn 'SkipForceUpdate: the Android update floor was NOT raised. Devices on older builds keep working.'
 }
 elseif ($buildNumber -notmatch '^\d+$') {
@@ -446,4 +582,4 @@ else {
 
 Write-Host ''
 Write-Info "Published: $downloadUrl"
-Write-Info "Direct APK: $apkUrl\"
+Write-Info "Direct APK: $apkUrl"

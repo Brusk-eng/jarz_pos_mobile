@@ -169,6 +169,66 @@ jobs:
           file: ${{ steps.build.outputs.apk_path }}
           releaseNotes: ${{ inputs.release_notes }}
 
+      # Feeds scripts/publish_apk.ps1 -App studio (the internal /studio/download/ page). Runs only
+      # after Firebase accepted the APK, so the page never serves a build that was not distributed.
+      # Names mirror the POS release: APK artifact studio-<env>-release-v<version>+<build>, metadata
+      # artifact studio-<env>-release-metadata-v<version>+<build> (holds release-metadata.json).
+      - name: Stage APK and metadata for the download page
+        id: release
+        shell: bash
+        env:
+          APK: ${{ steps.build.outputs.apk_path }}
+          TARGET_ENV: ${{ inputs.environment }}
+          BUILD_NUMBER: ${{ github.run_number }}
+        run: |
+          set -euo pipefail
+          version="$(grep -m1 '^version:' pubspec.yaml | sed -E 's/^version:[[:space:]]*//; s/\+.*$//' | tr -d '[:space:]')"
+          short_sha="${GITHUB_SHA::7}"
+          stage="$RUNNER_TEMP/studio-release"
+          rm -rf "$stage"
+          mkdir -p "$stage/apk" "$stage/meta"
+          apk_name="jarz-studio-${TARGET_ENV}-v${version}+${BUILD_NUMBER}-${short_sha}.apk"
+          cp "$APK" "$stage/apk/$apk_name"
+          sha256="$(sha256sum "$stage/apk/$apk_name" | cut -d' ' -f1)"
+          size_bytes="$(stat -c%s "$stage/apk/$apk_name")"
+          jq -n \
+            --arg app "studio" \
+            --arg environment "$TARGET_ENV" \
+            --arg version "$version" \
+            --arg build_number "$BUILD_NUMBER" \
+            --arg sha "$GITHUB_SHA" \
+            --arg short_sha "$short_sha" \
+            --arg built_at "$(date -u +%Y-%m-%dT%H:%M:%SZ)" \
+            --arg sha256 "$sha256" \
+            --argjson size_bytes "$size_bytes" \
+            --arg apk_file "$apk_name" \
+            '{app:$app, environment:$environment, version:$version, build_number:$build_number,
+              commit:$short_sha, source:{sha:$sha, short_sha:$short_sha}, built_at:$built_at,
+              sha256:$sha256, size_bytes:$size_bytes, apk_file:$apk_file}' \
+            > "$stage/meta/studio-${TARGET_ENV}-release-metadata.json"
+          {
+            echo "apk_dir=$stage/apk"
+            echo "meta_dir=$stage/meta"
+            echo "version=$version"
+          } >> "$GITHUB_OUTPUT"
+
+      - name: Upload APK artifact (download page)
+        uses: actions/upload-artifact@v7
+        with:
+          name: studio-${{ inputs.environment }}-release-v${{ steps.release.outputs.version }}+${{ github.run_number }}
+          path: ${{ steps.release.outputs.apk_dir }}
+          compression-level: 0
+          retention-days: 14
+          if-no-files-found: error
+
+      - name: Upload metadata artifact (download page)
+        uses: actions/upload-artifact@v7
+        with:
+          name: studio-${{ inputs.environment }}-release-metadata-v${{ steps.release.outputs.version }}+${{ github.run_number }}
+          path: ${{ steps.release.outputs.meta_dir }}
+          retention-days: 14
+          if-no-files-found: error
+
       - name: Remove signing material
         if: always()
         shell: bash
