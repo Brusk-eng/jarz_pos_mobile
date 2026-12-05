@@ -6,6 +6,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/localization/localization_extensions.dart';
 import '../../../core/network/user_service.dart';
 import '../../../core/widgets/app_drawer.dart';
+import '../../expiry_labels/expiry_label_screen.dart';
+import '../../expiry_labels/expiry_label_strings.dart';
 import '../../recipe_book/presentation/recipe_book_list_screen.dart';
 import '../../recipe_book/presentation/recipe_book_strings.dart';
 import '../state/base_production_providers.dart';
@@ -126,6 +128,13 @@ class _ManufacturingScreenState extends ConsumerState<ManufacturingScreen>
             icon: const Icon(Icons.menu_book_outlined),
             onPressed: () =>
                 Navigator.of(context).push(RecipeBookListScreen.route()),
+          ),
+          IconButton(
+            key: const ValueKey('production-open-expiry-labels'),
+            tooltip: ExpiryLabelStrings.of(context).openTooltip,
+            icon: const Icon(Icons.label_outline),
+            onPressed: () =>
+                Navigator.of(context).push(ExpiryLabelScreen.route()),
           ),
           IconButton(
             tooltip: l10n.manufacturingRecentWorkOrdersTooltip,

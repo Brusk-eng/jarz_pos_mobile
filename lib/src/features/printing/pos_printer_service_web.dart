@@ -61,6 +61,8 @@ class PosPrinterService extends ChangeNotifier {
   Future<PrintResult> testPrint() async => PrintResult.disconnected;
   Future<PrintResult> printInvoice(PrintableInvoice inv) async => PrintResult.disconnected;
   Future<PrintResult> printBatchSheet(PrintableBatchSheet sheet) async => PrintResult.disconnected;
+  int get rasterWidthDots => 384;
+  Future<PrintResult> printRawJob(Uint8List bytes) async => PrintResult.disconnected;
   Future<String> buildReceiptPreview(PrintableInvoice inv) async => 'Printing is not available on web.';
 
   // Sharing: the web share path sends the text receipt only.

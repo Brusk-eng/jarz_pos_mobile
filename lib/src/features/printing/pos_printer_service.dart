@@ -653,6 +653,28 @@ class PosPrinterService extends ChangeNotifier {
     });
   }
 
+  /// Raster width of the connected head, in dots, as set in the printer's
+  /// compatibility settings. Label jobs centre themselves on it.
+  int get rasterWidthDots => _compatibilitySettings.effectiveRasterWidthPx;
+
+  /// Sends bytes another feature built (expiry labels) through the same queue
+  /// and transport as receipts, so a label run never interleaves with an
+  /// order receipt.
+  Future<PrintResult> printRawJob(Uint8List bytes) async {
+    if (!isConnected && !isClassicConnected) return PrintResult.disconnected;
+    return _enqueuePrintJob(() async {
+      try {
+        await _writeBytes(bytes);
+        _setError(null);
+        return PrintResult.success;
+      } catch (e) {
+        debugPrint('[PosPrinterService] raw job print error: $e');
+        _setError('Print failed: $e');
+        return PrintResult.failed;
+      }
+    });
+  }
+
   /// Ships a finished byte stream over whichever transport is connected.
   ///
   /// Chunk sizes and inter-chunk delays are properties of the link, not of the

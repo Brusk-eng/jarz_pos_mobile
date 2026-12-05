@@ -12,6 +12,8 @@ import 'pos_printer_provider.dart';
 import 'pos_printer_service.dart'
     if (dart.library.html) 'pos_printer_service_web.dart';
 import 'printer_status.dart';
+import '../expiry_labels/expiry_label_screen.dart';
+import '../expiry_labels/expiry_label_strings.dart';
 
 class PrinterSelectionScreen extends ConsumerStatefulWidget {
   const PrinterSelectionScreen({super.key});
@@ -457,6 +459,20 @@ class _PrinterSelectionScreenState
       ),
       body: Column(
         children: [
+          // Expiry labels print on this same printer; this is the one place
+          // every role that prints already visits.
+          Card(
+            key: const ValueKey('printer-open-expiry-labels'),
+            margin: const EdgeInsets.fromLTRB(12, 12, 12, 0),
+            child: ListTile(
+              leading: const Icon(Icons.label_outline),
+              title: Text(ExpiryLabelStrings.of(context).openTooltip),
+              subtitle: Text(ExpiryLabelStrings.of(context).openCardBody),
+              trailing: const Icon(Icons.chevron_right),
+              onTap: () =>
+                  Navigator.of(context).push(ExpiryLabelScreen.route()),
+            ),
+          ),
           if (printer.unifiedStatus == PrinterUnifiedStatus.error &&
               printer.lastErrorMessage != null)
             Container(
