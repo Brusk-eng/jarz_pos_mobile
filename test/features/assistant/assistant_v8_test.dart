@@ -553,7 +553,8 @@ void main() {
       // At most four examples, all from allowed kinds (no cash transfer).
       expect(find.byKey(const ValueKey('example-expense')), findsOneWidget);
       expect(find.byKey(const ValueKey('example-task')), findsOneWidget);
-      // Mic while the field is empty, send once there is text.
+      // Mic alone while the field is empty; once there is text, send joins
+      // it and the mic stays, so a voice note can go with the typed text.
       expect(find.byKey(const ValueKey('assistant-mic')), findsOneWidget);
       expect(find.byKey(const ValueKey('assistant-send')), findsNothing);
       await tester.enterText(
@@ -561,7 +562,7 @@ void main() {
         'hi',
       );
       await tester.pump();
-      expect(find.byKey(const ValueKey('assistant-mic')), findsNothing);
+      expect(find.byKey(const ValueKey('assistant-mic')), findsOneWidget);
       expect(find.byKey(const ValueKey('assistant-send')), findsOneWidget);
     });
 

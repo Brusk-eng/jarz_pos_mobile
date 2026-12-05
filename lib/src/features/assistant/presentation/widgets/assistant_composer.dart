@@ -14,7 +14,8 @@ String assistantClock(int seconds) {
 }
 
 /// The bottom bar: photo tray, mode pill, then one row
-/// `[camera] [gallery] [field] [mic <-> send]`. While recording, an inline
+/// `[camera] [gallery] [field] [mic] [send when there is text or a photo]`.
+/// While recording, an inline
 /// strip replaces the row.
 class AssistantComposer extends StatelessWidget {
   const AssistantComposer({
@@ -167,6 +168,23 @@ class AssistantComposer extends StatelessWidget {
                         ),
                       ),
                       const SizedBox(width: 4),
+                      // The mic stays on screen even with text typed: a voice
+                      // note is sent together with the typed text, so hiding
+                      // it left no way to speak once anything was written.
+                      if (hasText)
+                        IconButton.filledTonal(
+                          key: const ValueKey('assistant-mic'),
+                          tooltip: l10n.assistantRecordStart,
+                          icon: const Icon(Icons.mic),
+                          onPressed: canType ? onMic : null,
+                        )
+                      else
+                        IconButton.filled(
+                          key: const ValueKey('assistant-mic'),
+                          tooltip: l10n.assistantRecordStart,
+                          icon: const Icon(Icons.mic),
+                          onPressed: canType ? onMic : null,
+                        ),
                       if (hasText)
                         IconButton.filled(
                           key: const ValueKey('assistant-send'),
@@ -175,21 +193,13 @@ class AssistantComposer extends StatelessWidget {
                           icon: const Icon(Icons.send),
                           onPressed: canType ? onSend : null,
                         )
-                      else ...[
-                        IconButton.filled(
-                          key: const ValueKey('assistant-mic'),
-                          tooltip: l10n.assistantRecordStart,
-                          icon: const Icon(Icons.mic),
-                          onPressed: canType ? onMic : null,
+                      else if (photos.isNotEmpty)
+                        IconButton.filledTonal(
+                          key: const ValueKey('assistant-send'),
+                          tooltip: l10n.assistantSend,
+                          icon: const Icon(Icons.send),
+                          onPressed: canType ? onSend : null,
                         ),
-                        if (photos.isNotEmpty)
-                          IconButton.filledTonal(
-                            key: const ValueKey('assistant-send'),
-                            tooltip: l10n.assistantSend,
-                            icon: const Icon(Icons.send),
-                            onPressed: canType ? onSend : null,
-                          ),
-                      ],
                     ],
                   );
                 },
