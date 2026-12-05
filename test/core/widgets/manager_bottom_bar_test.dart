@@ -570,6 +570,71 @@ void main() {
       expect(old.totalCombinedBalance, 100);
     });
 
+    testWidgets('adds today\'s pending orders and an expected closing',
+        (tester) async {
+      await pumpCard(
+        tester,
+        () async => DashboardSummary(
+          branches: [
+            BranchBalance(
+              name: 'Dokki',
+              title: 'Dokki',
+              cashAccount: 'Dokki - J',
+              balance: 12695,
+              courierBalance: 2963,
+              todayPendingNet: 2185,
+              todayPendingOrders: 6,
+            ),
+            BranchBalance(
+              name: 'Zayed',
+              title: 'Zayed',
+              cashAccount: 'Cash Zayed - J',
+              balance: 500,
+              todayPendingNet: -25,
+              todayPendingOrders: 1,
+            ),
+          ],
+          totalBalance: 13195,
+          totalCourierBalance: 2963,
+          totalTodayPendingNet: 2160,
+        ),
+      );
+      expect(tester.takeException(), isNull);
+      String keyed(String k) =>
+          tester.widget<Text>(find.byKey(ValueKey(k))).data!;
+      expect(keyed('branch-cash-detail-Dokki'), contains('+'));
+      expect(keyed('branch-cash-detail-Dokki'), contains('2,185.00'));
+      expect(keyed('branch-cash-expected-Dokki'), contains('17,843.00'));
+      // A prepaid delivery only costs the courier fee: no plus sign.
+      expect(keyed('branch-cash-detail-Zayed'), isNot(contains('+')));
+      expect(keyed('branch-cash-expected-Zayed'), contains('475.00'));
+      expect(keyed('branch-cash-today-total'), contains('2,160.00'));
+      expect(keyed('branch-cash-expected-total'), contains('18,318.00'));
+    });
+
+    test('summary parses today\'s pending fields and tolerates an old server',
+        () {
+      final s = DashboardSummary.fromJson({
+        'branches': [
+          {
+            'name': 'Dokki',
+            'balance': 100,
+            'courier_balance': 50,
+            'today_pending_net': 400,
+            'today_pending_orders': 3,
+          },
+          {'name': 'Zayed', 'balance': 10},
+        ],
+        'total_balance': 110,
+        'total_courier_balance': 50,
+        'total_today_pending_net': 400,
+      });
+      expect(s.branches.first.expectedEndOfDay, 550);
+      expect(s.branches.first.todayPendingOrders, 3);
+      expect(s.branches.last.expectedEndOfDay, 10);
+      expect(s.totalExpectedEndOfDay, 560);
+    });
+
     testWidgets('a failure stays inside the card with a retry', (tester) async {
       await pumpCard(tester, () async => throw Exception('403'));
       await tester.pump();

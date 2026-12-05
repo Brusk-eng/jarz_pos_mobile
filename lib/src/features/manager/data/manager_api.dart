@@ -172,10 +172,18 @@ class DashboardSummary {
   /// Drawer cash plus cash with couriers.
   double get totalCombinedBalance => totalBalance + totalCourierBalance;
 
+  /// Net cash still to come from today's orders that have not gone out yet
+  /// (cash orders in, courier fees out). 0 from an older backend.
+  final double totalTodayPendingNet;
+
+  /// Drawer + couriers + today's pending orders: the cash expected at closing.
+  double get totalExpectedEndOfDay => totalCombinedBalance + totalTodayPendingNet;
+
   DashboardSummary({
     required this.branches,
     required this.totalBalance,
     this.totalCourierBalance = 0.0,
+    this.totalTodayPendingNet = 0.0,
   });
   factory DashboardSummary.fromJson(Map<String, dynamic> json) => DashboardSummary(
         branches: (json['branches'] as List<dynamic>? ?? const [])
@@ -184,6 +192,8 @@ class DashboardSummary {
         totalBalance: (json['total_balance'] as num?)?.toDouble() ?? 0.0,
         totalCourierBalance:
             (json['total_courier_balance'] as num?)?.toDouble() ?? 0.0,
+        totalTodayPendingNet:
+            (json['total_today_pending_net'] as num?)?.toDouble() ?? 0.0,
       );
 }
 
@@ -211,12 +221,24 @@ class BranchBalance {
 
   double get combinedBalance => balance + courierBalance;
 
+  /// Net cash still to come from this branch's orders due today that have not
+  /// gone out yet: cash orders' amounts in, courier fees out.
+  final double todayPendingNet;
+
+  /// How many of today's orders have not gone out yet.
+  final int todayPendingOrders;
+
+  /// Drawer + couriers + today's pending orders.
+  double get expectedEndOfDay => combinedBalance + todayPendingNet;
+
   BranchBalance({
     required this.name,
     required this.title,
     required this.cashAccount,
     required this.balance,
     this.courierBalance = 0.0,
+    this.todayPendingNet = 0.0,
+    this.todayPendingOrders = 0,
   });
   factory BranchBalance.fromJson(Map<String, dynamic> json) => BranchBalance(
         name: json['name'] as String,
@@ -224,6 +246,10 @@ class BranchBalance {
         cashAccount: json['cash_account'] as String?,
         balance: (json['balance'] as num?)?.toDouble() ?? 0.0,
         courierBalance: (json['courier_balance'] as num?)?.toDouble() ?? 0.0,
+        todayPendingNet:
+            (json['today_pending_net'] as num?)?.toDouble() ?? 0.0,
+        todayPendingOrders:
+            (json['today_pending_orders'] as num?)?.toInt() ?? 0,
       );
 }
 

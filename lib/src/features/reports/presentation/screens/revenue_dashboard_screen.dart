@@ -1397,6 +1397,8 @@ class BranchCashCard extends ConsumerWidget {
     final muted = theme.colorScheme.onSurfaceVariant;
     final async = ref.watch(dashboardSummaryProvider);
     String money(double v) => formatCurrency(context, v);
+    // "+EGP 4,205" / "-EGP 25": today's pending orders can add or take away.
+    String signed(double v) => v > 0 ? '+${money(v)}' : money(v);
 
     Widget body;
     final summary = async.valueOrNull;
@@ -1455,9 +1457,19 @@ class BranchCashCard extends ConsumerWidget {
                   Text(
                     '${l10n.rptRevBranchCashDrawer} ${money(b.balance)}'
                     '  ·  '
-                    '${l10n.rptRevBranchCashCouriers} ${money(b.courierBalance)}',
+                    '${l10n.rptRevBranchCashCouriers} ${money(b.courierBalance)}'
+                    '  ·  '
+                    '${l10n.rptRevToday} ${signed(b.todayPendingNet)}',
+                    key: ValueKey('branch-cash-detail-${b.name}'),
                     maxLines: 2,
                     style: smallMuted?.copyWith(fontFeatures: figures),
+                  ),
+                  const SizedBox(height: 2),
+                  line(
+                    l10n.shiftMonitorExpectedClosingCash,
+                    b.expectedEndOfDay,
+                    key: ValueKey('branch-cash-expected-${b.name}'),
+                    labelStyle: smallMuted,
                   ),
                 ],
               ),
@@ -1481,6 +1493,22 @@ class BranchCashCard extends ConsumerWidget {
             l10n.managerTotalCash,
             summary.totalCombinedBalance,
             key: const ValueKey('branch-cash-combined-total'),
+            bold: true,
+          ),
+          const SizedBox(height: 4),
+          // Today's orders not out yet, settled with the payment method already
+          // on them: cash orders in, courier fees out.
+          line(
+            l10n.rptRevToday,
+            summary.totalTodayPendingNet,
+            key: const ValueKey('branch-cash-today-total'),
+            labelStyle: smallMuted,
+          ),
+          const SizedBox(height: 4),
+          line(
+            l10n.shiftMonitorExpectedClosingCash,
+            summary.totalExpectedEndOfDay,
+            key: const ValueKey('branch-cash-expected-total'),
             bold: true,
           ),
         ],
