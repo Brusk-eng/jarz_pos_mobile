@@ -786,11 +786,12 @@ class _QuickAddCustomerWidgetState
   // Customer type / group (Phase 2 commercial policy support).
   static const _kIndividual = 'Individual';
   static const _kCompany = 'Company';
-  // Company customer groups offered for B2B-style accounts.
+  // Company customer groups offered for B2B-style accounts. Not 'Employee':
+  // staff customers are created automatically from the staff picker, and a
+  // walk-in filed there becomes a staff customer by mistake (2026-12-05).
   static const _companyCustomerGroups = <String>[
     'B2B',
     'Distributor',
-    'Employee',
     'Sample',
   ];
   String _customerType = _kIndividual;
