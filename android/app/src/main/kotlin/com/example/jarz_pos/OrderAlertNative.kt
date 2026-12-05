@@ -457,9 +457,6 @@ object OrderAlertNative {
             // missed / out_of_range open the compliance view.
             putExtra("event", data["event"] ?: "")
             putExtra("location", data["location"] ?: "")
-            // Notifications page: the tap marks this push's history row read.
-            putExtra("history_key", data["history_key"] ?: "")
-            putExtra("notification_id", data["notification_id"] ?: "")
         }
 
         val pendingIntent = PendingIntent.getActivity(
