@@ -244,10 +244,27 @@ final finalProductsStockViewProvider = StateProvider<FinalProductsStockView>(
   (ref) => FinalProductsStockView.afterOrders,
 );
 
-final materialsReportProvider =
-    FutureProvider.autoDispose.family<JsonMap, String?>((ref, branch) async {
+/// What the Materials report is fetched for. A record, so two queries with
+/// the same values are the same family member.
+typedef MaterialsReportQuery = ({String? warehouse, bool includeZero});
+
+/// The Materials report's location: a warehouse name, or null for every
+/// location. Kept for the session.
+final materialsWarehouseProvider = StateProvider<String?>((ref) => null);
+
+/// The query the Materials report screen fetches right now. Zero-stock items
+/// are always included so the "Out of stock" filter has something to show.
+final materialsReportQueryProvider = Provider<MaterialsReportQuery>(
+  (ref) => (warehouse: ref.watch(materialsWarehouseProvider), includeZero: true),
+);
+
+final materialsReportProvider = FutureProvider.autoDispose
+    .family<JsonMap, MaterialsReportQuery>((ref, q) async {
   final repo = ref.watch(reportsRepositoryProvider);
-  return repo.fetchMaterialsReport(branch: branch);
+  return repo.fetchMaterialsReport(
+    warehouse: q.warehouse,
+    includeZero: q.includeZero,
+  );
 });
 
 // ── Existing dashboards ───────────────────────────────────────────────────

@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -6,6 +8,7 @@ import 'package:jarz_pos/l10n/app_localizations.dart';
 import 'package:jarz_pos/src/core/network/user_service.dart';
 import 'package:jarz_pos/src/features/reports/presentation/screens/stock_reports_screen.dart';
 import 'package:jarz_pos/src/features/reports/presentation/widgets/final_products_reserved.dart';
+import 'package:jarz_pos/src/features/reports/presentation/widgets/report_branch_selector.dart';
 import 'package:jarz_pos/src/features/reports/state/reports_providers.dart';
 
 const _finalProducts = <String, dynamic>{
@@ -169,18 +172,124 @@ const _materials = <String, dynamic>{
   'totals': {'qty': 10, 'stock_value': 250},
 };
 
-Future<List<String?>> _pump(
+Map<String, dynamic> _matRow(
+  String code,
+  String name, {
+  required String category,
+  String? group,
+  String uom = 'Kg',
+  required double qty,
+  required double value,
+  Map<String, double>? perWarehouse,
+  double? perDay,
+  double? daysLeft,
+  String status = 'ok',
+}) {
+  final wh = perWarehouse ?? {'Raw Material - J': qty};
+  return {
+    'item_code': code,
+    'item_name': name,
+    'item_group': group ?? category,
+    'category': category,
+    'stock_uom': uom,
+    'warehouse_qty': wh,
+    'warehouse_value': {
+      for (final e in wh.entries) e.key: qty == 0 ? 0 : value * e.value / qty,
+    },
+    'total_qty': qty,
+    'warehouse_count': wh.length,
+    'stock_value': value,
+    'valuation_rate': qty > 0 ? value / qty : null,
+    'usage_qty': perDay == null ? null : perDay * 30,
+    'usage_per_day': perDay,
+    'days_left': daysLeft,
+    'status': status,
+  };
+}
+
+/// A current server: categories, company-wide locations and usage.
+final _materialsFull = <String, dynamic>{
+  'raw_materials': [
+    _matRow('RM-FLOUR', 'Flour', category: 'Raw Material',
+        qty: 10, value: 250, perDay: 2, daysLeft: 5, status: 'low',
+        perWarehouse: {'Raw Material - J': 8, 'Dokki - J': 2}),
+    _matRow('RM-SUGAR', 'Sugar', category: 'Raw Material', group: 'Sweeteners',
+        qty: 100, value: 3000, perDay: 2, daysLeft: 50),
+    _matRow('RM-PINE', 'أناناس مجفف', category: 'Raw Material',
+        qty: 3, value: 600, perDay: 0.3, daysLeft: 10),
+    _matRow('PK-BOX', 'Jar Box', category: 'Packaging', uom: 'Nos',
+        qty: 0, value: 0, perDay: 1, daysLeft: 0, status: 'out',
+        perWarehouse: {}),
+    _matRow('LB-MANGO', 'Mango Label', category: 'Labels', uom: 'Nos',
+        qty: 500, value: 100, perDay: 0),
+  ],
+  'sub_assemblies': [
+    _matRow('SA-CHOC', 'Chocolate Base', category: 'Sub Assemblies',
+        qty: 4, value: 800, perWarehouse: {'Work In Progress - J': 4}),
+  ],
+  'consumables': [
+    _matRow('CN-GLOVE', 'Gloves', category: 'Consumable', uom: 'Box',
+        qty: -2, value: -10, status: 'out',
+        perWarehouse: {'Consumables - J': -2}),
+  ],
+  'bucket_totals': {},
+  'totals': {'qty': 615, 'stock_value': 4740},
+  'filters': {'branch': null, 'warehouse': null, 'include_zero': 1},
+  'categories': [
+    for (final k in [
+      'Raw Material',
+      'Packaging',
+      'Labels',
+      'Sub Assemblies',
+      'Consumable',
+    ])
+      {'key': k, 'item_count': 1, 'qty': 0, 'stock_value': 0,
+       'low_count': 0, 'out_count': 0},
+  ],
+  'locations': [
+    {'warehouse': 'Raw Material - J', 'branch': null,
+     'item_count': 4, 'stock_value': 112000},
+    {'warehouse': 'Consumables - J', 'branch': null,
+     'item_count': 1, 'stock_value': 17000},
+    {'warehouse': 'Dokki - J', 'branch': 'Dokki',
+     'item_count': 1, 'stock_value': 3000},
+    {'warehouse': 'Work In Progress - J', 'branch': null,
+     'item_count': 1, 'stock_value': 800},
+  ],
+  'usage': {'days': 30, 'low_days': 7, 'failed': false},
+};
+
+/// Every Materials location chip.
+Finder _locationChips() => find.byWidgetPredicate(
+  (w) =>
+      w is ChoiceChip &&
+      w.key is ValueKey<String> &&
+      (w.key! as ValueKey<String>).value.startsWith('materials-location-'),
+);
+
+/// The count shown on a Materials filter chip.
+Finder _chipCount(String key, String count) => find.descendant(
+  of: find.byKey(ValueKey(key)),
+  matching: find.text(count),
+);
+
+/// What the screens asked for: a branch (Final Products) or a
+/// [MaterialsReportQuery] (Materials).
+Future<List<Object?>> _pump(
   WidgetTester tester, {
   required int initialTab,
   bool singleReport = true,
   List<String> roles = const ['JARZ Manager'],
   Object? error,
   Map<String, dynamic> finalProducts = _finalProducts,
+  Map<String, dynamic> materials = _materials,
+  Future<Map<String, dynamic>> Function(MaterialsReportQuery q)? onMaterials,
   Locale locale = const Locale('en'),
   double bottomInset = 0,
+  Size size = const Size(400, 1600),
 }) async {
   final view = tester.view;
-  view.physicalSize = const Size(400 * 2, 1600 * 2);
+  view.physicalSize = size * 2;
   view.devicePixelRatio = 2;
   addTearDown(view.resetPhysicalSize);
   addTearDown(view.resetDevicePixelRatio);
@@ -192,7 +301,7 @@ Future<List<String?>> _pump(
     addTearDown(view.resetViewPadding);
   }
 
-  final requested = <String?>[];
+  final requested = <Object?>[];
   await tester.pumpWidget(
     ProviderScope(
       overrides: [
@@ -201,10 +310,11 @@ Future<List<String?>> _pump(
           if (error != null) throw error;
           return finalProducts;
         }),
-        materialsReportProvider.overrideWith((ref, branch) async {
-          requested.add(branch);
+        materialsReportProvider.overrideWith((ref, q) async {
+          requested.add(q);
           if (error != null) throw error;
-          return _materials;
+          if (onMaterials != null) return onMaterials(q);
+          return materials;
         }),
         reportBranchesProvider.overrideWith((ref) => const []),
         reportBranchProvider.overrideWith((ref) => 'Maadi'),
@@ -291,14 +401,29 @@ void main() {
     expect(find.text('Stock value'), findsWidgets);
   });
 
-  testWidgets('single Materials report shows bucket totals', (tester) async {
-    await _pump(tester, initialTab: 1);
+  testWidgets('single Materials report: an older server still renders',
+      (tester) async {
+    final requested = await _pump(tester, initialTab: 1);
+    expect(tester.takeException(), isNull);
 
     expect(find.byType(TabBar), findsNothing);
     expect(find.text('Materials & Consumables'), findsOneWidget);
+    // No branch selector: the report has its own location chips, and an
+    // older server sends no locations, so only "All locations" shows.
+    expect(find.byType(ReportBranchSelector), findsNothing);
+    expect(_locationChips(), findsOneWidget);
+    expect(find.byKey(const ValueKey('materials-location-all')), findsOneWidget);
+    expect(requested, [(warehouse: null, includeZero: true)]);
+    // The category comes from the legacy bucket.
     expect(find.text('Flour'), findsOneWidget);
-    expect(find.text('Grand total'), findsOneWidget);
-    expect(find.textContaining('Total qty'), findsWidgets);
+    expect(find.byKey(const ValueKey('materials-section-Raw Material')),
+        findsOneWidget);
+    expect(find.text('Raw materials'), findsWidgets);
+    // No usage from an older server: no days-left chips, no hint.
+    expect(find.textContaining('Days left'), findsNothing);
+    expect(find.textContaining('days of use'), findsNothing);
+    expect(find.text('Grand total'), findsNothing);
+    expect(find.byKey(const ValueKey('materials-summary')), findsOneWidget);
   });
 
   testWidgets('tabbed mode never offers Final Products to a materials-only '
@@ -542,6 +667,254 @@ void main() {
       await tester.pumpAndSettle();
       expect(tester.takeException(), isNull);
       expect(find.byType(ReservedOrdersSheet), findsOneWidget);
+    });
+  });
+
+  group('materials report', () {
+    final search = find.byKey(const ValueKey('materials-search'));
+    Future<void> tapKey(WidgetTester tester, String key) async {
+      final f = find.byKey(ValueKey(key));
+      await tester.ensureVisible(f);
+      await tester.tap(f);
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('location chips come from the server; picking one fetches '
+        'that warehouse', (tester) async {
+      final requested = await _pump(
+        tester,
+        initialTab: 1,
+        materials: _materialsFull,
+      );
+      expect(tester.takeException(), isNull);
+      expect(find.byType(ReportBranchSelector), findsNothing);
+      // All locations + 4 warehouses, the branch labelled by its name.
+      expect(_locationChips(), findsNWidgets(5));
+      expect(find.textContaining('Dokki'), findsWidgets);
+      expect(find.textContaining('Work In Progress'), findsOneWidget);
+      expect(
+        find.descendant(
+          of: find.byKey(const ValueKey('materials-location-Dokki - J')),
+          matching: find.byIcon(Icons.storefront_outlined),
+        ),
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(
+          of: find.byKey(const ValueKey('materials-location-Raw Material - J')),
+          matching: find.byIcon(Icons.warehouse_outlined),
+        ),
+        findsOneWidget,
+      );
+      expect(requested, [(warehouse: null, includeZero: true)]);
+
+      await tapKey(tester, 'materials-location-Dokki - J');
+      expect(requested.last, (warehouse: 'Dokki - J', includeZero: true));
+      final dokki = tester.widget<ChoiceChip>(
+        find.byKey(const ValueKey('materials-location-Dokki - J')),
+      );
+      expect(dokki.selected, isTrue);
+    });
+
+    testWidgets('the location chips stay while another location loads',
+        (tester) async {
+      final pending = Completer<Map<String, dynamic>>();
+      await _pump(
+        tester,
+        initialTab: 1,
+        onMaterials: (q) async =>
+            q.warehouse == null ? _materialsFull : pending.future,
+      );
+      final consumables =
+          find.byKey(const ValueKey('materials-location-Consumables - J'));
+      await tester.ensureVisible(consumables);
+      await tester.pump();
+      await tester.tap(consumables);
+      await tester.pump();
+      await tester.pump();
+      expect(find.byType(CircularProgressIndicator), findsOneWidget);
+      expect(_locationChips(), findsNWidgets(5));
+
+      pending.complete(_materialsFull);
+      await tester.pumpAndSettle();
+      expect(find.text('Sugar'), findsOneWidget);
+    });
+
+    testWidgets('search matches name or code, Arabic-tolerant, and clears',
+        (tester) async {
+      await _pump(tester, initialTab: 1, materials: _materialsFull);
+
+      await tester.enterText(search, 'FLO');
+      await tester.pumpAndSettle();
+      expect(find.text('Flour'), findsOneWidget);
+      expect(find.text('Sugar'), findsNothing);
+
+      await tester.enterText(search, 'rm-sugar');
+      await tester.pumpAndSettle();
+      expect(find.text('Sugar'), findsOneWidget);
+      expect(find.text('Flour'), findsNothing);
+
+      // No hamza typed; the item is spelt with one.
+      await tester.enterText(search, 'اناناس');
+      await tester.pumpAndSettle();
+      expect(find.text('أناناس مجفف'), findsOneWidget);
+      expect(find.text('Sugar'), findsNothing);
+
+      await tester.tap(find.byTooltip('Clear search'));
+      await tester.pumpAndSettle();
+      expect(find.text('Flour'), findsOneWidget);
+      expect(find.text('Sugar'), findsOneWidget);
+    });
+
+    testWidgets('category chips filter, with counts; no match offers to '
+        'clear the filters', (tester) async {
+      await _pump(tester, initialTab: 1, materials: _materialsFull);
+      // In stock by default: 3 raw materials, 0 packaging (the box is out).
+      expect(_chipCount('materials-category-Raw Material', '3'),
+          findsOneWidget);
+      expect(_chipCount('materials-category-Packaging', '0'), findsOneWidget);
+      expect(find.text('Sub-assemblies'), findsWidgets);
+      expect(find.text('Consumables'), findsWidgets);
+
+      await tapKey(tester, 'materials-category-Labels');
+      expect(find.text('Mango Label'), findsOneWidget);
+      expect(find.text('Flour'), findsNothing);
+      expect(find.text('Chocolate Base'), findsNothing);
+
+      await tapKey(tester, 'materials-category-Packaging');
+      expect(find.text('No items match these filters'), findsOneWidget);
+      await tapKey(tester, 'materials-clear-filters');
+      // Cleared: every category and every status, the empty box included.
+      expect(find.text('Jar Box'), findsOneWidget);
+      expect(find.text('Gloves'), findsOneWidget);
+      expect(find.text('Flour'), findsOneWidget);
+    });
+
+    testWidgets('status chips: counts, low and out filters, summary links',
+        (tester) async {
+      await _pump(tester, initialTab: 1, materials: _materialsFull);
+      expect(_chipCount('materials-status-inStock', '5'), findsOneWidget);
+      expect(_chipCount('materials-status-low', '1'), findsOneWidget);
+      expect(_chipCount('materials-status-out', '2'), findsOneWidget);
+      expect(_chipCount('materials-status-all', '7'), findsOneWidget);
+      // In stock hides what is gone, the oversold gloves included.
+      expect(find.text('Jar Box'), findsNothing);
+      expect(find.text('Gloves'), findsNothing);
+      expect(find.text('1 running low'), findsOneWidget);
+      expect(find.text('2 out of stock'), findsOneWidget);
+      expect(find.text('5 items'), findsOneWidget);
+
+      await tapKey(tester, 'materials-status-low');
+      expect(find.text('Flour'), findsOneWidget);
+      expect(find.text('Sugar'), findsNothing);
+
+      await tapKey(tester, 'materials-summary-out');
+      expect(find.text('Jar Box'), findsOneWidget);
+      expect(find.text('Gloves'), findsOneWidget);
+      expect(find.text('Flour'), findsNothing);
+      final out = tester.widget<ChoiceChip>(
+        find.descendant(
+          of: find.byKey(const ValueKey('materials-status-out')),
+          matching: find.byType(ChoiceChip),
+        ),
+      );
+      expect(out.selected, isTrue);
+    });
+
+    testWidgets('days left: red under low_days, amber under twice, green',
+        (tester) async {
+      await _pump(tester, initialTab: 1, materials: _materialsFull);
+      Color? colorOf(String text) =>
+          tester.widget<Text>(find.text(text)).style?.color;
+      expect(colorOf('Days left: 5'), const Color(0xFFE53935));
+      expect(colorOf('Days left: 10'), const Color(0xFFFFA000));
+      expect(colorOf('Days left: 50'), const Color(0xFF43A047));
+      expect(find.text('2/day'), findsNWidgets(2));
+      // Nothing used: no usage chips for the label.
+      expect(find.text('0/day'), findsNothing);
+      expect(
+        find.text('Days left are based on the last 30 days of use.'),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('sort by stock value, highest first', (tester) async {
+      await _pump(tester, initialTab: 1, materials: _materialsFull);
+      double y(String name) => tester.getTopLeft(find.text(name)).dy;
+      // Name A–Z by default.
+      expect(y('Flour'), lessThan(y('Sugar')));
+
+      await tester.tap(find.byKey(const ValueKey('materials-sort')));
+      await tester.pumpAndSettle();
+      expect(find.text('Stock value, highest first'), findsOneWidget);
+      await tester.tap(find.byKey(const ValueKey('materials-sort-value')));
+      await tester.pumpAndSettle();
+      expect(y('Sugar'), lessThan(y('أناناس مجفف')));
+      expect(y('أناناس مجفف'), lessThan(y('Flour')));
+    });
+
+    testWidgets('a row opens its per-location breakdown', (tester) async {
+      await _pump(tester, initialTab: 1, materials: _materialsFull);
+      await tapKey(tester, 'materials-row-RM-FLOUR');
+      final breakdown =
+          find.byKey(const ValueKey('materials-breakdown-RM-FLOUR'));
+      expect(breakdown, findsOneWidget);
+      Finder inIt(Finder f) => find.descendant(of: breakdown, matching: f);
+      expect(inIt(find.text('Stock by location')), findsOneWidget);
+      expect(inIt(find.text('Raw Material')), findsOneWidget);
+      expect(inIt(find.text('Dokki')), findsOneWidget);
+      expect(inIt(find.text('8 Kg')), findsOneWidget);
+      expect(inIt(find.textContaining('Valuation rate')), findsOneWidget);
+      expect(inIt(find.text('Used 60 Kg in the last 30 days')), findsOneWidget);
+    });
+
+    testWidgets('a section collapses', (tester) async {
+      await _pump(tester, initialTab: 1, materials: _materialsFull);
+      expect(find.text('Sugar'), findsOneWidget);
+      await tester.tap(find.descendant(
+        of: find.byKey(const ValueKey('materials-section-Raw Material')),
+        matching: find.text('Raw materials'),
+      ));
+      await tester.pumpAndSettle();
+      expect(find.text('Sugar'), findsNothing);
+      expect(find.text('Mango Label'), findsOneWidget);
+    });
+
+    testWidgets('two tabs: the branch selector is on Final Products only',
+        (tester) async {
+      await _pump(
+        tester,
+        initialTab: 0,
+        singleReport: false,
+        materials: _materialsFull,
+      );
+      expect(find.byType(TabBar), findsOneWidget);
+      expect(find.byType(ReportBranchSelector), findsOneWidget);
+
+      await tester.tap(find.text('Materials & Consumables'));
+      await tester.pumpAndSettle();
+      expect(find.byType(ReportBranchSelector), findsNothing);
+      expect(_locationChips(), findsNWidgets(5));
+      expect(find.text('Flour'), findsOneWidget);
+    });
+
+    testWidgets('fits a phone in Arabic', (tester) async {
+      await _pump(
+        tester,
+        initialTab: 1,
+        materials: _materialsFull,
+        locale: const Locale('ar'),
+        size: const Size(360, 690),
+      );
+      expect(tester.takeException(), isNull);
+      expect(find.text('كل الأماكن'), findsOneWidget);
+      expect(find.text('خامات'), findsWidgets);
+
+      await tapKey(tester, 'materials-status-all');
+      expect(tester.takeException(), isNull);
+      await tapKey(tester, 'materials-row-RM-FLOUR');
+      expect(tester.takeException(), isNull);
+      expect(find.text('المخزون حسب المكان'), findsOneWidget);
     });
   });
 }

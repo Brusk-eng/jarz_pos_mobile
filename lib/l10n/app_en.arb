@@ -10551,7 +10551,7 @@
   "@rptMatOutCount": {"description": "Materials report: locations, search, categories and stock status.", "placeholders": {"count": {"type": "String"}}},
   "rptMatUsagePerDay": "{qty}/day",
   "@rptMatUsagePerDay": {"description": "Materials report: locations, search, categories and stock status.", "placeholders": {"qty": {"type": "String"}}},
-  "rptMatDaysLeft": "{days} days left",
+  "rptMatDaysLeft": "Days left: {days}",
   "@rptMatDaysLeft": {"description": "Materials report: locations, search, categories and stock status.", "placeholders": {"days": {"type": "String"}}},
   "rptMatUsedInDays": "Used {qty} in the last {days} days",
   "@rptMatUsedInDays": {"description": "Materials report: locations, search, categories and stock status.", "placeholders": {"qty": {"type": "String"}, "days": {"type": "String"}}},

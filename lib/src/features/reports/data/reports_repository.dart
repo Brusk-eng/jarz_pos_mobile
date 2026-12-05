@@ -75,11 +75,25 @@ class ReportsRepository {
     return _asMapStrict(response);
   }
 
-  /// `get_materials_report(branch=None)`; null branch = every warehouse.
-  Future<Map<String, dynamic>> fetchMaterialsReport({String? branch}) async {
+  /// `get_materials_report(branch=None, warehouse=None, include_zero=None)`.
+  ///
+  /// A null [warehouse] means every location. [includeZero] also returns the
+  /// items with nothing on hand (the "Out of stock" filter needs them). Only
+  /// the keys that are set are sent, so an older server that knows `branch`
+  /// alone still answers.
+  Future<Map<String, dynamic>> fetchMaterialsReport({
+    String? warehouse,
+    bool includeZero = false,
+    String? branch,
+  }) async {
+    final wh = warehouse?.trim();
     final response = await _dio.post(
       ApiEndpoints.getMaterialsReport,
-      data: _branchOnly(branch),
+      data: {
+        ..._branchOnly(branch),
+        if (wh != null && wh.isNotEmpty) 'warehouse': wh,
+        if (includeZero) 'include_zero': 1,
+      },
     );
     return _asMapStrict(response);
   }

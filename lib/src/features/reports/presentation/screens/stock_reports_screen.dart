@@ -5,17 +5,19 @@ import 'package:intl/intl.dart' hide TextDirection;
 import '../../../../core/localization/localization_extensions.dart';
 import '../../../../core/localization/localized_formatters.dart';
 import '../../../../core/network/user_service.dart';
-import '../../../../core/utils/responsive_utils.dart';
 import '../../data/models/report_envelopes.dart';
 import '../../data/models/report_json.dart';
 import '../../state/reports_providers.dart';
 import '../widgets/final_products_reserved.dart';
+import '../widgets/materials_report_view.dart';
 import '../widgets/report_branch_selector.dart';
 import '../widgets/report_states.dart';
 
-/// The stock-count reports (Final Products + Materials & Consumables), per
-/// branch, with stock values and group / grand totals. [initialTab] is 0 for
-/// Final Products, 1 for Materials.
+/// The stock-count reports (Final Products + Materials & Consumables), with
+/// stock values and group / grand totals. [initialTab] is 0 for Final
+/// Products, 1 for Materials. Final Products is filtered by branch (the
+/// branch selector sits on that report only); Materials has its own location
+/// chips covering every warehouse ([MaterialsReportView]).
 ///
 /// [singleReport] shows only the [initialTab] report, with no tab bar and no
 /// swiping, for the role-gated `/reports/final-products` and
@@ -59,7 +61,9 @@ class _StockReportsScreenState extends ConsumerState<StockReportsScreen>
     if (tab == 0) {
       ref.invalidate(finalProductsReportProvider(branch));
     } else {
-      ref.invalidate(materialsReportProvider(branch));
+      ref.invalidate(
+        materialsReportProvider(ref.read(materialsReportQueryProvider)),
+      );
     }
   }
 
@@ -91,11 +95,9 @@ class _StockReportsScreenState extends ConsumerState<StockReportsScreen>
             ),
           ],
         ),
-        body: _WithBranch(
-          child: finalProducts
-              ? _FinalProductsTab(branch: branch)
-              : _MaterialsTab(branch: branch),
-        ),
+        body: finalProducts
+            ? _WithBranch(child: _FinalProductsTab(branch: branch))
+            : const MaterialsReportView(),
       );
     }
     return Scaffold(
@@ -116,20 +118,18 @@ class _StockReportsScreenState extends ConsumerState<StockReportsScreen>
           ],
         ),
       ),
-      body: _WithBranch(
-        child: TabBarView(
-          controller: _tabController,
-          children: [
-            _FinalProductsTab(branch: branch),
-            _MaterialsTab(branch: branch),
-          ],
-        ),
+      body: TabBarView(
+        controller: _tabController,
+        children: [
+          _WithBranch(child: _FinalProductsTab(branch: branch)),
+          const MaterialsReportView(),
+        ],
       ),
     );
   }
 }
 
-/// The branch selector above a report body.
+/// The branch selector above the Final Products report.
 class _WithBranch extends StatelessWidget {
   final Widget child;
   const _WithBranch({required this.child});
@@ -903,119 +903,6 @@ class _FinalProductsTable extends StatelessWidget {
   }
 }
 
-// ── Tab 2: Materials & Consumables ─────────────────────────────────────
-
-class _MaterialsTab extends ConsumerWidget {
-  final String? branch;
-  const _MaterialsTab({required this.branch});
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final l10n = context.l10n;
-    final reportAsync = ref.watch(materialsReportProvider(branch));
-
-    return RefreshIndicator(
-      onRefresh: () => ref.refresh(materialsReportProvider(branch).future),
-      child: reportAsync.when(
-        loading: () => const Center(child: CircularProgressIndicator()),
-        error: (error, _) => ReportErrorView(
-          error: error,
-          onRetry: () => ref.invalidate(materialsReportProvider(branch)),
-        ),
-        data: (data) {
-          final rawMaterials = ReportJson.list(data['raw_materials']);
-          final subAssemblies = ReportJson.list(data['sub_assemblies']);
-          final consumables = ReportJson.list(data['consumables']);
-
-          if (rawMaterials.isEmpty &&
-              subAssemblies.isEmpty &&
-              consumables.isEmpty) {
-            return ReportEmptyView(message: l10n.reportsNoData);
-          }
-
-          final buckets = ReportJson.map(data['bucket_totals']);
-          return _MaterialsBody(
-            rawMaterials: rawMaterials,
-            subAssemblies: subAssemblies,
-            consumables: consumables,
-            grandTotals: _totalsOrNull(data['totals']),
-            rawTotals: _totalsOrNull(buckets['raw_materials']),
-            subTotals: _totalsOrNull(buckets['sub_assemblies']),
-            consumableTotals: _totalsOrNull(buckets['consumables']),
-          );
-        },
-      ),
-    );
-  }
-}
-
-class _MaterialsBody extends StatelessWidget {
-  final List<JsonMap> rawMaterials;
-  final List<JsonMap> subAssemblies;
-  final List<JsonMap> consumables;
-  final StockReportTotals? grandTotals;
-  final StockReportTotals? rawTotals;
-  final StockReportTotals? subTotals;
-  final StockReportTotals? consumableTotals;
-
-  const _MaterialsBody({
-    required this.rawMaterials,
-    required this.subAssemblies,
-    required this.consumables,
-    this.grandTotals,
-    this.rawTotals,
-    this.subTotals,
-    this.consumableTotals,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = context.l10n;
-    return ListView(
-      physics: const AlwaysScrollableScrollPhysics(),
-      padding: const EdgeInsetsDirectional.symmetric(
-        horizontal: 12,
-        vertical: 8,
-      ),
-      children: [
-        if (grandTotals != null) ...[
-          _GrandTotalCard(totals: grandTotals!),
-          const SizedBox(height: 12),
-        ],
-        if (rawMaterials.isNotEmpty) ...[
-          _SectionHeader(
-            title: l10n.reportsRawMaterials,
-            count: rawMaterials.length,
-          ),
-          if (rawTotals != null) _TotalsLine(totals: rawTotals!),
-          const SizedBox(height: 6),
-          _CompactItemGrid(items: rawMaterials),
-          const SizedBox(height: 16),
-        ],
-        if (subAssemblies.isNotEmpty) ...[
-          _SectionHeader(
-            title: l10n.reportsSubAssemblies,
-            count: subAssemblies.length,
-          ),
-          if (subTotals != null) _TotalsLine(totals: subTotals!),
-          const SizedBox(height: 6),
-          _CompactItemGrid(items: subAssemblies),
-          const SizedBox(height: 16),
-        ],
-        if (consumables.isNotEmpty)
-          _CollapsibleSection(
-            title: l10n.reportsConsumables,
-            itemCount: consumables.length,
-            initiallyExpanded: false,
-            totals: consumableTotals,
-            child: _CompactItemGrid(items: consumables),
-          ),
-        const SizedBox(height: 24),
-      ],
-    );
-  }
-}
-
 class _SectionHeader extends StatelessWidget {
   final String title;
   final int count;
@@ -1111,118 +998,6 @@ class _CollapsibleSection extends StatelessWidget {
           ? null
           : _TotalsLine(totals: totals!, showHeld: showHeld),
       children: [child],
-    );
-  }
-}
-
-/// Compact grid: 2 items per row showing name, qty badge, value and
-/// warehouse lines.
-class _CompactItemGrid extends StatelessWidget {
-  final List<JsonMap> items;
-  const _CompactItemGrid({required this.items});
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final l10n = context.l10n;
-
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        final crossCount = ResponsiveUtils.getGridColumns(
-          context,
-          min: 2,
-          max: 4,
-        );
-        final cardWidth =
-            (constraints.maxWidth - 8 * (crossCount - 1)) / crossCount;
-        return Wrap(
-          spacing: 8,
-          runSpacing: 8,
-          children: items.map((item) {
-            final itemName = ReportJson.str(item['item_name']);
-            final stockUom = ReportJson.str(item['stock_uom']);
-            final totalQty = ReportJson.dbl(item['total_qty']);
-            final value = ReportJson.dblOrNull(item['stock_value']);
-            final whQty = ReportJson.map(item['warehouse_qty']);
-
-            return SizedBox(
-              width: cardWidth,
-              child: Card(
-                margin: EdgeInsets.zero,
-                child: Padding(
-                  padding: const EdgeInsetsDirectional.all(8),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Text(
-                        itemName,
-                        style: theme.textTheme.bodySmall?.copyWith(
-                          fontWeight: FontWeight.w600,
-                        ),
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                      const SizedBox(height: 4),
-                      Container(
-                        padding: const EdgeInsetsDirectional.symmetric(
-                          horizontal: 6,
-                          vertical: 2,
-                        ),
-                        decoration: BoxDecoration(
-                          color: theme.colorScheme.secondaryContainer,
-                          borderRadius: BorderRadius.circular(6),
-                        ),
-                        child: Text(
-                          '${_formatQty(context, totalQty)} $stockUom',
-                          style: theme.textTheme.labelSmall?.copyWith(
-                            fontWeight: FontWeight.bold,
-                            // An oversold material reaches this card, so it has
-                            // to read as a problem rather than as a small number.
-                            color: totalQty < 0
-                                ? theme.colorScheme.error
-                                : theme.colorScheme.onSecondaryContainer,
-                          ),
-                        ),
-                      ),
-                      if (value != null) ...[
-                        const SizedBox(height: 4),
-                        Text(
-                          '${l10n.rptG2StockValue}: '
-                          '${formatCurrency(context, value)}',
-                          style: theme.textTheme.labelSmall,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                      ],
-                      if (whQty.isNotEmpty) ...[
-                        const SizedBox(height: 4),
-                        ...whQty.entries.map((e) {
-                          final qty = ReportJson.dbl(e.value);
-                          return Padding(
-                            padding: const EdgeInsetsDirectional.only(top: 1),
-                            child: Text(
-                              '${_shortWarehouse(e.key)}: '
-                              '${_formatQty(context, qty)}',
-                              style: theme.textTheme.labelSmall?.copyWith(
-                                color: qty < 0
-                                    ? theme.colorScheme.error
-                                    : theme.colorScheme.onSurfaceVariant,
-                              ),
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                            ),
-                          );
-                        }),
-                      ],
-                    ],
-                  ),
-                ),
-              ),
-            );
-          }).toList(),
-        );
-      },
     );
   }
 }

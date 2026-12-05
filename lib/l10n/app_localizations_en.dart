@@ -18934,7 +18934,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String rptMatDaysLeft(String days) {
-    return '$days days left';
+    return 'Days left: $days';
   }
 
   @override

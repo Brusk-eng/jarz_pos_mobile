@@ -31182,7 +31182,7 @@ abstract class AppLocalizations {
   /// Materials report: locations, search, categories and stock status.
   ///
   /// In en, this message translates to:
-  /// **'{days} days left'**
+  /// **'Days left: {days}'**
   String rptMatDaysLeft(String days);
 
   /// Materials report: locations, search, categories and stock status.
