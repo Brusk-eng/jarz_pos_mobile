@@ -74,6 +74,9 @@ abstract final class AppRoutes {
 
   /// Company cash held by named employees (العُهد).
   static const cashCustody = '/cash-custody';
+
+  /// Money the owner lent the company (قروض المالك); recorders only.
+  static const ownerLoans = '/owner-loans';
   static const inventoryCount = '/inventory-count';
 
   /// Branch weekly stock count (Saturday to Friday): the count flow, the

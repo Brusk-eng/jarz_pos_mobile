@@ -95,6 +95,8 @@ class ExpenseFiltersBar extends StatelessWidget {
         return Icons.storefront;
       case 'custody':
         return Icons.wallet;
+      case 'owner_loan':
+        return Icons.volunteer_activism_outlined;
       default:
         return Icons.account_balance_wallet;
     }

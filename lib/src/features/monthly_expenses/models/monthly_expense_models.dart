@@ -1037,6 +1037,10 @@ class MonthlyExpensePaymentSource {
     this.posProfile,
   });
 
+  /// The owner's own money lent to the company. `balance` is what the company
+  /// owes him, so it is never a spending limit.
+  bool get isOwnerLoan => type == 'owner_loan';
+
   String localizedLabel(String languageCode) => localizedExpenseLabel(
         languageCode: languageCode,
         fallbackLabel: label.isNotEmpty ? label : account,

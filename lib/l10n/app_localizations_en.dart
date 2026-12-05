@@ -18859,6 +18859,112 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get rptMatAllLocations => 'All locations';
+
+  @override
+  String get rptMatSearchHint => 'Search by item name or code';
+
+  @override
+  String get rptMatClearSearch => 'Clear search';
+
+  @override
+  String get rptMatCategoryAll => 'All';
+
+  @override
+  String get rptMatCatRawMaterial => 'Raw materials';
+
+  @override
+  String get rptMatCatPackaging => 'Packaging';
+
+  @override
+  String get rptMatCatLabels => 'Labels';
+
+  @override
+  String get rptMatCatSubAssemblies => 'Sub-assemblies';
+
+  @override
+  String get rptMatCatConsumables => 'Consumables';
+
+  @override
+  String get rptMatStatusInStock => 'In stock';
+
+  @override
+  String get rptMatStatusLow => 'Running low';
+
+  @override
+  String get rptMatStatusOut => 'Out of stock';
+
+  @override
+  String get rptMatStatusAll => 'All items';
+
+  @override
+  String get rptMatSort => 'Sort';
+
+  @override
+  String get rptMatSortName => 'Name A–Z';
+
+  @override
+  String get rptMatSortValue => 'Stock value, highest first';
+
+  @override
+  String get rptMatSortQty => 'Quantity, highest first';
+
+  @override
+  String get rptMatSortDaysLeft => 'Days left, fewest first';
+
+  @override
+  String rptMatItemCount(String count) {
+    return '$count items';
+  }
+
+  @override
+  String rptMatLowCount(String count) {
+    return '$count running low';
+  }
+
+  @override
+  String rptMatOutCount(String count) {
+    return '$count out of stock';
+  }
+
+  @override
+  String rptMatUsagePerDay(String qty) {
+    return '$qty/day';
+  }
+
+  @override
+  String rptMatDaysLeft(String days) {
+    return '$days days left';
+  }
+
+  @override
+  String rptMatUsedInDays(String qty, String days) {
+    return 'Used $qty in the last $days days';
+  }
+
+  @override
+  String rptMatUsageHint(String days) {
+    return 'Days left are based on the last $days days of use.';
+  }
+
+  @override
+  String get rptMatByLocation => 'Stock by location';
+
+  @override
+  String rptMatValuationRate(String rate) {
+    return 'Valuation rate: $rate';
+  }
+
+  @override
+  String get rptMatNoStockAnywhere => 'Nothing on hand in any location';
+
+  @override
+  String get rptMatNoMatch => 'No items match these filters';
+
+  @override
+  String get rptMatClearFilters => 'Clear filters';
+
+  @override
   String get rptUnitEconInputsTitle => 'Owner inputs';
 
   @override
@@ -23544,4 +23650,148 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get assistantRequestFailedGeneric =>
       'This request did not go through. Try again.';
+
+  @override
+  String get menuOwnerLoans => 'Owner loans';
+
+  @override
+  String get ownerLoanTitle => 'Owner loans';
+
+  @override
+  String get ownerLoanNotRecorder =>
+      'Only the people who record owner loans can open this screen.';
+
+  @override
+  String get ownerLoanTermShort => 'Short term';
+
+  @override
+  String get ownerLoanTermLong => 'Long term';
+
+  @override
+  String get ownerLoanShortHint => 'To recoup as soon as there is cash';
+
+  @override
+  String get ownerLoanLongHint => 'To be paid back some day, no hurry';
+
+  @override
+  String ownerLoanTotal(String name) {
+    return 'Total owed to $name';
+  }
+
+  @override
+  String get ownerLoanPayBack => 'Pay back';
+
+  @override
+  String get ownerLoanAddMoney => 'Add money';
+
+  @override
+  String get ownerLoanMove => 'Move between terms';
+
+  @override
+  String ownerLoanPayBackTitle(String name) {
+    return 'Pay back $name';
+  }
+
+  @override
+  String ownerLoanAddMoneyTitle(String name) {
+    return 'Money from $name into a company account';
+  }
+
+  @override
+  String get ownerLoanMoveTitle => 'Move between terms';
+
+  @override
+  String ownerLoanMoveHint(String term) {
+    return 'The amount moves to: $term';
+  }
+
+  @override
+  String get ownerLoanTermLabel => 'Term';
+
+  @override
+  String get ownerLoanFromTermLabel => 'Move from';
+
+  @override
+  String get ownerLoanAmountLabel => 'Amount';
+
+  @override
+  String get ownerLoanAmountInvalid => 'Enter an amount above zero.';
+
+  @override
+  String ownerLoanAmountExceeds(String balance) {
+    return 'The amount cannot exceed what is owed ($balance).';
+  }
+
+  @override
+  String get ownerLoanPayFromLabel => 'Pay from account';
+
+  @override
+  String get ownerLoanReceiveInLabel => 'Money went into account';
+
+  @override
+  String get ownerLoanAccountRequired => 'Choose an account.';
+
+  @override
+  String get ownerLoanNoAccounts => 'No company accounts are available.';
+
+  @override
+  String get ownerLoanRemarkLabel => 'Note (optional)';
+
+  @override
+  String get ownerLoanSaved => 'Saved.';
+
+  @override
+  String get ownerLoanStatementTitle => 'Statement';
+
+  @override
+  String get ownerLoanFilterAll => 'All';
+
+  @override
+  String get ownerLoanNoEntries => 'No entries yet.';
+
+  @override
+  String get ownerLoanKindPurchase => 'Purchase';
+
+  @override
+  String get ownerLoanKindSupplierPayment => 'Supplier payment';
+
+  @override
+  String get ownerLoanKindExpense => 'Expense';
+
+  @override
+  String get ownerLoanKindRepayment => 'Paid back';
+
+  @override
+  String get ownerLoanKindDeposit => 'Money added';
+
+  @override
+  String get ownerLoanKindMove => 'Moved between terms';
+
+  @override
+  String get ownerLoanKindOther => 'Other';
+
+  @override
+  String get ownerLoanCancelEntry => 'Cancel entry';
+
+  @override
+  String get ownerLoanCancelReasonLabel => 'Reason (required)';
+
+  @override
+  String get ownerLoanCancelConfirm => 'Cancel entry';
+
+  @override
+  String get ownerLoanCancelled => 'Entry cancelled.';
+
+  @override
+  String ownerLoanPaidBy(String name) {
+    return 'Paid by $name';
+  }
+
+  @override
+  String ownerLoanOwed(String amount) {
+    return 'owed: $amount';
+  }
+
+  @override
+  String get ownerLoanFallbackTitle => 'Paid by the owner';
 }

@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../../../core/localization/localization_extensions.dart';
 import '../../data/assistant_models.dart';
 import 'assistant_card_parts.dart';
+import 'assistant_owner_loan_choices.dart';
 import 'assistant_pickers.dart';
 
 /// Editable supplier payment ("paid Milkana 5000 by InstaPay"). The invoices
@@ -14,11 +15,15 @@ class SupplierPaymentDraftCard extends StatelessWidget {
     required this.draft,
     required this.onChanged,
     this.enabled = true,
+    this.ownerLoanOptions = const [],
   });
 
   final SupplierPaymentDraft draft;
   final ValueChanged<SupplierPaymentDraft> onChanged;
   final bool enabled;
+
+  /// `bootstrap.owner_loan_options`: empty unless the user may record them.
+  final List<AssistantOwnerLoanOption> ownerLoanOptions;
 
   Future<void> _pickSupplier(BuildContext context) async {
     final pick = await showAssistantSupplierPicker(
@@ -102,7 +107,11 @@ class SupplierPaymentDraftCard extends StatelessWidget {
               icon: const Icon(Icons.phone_android),
             ),
           ],
-          selected: {if (draft.paymentOption != null) draft.paymentOption!},
+          selected: {
+            if (draft.paymentOption != null &&
+                !PurchaseDraft.isOwnerLoanOption(draft.paymentOption))
+              draft.paymentOption!,
+          },
           onSelectionChanged: !enabled
               ? null
               : (sel) {
@@ -110,6 +119,16 @@ class SupplierPaymentDraftCard extends StatelessWidget {
                     onChanged(draft.copyWith(paymentOption: sel.first));
                   }
                 },
+        ),
+        AssistantOwnerLoanChoices(
+          options: ownerLoanOptions,
+          selected: draft.paymentOption,
+          enabled: enabled,
+          // A supplier payment always needs a method, so tapping the chosen
+          // option again keeps it (the card has no "none" state to return to).
+          onChanged: (v) {
+            if (v != null) onChanged(draft.copyWith(paymentOption: v));
+          },
         ),
         if (draft.paymentOption == null)
           Padding(

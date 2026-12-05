@@ -18823,6 +18823,112 @@ class AppLocalizationsAr extends AppLocalizations {
   }
 
   @override
+  String get rptMatAllLocations => 'كل الأماكن';
+
+  @override
+  String get rptMatSearchHint => 'ابحث باسم الصنف أو الكود';
+
+  @override
+  String get rptMatClearSearch => 'مسح البحث';
+
+  @override
+  String get rptMatCategoryAll => 'الكل';
+
+  @override
+  String get rptMatCatRawMaterial => 'خامات';
+
+  @override
+  String get rptMatCatPackaging => 'تغليف';
+
+  @override
+  String get rptMatCatLabels => 'ملصقات';
+
+  @override
+  String get rptMatCatSubAssemblies => 'مكونات نصف مصنعة';
+
+  @override
+  String get rptMatCatConsumables => 'مستهلكات';
+
+  @override
+  String get rptMatStatusInStock => 'متوفر';
+
+  @override
+  String get rptMatStatusLow => 'قرب يخلص';
+
+  @override
+  String get rptMatStatusOut => 'خلصان';
+
+  @override
+  String get rptMatStatusAll => 'كل الأصناف';
+
+  @override
+  String get rptMatSort => 'ترتيب';
+
+  @override
+  String get rptMatSortName => 'الاسم (أ - ي)';
+
+  @override
+  String get rptMatSortValue => 'قيمة المخزون، الأعلى الأول';
+
+  @override
+  String get rptMatSortQty => 'الكمية، الأعلى الأول';
+
+  @override
+  String get rptMatSortDaysLeft => 'الأيام المتبقية، الأقل الأول';
+
+  @override
+  String rptMatItemCount(String count) {
+    return '$count صنف';
+  }
+
+  @override
+  String rptMatLowCount(String count) {
+    return '$count قرب يخلص';
+  }
+
+  @override
+  String rptMatOutCount(String count) {
+    return '$count خلصان';
+  }
+
+  @override
+  String rptMatUsagePerDay(String qty) {
+    return '$qty/يوم';
+  }
+
+  @override
+  String rptMatDaysLeft(String days) {
+    return 'يكفي $days يوم';
+  }
+
+  @override
+  String rptMatUsedInDays(String qty, String days) {
+    return 'اتستهلك $qty في آخر $days يوم';
+  }
+
+  @override
+  String rptMatUsageHint(String days) {
+    return 'الأيام المتبقية محسوبة على استهلاك آخر $days يوم.';
+  }
+
+  @override
+  String get rptMatByLocation => 'المخزون حسب المكان';
+
+  @override
+  String rptMatValuationRate(String rate) {
+    return 'سعر التقييم: $rate';
+  }
+
+  @override
+  String get rptMatNoStockAnywhere => 'مفيش رصيد في أي مكان';
+
+  @override
+  String get rptMatNoMatch => 'مفيش أصناف مطابقة للفلاتر دي';
+
+  @override
+  String get rptMatClearFilters => 'مسح الفلاتر';
+
+  @override
   String get rptUnitEconInputsTitle => 'مدخلات المالك';
 
   @override
@@ -23500,4 +23606,147 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get assistantRequestFailedGeneric => 'الطلب ما تمّش. جرّب تاني.';
+
+  @override
+  String get menuOwnerLoans => 'قروض المالك';
+
+  @override
+  String get ownerLoanTitle => 'قروض المالك';
+
+  @override
+  String get ownerLoanNotRecorder => 'الشاشة دي لمن يسجّلون قروض المالك بس.';
+
+  @override
+  String get ownerLoanTermShort => 'قصير الأجل';
+
+  @override
+  String get ownerLoanTermLong => 'طويل الأجل';
+
+  @override
+  String get ownerLoanShortHint => 'يتسدد أول ما يتوفر كاش';
+
+  @override
+  String get ownerLoanLongHint => 'يتسدد في وقت لاحق، من غير استعجال';
+
+  @override
+  String ownerLoanTotal(String name) {
+    return 'إجمالي المستحق لـ$name';
+  }
+
+  @override
+  String get ownerLoanPayBack => 'سداد';
+
+  @override
+  String get ownerLoanAddMoney => 'إضافة فلوس';
+
+  @override
+  String get ownerLoanMove => 'نقل بين الأجلين';
+
+  @override
+  String ownerLoanPayBackTitle(String name) {
+    return 'سداد لـ$name';
+  }
+
+  @override
+  String ownerLoanAddMoneyTitle(String name) {
+    return 'فلوس من $name داخلة حساب الشركة';
+  }
+
+  @override
+  String get ownerLoanMoveTitle => 'نقل بين قصير وطويل الأجل';
+
+  @override
+  String ownerLoanMoveHint(String term) {
+    return 'المبلغ هيتنقل إلى: $term';
+  }
+
+  @override
+  String get ownerLoanTermLabel => 'الأجل';
+
+  @override
+  String get ownerLoanFromTermLabel => 'النقل من';
+
+  @override
+  String get ownerLoanAmountLabel => 'المبلغ';
+
+  @override
+  String get ownerLoanAmountInvalid => 'اكتب مبلغ أكبر من صفر.';
+
+  @override
+  String ownerLoanAmountExceeds(String balance) {
+    return 'المبلغ ما ينفعش يزيد عن المستحق ($balance).';
+  }
+
+  @override
+  String get ownerLoanPayFromLabel => 'السداد من حساب';
+
+  @override
+  String get ownerLoanReceiveInLabel => 'الفلوس دخلت حساب';
+
+  @override
+  String get ownerLoanAccountRequired => 'اختار حساب.';
+
+  @override
+  String get ownerLoanNoAccounts => 'مفيش حسابات متاحة للشركة.';
+
+  @override
+  String get ownerLoanRemarkLabel => 'ملاحظة (اختياري)';
+
+  @override
+  String get ownerLoanSaved => 'اتسجّل.';
+
+  @override
+  String get ownerLoanStatementTitle => 'كشف الحساب';
+
+  @override
+  String get ownerLoanFilterAll => 'الكل';
+
+  @override
+  String get ownerLoanNoEntries => 'مفيش حركات لسه.';
+
+  @override
+  String get ownerLoanKindPurchase => 'مشتريات';
+
+  @override
+  String get ownerLoanKindSupplierPayment => 'دفعة لمورد';
+
+  @override
+  String get ownerLoanKindExpense => 'مصروف';
+
+  @override
+  String get ownerLoanKindRepayment => 'سداد';
+
+  @override
+  String get ownerLoanKindDeposit => 'فلوس مضافة';
+
+  @override
+  String get ownerLoanKindMove => 'نقل بين الأجلين';
+
+  @override
+  String get ownerLoanKindOther => 'أخرى';
+
+  @override
+  String get ownerLoanCancelEntry => 'إلغاء الحركة';
+
+  @override
+  String get ownerLoanCancelReasonLabel => 'السبب (مطلوب)';
+
+  @override
+  String get ownerLoanCancelConfirm => 'إلغاء الحركة';
+
+  @override
+  String get ownerLoanCancelled => 'اتلغت الحركة.';
+
+  @override
+  String ownerLoanPaidBy(String name) {
+    return 'دفعها $name';
+  }
+
+  @override
+  String ownerLoanOwed(String amount) {
+    return 'المستحق: $amount';
+  }
+
+  @override
+  String get ownerLoanFallbackTitle => 'دفعها المالك';
 }

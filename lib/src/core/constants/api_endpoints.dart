@@ -409,6 +409,21 @@ abstract final class ApiEndpoints {
   static const custodyStatement =
       '/api/method/jarz_pos.api.cash_custody.get_custody_statement';
 
+  // ── Owner loans (قروض المالك) ──────────────────────────────────────────
+  // Money the owner lends the company. Recorder-only on the server.
+  static const ownerLoanOverview =
+      '/api/method/jarz_pos.api.owner_loans.get_owner_loan_overview';
+  static const ownerLoanStatement =
+      '/api/method/jarz_pos.api.owner_loans.get_owner_loan_statement';
+  static const ownerLoanRepay =
+      '/api/method/jarz_pos.api.owner_loans.repay_owner_loan';
+  static const ownerLoanDeposit =
+      '/api/method/jarz_pos.api.owner_loans.record_owner_deposit';
+  static const ownerLoanMove =
+      '/api/method/jarz_pos.api.owner_loans.move_owner_loan';
+  static const ownerLoanCancel =
+      '/api/method/jarz_pos.api.owner_loans.cancel_owner_loan_entry';
+
   // ── Manufacturing / Production ────────────────────────────────────────
   static const getProductionSuggestions =
       '/api/method/jarz_pos.api.production.get_production_suggestions';

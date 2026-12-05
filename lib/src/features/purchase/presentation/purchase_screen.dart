@@ -25,6 +25,7 @@ import '../../../core/constants/business_constants.dart';
 import '../../cash_custody/models/cash_custody_models.dart'
     show custodyParseDouble;
 import '../../cash_custody/presentation/widgets/custody_payment_options.dart';
+import '../../owner_loans/presentation/widgets/owner_loan_payment_options.dart';
 
 class PurchaseScreen extends ConsumerStatefulWidget {
   const PurchaseScreen({super.key});
@@ -2154,6 +2155,9 @@ class _PurchaseScreenState extends ConsumerState<PurchaseScreen> {
     // Custody options: the buyer's own custody, or every enabled one for a
     // manager. Pre-checked against the purchase total; the server enforces it.
     final custody = await CustodyPaymentChoices.load(ref);
+    // Owner-loan options (paid from the owner's pocket): only for a recorder.
+    // They are a debt, not money on hand, so they never warn about a balance.
+    final ownerLoan = await OwnerLoanPaymentChoices.load(ref);
     final amount = _cartGrandTotal();
     if (!mounted) return null;
     return showDialog<String>(
@@ -2195,6 +2199,10 @@ class _PurchaseScreenState extends ConsumerState<PurchaseScreen> {
                       if (!custody.isEmpty) ...[
                         const Divider(),
                         ...custody.radioTiles(ctx, amount: amount),
+                      ],
+                      if (!ownerLoan.isEmpty) ...[
+                        const Divider(),
+                        ...ownerLoan.radioTiles(ctx),
                       ],
                       const Divider(),
                       // Buying on supplier terms. Previously impossible from
@@ -2334,6 +2342,9 @@ class _PurchaseHistoryTabState extends ConsumerState<_PurchaseHistoryTab> {
         ? (profiles.first['name'] as String)
         : PaymentModes.cashLower;
     final custody = await CustodyPaymentChoices.load(ref);
+    // Owner-loan options (paid from the owner's pocket): only for a recorder.
+    // They are a debt, not money on hand, so they never warn about a balance.
+    final ownerLoan = await OwnerLoanPaymentChoices.load(ref);
     if (!mounted) return null;
     return showDialog<String>(
       context: context,
@@ -2368,6 +2379,10 @@ class _PurchaseHistoryTabState extends ConsumerState<_PurchaseHistoryTab> {
                     if (!custody.isEmpty) ...[
                       const Divider(),
                       ...custody.radioTiles(ctx, amount: amount),
+                    ],
+                    if (!ownerLoan.isEmpty) ...[
+                      const Divider(),
+                      ...ownerLoan.radioTiles(ctx),
                     ],
                   ],
                 ),

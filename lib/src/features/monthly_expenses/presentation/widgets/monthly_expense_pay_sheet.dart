@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../../../core/localization/localization_extensions.dart';
 import '../../../../core/localization/localized_formatters.dart';
 import '../../../../core/widgets/posting_date_confirmation_dialog.dart';
+import '../../../owner_loans/presentation/owner_loan_labels.dart';
 import '../../models/monthly_expense_models.dart';
 import '../../state/monthly_expenses_notifier.dart';
 
@@ -343,14 +344,30 @@ class _MonthlyExpensePaySheetState extends State<MonthlyExpensePaySheet> {
                     .map(
                       (source) => DropdownMenuItem(
                         value: source,
-                        child: Text(
-                          l10n.monthlyExpensesPaySourceOption(
-                            source.localizedLabel(languageCode),
-                            formatCurrency(context, source.balance,
-                                currencyCode: widget.currency),
-                          ),
-                          overflow: TextOverflow.ellipsis,
-                        ),
+                        child: source.isOwnerLoan
+                            ? Row(
+                                children: [
+                                  Icon(ownerLoanIcon,
+                                      size: 18,
+                                      color: ownerLoanColor(context)),
+                                  const SizedBox(width: 8),
+                                  Expanded(
+                                    child: Text(
+                                      '${source.localizedLabel(languageCode)} • '
+                                      '${l10n.ownerLoanOwed(formatCurrency(context, source.balance, currencyCode: widget.currency))}',
+                                      overflow: TextOverflow.ellipsis,
+                                    ),
+                                  ),
+                                ],
+                              )
+                            : Text(
+                                l10n.monthlyExpensesPaySourceOption(
+                                  source.localizedLabel(languageCode),
+                                  formatCurrency(context, source.balance,
+                                      currencyCode: widget.currency),
+                                ),
+                                overflow: TextOverflow.ellipsis,
+                              ),
                       ),
                     )
                     .toList(),

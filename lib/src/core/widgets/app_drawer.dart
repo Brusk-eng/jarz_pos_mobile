@@ -18,6 +18,7 @@ import '../../features/purchase_request/state/purchase_request_notifier.dart';
 import '../../features/approvals/presentation/pending_approvals_widgets.dart';
 import '../../features/checklists/state/checklist_providers.dart';
 import '../../features/cash_custody/state/cash_custody_notifier.dart';
+import '../../features/owner_loans/state/owner_loans_notifier.dart';
 import '../../features/chat_inbox/state/chat_providers.dart';
 import '../../features/weekly_count/presentation/widgets/weekly_count_drawer_tiles.dart';
 import '../../features/stock_transfer/state/stock_handover_providers.dart';
@@ -77,6 +78,9 @@ class AppDrawer extends ConsumerWidget {
     // A manager or a custody holder, as the server says; the Cash Transfer
     // tier stands in until that answer arrives (see the provider).
     final canAccessCashCustody = ref.watch(custodyMenuVisibleProvider);
+    // Owner loans: only when the server says this user is a recorder; a failed
+    // or false answer simply hides the entry.
+    final canAccessOwnerLoans = ref.watch(ownerLoanMenuVisibleProvider);
     final canAccessPartnerSettlements =
         ref.watch(canAccessPartnerSettlementsProvider);
     final canAccessWooSync = ref.watch(canAccessWooSyncProvider);
@@ -335,6 +339,12 @@ class AppDrawer extends ConsumerWidget {
           icon: Icons.wallet,
           title: l10n.menuCashCustody,
           onTap: () => navigate(AppRoutes.cashCustody),
+        ),
+      if (canAccessOwnerLoans)
+        navTile(
+          icon: Icons.volunteer_activism_outlined,
+          title: l10n.menuOwnerLoans,
+          onTap: () => navigate(AppRoutes.ownerLoans),
         ),
       // Same tier as Cash Transfer, and for the same reason: settling a
       // delivery partner posts the weekly bank transfer and settling a sales
@@ -613,6 +623,7 @@ class AppDrawer extends ConsumerWidget {
           AppRoutes.monthlyExpenses,
           AppRoutes.cashTransfer,
           AppRoutes.cashCustody,
+          AppRoutes.ownerLoans,
           AppRoutes.partnerSettlements,
           AppRoutes.instapayReconciliation,
           AppRoutes.creditAccounts,

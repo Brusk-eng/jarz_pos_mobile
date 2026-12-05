@@ -61,6 +61,11 @@ class ExpensePaymentSource {
   /// a manager sees every custody account.
   bool get isCustody => category == 'custody';
 
+  /// The owner's own money lent to the company (Owner loans). `balance` is
+  /// what the company OWES him, not money available, so it is never checked
+  /// as a spending limit.
+  bool get isOwnerLoan => category == 'owner_loan';
+
   String get displayBalance => NumberFormat.currency(symbol: '').format(balance);
 
   String localizedLabel(String languageCode) {

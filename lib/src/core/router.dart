@@ -32,6 +32,7 @@ import '../features/recipe_book/presentation/recipe_detail_screen.dart';
 import '../features/replenishment/presentation/replenishment_screen.dart';
 import '../features/cash_transfer/presentation/cash_transfer_screen.dart';
 import '../features/cash_custody/presentation/cash_custody_screen.dart';
+import '../features/owner_loans/presentation/owner_loans_screen.dart';
 import '../features/checklists/presentation/checklist_compliance_screen.dart';
 import '../features/checklists/presentation/checklist_manage_screen.dart';
 import '../features/checklists/presentation/checklist_screen.dart';
@@ -623,6 +624,13 @@ final routerProvider = Provider<GoRouter>((ref) {
         path: AppRoutes.cashCustody,
         name: 'cash-custody',
         builder: (context, state) => const CashCustodyScreen(),
+      ),
+      // Open to anyone signed in: the screen asks the server whether the caller
+      // is an owner-loan recorder and says so if not.
+      GoRoute(
+        path: AppRoutes.ownerLoans,
+        name: 'owner-loans',
+        builder: (context, state) => const OwnerLoansScreen(),
       ),
       // ── Task Board ────────────────────────────────────────────────────
       // Open to anyone signed in: the board asks `get_board_context` and

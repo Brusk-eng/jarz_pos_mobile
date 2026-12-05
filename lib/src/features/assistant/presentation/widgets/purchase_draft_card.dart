@@ -5,6 +5,7 @@ import '../../../../core/localization/localization_extensions.dart';
 import '../../../purchase/data/purchase_service.dart';
 import '../../data/assistant_models.dart';
 import 'assistant_card_parts.dart';
+import 'assistant_owner_loan_choices.dart';
 import 'assistant_pickers.dart';
 
 /// Editable purchase-invoice draft. Confirm stays disabled (the parent reads
@@ -15,11 +16,15 @@ class PurchaseDraftCard extends ConsumerStatefulWidget {
     required this.draft,
     required this.onChanged,
     this.enabled = true,
+    this.ownerLoanOptions = const [],
   });
 
   final PurchaseDraft draft;
   final ValueChanged<PurchaseDraft> onChanged;
   final bool enabled;
+
+  /// `bootstrap.owner_loan_options`: empty unless the user may record them.
+  final List<AssistantOwnerLoanOption> ownerLoanOptions;
 
   @override
   ConsumerState<PurchaseDraftCard> createState() => _PurchaseDraftCardState();
@@ -210,7 +215,11 @@ class _PurchaseDraftCardState extends ConsumerState<PurchaseDraftCard> {
                 icon: const Icon(Icons.phone_android),
               ),
             ],
-            selected: {if (draft.paymentOption != null) draft.paymentOption!},
+            selected: {
+              if (draft.paymentOption != null &&
+                  !PurchaseDraft.isOwnerLoanOption(draft.paymentOption))
+                draft.paymentOption!,
+            },
             onSelectionChanged: !enabled
                 ? null
                 : (sel) {
@@ -220,6 +229,16 @@ class _PurchaseDraftCardState extends ConsumerState<PurchaseDraftCard> {
                       _emit(draft.copyWith(paymentOption: sel.first));
                     }
                   },
+          ),
+          AssistantOwnerLoanChoices(
+            options: widget.ownerLoanOptions,
+            selected: draft.paymentOption,
+            enabled: enabled,
+            onChanged: (v) => _emit(
+              v == null
+                  ? draft.copyWith(clearPaymentOption: true)
+                  : draft.copyWith(paymentOption: v),
+            ),
           ),
           if (draft.paymentOption == null)
             Padding(

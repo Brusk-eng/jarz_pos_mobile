@@ -312,6 +312,38 @@ class AssistantPaymentSource {
   }
 }
 
+/// One entry of `bootstrap.owner_loan_options`: an "owner paid it" way of
+/// paying a purchase or a supplier (`owner_loan:short` / `owner_loan:long`).
+/// Only a recorder is sent any; everyone else gets an empty list.
+class AssistantOwnerLoanOption {
+  const AssistantOwnerLoanOption({
+    required this.value,
+    this.term,
+    this.labelEn,
+    this.labelAr,
+    this.balance,
+  });
+
+  /// The `payment_option` the draft carries.
+  final String value;
+
+  /// `short` / `long`.
+  final String? term;
+  final String? labelEn;
+  final String? labelAr;
+  final double? balance;
+
+  factory AssistantOwnerLoanOption.fromJson(Map<String, dynamic> json) {
+    return AssistantOwnerLoanOption(
+      value: _str(json['value'])?.toLowerCase() ?? '',
+      term: _str(json['term'])?.toLowerCase(),
+      labelEn: _str(json['label_en']),
+      labelAr: _str(json['label_ar']),
+      balance: _numOrNull(json['balance']),
+    );
+  }
+}
+
 /// One entry of `bootstrap.cash_accounts` (V4): an account cash may be moved
 /// from / to, with what it holds now.
 class AssistantCashAccount {
@@ -399,7 +431,12 @@ class AssistantBootstrap {
     this.salesOrderProfiles = const [],
     this.cashAccounts = const [],
     this.countWarehouses = const [],
+    this.ownerLoanOptions = const [],
   });
+
+  /// "Paid by the owner" payment options for purchases and supplier payments
+  /// (`owner_loan_options`); empty unless this user may record owner loans.
+  final List<AssistantOwnerLoanOption> ownerLoanOptions;
 
   /// Warehouses the user may count (v5); empty = branches only.
   final List<AssistantWarehouseOption> countWarehouses;
@@ -468,6 +505,10 @@ class AssistantBootstrap {
           .where((s) => s.account.isNotEmpty)
           .toList(),
       roster: AssistantRosterOptions.fromJson(json['roster']),
+      ownerLoanOptions: _mapList(json['owner_loan_options'])
+          .map(AssistantOwnerLoanOption.fromJson)
+          .where((o) => PurchaseDraft.isOwnerLoanOption(o.value))
+          .toList(),
       countWarehouses: _mapList(json['count_warehouses'])
           .map(AssistantWarehouseOption.fromJson)
           .where((o) => o.warehouse.isNotEmpty)
@@ -669,7 +710,8 @@ class PurchaseDraft extends AssistantDraft {
   final String? postingDate;
   final bool isPaid;
 
-  /// `cash` / `instapay`; only meaningful when [isPaid].
+  /// `cash` / `instapay` / `owner_loan:short` / `owner_loan:long`; only
+  /// meaningful when [isPaid].
   final String? paymentOption;
   final String? remarks;
   /// The final net payable printed on the bill.
@@ -685,6 +727,18 @@ class PurchaseDraft extends AssistantDraft {
 
   static const paymentCash = 'cash';
   static const paymentInstapay = 'instapay';
+  static const paymentOwnerLoanShort = 'owner_loan:short';
+  static const paymentOwnerLoanLong = 'owner_loan:long';
+
+  /// `owner_loan:short` / `owner_loan:long`: paid from the owner's pocket.
+  static bool isOwnerLoanOption(String? option) =>
+      option == paymentOwnerLoanShort || option == paymentOwnerLoanLong;
+
+  /// Every payment option a purchase or supplier-payment draft may carry.
+  static bool isKnownPaymentOption(String? option) =>
+      option == paymentCash ||
+      option == paymentInstapay ||
+      isOwnerLoanOption(option);
   static const vatNone = 'none';
   static const vatYes = 'yes';
 
@@ -758,9 +812,7 @@ class PurchaseDraft extends AssistantDraft {
       billDate: _str(json['bill_date']),
       postingDate: _str(json['posting_date']),
       isPaid: _flag(json['is_paid']),
-      paymentOption: option == paymentCash || option == paymentInstapay
-          ? option
-          : null,
+      paymentOption: isKnownPaymentOption(option) ? option : null,
       remarks: _str(json['remarks']),
       totalOnDocument: _numOrNull(json['total_on_document']),
       discountOnDocument: _numOrNull(json['discount_on_document']),
@@ -1623,7 +1675,7 @@ class SupplierPaymentDraft extends AssistantDraft {
   final String? supplierText;
   final double amount;
 
-  /// `cash` / `instapay`.
+  /// `cash` / `instapay` / `owner_loan:short` / `owner_loan:long`.
   final String? paymentOption;
   final String? postingDate;
 
@@ -1650,8 +1702,7 @@ class SupplierPaymentDraft extends AssistantDraft {
       (supplier?.isNotEmpty ?? false) &&
       amount > 0 &&
       !exceedsOutstanding &&
-      (paymentOption == PurchaseDraft.paymentCash ||
-          paymentOption == PurchaseDraft.paymentInstapay);
+      PurchaseDraft.isKnownPaymentOption(paymentOption);
 
   /// Oldest-first split of [value] over [invoices] (the server sends them
   /// oldest first). Pure: the same rule the server applies on confirm.
@@ -1718,11 +1769,7 @@ class SupplierPaymentDraft extends AssistantDraft {
       supplierName: _str(json['supplier_name']),
       supplierText: _str(json['supplier_text']),
       amount: _num(json['amount']),
-      paymentOption:
-          option == PurchaseDraft.paymentCash ||
-              option == PurchaseDraft.paymentInstapay
-          ? option
-          : null,
+      paymentOption: PurchaseDraft.isKnownPaymentOption(option) ? option : null,
       postingDate: _str(json['posting_date']),
       outstandingTotal: _numOrNull(json['outstanding_total']),
       invoices: _mapList(json['invoices'])

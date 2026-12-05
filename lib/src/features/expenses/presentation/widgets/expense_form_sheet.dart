@@ -7,6 +7,7 @@ import '../../../../core/widgets/posting_date_confirmation_dialog.dart';
 import '../../../cash_custody/models/cash_custody_models.dart'
     show custodyBalanceEpsilon;
 import '../../../cash_custody/presentation/custody_labels.dart';
+import '../../../owner_loans/presentation/owner_loan_labels.dart';
 import '../../models/expense_models.dart';
 import '../../state/expenses_notifier.dart';
 
@@ -205,6 +206,12 @@ class _ExpenseFormSheetState extends ConsumerState<ExpenseFormSheet> {
                           child: _custodyItem(context, source, languageCode),
                         );
                       }
+                      if (source.isOwnerLoan) {
+                        return DropdownMenuItem(
+                          value: source,
+                          child: _ownerLoanItem(context, source, languageCode),
+                        );
+                      }
                       final sourceLabel = source.localizedLabel(languageCode);
                       return DropdownMenuItem(
                         value: source,
@@ -279,18 +286,24 @@ class _ExpenseFormSheetState extends ConsumerState<ExpenseFormSheet> {
     // holder and a manager send its account with source type "custody".
     // Every other source keeps its original request shape.
     final isCustody = source.isCustody;
+    // The owner's pocket is also paid by account, never by POS profile; the
+    // server marks the request "Owner Loan" and checks the caller is a recorder.
+    final isOwnerLoan = source.isOwnerLoan;
     final record = await notifier.createExpense(
       amount: amount,
       reasonAccount: reason.account,
       expenseDate: isoDate,
       remarks: _remarksController.text.trim().isEmpty ? null : _remarksController.text.trim(),
-      posProfile: isCustody
+      posProfile: isCustody || isOwnerLoan
           ? null
           : (widget.isManager ? source.posProfile : source.posProfile ?? source.label),
-      payingAccount: isCustody || widget.isManager ? source.account : null,
+      payingAccount:
+          isCustody || isOwnerLoan || widget.isManager ? source.account : null,
       paymentSourceType: isCustody
           ? 'custody'
-          : (widget.isManager ? _typeLabel(context, source) : null),
+          : isOwnerLoan
+              ? 'Owner Loan'
+              : (widget.isManager ? _typeLabel(context, source) : null),
       paymentLabel: source.label,
       periodFrom: sendPeriod ? formatPostingDateForApi(_periodFrom!) : null,
       periodTo: sendPeriod ? formatPostingDateForApi(_periodTo!) : null,
@@ -416,6 +429,28 @@ class _ExpenseFormSheetState extends ConsumerState<ExpenseFormSheet> {
         Expanded(child: Text(label, overflow: TextOverflow.ellipsis)),
         const SizedBox(width: 8),
         Text(formatCurrency(context, source.balance)),
+      ],
+    );
+  }
+
+  Widget _ownerLoanItem(
+    BuildContext context,
+    ExpensePaymentSource source,
+    String languageCode,
+  ) {
+    final l10n = context.l10n;
+    return Row(
+      children: [
+        Icon(ownerLoanIcon, size: 18, color: ownerLoanColor(context)),
+        const SizedBox(width: 8),
+        Expanded(
+          child: Text(
+            source.localizedLabel(languageCode),
+            overflow: TextOverflow.ellipsis,
+          ),
+        ),
+        const SizedBox(width: 8),
+        Text(l10n.ownerLoanOwed(formatCurrency(context, source.balance))),
       ],
     );
   }

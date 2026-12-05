@@ -528,6 +528,7 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
       PurchaseDraft d => PurchaseDraftCard(
         draft: d,
         enabled: enabled,
+        ownerLoanOptions: boot.ownerLoanOptions,
         onChanged: update,
       ),
       ExpenseDraft d => ExpenseDraftCard(
@@ -545,6 +546,7 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
       SupplierPaymentDraft d => SupplierPaymentDraftCard(
         draft: d,
         enabled: enabled,
+        ownerLoanOptions: boot.ownerLoanOptions,
         onChanged: update,
       ),
       StockTransferDraft d => StockTransferDraftCard(

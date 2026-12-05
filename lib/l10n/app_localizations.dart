@@ -31047,6 +31047,186 @@ abstract class AppLocalizations {
   /// **'Ordered {date} · no delivery date'**
   String rptReservedOrderedNoDate(String date);
 
+  /// Materials report: locations, search, categories and stock status.
+  ///
+  /// In en, this message translates to:
+  /// **'All locations'**
+  String get rptMatAllLocations;
+
+  /// Materials report: locations, search, categories and stock status.
+  ///
+  /// In en, this message translates to:
+  /// **'Search by item name or code'**
+  String get rptMatSearchHint;
+
+  /// Materials report: locations, search, categories and stock status.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear search'**
+  String get rptMatClearSearch;
+
+  /// Materials report: locations, search, categories and stock status.
+  ///
+  /// In en, this message translates to:
+  /// **'All'**
+  String get rptMatCategoryAll;
+
+  /// Materials report: locations, search, categories and stock status.
+  ///
+  /// In en, this message translates to:
+  /// **'Raw materials'**
+  String get rptMatCatRawMaterial;
+
+  /// Materials report: locations, search, categories and stock status.
+  ///
+  /// In en, this message translates to:
+  /// **'Packaging'**
+  String get rptMatCatPackaging;
+
+  /// Materials report: locations, search, categories and stock status.
+  ///
+  /// In en, this message translates to:
+  /// **'Labels'**
+  String get rptMatCatLabels;
+
+  /// Materials report: locations, search, categories and stock status.
+  ///
+  /// In en, this message translates to:
+  /// **'Sub-assemblies'**
+  String get rptMatCatSubAssemblies;
+
+  /// Materials report: locations, search, categories and stock status.
+  ///
+  /// In en, this message translates to:
+  /// **'Consumables'**
+  String get rptMatCatConsumables;
+
+  /// Materials report: locations, search, categories and stock status.
+  ///
+  /// In en, this message translates to:
+  /// **'In stock'**
+  String get rptMatStatusInStock;
+
+  /// Materials report: locations, search, categories and stock status.
+  ///
+  /// In en, this message translates to:
+  /// **'Running low'**
+  String get rptMatStatusLow;
+
+  /// Materials report: locations, search, categories and stock status.
+  ///
+  /// In en, this message translates to:
+  /// **'Out of stock'**
+  String get rptMatStatusOut;
+
+  /// Materials report: locations, search, categories and stock status.
+  ///
+  /// In en, this message translates to:
+  /// **'All items'**
+  String get rptMatStatusAll;
+
+  /// Materials report: locations, search, categories and stock status.
+  ///
+  /// In en, this message translates to:
+  /// **'Sort'**
+  String get rptMatSort;
+
+  /// Materials report: locations, search, categories and stock status.
+  ///
+  /// In en, this message translates to:
+  /// **'Name A–Z'**
+  String get rptMatSortName;
+
+  /// Materials report: locations, search, categories and stock status.
+  ///
+  /// In en, this message translates to:
+  /// **'Stock value, highest first'**
+  String get rptMatSortValue;
+
+  /// Materials report: locations, search, categories and stock status.
+  ///
+  /// In en, this message translates to:
+  /// **'Quantity, highest first'**
+  String get rptMatSortQty;
+
+  /// Materials report: locations, search, categories and stock status.
+  ///
+  /// In en, this message translates to:
+  /// **'Days left, fewest first'**
+  String get rptMatSortDaysLeft;
+
+  /// Materials report: locations, search, categories and stock status.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} items'**
+  String rptMatItemCount(String count);
+
+  /// Materials report: locations, search, categories and stock status.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} running low'**
+  String rptMatLowCount(String count);
+
+  /// Materials report: locations, search, categories and stock status.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} out of stock'**
+  String rptMatOutCount(String count);
+
+  /// Materials report: locations, search, categories and stock status.
+  ///
+  /// In en, this message translates to:
+  /// **'{qty}/day'**
+  String rptMatUsagePerDay(String qty);
+
+  /// Materials report: locations, search, categories and stock status.
+  ///
+  /// In en, this message translates to:
+  /// **'{days} days left'**
+  String rptMatDaysLeft(String days);
+
+  /// Materials report: locations, search, categories and stock status.
+  ///
+  /// In en, this message translates to:
+  /// **'Used {qty} in the last {days} days'**
+  String rptMatUsedInDays(String qty, String days);
+
+  /// Materials report: locations, search, categories and stock status.
+  ///
+  /// In en, this message translates to:
+  /// **'Days left are based on the last {days} days of use.'**
+  String rptMatUsageHint(String days);
+
+  /// Materials report: locations, search, categories and stock status.
+  ///
+  /// In en, this message translates to:
+  /// **'Stock by location'**
+  String get rptMatByLocation;
+
+  /// Materials report: locations, search, categories and stock status.
+  ///
+  /// In en, this message translates to:
+  /// **'Valuation rate: {rate}'**
+  String rptMatValuationRate(String rate);
+
+  /// Materials report: locations, search, categories and stock status.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing on hand in any location'**
+  String get rptMatNoStockAnywhere;
+
+  /// Materials report: locations, search, categories and stock status.
+  ///
+  /// In en, this message translates to:
+  /// **'No items match these filters'**
+  String get rptMatNoMatch;
+
+  /// Materials report: locations, search, categories and stock status.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear filters'**
+  String get rptMatClearFilters;
+
   /// Reports overhaul (business screens).
   ///
   /// In en, this message translates to:
@@ -39093,6 +39273,264 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'This request did not go through. Try again.'**
   String get assistantRequestFailedGeneric;
+
+  /// No description provided for @menuOwnerLoans.
+  ///
+  /// In en, this message translates to:
+  /// **'Owner loans'**
+  String get menuOwnerLoans;
+
+  /// No description provided for @ownerLoanTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Owner loans'**
+  String get ownerLoanTitle;
+
+  /// No description provided for @ownerLoanNotRecorder.
+  ///
+  /// In en, this message translates to:
+  /// **'Only the people who record owner loans can open this screen.'**
+  String get ownerLoanNotRecorder;
+
+  /// No description provided for @ownerLoanTermShort.
+  ///
+  /// In en, this message translates to:
+  /// **'Short term'**
+  String get ownerLoanTermShort;
+
+  /// No description provided for @ownerLoanTermLong.
+  ///
+  /// In en, this message translates to:
+  /// **'Long term'**
+  String get ownerLoanTermLong;
+
+  /// No description provided for @ownerLoanShortHint.
+  ///
+  /// In en, this message translates to:
+  /// **'To recoup as soon as there is cash'**
+  String get ownerLoanShortHint;
+
+  /// No description provided for @ownerLoanLongHint.
+  ///
+  /// In en, this message translates to:
+  /// **'To be paid back some day, no hurry'**
+  String get ownerLoanLongHint;
+
+  /// No description provided for @ownerLoanTotal.
+  ///
+  /// In en, this message translates to:
+  /// **'Total owed to {name}'**
+  String ownerLoanTotal(String name);
+
+  /// No description provided for @ownerLoanPayBack.
+  ///
+  /// In en, this message translates to:
+  /// **'Pay back'**
+  String get ownerLoanPayBack;
+
+  /// No description provided for @ownerLoanAddMoney.
+  ///
+  /// In en, this message translates to:
+  /// **'Add money'**
+  String get ownerLoanAddMoney;
+
+  /// No description provided for @ownerLoanMove.
+  ///
+  /// In en, this message translates to:
+  /// **'Move between terms'**
+  String get ownerLoanMove;
+
+  /// No description provided for @ownerLoanPayBackTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Pay back {name}'**
+  String ownerLoanPayBackTitle(String name);
+
+  /// No description provided for @ownerLoanAddMoneyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Money from {name} into a company account'**
+  String ownerLoanAddMoneyTitle(String name);
+
+  /// No description provided for @ownerLoanMoveTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Move between terms'**
+  String get ownerLoanMoveTitle;
+
+  /// No description provided for @ownerLoanMoveHint.
+  ///
+  /// In en, this message translates to:
+  /// **'The amount moves to: {term}'**
+  String ownerLoanMoveHint(String term);
+
+  /// No description provided for @ownerLoanTermLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Term'**
+  String get ownerLoanTermLabel;
+
+  /// No description provided for @ownerLoanFromTermLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Move from'**
+  String get ownerLoanFromTermLabel;
+
+  /// No description provided for @ownerLoanAmountLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Amount'**
+  String get ownerLoanAmountLabel;
+
+  /// No description provided for @ownerLoanAmountInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter an amount above zero.'**
+  String get ownerLoanAmountInvalid;
+
+  /// No description provided for @ownerLoanAmountExceeds.
+  ///
+  /// In en, this message translates to:
+  /// **'The amount cannot exceed what is owed ({balance}).'**
+  String ownerLoanAmountExceeds(String balance);
+
+  /// No description provided for @ownerLoanPayFromLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Pay from account'**
+  String get ownerLoanPayFromLabel;
+
+  /// No description provided for @ownerLoanReceiveInLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Money went into account'**
+  String get ownerLoanReceiveInLabel;
+
+  /// No description provided for @ownerLoanAccountRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose an account.'**
+  String get ownerLoanAccountRequired;
+
+  /// No description provided for @ownerLoanNoAccounts.
+  ///
+  /// In en, this message translates to:
+  /// **'No company accounts are available.'**
+  String get ownerLoanNoAccounts;
+
+  /// No description provided for @ownerLoanRemarkLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Note (optional)'**
+  String get ownerLoanRemarkLabel;
+
+  /// No description provided for @ownerLoanSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved.'**
+  String get ownerLoanSaved;
+
+  /// No description provided for @ownerLoanStatementTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Statement'**
+  String get ownerLoanStatementTitle;
+
+  /// No description provided for @ownerLoanFilterAll.
+  ///
+  /// In en, this message translates to:
+  /// **'All'**
+  String get ownerLoanFilterAll;
+
+  /// No description provided for @ownerLoanNoEntries.
+  ///
+  /// In en, this message translates to:
+  /// **'No entries yet.'**
+  String get ownerLoanNoEntries;
+
+  /// No description provided for @ownerLoanKindPurchase.
+  ///
+  /// In en, this message translates to:
+  /// **'Purchase'**
+  String get ownerLoanKindPurchase;
+
+  /// No description provided for @ownerLoanKindSupplierPayment.
+  ///
+  /// In en, this message translates to:
+  /// **'Supplier payment'**
+  String get ownerLoanKindSupplierPayment;
+
+  /// No description provided for @ownerLoanKindExpense.
+  ///
+  /// In en, this message translates to:
+  /// **'Expense'**
+  String get ownerLoanKindExpense;
+
+  /// No description provided for @ownerLoanKindRepayment.
+  ///
+  /// In en, this message translates to:
+  /// **'Paid back'**
+  String get ownerLoanKindRepayment;
+
+  /// No description provided for @ownerLoanKindDeposit.
+  ///
+  /// In en, this message translates to:
+  /// **'Money added'**
+  String get ownerLoanKindDeposit;
+
+  /// No description provided for @ownerLoanKindMove.
+  ///
+  /// In en, this message translates to:
+  /// **'Moved between terms'**
+  String get ownerLoanKindMove;
+
+  /// No description provided for @ownerLoanKindOther.
+  ///
+  /// In en, this message translates to:
+  /// **'Other'**
+  String get ownerLoanKindOther;
+
+  /// No description provided for @ownerLoanCancelEntry.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel entry'**
+  String get ownerLoanCancelEntry;
+
+  /// No description provided for @ownerLoanCancelReasonLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Reason (required)'**
+  String get ownerLoanCancelReasonLabel;
+
+  /// No description provided for @ownerLoanCancelConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel entry'**
+  String get ownerLoanCancelConfirm;
+
+  /// No description provided for @ownerLoanCancelled.
+  ///
+  /// In en, this message translates to:
+  /// **'Entry cancelled.'**
+  String get ownerLoanCancelled;
+
+  /// No description provided for @ownerLoanPaidBy.
+  ///
+  /// In en, this message translates to:
+  /// **'Paid by {name}'**
+  String ownerLoanPaidBy(String name);
+
+  /// No description provided for @ownerLoanOwed.
+  ///
+  /// In en, this message translates to:
+  /// **'owed: {amount}'**
+  String ownerLoanOwed(String amount);
+
+  /// No description provided for @ownerLoanFallbackTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Paid by the owner'**
+  String get ownerLoanFallbackTitle;
 }
 
 class _AppLocalizationsDelegate
