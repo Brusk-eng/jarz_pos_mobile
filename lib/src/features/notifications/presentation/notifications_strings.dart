@@ -49,4 +49,20 @@ class NotificationsStrings {
   );
   String get unreadLabel => _t('Unread', 'غير مقروء');
   String get untitled => _t('Notification', 'إشعار');
+  String get allCategories => _t('All', 'الكل');
+  String get emptyCategoryTitle =>
+      _t('Nothing here yet', 'لا توجد إشعارات هنا بعد');
+  String categoryUnreadTooltip(String label, int count) =>
+      _t('$label: $count unread', '$label: $count غير مقروء');
+
+  /// A category chip's label; an unknown key reads as Other.
+  String category(String key) => switch (key) {
+    'orders' => _t('Orders', 'الطلبات'),
+    'stock' => _t('Stock', 'المخزون'),
+    'approvals' => _t('Approvals', 'الموافقات'),
+    'shift' => _t('Shifts', 'الورديات'),
+    'tasks' => _t('Tasks', 'المهام'),
+    'chat' => _t('Chats', 'المحادثات'),
+    _ => _t('Other', 'أخرى'),
+  };
 }

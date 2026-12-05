@@ -156,6 +156,8 @@ class NotificationsListState {
     this.error,
     this.loadMoreError,
     this.unavailable = false,
+    this.category,
+    this.categories = const [],
   });
 
   final List<AppNotification> items;
@@ -175,6 +177,13 @@ class NotificationsListState {
   /// The server has no notification history.
   final bool unavailable;
 
+  /// The selected category chip; null = All.
+  final String? category;
+
+  /// The chips: categories the user has rows in, with whole-history counts.
+  /// Empty on a server without categories (then no chips are drawn).
+  final List<NotificationCategoryCount> categories;
+
   bool get hasUnread => items.any((n) => !n.isRead);
 
   NotificationsListState copyWith({
@@ -188,6 +197,9 @@ class NotificationsListState {
     Object? loadMoreError,
     bool clearLoadMoreError = false,
     bool? unavailable,
+    String? category,
+    bool clearCategory = false,
+    List<NotificationCategoryCount>? categories,
   }) => NotificationsListState(
     items: items ?? this.items,
     hasMore: hasMore ?? this.hasMore,
@@ -199,6 +211,8 @@ class NotificationsListState {
         ? null
         : (loadMoreError ?? this.loadMoreError),
     unavailable: unavailable ?? this.unavailable,
+    category: clearCategory ? null : (category ?? this.category),
+    categories: categories ?? this.categories,
   );
 }
 
@@ -244,6 +258,7 @@ class NotificationsListNotifier
       final page = await _repo.getNotifications(
         limit: kNotificationsPageSize,
         unreadOnly: state.unreadOnly,
+        category: state.category,
       );
       if (_disposed || generation != _generation) return;
       badge.setUnread(page.unreadCount);
@@ -253,6 +268,7 @@ class NotificationsListNotifier
           hasMore: page.hasMore,
           loading: false,
           unavailable: false,
+          categories: page.categories,
         ),
       );
     } on NotificationHistoryUnavailable {
@@ -289,6 +305,7 @@ class NotificationsListNotifier
         limit: kNotificationsPageSize,
         before: current.items.last.cursor,
         unreadOnly: current.unreadOnly,
+        category: current.category,
       );
       if (_disposed || generation != _generation) return;
       badge.setUnread(page.unreadCount);
@@ -302,6 +319,7 @@ class NotificationsListNotifier
           ],
           hasMore: page.hasMore,
           loadingMore: false,
+          categories: page.categories,
         ),
       );
     } catch (error) {
@@ -316,18 +334,36 @@ class NotificationsListNotifier
     await refresh();
   }
 
+  /// Picks a category chip ([key] null = All) and reloads page 1. Combines
+  /// with "unread only".
+  Future<void> setCategory(String? key) async {
+    final next = (key?.trim().isEmpty ?? true) ? null : key!.trim();
+    if (next == state.category) return;
+    _set(
+      state.copyWith(
+        category: next,
+        clearCategory: next == null,
+        items: const [],
+        hasMore: false,
+      ),
+    );
+    await refresh();
+  }
+
   /// Marks one row read: at once on screen and on the bell, then on the
   /// server. A failure puts the row back to unread, silently.
   Future<void> markRead(AppNotification item) async {
     if (item.isRead) return;
     final badge = ref.read(notificationBadgeProvider.notifier);
     _replace(item.name, (n) => n.copyWith(isRead: true));
+    _adjustCategoryUnread(item.category, -1);
     badge.decrement();
     try {
       final result = await _repo.markRead([item.name]);
       badge.setUnread(result.unreadCount);
     } catch (_) {
       _replace(item.name, (n) => n.copyWith(isRead: false));
+      _adjustCategoryUnread(item.category, 1);
       unawaited(badge.refresh());
     }
   }
@@ -335,21 +371,40 @@ class NotificationsListNotifier
   /// Marks every row read. Rethrows so the screen can say it failed.
   Future<void> markAllRead() async {
     final before = state.items;
+    final beforeCategories = state.categories;
     final badge = ref.read(notificationBadgeProvider.notifier);
     _set(
       state.copyWith(
         items: [
           for (final n in before) n.isRead ? n : n.copyWith(isRead: true),
         ],
+        categories: [for (final c in beforeCategories) c.copyWith(unread: 0)],
       ),
     );
     try {
       final result = await _repo.markAllRead();
       badge.setUnread(result.unreadCount);
     } catch (_) {
-      if (!_disposed) _set(state.copyWith(items: before));
+      if (!_disposed) {
+        _set(state.copyWith(items: before, categories: beforeCategories));
+      }
       rethrow;
     }
+  }
+
+  /// Moves one chip's unread count by [delta] (never below zero).
+  void _adjustCategoryUnread(String key, int delta) {
+    if (_disposed || key.isEmpty) return;
+    _set(
+      state.copyWith(
+        categories: [
+          for (final c in state.categories)
+            c.key == key
+                ? c.copyWith(unread: (c.unread + delta).clamp(0, 1 << 30))
+                : c,
+        ],
+      ),
+    );
   }
 
   void _replace(String name, AppNotification Function(AppNotification) f) {
@@ -360,4 +415,127 @@ class NotificationsListNotifier
       ),
     );
   }
+}
+
+// ─────────────────────────────────────────────────────────────────────────
+// Tray tap -> history row read
+// ─────────────────────────────────────────────────────────────────────────
+
+/// Marks a tapped push's history row read on the server, so the bell and the
+/// Notifications page agree with what the user has already opened.
+final pushReadReporterProvider = Provider<PushReadReporter>((ref) {
+  final reporter = PushReadReporter(ref);
+  // A cold-start tap arrives before the session is confirmed; it waits here
+  // and goes out once the user is signed in.
+  ref.listen<bool>(currentAuthStateProvider, (_, signedIn) {
+    if (signedIn) unawaited(reporter.flush());
+  });
+  return reporter;
+});
+
+/// How long the same push is not reported twice. One tap can reach the app
+/// twice (the launch intent and `getInitialMessage` / `onMessageOpenedApp`).
+const kPushReadDedupeWindow = Duration(minutes: 1);
+
+class PushReadReporter {
+  PushReadReporter(this._ref, {DateTime Function()? clock})
+    : _clock = clock ?? DateTime.now;
+
+  final Ref _ref;
+  final DateTime Function() _clock;
+  final List<Map<String, dynamic>> _pending = [];
+  final Map<String, DateTime> _recent = {};
+
+  /// Fire-and-forget from the push bridge: never throws, never shows
+  /// anything. A server without `mark_push_read` is ignored silently.
+  Future<void> report(Map<String, dynamic> data) async {
+    try {
+      final payload = pushReadPayload(data);
+      if (payload == null) return;
+      final dedupeKey = _dedupeKey(payload);
+      final now = _clock();
+      _recent.removeWhere(
+        (_, at) => now.difference(at) > kPushReadDedupeWindow,
+      );
+      if (_recent.containsKey(dedupeKey)) return;
+      _recent[dedupeKey] = now;
+
+      if (!_ref.read(currentAuthStateProvider)) {
+        _pending.add(payload);
+        return;
+      }
+      await _send(payload);
+    } catch (_) {
+      // A read mark must never break push handling.
+    }
+  }
+
+  /// Sends what waited for sign-in.
+  Future<void> flush() async {
+    if (_pending.isEmpty) return;
+    final queued = List<Map<String, dynamic>>.of(_pending);
+    _pending.clear();
+    for (final payload in queued) {
+      try {
+        await _send(payload);
+      } catch (_) {
+        // Ignored, as in [report].
+      }
+    }
+  }
+
+  Future<void> _send(Map<String, dynamic> payload) async {
+    final historyKey = (payload['history_key'] ?? '').toString().trim();
+    try {
+      final result = await _ref
+          .read(notificationHistoryRepositoryProvider)
+          .markPushRead(
+            historyKey: historyKey.isEmpty ? null : historyKey,
+            data: payload,
+          );
+      if (_ref.exists(notificationBadgeProvider)) {
+        _ref
+            .read(notificationBadgeProvider.notifier)
+            .setUnread(result.unreadCount);
+      }
+    } on NotificationHistoryUnavailable {
+      // Older server: nothing to mark.
+      return;
+    } catch (_) {
+      // Offline or a server hiccup: the row simply stays unread.
+      return;
+    }
+    // An open Notifications page re-reads, so the row shows as read.
+    if (_ref.exists(notificationsListProvider)) {
+      unawaited(_ref.read(notificationsListProvider.notifier).refresh());
+    }
+  }
+
+  static String _dedupeKey(Map<String, dynamic> payload) {
+    final key = (payload['history_key'] ?? '').toString().trim();
+    if (key.isNotEmpty) return 'k:$key';
+    final entries = payload.entries.toList()
+      ..sort((a, b) => a.key.compareTo(b.key));
+    return 'd:${entries.map((e) => '${e.key}=${e.value}').join('&')}';
+  }
+}
+
+/// The data map to send for a tapped push, or null when it is not a Jarz
+/// push at all (no `history_key` and no `type`). Firebase's own transport
+/// keys (`google.*`, `gcm.*`), which the launch intent carries alongside the
+/// payload, are dropped.
+Map<String, dynamic>? pushReadPayload(Map<String, dynamic> data) {
+  final out = <String, dynamic>{
+    for (final e in data.entries)
+      if (!e.key.startsWith('google.') &&
+          !e.key.startsWith('gcm.') &&
+          e.value != null)
+        e.key: e.value is String || e.value is num || e.value is bool
+            ? e.value
+            : e.value.toString(),
+  };
+  final key = (out['history_key'] ?? '').toString().trim();
+  final type = (out['type'] ?? '').toString().trim();
+  if (key.isEmpty && type.isEmpty) return null;
+  return out;
 }

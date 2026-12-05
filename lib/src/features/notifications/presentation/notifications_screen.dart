@@ -9,6 +9,7 @@ import '../../../core/constants/app_routes.dart';
 import '../../pos/order_alert/push_tap_route.dart';
 import '../data/notification_models.dart';
 import '../state/notification_providers.dart';
+import 'notification_categories.dart';
 import 'notifications_strings.dart';
 
 /// Where a row opens: the same table the tray uses for that push
@@ -123,21 +124,120 @@ class NotificationsScreen extends ConsumerWidget {
       ),
       body: Column(
         children: [
-          if (!state.unavailable)
-            Padding(
-              padding: const EdgeInsetsDirectional.fromSTEB(12, 8, 12, 0),
-              child: Align(
-                alignment: AlignmentDirectional.centerStart,
-                child: FilterChip(
-                  key: const ValueKey('notifications-unread-only'),
-                  label: Text(t.unreadOnly),
-                  selected: state.unreadOnly,
-                  onSelected: (value) => notifier.setUnreadOnly(value),
-                ),
-              ),
-            ),
+          if (!state.unavailable) _FilterBar(state: state),
           Expanded(child: _Body(state: state)),
         ],
+      ),
+    );
+  }
+}
+
+/// One horizontal row of filters: "Unread only", then "All" and one chip
+/// per category the user has rows in (with its unread count). A server
+/// without categories gets the "Unread only" chip alone.
+class _FilterBar extends ConsumerWidget {
+  const _FilterBar({required this.state});
+
+  final NotificationsListState state;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final t = NotificationsStrings.of(context);
+    final notifier = ref.read(notificationsListProvider.notifier);
+    final theme = Theme.of(context);
+    final categories = state.categories;
+    final selected = state.category;
+    // A selected category stays reachable even if the server stops listing it.
+    final showSelectedExtra =
+        selected != null && !categories.any((c) => c.key == selected);
+
+    Widget categoryChip(String key, int unread) {
+      final label = t.category(key);
+      return Padding(
+        padding: const EdgeInsetsDirectional.only(end: 6),
+        child: ChoiceChip(
+          key: ValueKey('notifications-category-$key'),
+          avatar: Icon(notificationCategoryIcon(key), size: 18),
+          tooltip: unread > 0 ? t.categoryUnreadTooltip(label, unread) : null,
+          label: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(label),
+              if (unread > 0) ...[
+                const SizedBox(width: 6),
+                _CountPill(count: unread, color: theme.colorScheme.error),
+              ],
+            ],
+          ),
+          selected: selected == key,
+          onSelected: (_) => notifier.setCategory(key),
+        ),
+      );
+    }
+
+    // A plain scrolling Row, not a lazy ListView: at most eight chips, and
+    // every one of them stays built (and findable) when scrolled away.
+    return SingleChildScrollView(
+      key: const ValueKey('notifications-filter-bar'),
+      scrollDirection: Axis.horizontal,
+      padding: const EdgeInsetsDirectional.fromSTEB(12, 8, 12, 4),
+      child: Row(
+        children: [
+          Padding(
+            padding: const EdgeInsetsDirectional.only(end: 6),
+            child: FilterChip(
+              key: const ValueKey('notifications-unread-only'),
+              label: Text(t.unreadOnly),
+              selected: state.unreadOnly,
+              onSelected: (value) => notifier.setUnreadOnly(value),
+            ),
+          ),
+          if (categories.isNotEmpty || showSelectedExtra) ...[
+            Container(
+              width: 1,
+              height: 24,
+              margin: const EdgeInsetsDirectional.only(start: 2, end: 8),
+              color: theme.dividerColor,
+            ),
+            Padding(
+              padding: const EdgeInsetsDirectional.only(end: 6),
+              child: ChoiceChip(
+                key: const ValueKey('notifications-category-all'),
+                label: Text(t.allCategories),
+                selected: selected == null,
+                onSelected: (_) => notifier.setCategory(null),
+              ),
+            ),
+            for (final c in categories) categoryChip(c.key, c.unread),
+            if (showSelectedExtra) categoryChip(selected, 0),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+class _CountPill extends StatelessWidget {
+  const _CountPill({required this.count, required this.color});
+
+  final int count;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
+      decoration: BoxDecoration(
+        color: color,
+        borderRadius: BorderRadius.circular(10),
+      ),
+      child: Text(
+        count > 99 ? '99+' : '$count',
+        style: TextStyle(
+          color: Theme.of(context).colorScheme.onError,
+          fontSize: 11,
+          fontWeight: FontWeight.w700,
+        ),
       ),
     );
   }
@@ -189,11 +289,20 @@ class _Body extends ConsumerWidget {
                 _Message(
                   key: const ValueKey('notifications-empty'),
                   icon: Icons.notifications_none,
-                  title: state.unreadOnly ? t.emptyUnreadTitle : t.emptyTitle,
-                  body: state.unreadOnly ? null : t.emptyBody,
-                  action: state.unreadOnly
+                  title: state.unreadOnly
+                      ? t.emptyUnreadTitle
+                      : (state.category != null
+                            ? t.emptyCategoryTitle
+                            : t.emptyTitle),
+                  body: state.unreadOnly || state.category != null
+                      ? null
+                      : t.emptyBody,
+                  action: state.unreadOnly || state.category != null
                       ? TextButton(
-                          onPressed: () => notifier.setUnreadOnly(false),
+                          onPressed: () async {
+                            await notifier.setUnreadOnly(false);
+                            await notifier.setCategory(null);
+                          },
                           child: Text(t.showAll),
                         )
                       : null,
@@ -330,7 +439,7 @@ class NotificationTile extends ConsumerWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Icon(
-                  _iconFor(item),
+                  notificationCategoryIcon(item.category),
                   color: unread
                       ? theme.colorScheme.primary
                       : theme.colorScheme.onSurfaceVariant,
@@ -406,26 +515,6 @@ class NotificationTile extends ConsumerWidget {
     // Pushed, so Back returns to the list.
     router.push(route);
   }
-}
-
-IconData _iconFor(AppNotification item) {
-  final type = item.type;
-  if (item.isAboutOrder || type.contains('invoice')) {
-    return Icons.receipt_long_outlined;
-  }
-  if (type.startsWith('shift')) return Icons.schedule;
-  if (type.contains('expense')) return Icons.payments_outlined;
-  if (type.contains('task')) return Icons.task_alt;
-  if (type.contains('checklist')) return Icons.checklist;
-  if (type.contains('chat')) return Icons.forum_outlined;
-  if (type.contains('courier')) return Icons.delivery_dining;
-  if (type.contains('stock') || type.contains('count')) {
-    return Icons.inventory_2_outlined;
-  }
-  if (type.contains('settlement')) return Icons.account_balance_wallet_outlined;
-  if (type.contains('followup')) return Icons.call_outlined;
-  if (type.contains('label')) return Icons.label_outline;
-  return Icons.notifications_none;
 }
 
 class _Message extends StatelessWidget {

@@ -13,6 +13,8 @@ Map<String, dynamic> notificationRow(
   Map<String, dynamic>? data,
   String? referenceDoctype,
   String? referenceName,
+  String? category,
+  String? historyKey,
 }) => {
   'name': name,
   'cursor': '$sentAt.000000|$name',
@@ -23,14 +25,44 @@ Map<String, dynamic> notificationRow(
   'is_read': isRead,
   'reference_doctype': referenceDoctype,
   'reference_name': referenceName,
-  'data': data ?? {'type': type},
+  'data': data ?? {'type': type, 'history_key': ?historyKey},
+  'category': ?category,
+  // Test-only: the key the fake marks by in mark_push_read.
+  'history_key': ?historyKey,
 };
+
+/// The server's category order.
+const _categoryOrder = [
+  'orders',
+  'stock',
+  'approvals',
+  'shift',
+  'tasks',
+  'chat',
+  'other',
+];
 
 /// In-memory repository: pages are served from [rows] by cursor, newest
 /// first, the way the server pages them.
 class FakeNotificationRepository implements NotificationHistoryRepository {
-  FakeNotificationRepository(List<Map<String, dynamic>> rows, {this.pageSize})
-    : rows = [for (final r in rows) AppNotification.fromJson(r)];
+  FakeNotificationRepository(
+    List<Map<String, dynamic>> rows, {
+    this.pageSize,
+    this.sendCategories = true,
+  }) : rows = [for (final r in rows) AppNotification.fromJson(r)],
+       historyKeys = {
+         for (final r in rows)
+           if (r['history_key'] != null)
+             r['name'] as String: r['history_key'] as String,
+       };
+
+  /// false: answer like a server older than the categories addendum.
+  final bool sendCategories;
+
+  /// name -> history_key, for mark_push_read.
+  final Map<String, String> historyKeys;
+  bool markPushReadMissing = false;
+  final List<Map<String, Object?>> markPushReadCalls = [];
 
   final List<AppNotification> rows;
 
@@ -60,10 +92,21 @@ class FakeNotificationRepository implements NotificationHistoryRepository {
     int limit = 30,
     String? before,
     bool unreadOnly = false,
+    String? category,
   }) async {
-    listCalls.add({'limit': limit, 'before': before, 'unreadOnly': unreadOnly});
+    listCalls.add({
+      'limit': limit,
+      'before': before,
+      'unreadOnly': unreadOnly,
+      'category': category,
+    });
     _guard();
-    var pool = unreadOnly ? rows.where((r) => !r.isRead).toList() : rows;
+    var pool = [
+      for (final r in rows)
+        if ((!unreadOnly || !r.isRead) &&
+            (category == null || r.category == category))
+          r,
+    ];
     if (before != null) {
       final index = pool.indexWhere((r) => r.cursor == before);
       pool = index < 0 ? const [] : pool.sublist(index + 1);
@@ -74,7 +117,41 @@ class FakeNotificationRepository implements NotificationHistoryRepository {
       items: page,
       hasMore: pool.length > size,
       unreadCount: unread,
+      categories: sendCategories ? _categories() : const [],
     );
+  }
+
+  /// Whole-history counts per category, in the server's order.
+  List<NotificationCategoryCount> _categories() => [
+    for (final key in _categoryOrder)
+      if (rows.any((r) => r.category == key))
+        NotificationCategoryCount(
+          key: key,
+          total: rows.where((r) => r.category == key).length,
+          unread: rows.where((r) => r.category == key && !r.isRead).length,
+        ),
+  ];
+
+  @override
+  Future<MarkReadResult> markPushRead({
+    String? historyKey,
+    Map<String, dynamic>? data,
+  }) async {
+    markPushReadCalls.add({'history_key': historyKey, 'data': data});
+    if (markPushReadMissing) {
+      throw const NotificationHistoryUnavailable('HTTP 417');
+    }
+    _guard();
+    var updated = 0;
+    for (var i = 0; i < rows.length; i++) {
+      if (historyKey != null &&
+          historyKeys[rows[i].name] == historyKey &&
+          !rows[i].isRead) {
+        rows[i] = rows[i].copyWith(isRead: true);
+        updated++;
+      }
+    }
+    return MarkReadResult(updated: updated, unreadCount: unread);
   }
 
   @override

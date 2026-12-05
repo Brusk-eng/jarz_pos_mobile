@@ -15,6 +15,7 @@ class AppNotification {
     this.referenceDoctype,
     this.referenceName,
     this.data = const {},
+    this.category = '',
   });
 
   /// Document name; what `mark_read` takes.
@@ -43,6 +44,10 @@ class AppNotification {
   /// The push's data payload as sent.
   final Map<String, dynamic> data;
 
+  /// Server-side category key (`orders`, `stock`, ...); empty from a server
+  /// older than the categories addendum.
+  final String category;
+
   factory AppNotification.fromJson(Map<String, dynamic> json) {
     final sentAtRaw = _str(json['sent_at']);
     final name = _str(json['name']);
@@ -59,6 +64,7 @@ class AppNotification {
       referenceDoctype: _nullable(json['reference_doctype']),
       referenceName: _nullable(json['reference_name']),
       data: _map(json['data']),
+      category: _str(json['category']),
     );
   }
 
@@ -74,6 +80,7 @@ class AppNotification {
     referenceDoctype: referenceDoctype,
     referenceName: referenceName,
     data: data,
+    category: category,
   );
 
   /// The payload the push-tap table reads: the data as sent, with the row's
@@ -96,17 +103,55 @@ class AppNotification {
       _str(data['invoice_name']).isNotEmpty;
 }
 
+/// One entry of the response's `categories`: a category the user has rows
+/// in, with counts over the whole history (not the current filter).
+class NotificationCategoryCount {
+  const NotificationCategoryCount({
+    required this.key,
+    required this.total,
+    required this.unread,
+  });
+
+  final String key;
+  final int total;
+  final int unread;
+
+  NotificationCategoryCount copyWith({int? unread}) =>
+      NotificationCategoryCount(
+        key: key,
+        total: total,
+        unread: unread ?? this.unread,
+      );
+
+  /// Null for an entry without a key.
+  static NotificationCategoryCount? tryParse(Object? raw) {
+    if (raw is! Map) return null;
+    final key = _str(raw['key']);
+    if (key.isEmpty) return null;
+    return NotificationCategoryCount(
+      key: key,
+      total: _int(raw['total']),
+      unread: _int(raw['unread']),
+    );
+  }
+}
+
 /// One page of history plus the user's unread total.
 class NotificationPage {
   const NotificationPage({
     required this.items,
     required this.hasMore,
     required this.unreadCount,
+    this.categories = const [],
   });
 
   final List<AppNotification> items;
   final bool hasMore;
   final int unreadCount;
+
+  /// Categories the user has rows in, in the server's order. Empty from a
+  /// server older than the categories addendum (then: no chips).
+  final List<NotificationCategoryCount> categories;
 
   factory NotificationPage.fromJson(Map<String, dynamic> json) {
     final raw = json['items'];
@@ -116,10 +161,16 @@ class NotificationPage {
           if (row is Map)
             AppNotification.fromJson(Map<String, dynamic>.from(row)),
     ];
+    final rawCategories = json['categories'];
     return NotificationPage(
       items: items,
       hasMore: _bool(json['has_more']),
       unreadCount: _int(json['unread_count']),
+      categories: [
+        if (rawCategories is List)
+          for (final raw in rawCategories)
+            ?NotificationCategoryCount.tryParse(raw),
+      ],
     );
   }
 }

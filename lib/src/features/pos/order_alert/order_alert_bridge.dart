@@ -39,7 +39,7 @@ import '../../chat_inbox/state/chat_providers.dart';
 import '../../weekly_count/presentation/weekly_count_providers.dart';
 import '../../stock_transfer/state/stock_handover_providers.dart';
 import '../../notifications/state/notification_providers.dart'
-    show refreshNotificationBadgeAfterPush;
+    show pushReadReporterProvider, refreshNotificationBadgeAfterPush;
 import 'push_tap_route.dart';
 
 /// Ceiling for the alert poll's backoff.
@@ -101,6 +101,25 @@ class OrderAlertBridge {
     SessionExpiredSignal.instance.expired.addListener(_onSessionExpiredChanged);
     Future.microtask(_initialise);
   }
+
+  /// A bridge that wires nothing up (no FCM, websocket or native channel), so
+  /// tests can drive its push handlers directly.
+  @visibleForTesting
+  OrderAlertBridge.forTesting(this._ref);
+
+  @visibleForTesting
+  void debugHandleRemoteMessage(
+    RemoteMessage message, {
+    bool openedApp = false,
+  }) => _handleRemoteMessage(message, openedApp: openedApp);
+
+  @visibleForTesting
+  void debugHandleLaunchPayload(Map<String, String> payload) =>
+      _handleLaunchPayload(payload);
+
+  @visibleForTesting
+  void debugHandleWebNotificationClick(String invoiceId) =>
+      _handleWebNotificationClick(invoiceId);
 
   final Ref _ref;
   final Logger _logger = Logger('OrderAlertBridge');
@@ -607,10 +626,22 @@ class OrderAlertBridge {
     }
     // Every push is also a row on the Notifications page: move the bell.
     refreshNotificationBadgeAfterPush(_ref);
-    // A tap on the tray entry lands where the Notifications page would send
-    // the same push (one table: push_tap_route.dart).
     if (openedApp) {
+      _reportPushTapped(data);
+      // A tap on the tray entry lands where the Notifications page would
+      // send the same push (one table: push_tap_route.dart).
       _openPushTarget(data);
+    }
+  }
+
+  /// A push the user opened from the tray (any type, the order alarm's
+  /// included): its history row is marked read. Fire-and-forget; the order
+  /// alarm handling above is untouched by it.
+  void _reportPushTapped(Map<String, dynamic> data) {
+    try {
+      unawaited(_ref.read(pushReadReporterProvider).report(data));
+    } catch (error, stackTrace) {
+      _logger.error('Failed to report a tapped push as read', error, stackTrace);
     }
   }
 
@@ -797,6 +828,8 @@ class OrderAlertBridge {
       _refreshStockHandovers();
     }
     refreshNotificationBadgeAfterPush(_ref);
+    // Opened from the tray: its history row is read now.
+    _reportPushTapped(payload);
     // Same landing as a live tray tap and as the Notifications page.
     _openPushTarget(payload);
   }
@@ -874,6 +907,14 @@ class OrderAlertBridge {
 
     _logger.info('Web notification click received for invoice $invoiceId');
     _pendingWebNotificationInvoiceId = invoiceId;
+    // The click URL carries only the invoice id. Invoice pushes set
+    // notification_id to the invoice id, which is what the server keys their
+    // history row on, so this is enough to find the row.
+    _reportPushTapped({
+      'type': 'new_invoice',
+      'invoice_id': invoiceId,
+      'notification_id': invoiceId,
+    });
 
     if (_ref.read(currentAuthStateProvider)) {
       unawaited(_ref.read(orderAlertControllerProvider.notifier).syncPendingAlerts());

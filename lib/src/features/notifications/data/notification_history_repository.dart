@@ -35,19 +35,23 @@ class NotificationHistoryRepository {
   static const getUnreadCountEndpoint = '$_base.get_unread_count';
   static const markReadEndpoint = '$_base.mark_read';
   static const markAllReadEndpoint = '$_base.mark_all_read';
+  static const markPushReadEndpoint = '$_base.mark_push_read';
 
   /// The server's ceiling for one page.
   static const maxPageSize = 100;
 
   final Dio _dio;
 
-  /// Newest first. [before] is the `cursor` of the last row already shown.
+  /// Newest first. [before] is the `cursor` of the last row already shown;
+  /// [category] (a key from the response's `categories`) narrows the list.
   Future<NotificationPage> getNotifications({
     int limit = 30,
     String? before,
     bool unreadOnly = false,
+    String? category,
   }) async {
     final cursor = before?.trim() ?? '';
+    final categoryKey = category?.trim() ?? '';
     final payload = await _call(
       () => _dio.get(
         getNotificationsEndpoint,
@@ -55,6 +59,7 @@ class NotificationHistoryRepository {
           'limit': limit.clamp(1, maxPageSize),
           if (cursor.isNotEmpty) 'before': cursor,
           'unread_only': unreadOnly ? 1 : 0,
+          if (categoryKey.isNotEmpty) 'category': categoryKey,
         },
       ),
       fallback: 'Failed to load notifications',
@@ -74,6 +79,28 @@ class NotificationHistoryRepository {
   Future<MarkReadResult> markRead(List<String> names) async {
     final payload = await _call(
       () => _dio.post(markReadEndpoint, data: {'names': jsonEncode(names)}),
+      fallback: 'Failed to mark the notification read',
+    );
+    return MarkReadResult.fromJson(payload);
+  }
+
+  /// Marks read the row(s) of a push the user tapped in the tray, by the
+  /// `history_key` the server put in its data. [data] (the whole tapped
+  /// payload) lets the server recompute the key for a push sent before keys
+  /// existed. An unknown key is not an error (`updated` 0).
+  Future<MarkReadResult> markPushRead({
+    String? historyKey,
+    Map<String, dynamic>? data,
+  }) async {
+    final key = historyKey?.trim() ?? '';
+    final payload = await _call(
+      () => _dio.post(
+        markPushReadEndpoint,
+        data: {
+          if (key.isNotEmpty) 'history_key': key,
+          if (data != null && data.isNotEmpty) 'data': jsonEncode(data),
+        },
+      ),
       fallback: 'Failed to mark the notification read',
     );
     return MarkReadResult.fromJson(payload);
