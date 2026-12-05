@@ -12,6 +12,7 @@ import '../../../../core/network/user_service.dart';
 import '../../../../core/widgets/app_drawer.dart';
 import '../../../chat_inbox/state/chat_providers.dart';
 import '../../../manager/state/manager_providers.dart';
+import '../../../notifications/presentation/notification_bell.dart';
 import '../../data/models/report_json.dart';
 import '../../data/models/revenue_dashboard.dart';
 import '../../state/reports_providers.dart';
@@ -86,6 +87,8 @@ class _RevenueDashboardScreenState
       appBar: AppBar(
         title: Text(l10n.rptRevenueDashboardTitle),
         actions: [
+          // Notification history; renders nothing on a server without it.
+          const NotificationBell(),
           if (ref.watch(canAccessChatsProvider)) const _ChatShortcut(),
           ReportExportButton(
             title: l10n.rptRevenueDashboardTitle,

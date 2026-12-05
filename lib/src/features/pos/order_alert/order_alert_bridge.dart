@@ -38,6 +38,9 @@ import '../../courier_alerts/state/courier_alerts_providers.dart';
 import '../../chat_inbox/state/chat_providers.dart';
 import '../../weekly_count/presentation/weekly_count_providers.dart';
 import '../../stock_transfer/state/stock_handover_providers.dart';
+import '../../notifications/state/notification_providers.dart'
+    show refreshNotificationBadgeAfterPush;
+import 'push_tap_route.dart';
 
 /// Ceiling for the alert poll's backoff.
 ///
@@ -518,9 +521,6 @@ class OrderAlertBridge {
         unawaited(
           _refreshPendingExpenses(expenseMonth: data['expense_month']?.toString()),
         );
-        if (openedApp) {
-          _navigateToExpenses();
-        }
         break;
       case 'label_stock_alert':
         _logger.info(
@@ -530,9 +530,6 @@ class OrderAlertBridge {
         // The tray entry is drawn by the SDK; here the side-menu badge and an
         // open labels screen catch up, and a tap lands on the board.
         unawaited(_refreshLabels());
-        if (openedApp) {
-          _navigateTo(AppRoutes.labels);
-        }
         break;
       case 'branch_count_approval':
       case 'branch_count_rejected':
@@ -544,9 +541,6 @@ class OrderAlertBridge {
         // the drawer and the approvals badge catch up, and a tap lands on the
         // count (approval) or on the recount (rejection).
         _refreshWeeklyCount();
-        if (openedApp) {
-          _navigateToWeeklyCount(type, data['count_name']?.toString());
-        }
         break;
       case 'task_notification':
         _logger.info(
@@ -557,9 +551,6 @@ class OrderAlertBridge {
         // here an open board or detail screen and the menu badge catch up,
         // and a tap lands on the task itself.
         _refreshTasks(data['task_id']?.toString());
-        if (openedApp) {
-          _navigateToTask(data['task_id']?.toString());
-        }
         break;
       case 'checklist_notification':
         _logger.info(
@@ -569,18 +560,12 @@ class OrderAlertBridge {
         // an open checklist or compliance screen and the menu badge catch
         // up; a tap lands on today's list, or on compliance for a problem.
         _refreshChecklists();
-        if (openedApp) {
-          _navigateTo(checklistRouteForPush(data));
-        }
         break;
       case 'followup_daily':
         _logger.info('FCM follow-up digest: ${data['count'] ?? ''} due');
         // The 12:00 digest of customer follow-ups due today. The tray entry is
         // drawn by the SDK; an open list catches up, and a tap opens it.
         _ref.invalidate(followupsTodayProvider);
-        if (openedApp) {
-          _navigateTo(AppRoutes.followups);
-        }
         break;
       case 'settlement_reminder':
         _logger.info(
@@ -591,9 +576,6 @@ class OrderAlertBridge {
         // drawn by the SDK; here the "Collections due" badge and any open
         // credit screen catch up, and a tap lands on the shop's account.
         _refreshSettlement(data['customer']?.toString());
-        if (openedApp) {
-          _navigateToSettlement(data['customer']?.toString());
-        }
         break;
       case 'courier_alert':
         _logger.info(
@@ -603,9 +585,6 @@ class OrderAlertBridge {
         // the SDK; here the drawer badge and an open alerts screen catch up,
         // and a tap lands on the alerts list.
         _refreshCourierAlerts();
-        if (openedApp) {
-          _navigateTo(AppRoutes.courierAlerts);
-        }
         break;
       case 'chat_waiting':
         _logger.info('FCM chat waiting: ${data['conversation'] ?? ''}');
@@ -613,9 +592,6 @@ class OrderAlertBridge {
         // drawn natively (no order alarm); here the inbox badge and any open
         // chat screen catch up, and a tap opens the conversation.
         _refreshChats(data['conversation']?.toString());
-        if (openedApp) {
-          _navigateToChat(data['route']?.toString());
-        }
         break;
       case 'stock_handover':
         _logger.info(
@@ -625,12 +601,24 @@ class OrderAlertBridge {
         // must confirm it. The tray entry is drawn by the SDK; here an open
         // Stock Transfer screen catches up, and a tap lands on its handovers.
         _refreshStockHandovers();
-        if (openedApp) {
-          _navigateTo(AppRoutes.stockTransferHandovers);
-        }
         break;
       default:
         _logger.debug('Ignored push message of type $type');
+    }
+    // Every push is also a row on the Notifications page: move the bell.
+    refreshNotificationBadgeAfterPush(_ref);
+    // A tap on the tray entry lands where the Notifications page would send
+    // the same push (one table: push_tap_route.dart).
+    if (openedApp) {
+      _openPushTarget(data);
+    }
+  }
+
+  /// Navigates to the screen a tapped push belongs to, if it has one.
+  void _openPushTarget(Map<String, dynamic> data) {
+    final route = pushTapRoute(data);
+    if (route != null) {
+      _navigateTo(route);
     }
   }
 
@@ -704,17 +692,6 @@ class OrderAlertBridge {
     }
   }
 
-  /// The shop's credit account, by id. Without a customer (a payload this
-  /// build did not expect), the Collections list is the next best place.
-  void _navigateToSettlement(String? customer) {
-    final id = customer?.trim() ?? '';
-    _navigateTo(
-      id.isEmpty
-          ? AppRoutes.creditCollections
-          : AppRoutes.creditAccountDetailFor(id),
-    );
-  }
-
   /// Badge + any checklist screen already open. Never starts one.
   void _refreshChecklists() {
     try {
@@ -722,11 +699,6 @@ class OrderAlertBridge {
     } catch (error, stackTrace) {
       _logger.error('Failed to refresh checklists after push', error, stackTrace);
     }
-  }
-
-  void _navigateToTask(String? taskId) {
-    final id = taskId?.trim() ?? '';
-    _navigateTo(id.isEmpty ? AppRoutes.tasks : AppRoutes.taskDetailFor(id));
   }
 
   /// Re-read the courier alerts badge and list after a courier_alert push.
@@ -767,37 +739,12 @@ class OrderAlertBridge {
     }
   }
 
-  /// Approval -> that count's review; rejection (or no name) -> the count
-  /// screen, where the rejected branch offers the recount.
-  void _navigateToWeeklyCount(String? type, String? countName) {
-    final name = countName?.trim() ?? '';
-    _navigateTo(
-      type == 'branch_count_approval' && name.isNotEmpty
-          ? AppRoutes.weeklyCountDetailFor(name)
-          : AppRoutes.weeklyCount,
-    );
-  }
-
-  /// The push carries the thread's route; anything else lands on the inbox.
-  void _navigateToChat(String? route) {
-    final target = route?.trim() ?? '';
-    _navigateTo(target.startsWith(AppRoutes.chats) ? target : AppRoutes.chats);
-  }
-
   void _navigateTo(String route) {
     final context = rootNavigatorKey.currentContext;
     if (context == null) {
       return;
     }
     GoRouter.of(context).go(route);
-  }
-
-  void _navigateToExpenses() {
-    final context = rootNavigatorKey.currentContext;
-    if (context == null) {
-      return;
-    }
-    GoRouter.of(context).go(AppRoutes.expenses);
   }
 
   void _handleLaunchPayload(Map<String, String> payload) {
@@ -829,36 +776,29 @@ class OrderAlertBridge {
       // manager on whatever screen they left open.
       _logger.info('Launch payload expense_approval_required: ${payload['expense_id']}');
       unawaited(_refreshPendingExpenses(expenseMonth: payload['expense_month']));
-      _navigateToExpenses();
     } else if (type == 'label_stock_alert') {
       unawaited(_refreshLabels());
-      _navigateTo(AppRoutes.labels);
     } else if (type == 'branch_count_approval' ||
         type == 'branch_count_rejected') {
       _refreshWeeklyCount();
-      _navigateToWeeklyCount(type, payload['count_name']);
     } else if (type == 'task_notification') {
       _refreshTasks(payload['task_id']);
-      _navigateToTask(payload['task_id']);
     } else if (type == 'checklist_notification') {
       _refreshChecklists();
-      _navigateTo(checklistRouteForPush(payload));
     } else if (type == 'followup_daily') {
       _ref.invalidate(followupsTodayProvider);
-      _navigateTo(AppRoutes.followups);
     } else if (type == 'settlement_reminder') {
       _refreshSettlement(payload['customer']);
-      _navigateToSettlement(payload['customer']);
     } else if (type == 'courier_alert') {
       _refreshCourierAlerts();
-      _navigateTo(AppRoutes.courierAlerts);
     } else if (type == 'chat_waiting') {
       _refreshChats(payload['conversation']);
-      _navigateToChat(payload['route']);
     } else if (type == 'stock_handover') {
       _refreshStockHandovers();
-      _navigateTo(AppRoutes.stockTransferHandovers);
     }
+    refreshNotificationBadgeAfterPush(_ref);
+    // Same landing as a live tray tap and as the Notifications page.
+    _openPushTarget(payload);
   }
 
   Future<void> _queueAlert(
@@ -880,7 +820,10 @@ class OrderAlertBridge {
   void _handleRealtimeInvoice(Map<String, dynamic> payload) {
     try {
       _logger.info("Websocket invoice received: ${payload.toString()}");
-      
+      // The web app has no foreground FCM stream; a new order's push lands
+      // on the Notifications page too, so the bell catches up from here.
+      refreshNotificationBadgeAfterPush(_ref);
+
       final alert = InvoiceAlert.fromDynamic(payload);
       final id = payload['name'] ?? payload['invoice_id'];
       final acceptanceStatus = payload['acceptance_status'] ?? payload['custom_acceptance_status'] ?? 'Unknown';

@@ -34,6 +34,9 @@ import '../../approvals/state/pending_approvals_provider.dart';
 import '../../order_calls/presentation/call_checks_screen.dart';
 import '../../order_calls/presentation/order_call_sync_host.dart';
 import '../../weekly_count/presentation/widgets/weekly_count_banner.dart';
+import '../../notifications/presentation/notification_bell.dart';
+import '../../notifications/presentation/notifications_strings.dart';
+import '../../notifications/state/notification_providers.dart';
 
 class KanbanBoardScreen extends ConsumerStatefulWidget {
   final bool showAppBar;
@@ -382,6 +385,11 @@ class _KanbanBoardScreenState extends ConsumerState<KanbanBoardScreen> with Rout
     final activeFilterCount = ref.watch(
       kanbanProvider.select((s) => s.filters.activeCount),
     );
+    // Notification history: inline bell on tablets; on phones the bar is
+    // already full, so it sits in the overflow menu and dots the ⋮ icon.
+    final notificationBadge = ref.watch(notificationBadgeProvider);
+    final unreadNotifications =
+        notificationBadge.showBell ? notificationBadge.unread : 0;
 
     // Primary actions always visible
     final primaryActions = <Widget>[
@@ -445,15 +453,18 @@ class _KanbanBoardScreenState extends ConsumerState<KanbanBoardScreen> with Rout
             clipBehavior: Clip.none,
             children: [
               const Icon(Icons.more_vert),
-              if (hasUnconfirmed)
+              if (hasUnconfirmed || unreadNotifications > 0)
                 Positioned(
                   top: -2,
                   right: -2,
                   child: Container(
                     width: 9,
                     height: 9,
-                    decoration: const BoxDecoration(
-                      color: Colors.orange,
+                    decoration: BoxDecoration(
+                      // Orange: receipts to confirm; red: unread notifications.
+                      color: hasUnconfirmed
+                          ? Colors.orange
+                          : Theme.of(context).colorScheme.error,
                       shape: BoxShape.circle,
                     ),
                   ),
@@ -479,9 +490,26 @@ class _KanbanBoardScreenState extends ConsumerState<KanbanBoardScreen> with Rout
               case 'pos':
                 context.push(AppRoutes.pos);
                 break;
+              case 'notifications':
+                openNotificationsScreen(context);
+                break;
             }
           },
           itemBuilder: (_) => [
+            if (notificationBadge.showBell)
+              PopupMenuItem(
+                key: const ValueKey('kanban-menu-notifications'),
+                value: 'notifications',
+                child: ListTile(
+                  leading: Badge(
+                    isLabelVisible: unreadNotifications > 0,
+                    label: Text(notificationBadgeLabel(unreadNotifications)),
+                    child: const Icon(Icons.notifications_none),
+                  ),
+                  title: Text(NotificationsStrings.of(context).title),
+                  dense: true,
+                ),
+              ),
             PopupMenuItem(
               value: 'receipts',
               child: ListTile(
@@ -561,6 +589,7 @@ class _KanbanBoardScreenState extends ConsumerState<KanbanBoardScreen> with Rout
         ),
       ]);
       primaryActions.addAll([
+        const NotificationBell(),
         IconButton(
           tooltip: context.l10n.kanbanCourierBalances,
           icon: const Icon(Icons.local_shipping),

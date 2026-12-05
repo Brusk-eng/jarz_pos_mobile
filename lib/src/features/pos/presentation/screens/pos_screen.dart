@@ -43,6 +43,7 @@ import '../../../../core/network/user_service.dart';
 import '../../../shift/state/shift_notifier.dart';
 import '../../../shift/presentation/widgets/shift_status_banner.dart';
 import '../../../weekly_count/presentation/widgets/weekly_count_banner.dart';
+import '../../../notifications/presentation/notification_bell.dart';
 // Removed branch filter from POS; filter lives in Kanban header
 // Removed unused direct service import (service accessed through provider)
 
@@ -1684,6 +1685,12 @@ class _MergedHeader extends ConsumerWidget implements PreferredSizeWidget {
             ),
           );
         },
+      ),
+      // Notification history; renders nothing on a server without it.
+      NotificationBell(
+        color: theme.colorScheme.onPrimary,
+        iconSize: isPhone ? 20 : 24,
+        compact: isPhone,
       ),
       IconButton(
         icon: Icon(
