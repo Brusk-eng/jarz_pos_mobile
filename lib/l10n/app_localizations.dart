@@ -3085,6 +3085,132 @@ abstract class AppLocalizations {
   /// **'Approve and continue'**
   String get ofdShortageApprove;
 
+  /// No description provided for @ofdShortageChoiceTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Item short in this branch'**
+  String get ofdShortageChoiceTitle;
+
+  /// No description provided for @ofdShortageChoiceMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'The system shows these items are short in this branch:'**
+  String get ofdShortageChoiceMessage;
+
+  /// No description provided for @ofdShortageItemLine.
+  ///
+  /// In en, this message translates to:
+  /// **'{item}: in branch {available}, needed {required}'**
+  String ofdShortageItemLine(String item, String available, String required);
+
+  /// No description provided for @ofdShortageHaveIt.
+  ///
+  /// In en, this message translates to:
+  /// **'I have it physically'**
+  String get ofdShortageHaveIt;
+
+  /// No description provided for @ofdShortageEditOrder.
+  ///
+  /// In en, this message translates to:
+  /// **'I don\'\'t have it, edit the order'**
+  String get ofdShortageEditOrder;
+
+  /// No description provided for @ofdShortageDontSend.
+  ///
+  /// In en, this message translates to:
+  /// **'I don\'\'t have it, don\'\'t send'**
+  String get ofdShortageDontSend;
+
+  /// No description provided for @ofdShortageCausePrompt.
+  ///
+  /// In en, this message translates to:
+  /// **'What is the reason?'**
+  String get ofdShortageCausePrompt;
+
+  /// No description provided for @ofdShortageCauseReceived.
+  ///
+  /// In en, this message translates to:
+  /// **'Arrived, not entered yet'**
+  String get ofdShortageCauseReceived;
+
+  /// No description provided for @ofdShortageCauseCountWrong.
+  ///
+  /// In en, this message translates to:
+  /// **'The system count is wrong'**
+  String get ofdShortageCauseCountWrong;
+
+  /// No description provided for @ofdShortageCauseOther.
+  ///
+  /// In en, this message translates to:
+  /// **'Other reason'**
+  String get ofdShortageCauseOther;
+
+  /// No description provided for @ofdShortageNoteLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Note'**
+  String get ofdShortageNoteLabel;
+
+  /// No description provided for @ofdShortageNoteOptionalHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Optional'**
+  String get ofdShortageNoteOptionalHint;
+
+  /// No description provided for @ofdShortageNoteRequiredHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Write what happened'**
+  String get ofdShortageNoteRequiredHint;
+
+  /// No description provided for @ofdShortageNoteTooShort.
+  ///
+  /// In en, this message translates to:
+  /// **'Write at least 3 letters'**
+  String get ofdShortageNoteTooShort;
+
+  /// No description provided for @ofdShortagePickCause.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick a reason'**
+  String get ofdShortagePickCause;
+
+  /// No description provided for @ofdShortageManagersNotified.
+  ///
+  /// In en, this message translates to:
+  /// **'Managers will get an alert about this dispatch.'**
+  String get ofdShortageManagersNotified;
+
+  /// No description provided for @ofdShortageSend.
+  ///
+  /// In en, this message translates to:
+  /// **'Send out'**
+  String get ofdShortageSend;
+
+  /// No description provided for @ofdShortageBack.
+  ///
+  /// In en, this message translates to:
+  /// **'Back'**
+  String get ofdShortageBack;
+
+  /// No description provided for @ofdShortageCannotAmend.
+  ///
+  /// In en, this message translates to:
+  /// **'This order can\'\'t be edited. Change the flavour with a manager.'**
+  String get ofdShortageCannotAmend;
+
+  /// No description provided for @ofdShortageTripAborted.
+  ///
+  /// In en, this message translates to:
+  /// **'Trip not sent. Short orders: {orders}'**
+  String ofdShortageTripAborted(String orders);
+
+  /// No description provided for @ofdShortageTripAbortedNoOrders.
+  ///
+  /// In en, this message translates to:
+  /// **'Trip not sent. Fix the short items first.'**
+  String get ofdShortageTripAbortedNoOrders;
+
   /// No description provided for @commonNotSpecified.
   ///
   /// In en, this message translates to:
@@ -11645,6 +11771,24 @@ abstract class AppLocalizations {
   /// **'I understand and want to close anyway'**
   String get shiftMonitorForceCloseCourierAck;
 
+  /// No description provided for @shiftMonitorForceCloseBlockersWarning.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 open item stays open} other{{count} open items stay open}} after this close. The owner is notified.'**
+  String shiftMonitorForceCloseBlockersWarning(int count);
+
+  /// No description provided for @shiftMonitorForceCloseBlockersAck.
+  ///
+  /// In en, this message translates to:
+  /// **'I take responsibility for closing with these open items'**
+  String get shiftMonitorForceCloseBlockersAck;
+
+  /// No description provided for @shiftMonitorForceCloseBlockersAckRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Tick the box to take responsibility first.'**
+  String get shiftMonitorForceCloseBlockersAckRequired;
+
   /// No description provided for @shiftMonitorForceCloseConfirm.
   ///
   /// In en, this message translates to:
@@ -18636,6 +18780,84 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Confirm every order still out with a courier, or settle it, before closing.'**
   String get shiftCourierCarryUnconfirmed;
+
+  /// No description provided for @shiftCloseBlockedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Must be resolved before closing'**
+  String get shiftCloseBlockedTitle;
+
+  /// No description provided for @shiftCloseBlockedBody.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 open item.} other{{count} open items.}} End Shift works once they are done.'**
+  String shiftCloseBlockedBody(int count);
+
+  /// No description provided for @shiftCloseBlockerNegativeStock.
+  ///
+  /// In en, this message translates to:
+  /// **'Stock below zero'**
+  String get shiftCloseBlockerNegativeStock;
+
+  /// No description provided for @shiftCloseBlockerStockMovements.
+  ///
+  /// In en, this message translates to:
+  /// **'Stock transfers not confirmed'**
+  String get shiftCloseBlockerStockMovements;
+
+  /// No description provided for @shiftCloseBlockerDrawerExpenses.
+  ///
+  /// In en, this message translates to:
+  /// **'Drawer expenses awaiting approval'**
+  String get shiftCloseBlockerDrawerExpenses;
+
+  /// No description provided for @shiftCloseBlockerPaymentReceipts.
+  ///
+  /// In en, this message translates to:
+  /// **'Payment receipts not confirmed'**
+  String get shiftCloseBlockerPaymentReceipts;
+
+  /// No description provided for @shiftCloseBlockerOnlinePayments.
+  ///
+  /// In en, this message translates to:
+  /// **'Online payments not confirmed'**
+  String get shiftCloseBlockerOnlinePayments;
+
+  /// No description provided for @shiftCloseBlockerOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'Open'**
+  String get shiftCloseBlockerOpen;
+
+  /// No description provided for @shiftCloseBlockerMore.
+  ///
+  /// In en, this message translates to:
+  /// **'+{count} more'**
+  String shiftCloseBlockerMore(int count);
+
+  /// No description provided for @shiftCloseBlockerAgeMinutes.
+  ///
+  /// In en, this message translates to:
+  /// **'{count}m ago'**
+  String shiftCloseBlockerAgeMinutes(int count);
+
+  /// No description provided for @shiftCloseBlockerAgeHours.
+  ///
+  /// In en, this message translates to:
+  /// **'{count}h ago'**
+  String shiftCloseBlockerAgeHours(int count);
+
+  /// No description provided for @shiftCloseBlockerAgeDays.
+  ///
+  /// In en, this message translates to:
+  /// **'{count}d ago'**
+  String shiftCloseBlockerAgeDays(int count);
+
+  /// No description provided for @shiftCloseBlockedError.
+  ///
+  /// In en, this message translates to:
+  /// **'The shift can\'\'t close yet: some items are still open. See the list.'**
+  String get shiftCloseBlockedError;
 
   /// No description provided for @shiftCourierCarriedSummary.
   ///

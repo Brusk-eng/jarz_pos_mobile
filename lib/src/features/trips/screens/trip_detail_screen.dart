@@ -230,7 +230,7 @@ class _TripDetailScreenState extends ConsumerState<TripDetailScreen> {
     if (confirmed != true || !mounted) return;
     final l10n = context.l10n;
 
-    String? shortageReason;
+    var clearance = OfdDispatchClearance.none;
     try {
       final preview = await ref
           .read(tripProvider.notifier)
@@ -245,9 +245,28 @@ class _TripDetailScreenState extends ConsumerState<TripDetailScreen> {
       }
       if (preview['requires_shortage_reason'] == true) {
         if (!mounted) return;
-        shortageReason = await showOfdShortageReasonDialog(context, preview);
-        if (shortageReason == null || shortageReason.trim().isEmpty) {
-          return;
+        final decision = await showOfdShortageDialog(context, preview, isTrip: true);
+        if (!mounted) return;
+        switch (decision.choice) {
+          case OfdShortageChoice.approved:
+            clearance = OfdDispatchClearance(decision.approval);
+          case OfdShortageChoice.editOrder:
+            // Several orders ride on a trip, so there is no single draft to
+            // open: stop and name the orders that are short.
+            final orders = ofdShortageInvoices(preview);
+            ScaffoldMessenger.of(context).showSnackBar(
+              SnackBar(
+                duration: const Duration(seconds: 6),
+                content: Text(
+                  orders.isEmpty
+                      ? l10n.ofdShortageTripAbortedNoOrders
+                      : l10n.ofdShortageTripAborted(orders.join('، ')),
+                ),
+              ),
+            );
+            return;
+          case OfdShortageChoice.cancelled:
+            return;
         }
       }
     } catch (e) {
@@ -262,8 +281,9 @@ class _TripDetailScreenState extends ConsumerState<TripDetailScreen> {
     try {
       await ref.read(tripProvider.notifier).sendForDeliveryWithApproval(
         trip.name,
-        shortageApproved: shortageReason != null,
-        shortageReason: shortageReason,
+        shortageApproved: clearance.shortageApproved,
+        shortageReason: clearance.shortageReason,
+        shortageCause: clearance.shortageCause,
       );
       if (!mounted) return;
       // Refresh the detail view

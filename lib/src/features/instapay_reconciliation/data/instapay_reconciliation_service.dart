@@ -68,6 +68,7 @@ class InstapayReconciliationService {
     double? partnerFee,
     bool shortageApproved = false,
     String? shortageReason,
+    String? shortageCause,
   }) async {
     try {
       final resp = await _dio.post(
@@ -82,6 +83,8 @@ class InstapayReconciliationService {
           if (shortageApproved) 'shortage_approved': 1,
           if (shortageReason != null && shortageReason.trim().isNotEmpty)
             'shortage_reason': shortageReason.trim(),
+          if (shortageCause != null && shortageCause.trim().isNotEmpty)
+            'shortage_cause': shortageCause.trim(),
         },
       );
       return _parseMethodResponse(

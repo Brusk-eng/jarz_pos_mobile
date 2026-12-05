@@ -186,6 +186,7 @@ class TripNotifier extends StateNotifier<TripState> {
     String tripName, {
     bool shortageApproved = false,
     String? shortageReason,
+    String? shortageCause,
   }) async {
     state = state.copyWith(isLoading: true, clearError: true);
     try {
@@ -193,6 +194,7 @@ class TripNotifier extends StateNotifier<TripState> {
         tripName,
         shortageApproved: shortageApproved,
         shortageReason: shortageReason,
+        shortageCause: shortageCause,
       );
       // Refresh trip details
       await loadTripDetails(tripName);

@@ -116,12 +116,18 @@ class _FakeKanbanService extends KanbanService {
     required String idempotencyToken,
     String? partyType,
     String? party,
+    bool shortageApproved = false,
+    String? shortageReason,
+    String? shortageCause,
   }) async {
     lastOfdRequest = {
       'invoice': invoiceName,
       'courier': courier,
       'mode': mode,
       'pos_profile': posProfile,
+      'shortage_approved': shortageApproved,
+      'shortage_reason': shortageReason,
+      'shortage_cause': shortageCause,
     };
     return Map<String, dynamic>.from(ofdResponse);
   }
@@ -140,6 +146,7 @@ class _FakeKanbanService extends KanbanService {
     String newState, {
     bool shortageApproved = false,
     String? shortageReason,
+    String? shortageCause,
     String? expectedState,
   }) async {
     lastUpdatedInvoice = invoiceId;
@@ -422,17 +429,21 @@ void main() {
   group('KanbanNotifier', () {
     late ProviderContainer container;
     late _FakeKanbanService service;
+    late _FakeConnectivityService connectivity;
+    late _FakeOfflineQueue offlineQueue;
 
     setUp(() {
       service = _FakeKanbanService();
+      connectivity = _FakeConnectivityService();
+      offlineQueue = _FakeOfflineQueue();
       container = ProviderContainer(
         overrides: [
           kanbanServiceProvider.overrideWithValue(service),
           webSocketServiceProvider.overrideWithValue(_FakeWebSocketService()),
           notificationPollingServiceProvider
               .overrideWithValue(_FakeNotificationPollingService()),
-          offlineQueueProvider.overrideWithValue(_FakeOfflineQueue()),
-          connectivityServiceProvider.overrideWithValue(_FakeConnectivityService()),
+          offlineQueueProvider.overrideWithValue(offlineQueue),
+          connectivityServiceProvider.overrideWithValue(connectivity),
           connectivityStatusProvider.overrideWith((ref) => Stream<bool>.value(true)),
           posNotifierProvider.overrideWith((ref) => _PosNotifierStub()),
         ],
@@ -1041,6 +1052,90 @@ void main() {
       final state = KanbanState(error: 'old');
       final copy = state.copyWith(isLoading: false);
       expect(copy.error, isNull);
+    });
+  });
+
+  group('OFD shortage cause (shift-close-gates)', () {
+    late ProviderContainer container;
+    late _FakeKanbanService service;
+    late _FakeConnectivityService connectivity;
+    late _FakeOfflineQueue offlineQueue;
+    late StreamController<bool> status;
+
+    setUp(() {
+      service = _FakeKanbanService();
+      connectivity = _FakeConnectivityService();
+      offlineQueue = _FakeOfflineQueue();
+      status = StreamController<bool>.broadcast();
+      container = ProviderContainer(
+        overrides: [
+          kanbanServiceProvider.overrideWithValue(service),
+          webSocketServiceProvider.overrideWithValue(_FakeWebSocketService()),
+          notificationPollingServiceProvider
+              .overrideWithValue(_FakeNotificationPollingService()),
+          offlineQueueProvider.overrideWithValue(offlineQueue),
+          connectivityServiceProvider.overrideWithValue(connectivity),
+          connectivityStatusProvider.overrideWith((ref) => status.stream),
+          posNotifierProvider.overrideWith((ref) => _PosNotifierStub()),
+        ],
+      );
+    });
+
+    tearDown(() async {
+      container.dispose();
+      await status.close();
+    });
+
+    test('an online courier dispatch carries the shortage answer', () async {
+      final notifier = container.read(kanbanProvider.notifier);
+      await notifier.outForDeliveryUnified(
+        invoiceId: 'INV-SHORT',
+        courier: 'HR-EMP-1',
+        mode: 'pay_now',
+        posProfile: 'Dokki',
+        shortageApproved: true,
+        shortageReason: 'System count is wrong',
+        shortageCause: 'count_wrong',
+      );
+
+      expect(service.lastOfdRequest?['shortage_approved'], isTrue);
+      expect(service.lastOfdRequest?['shortage_reason'], 'System count is wrong');
+      expect(service.lastOfdRequest?['shortage_cause'], 'count_wrong');
+    });
+
+    test('an offline dispatch queues the cause and the replay sends it', () async {
+      final notifier = container.read(kanbanProvider.notifier);
+      connectivity.setOnline(false);
+
+      final res = await notifier.outForDeliveryUnified(
+        invoiceId: 'INV-QUEUED',
+        courier: 'HR-EMP-1',
+        mode: 'pay_now',
+        posProfile: 'Dokki',
+        shortageApproved: true,
+        shortageReason: 'Stock arrived, not entered yet',
+        shortageCause: 'received_not_entered',
+      );
+      expect(res?['offline_queued'], isTrue);
+      expect(service.lastOfdRequest, isNull);
+
+      final pending = await offlineQueue.getPendingTransactions();
+      expect(pending, hasLength(1));
+      final queued = (pending.single['data'] as Map)['data'] as Map;
+      expect(queued['shortage_approved'], isTrue);
+      expect(queued['shortage_cause'], 'received_not_entered');
+      expect(queued['shortage_reason'], 'Stock arrived, not entered yet');
+
+      connectivity.setOnline(true);
+      status.add(true);
+      for (var i = 0; i < 5; i++) {
+        await _flushMicrotasks();
+      }
+
+      expect(service.lastOfdRequest?['invoice'], 'INV-QUEUED');
+      expect(service.lastOfdRequest?['shortage_approved'], isTrue);
+      expect(service.lastOfdRequest?['shortage_cause'], 'received_not_entered');
+      expect(service.lastOfdRequest?['shortage_reason'], 'Stock arrived, not entered yet');
     });
   });
 }

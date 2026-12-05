@@ -776,6 +776,7 @@ class KanbanNotifier extends StateNotifier<KanbanState> {
     String newState, {
     bool shortageApproved = false,
     String? shortageReason,
+    String? shortageCause,
   }) async {
     // Resolve to canonical state LABEL from either label or id/key
     String canonical;
@@ -826,6 +827,7 @@ class KanbanNotifier extends StateNotifier<KanbanState> {
             canonical,
             shortageApproved: shortageApproved,
             shortageReason: shortageReason,
+            shortageCause: shortageCause,
             expectedState: expectedState,
           );
           if (!success) {
@@ -859,6 +861,9 @@ class KanbanNotifier extends StateNotifier<KanbanState> {
             final res = await _kanbanService.salesPartnerUnpaidOutForDelivery(
               invoiceName: invoiceId,
               posProfile: posProfile,
+              shortageApproved: shortageApproved,
+              shortageReason: shortageReason,
+              shortageCause: shortageCause,
             );
             // Patch board optimistically
             _patchInvoiceOutForDelivery(invoiceId, {
@@ -891,6 +896,7 @@ class KanbanNotifier extends StateNotifier<KanbanState> {
               canonical,
               shortageApproved: shortageApproved,
               shortageReason: shortageReason,
+              shortageCause: shortageCause,
               expectedState: expectedState,
             );
             if (!success) {
@@ -920,6 +926,7 @@ class KanbanNotifier extends StateNotifier<KanbanState> {
         canonical,
         shortageApproved: shortageApproved,
         shortageReason: shortageReason,
+        shortageCause: shortageCause,
         expectedState: expectedState,
       );
       if (!success) {
@@ -1200,6 +1207,9 @@ class KanbanNotifier extends StateNotifier<KanbanState> {
   String? partyType,
   String? party,
   String? courierDisplay,
+    bool shortageApproved = false,
+    String? shortageReason,
+    String? shortageCause,
   }) async {
     final prevState = state;
     // Clear any stale error that might render a full-screen panel
@@ -1212,6 +1222,9 @@ class KanbanNotifier extends StateNotifier<KanbanState> {
         courier: courier,
   partyType: partyType,
   party: party,
+        shortageApproved: shortageApproved,
+        shortageReason: shortageReason,
+        shortageCause: shortageCause,
       );
       // Preserve friendly courier label if backend doesn't include it
       if (courierDisplay != null) {
@@ -1247,6 +1260,12 @@ class KanbanNotifier extends StateNotifier<KanbanState> {
   String? partyType,
   String? party,
   String? courierDisplay,
+    // The stock-shortage answer the operator gave on the pre-dispatch
+    // preview. Queued with the action when offline, so the replay carries
+    // the cause captured at the moment of dispatch rather than none.
+    bool shortageApproved = false,
+    String? shortageReason,
+    String? shortageCause,
   }) async {
     final token = const Uuid().v4();
     final prevState = state;
@@ -1269,6 +1288,11 @@ class KanbanNotifier extends StateNotifier<KanbanState> {
           'idempotency_token': token,
           if (partyType != null) 'party_type': partyType,
           if (party != null) 'party': party,
+          if (shortageApproved) 'shortage_approved': true,
+          if (shortageReason != null && shortageReason.trim().isNotEmpty)
+            'shortage_reason': shortageReason.trim(),
+          if (shortageCause != null && shortageCause.trim().isNotEmpty)
+            'shortage_cause': shortageCause.trim(),
         },
       });
       final ti2 = Set<String>.from(state.transitioningInvoices)..remove(invoiceId);
@@ -1294,6 +1318,9 @@ class KanbanNotifier extends StateNotifier<KanbanState> {
         idempotencyToken: token,
   partyType: partyType,
   party: party,
+        shortageApproved: shortageApproved,
+        shortageReason: shortageReason,
+        shortageCause: shortageCause,
       );
       // Preserve friendly courier label if backend doesn't include it
       if (courierDisplay != null) {
@@ -1388,6 +1415,19 @@ class KanbanNotifier extends StateNotifier<KanbanState> {
     });
   }
 
+  /// The dispatch fields of a queued `ofd_transition` row.
+  ///
+  /// [OfflineQueue.addTransaction] stores the whole action
+  /// (`{endpoint, method, data: {...}}`) under the row's `data`, so the fields
+  /// sit one level further down than the row itself suggests; a row read back
+  /// from Hive is also `Map<dynamic, dynamic>`, not `Map<String, dynamic>`.
+  static Map<String, dynamic>? _queuedOfdPayload(dynamic raw) {
+    if (raw is! Map) return null;
+    final inner = raw['data'];
+    final fields = (inner is Map && !raw.containsKey('invoice_id')) ? inner : raw;
+    return fields.map((key, value) => MapEntry(key.toString(), value));
+  }
+
   Future<void> _replayOfflineQueue() async {
     final queue = _ref.read(offlineQueueProvider);
     final pending = await queue.getPendingTransactions();
@@ -1397,16 +1437,22 @@ class KanbanNotifier extends StateNotifier<KanbanState> {
     var replayed = 0;
 
     for (final tx in pending) {
-      final data = tx['data'] as Map<String, dynamic>?;
+      final data = _queuedOfdPayload(tx['data']);
       if (data == null) continue;
       if (tx['endpoint'] == 'ofd_transition') {
-        final invoiceId = data['invoice_id'] as String;
-        final courier = data['courier'] as String;
-        final mode = data['mode'] as String;
-        final posProfile = data['pos_profile'] as String;
-        final token = data['idempotency_token'] as String;
-        final partyType = data['party_type'] as String?;
-        final party = data['party'] as String?;
+        final invoiceId = data['invoice_id']?.toString() ?? '';
+        final courier = data['courier']?.toString() ?? 'UNKNOWN';
+        final mode = data['mode']?.toString() ?? '';
+        final posProfile = data['pos_profile']?.toString() ?? '';
+        final token = data['idempotency_token']?.toString() ?? '';
+        final partyType = data['party_type']?.toString();
+        final party = data['party']?.toString();
+        final shortageApprovedRaw = data['shortage_approved'];
+        final shortageApproved = shortageApprovedRaw == true ||
+            shortageApprovedRaw == 1 ||
+            shortageApprovedRaw?.toString() == '1';
+        final shortageReason = data['shortage_reason']?.toString();
+        final shortageCause = data['shortage_cause']?.toString();
         try {
           final res = await _kanbanService.handleOutForDeliveryTransition(
             invoiceName: invoiceId,
@@ -1416,6 +1462,9 @@ class KanbanNotifier extends StateNotifier<KanbanState> {
             idempotencyToken: token,
             partyType: partyType,
             party: party,
+            shortageApproved: shortageApproved,
+            shortageReason: shortageReason,
+            shortageCause: shortageCause,
           );
           _patchInvoiceOutForDelivery(invoiceId, res);
           await queue.markAsProcessed(tx['id']);

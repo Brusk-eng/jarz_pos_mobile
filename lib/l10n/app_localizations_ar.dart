@@ -1824,6 +1824,76 @@ class AppLocalizationsAr extends AppLocalizations {
   String get ofdShortageApprove => 'اعتماد والمتابعة';
 
   @override
+  String get ofdShortageChoiceTitle => 'صنف ناقص في الفرع';
+
+  @override
+  String get ofdShortageChoiceMessage =>
+      'السيستم يقول إن هذه الأصناف ناقصة في الفرع:';
+
+  @override
+  String ofdShortageItemLine(String item, String available, String required) {
+    return '$item: الموجود $available، المطلوب $required';
+  }
+
+  @override
+  String get ofdShortageHaveIt => 'البضاعة موجودة معي';
+
+  @override
+  String get ofdShortageEditOrder => 'غير موجودة، عدّل الطلب';
+
+  @override
+  String get ofdShortageDontSend => 'غير موجودة، لا ترسل';
+
+  @override
+  String get ofdShortageCausePrompt => 'ما السبب؟';
+
+  @override
+  String get ofdShortageCauseReceived => 'وصلت ولم تُسجَّل';
+
+  @override
+  String get ofdShortageCauseCountWrong => 'الرصيد في السيستم غلط';
+
+  @override
+  String get ofdShortageCauseOther => 'سبب آخر';
+
+  @override
+  String get ofdShortageNoteLabel => 'ملاحظة';
+
+  @override
+  String get ofdShortageNoteOptionalHint => 'اختياري';
+
+  @override
+  String get ofdShortageNoteRequiredHint => 'اكتب ما حدث';
+
+  @override
+  String get ofdShortageNoteTooShort => 'اكتب 3 حروف على الأقل';
+
+  @override
+  String get ofdShortagePickCause => 'اختر السبب';
+
+  @override
+  String get ofdShortageManagersNotified => 'سيصل تنبيه للمديرين بهذا الإرسال.';
+
+  @override
+  String get ofdShortageSend => 'أرسل الطلب';
+
+  @override
+  String get ofdShortageBack => 'رجوع';
+
+  @override
+  String get ofdShortageCannotAmend =>
+      'لا يمكن تعديل هذا الطلب. غيّر النكهة مع المدير.';
+
+  @override
+  String ofdShortageTripAborted(String orders) {
+    return 'لم تُرسل الرحلة. الطلبات الناقصة: $orders';
+  }
+
+  @override
+  String get ofdShortageTripAbortedNoOrders =>
+      'لم تُرسل الرحلة. عالج الأصناف الناقصة أولاً.';
+
+  @override
   String get commonNotSpecified => 'غير محدد';
 
   @override
@@ -6910,6 +6980,19 @@ class AppLocalizationsAr extends AppLocalizations {
   String get shiftMonitorForceCloseCourierAck => 'أنا فاهم وعايز أقفل برضه';
 
   @override
+  String shiftMonitorForceCloseBlockersWarning(int count) {
+    return 'بنود مفتوحة ستبقى مفتوحة بعد الإقفال: $count. سيتم إبلاغ المالك.';
+  }
+
+  @override
+  String get shiftMonitorForceCloseBlockersAck =>
+      'أتحمل مسؤولية الإقفال مع هذه البنود المفتوحة';
+
+  @override
+  String get shiftMonitorForceCloseBlockersAckRequired =>
+      'علّم المربع لتحمّل المسؤولية أولاً.';
+
+  @override
   String get shiftMonitorForceCloseConfirm => 'إقفال الوردية';
 
   @override
@@ -11333,6 +11416,57 @@ class AppLocalizationsAr extends AppLocalizations {
   @override
   String get shiftCourierCarryUnconfirmed =>
       'أكِّد كل طلب ما زال مع مندوب، أو سوِّه، قبل إغلاق الشيفت.';
+
+  @override
+  String get shiftCloseBlockedTitle => 'يجب حلها قبل إغلاق الشيفت';
+
+  @override
+  String shiftCloseBlockedBody(int count) {
+    return 'بنود مفتوحة: $count. زر إنهاء الشيفت يعمل بعد حلها.';
+  }
+
+  @override
+  String get shiftCloseBlockerNegativeStock => 'أصناف رصيدها بالسالب';
+
+  @override
+  String get shiftCloseBlockerStockMovements => 'تحويلات مخزون لم تُؤكَّد';
+
+  @override
+  String get shiftCloseBlockerDrawerExpenses =>
+      'مصروفات من الدرج تنتظر الموافقة';
+
+  @override
+  String get shiftCloseBlockerPaymentReceipts => 'إيصالات دفع لم تُؤكَّد';
+
+  @override
+  String get shiftCloseBlockerOnlinePayments => 'مدفوعات أونلاين لم تُؤكَّد';
+
+  @override
+  String get shiftCloseBlockerOpen => 'افتح';
+
+  @override
+  String shiftCloseBlockerMore(int count) {
+    return 'و$count أخرى';
+  }
+
+  @override
+  String shiftCloseBlockerAgeMinutes(int count) {
+    return 'منذ $count دقيقة';
+  }
+
+  @override
+  String shiftCloseBlockerAgeHours(int count) {
+    return 'منذ $count ساعة';
+  }
+
+  @override
+  String shiftCloseBlockerAgeDays(int count) {
+    return 'منذ $count يوم';
+  }
+
+  @override
+  String get shiftCloseBlockedError =>
+      'لا يمكن إغلاق الشيفت: توجد بنود مفتوحة. راجع القائمة.';
 
   @override
   String shiftCourierCarriedSummary(int count, Object amount) {

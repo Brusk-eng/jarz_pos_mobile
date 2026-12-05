@@ -1833,6 +1833,77 @@ class AppLocalizationsEn extends AppLocalizations {
   String get ofdShortageApprove => 'Approve and continue';
 
   @override
+  String get ofdShortageChoiceTitle => 'Item short in this branch';
+
+  @override
+  String get ofdShortageChoiceMessage =>
+      'The system shows these items are short in this branch:';
+
+  @override
+  String ofdShortageItemLine(String item, String available, String required) {
+    return '$item: in branch $available, needed $required';
+  }
+
+  @override
+  String get ofdShortageHaveIt => 'I have it physically';
+
+  @override
+  String get ofdShortageEditOrder => 'I don\'t have it, edit the order';
+
+  @override
+  String get ofdShortageDontSend => 'I don\'t have it, don\'t send';
+
+  @override
+  String get ofdShortageCausePrompt => 'What is the reason?';
+
+  @override
+  String get ofdShortageCauseReceived => 'Arrived, not entered yet';
+
+  @override
+  String get ofdShortageCauseCountWrong => 'The system count is wrong';
+
+  @override
+  String get ofdShortageCauseOther => 'Other reason';
+
+  @override
+  String get ofdShortageNoteLabel => 'Note';
+
+  @override
+  String get ofdShortageNoteOptionalHint => 'Optional';
+
+  @override
+  String get ofdShortageNoteRequiredHint => 'Write what happened';
+
+  @override
+  String get ofdShortageNoteTooShort => 'Write at least 3 letters';
+
+  @override
+  String get ofdShortagePickCause => 'Pick a reason';
+
+  @override
+  String get ofdShortageManagersNotified =>
+      'Managers will get an alert about this dispatch.';
+
+  @override
+  String get ofdShortageSend => 'Send out';
+
+  @override
+  String get ofdShortageBack => 'Back';
+
+  @override
+  String get ofdShortageCannotAmend =>
+      'This order can\'t be edited. Change the flavour with a manager.';
+
+  @override
+  String ofdShortageTripAborted(String orders) {
+    return 'Trip not sent. Short orders: $orders';
+  }
+
+  @override
+  String get ofdShortageTripAbortedNoOrders =>
+      'Trip not sent. Fix the short items first.';
+
+  @override
   String get commonNotSpecified => 'Not specified';
 
   @override
@@ -6944,6 +7015,25 @@ class AppLocalizationsEn extends AppLocalizations {
       'I understand and want to close anyway';
 
   @override
+  String shiftMonitorForceCloseBlockersWarning(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count open items stay open',
+      one: '1 open item stays open',
+    );
+    return '$_temp0 after this close. The owner is notified.';
+  }
+
+  @override
+  String get shiftMonitorForceCloseBlockersAck =>
+      'I take responsibility for closing with these open items';
+
+  @override
+  String get shiftMonitorForceCloseBlockersAckRequired =>
+      'Tick the box to take responsibility first.';
+
+  @override
   String get shiftMonitorForceCloseConfirm => 'Close Shift';
 
   @override
@@ -11390,6 +11480,64 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get shiftCourierCarryUnconfirmed =>
       'Confirm every order still out with a courier, or settle it, before closing.';
+
+  @override
+  String get shiftCloseBlockedTitle => 'Must be resolved before closing';
+
+  @override
+  String shiftCloseBlockedBody(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count open items.',
+      one: '1 open item.',
+    );
+    return '$_temp0 End Shift works once they are done.';
+  }
+
+  @override
+  String get shiftCloseBlockerNegativeStock => 'Stock below zero';
+
+  @override
+  String get shiftCloseBlockerStockMovements => 'Stock transfers not confirmed';
+
+  @override
+  String get shiftCloseBlockerDrawerExpenses =>
+      'Drawer expenses awaiting approval';
+
+  @override
+  String get shiftCloseBlockerPaymentReceipts =>
+      'Payment receipts not confirmed';
+
+  @override
+  String get shiftCloseBlockerOnlinePayments => 'Online payments not confirmed';
+
+  @override
+  String get shiftCloseBlockerOpen => 'Open';
+
+  @override
+  String shiftCloseBlockerMore(int count) {
+    return '+$count more';
+  }
+
+  @override
+  String shiftCloseBlockerAgeMinutes(int count) {
+    return '${count}m ago';
+  }
+
+  @override
+  String shiftCloseBlockerAgeHours(int count) {
+    return '${count}h ago';
+  }
+
+  @override
+  String shiftCloseBlockerAgeDays(int count) {
+    return '${count}d ago';
+  }
+
+  @override
+  String get shiftCloseBlockedError =>
+      'The shift can\'t close yet: some items are still open. See the list.';
 
   @override
   String shiftCourierCarriedSummary(int count, Object amount) {

@@ -979,6 +979,39 @@
   "ofdShortageReasonHint": "اشرح لماذا يجب متابعة الإرسال رغم العجز",
   "ofdShortageReasonRequired": "أدخل سبب العجز للمتابعة",
   "ofdShortageApprove": "اعتماد والمتابعة",
+  "ofdShortageChoiceTitle": "صنف ناقص في الفرع",
+  "ofdShortageChoiceMessage": "السيستم يقول إن هذه الأصناف ناقصة في الفرع:",
+  "ofdShortageItemLine": "{item}: الموجود {available}، المطلوب {required}",
+  "@ofdShortageItemLine": {
+    "placeholders": {
+      "item": {"type": "String"},
+      "available": {"type": "String"},
+      "required": {"type": "String"}
+    }
+  },
+  "ofdShortageHaveIt": "البضاعة موجودة معي",
+  "ofdShortageEditOrder": "غير موجودة، عدّل الطلب",
+  "ofdShortageDontSend": "غير موجودة، لا ترسل",
+  "ofdShortageCausePrompt": "ما السبب؟",
+  "ofdShortageCauseReceived": "وصلت ولم تُسجَّل",
+  "ofdShortageCauseCountWrong": "الرصيد في السيستم غلط",
+  "ofdShortageCauseOther": "سبب آخر",
+  "ofdShortageNoteLabel": "ملاحظة",
+  "ofdShortageNoteOptionalHint": "اختياري",
+  "ofdShortageNoteRequiredHint": "اكتب ما حدث",
+  "ofdShortageNoteTooShort": "اكتب 3 حروف على الأقل",
+  "ofdShortagePickCause": "اختر السبب",
+  "ofdShortageManagersNotified": "سيصل تنبيه للمديرين بهذا الإرسال.",
+  "ofdShortageSend": "أرسل الطلب",
+  "ofdShortageBack": "رجوع",
+  "ofdShortageCannotAmend": "لا يمكن تعديل هذا الطلب. غيّر النكهة مع المدير.",
+  "ofdShortageTripAborted": "لم تُرسل الرحلة. الطلبات الناقصة: {orders}",
+  "@ofdShortageTripAborted": {
+    "placeholders": {
+      "orders": {"type": "String"}
+    }
+  },
+  "ofdShortageTripAbortedNoOrders": "لم تُرسل الرحلة. عالج الأصناف الناقصة أولاً.",
   "commonNotSpecified": "غير محدد",
   "commonWalkIn": "عميل مباشر",
   "commonScheduled": "مجدول",
@@ -3234,6 +3267,14 @@
   "shiftMonitorForceCloseExpected": "المتوقع من النظام: {amount}",
   "shiftMonitorForceCloseCourierWarning": "الفرع لسه عنده {transactions} معاملة مندوب غير مسواة على {invoices} طلب. هتفضل مفتوحة بعد الإقفال ولازم تتسوى.",
   "shiftMonitorForceCloseCourierAck": "أنا فاهم وعايز أقفل برضه",
+  "shiftMonitorForceCloseBlockersWarning": "بنود مفتوحة ستبقى مفتوحة بعد الإقفال: {count}. سيتم إبلاغ المالك.",
+  "@shiftMonitorForceCloseBlockersWarning": {
+    "placeholders": {
+      "count": {"type": "int"}
+    }
+  },
+  "shiftMonitorForceCloseBlockersAck": "أتحمل مسؤولية الإقفال مع هذه البنود المفتوحة",
+  "shiftMonitorForceCloseBlockersAckRequired": "علّم المربع لتحمّل المسؤولية أولاً.",
   "shiftMonitorForceCloseConfirm": "إقفال الوردية",
   "shiftMonitorForceCloseSuccess": "تم إقفال الوردية.",
   "returnOrderTitle": "مرتجع الطلب",
@@ -4533,6 +4574,44 @@
     }
   },
   "shiftCourierCarryUnconfirmed": "أكِّد كل طلب ما زال مع مندوب، أو سوِّه، قبل إغلاق الشيفت.",
+  "shiftCloseBlockedTitle": "يجب حلها قبل إغلاق الشيفت",
+  "shiftCloseBlockedBody": "بنود مفتوحة: {count}. زر إنهاء الشيفت يعمل بعد حلها.",
+  "@shiftCloseBlockedBody": {
+    "placeholders": {
+      "count": {"type": "int"}
+    }
+  },
+  "shiftCloseBlockerNegativeStock": "أصناف رصيدها بالسالب",
+  "shiftCloseBlockerStockMovements": "تحويلات مخزون لم تُؤكَّد",
+  "shiftCloseBlockerDrawerExpenses": "مصروفات من الدرج تنتظر الموافقة",
+  "shiftCloseBlockerPaymentReceipts": "إيصالات دفع لم تُؤكَّد",
+  "shiftCloseBlockerOnlinePayments": "مدفوعات أونلاين لم تُؤكَّد",
+  "shiftCloseBlockerOpen": "افتح",
+  "shiftCloseBlockerMore": "و{count} أخرى",
+  "@shiftCloseBlockerMore": {
+    "placeholders": {
+      "count": {"type": "int"}
+    }
+  },
+  "shiftCloseBlockerAgeMinutes": "منذ {count} دقيقة",
+  "@shiftCloseBlockerAgeMinutes": {
+    "placeholders": {
+      "count": {"type": "int"}
+    }
+  },
+  "shiftCloseBlockerAgeHours": "منذ {count} ساعة",
+  "@shiftCloseBlockerAgeHours": {
+    "placeholders": {
+      "count": {"type": "int"}
+    }
+  },
+  "shiftCloseBlockerAgeDays": "منذ {count} يوم",
+  "@shiftCloseBlockerAgeDays": {
+    "placeholders": {
+      "count": {"type": "int"}
+    }
+  },
+  "shiftCloseBlockedError": "لا يمكن إغلاق الشيفت: توجد بنود مفتوحة. راجع القائمة.",
   "shiftCourierCarriedSummary": "{count} طلب بقيمة {amount} خرجت من الشيفت وما زالت مع المندوبين، وتبقى مفتوحة حتى تتم تسويتها.",
   "@shiftCourierCarriedSummary": {
     "placeholders": {

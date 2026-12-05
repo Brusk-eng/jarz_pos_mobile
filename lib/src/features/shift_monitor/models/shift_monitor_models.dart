@@ -1,3 +1,5 @@
+import '../../shift/models/shift_models.dart';
+
 class ShiftMonitorResponse {
   const ShiftMonitorResponse({
     required this.summary,
@@ -313,6 +315,7 @@ class ForceClosePreview {
     required this.courierBlocked,
     required this.courierTransactionCount,
     required this.courierInvoiceCount,
+    this.closeBlockers = ShiftCloseBlockers.none,
   });
 
   final String openingEntry;
@@ -325,6 +328,10 @@ class ForceClosePreview {
   final bool courierBlocked;
   final int courierTransactionCount;
   final int courierInvoiceCount;
+
+  /// Open items on the branch. A force close while [ShiftCloseBlockers.blocked]
+  /// needs the manager to take responsibility (`acknowledge_close_blockers`).
+  final ShiftCloseBlockers closeBlockers;
 
   factory ForceClosePreview.fromJson(Map<String, dynamic> json) {
     final courier = Map<String, dynamic>.from(
@@ -347,6 +354,7 @@ class ForceClosePreview {
       courierTransactionCount:
           (courier['transaction_count'] as num?)?.toInt() ?? 0,
       courierInvoiceCount: (courier['invoice_count'] as num?)?.toInt() ?? 0,
+      closeBlockers: ShiftCloseBlockers.parse(json['close_blockers']),
     );
   }
 }

@@ -57,7 +57,7 @@ class _KanbanBoardScreenState extends ConsumerState<KanbanBoardScreen> with Rout
   bool _showFilters = false;
 
   Future<bool> _sendTripForDeliveryWithPreview(String tripName) async {
-    String? shortageReason;
+    var clearance = OfdDispatchClearance.none;
     try {
       final preview = await ref
           .read(tripProvider.notifier)
@@ -72,9 +72,18 @@ class _KanbanBoardScreenState extends ConsumerState<KanbanBoardScreen> with Rout
       }
       if (preview['requires_shortage_reason'] == true) {
         if (!mounted) return false;
-        shortageReason = await showOfdShortageReasonDialog(context, preview);
-        if (shortageReason == null || shortageReason.trim().isEmpty) {
-          return false;
+        final decision = await showOfdShortageDialog(context, preview, isTrip: true);
+        if (!mounted) return false;
+        switch (decision.choice) {
+          case OfdShortageChoice.approved:
+            clearance = OfdDispatchClearance(decision.approval);
+          case OfdShortageChoice.editOrder:
+            // A trip has several orders, so there is no one draft to open:
+            // stop here and say which orders are short.
+            _showTripShortageAbort(preview);
+            return false;
+          case OfdShortageChoice.cancelled:
+            return false;
         }
       }
     } catch (e) {
@@ -87,13 +96,36 @@ class _KanbanBoardScreenState extends ConsumerState<KanbanBoardScreen> with Rout
 
     await ref.read(tripProvider.notifier).sendForDeliveryWithApproval(
       tripName,
-      shortageApproved: shortageReason != null,
-      shortageReason: shortageReason,
+      shortageApproved: clearance.shortageApproved,
+      shortageReason: clearance.shortageReason,
+      shortageCause: clearance.shortageCause,
     );
     return true;
   }
 
-  Future<String?> _previewInvoiceOfdReason(String invoiceId) async {
+  void _showTripShortageAbort(Map<String, dynamic> preview) {
+    final l10n = context.l10n;
+    final orders = ofdShortageInvoices(preview);
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        duration: const Duration(seconds: 6),
+        content: Text(
+          orders.isEmpty
+              ? l10n.ofdShortageTripAbortedNoOrders
+              : l10n.ofdShortageTripAborted(orders.join('، ')),
+        ),
+      ),
+    );
+  }
+
+  /// Runs the pre-dispatch preview for one order and, on a stock shortage,
+  /// asks the operator what to do.
+  ///
+  /// Returns null when the dispatch must not go ahead: a blocking gate, the
+  /// operator backed out, or they chose "I don't have it" (the order's edit
+  /// draft is opened instead). Otherwise returns the shortage params the
+  /// dispatch call carries ([OfdDispatchClearance.none] when nothing is short).
+  Future<OfdDispatchClearance?> _previewInvoiceOfdClearance(String invoiceId) async {
     final preview = await ref.read(kanbanProvider.notifier).previewOutForDelivery(invoiceId);
     final blockingMessage = buildOfdBlockingErrorMessage(preview);
     if (blockingMessage != null && blockingMessage.isNotEmpty) {
@@ -104,11 +136,61 @@ class _KanbanBoardScreenState extends ConsumerState<KanbanBoardScreen> with Rout
       }
       return null;
     }
-    if (preview['requires_shortage_reason'] == true) {
-      if (!mounted) return null;
-      return showOfdShortageReasonDialog(context, preview);
+    if (preview['requires_shortage_reason'] != true) {
+      return OfdDispatchClearance.none;
     }
-    return '';
+    if (!mounted) return null;
+    final decision = await showOfdShortageDialog(context, preview);
+    switch (decision.choice) {
+      case OfdShortageChoice.approved:
+        return OfdDispatchClearance(decision.approval);
+      case OfdShortageChoice.editOrder:
+        await _openAmendmentForShortage(invoiceId);
+        return null;
+      case OfdShortageChoice.cancelled:
+        return null;
+    }
+  }
+
+  /// "I don't have it": open the order's edit draft, exactly as the card's
+  /// "Edit invoice" menu does, so the short item can be swapped out.
+  Future<void> _openAmendmentForShortage(String invoiceId) async {
+    if (!mounted) return;
+    final l10n = context.l10n;
+    final messenger = ScaffoldMessenger.of(context);
+    try {
+      final details = await ref.refresh(invoiceDetailsProvider(invoiceId).future);
+      if (!mounted) return;
+      if (details == null) {
+        messenger.showSnackBar(SnackBar(content: Text(l10n.invoiceEditInvoiceFailed)));
+        return;
+      }
+      if (!details.canAmend) {
+        messenger.showSnackBar(
+          SnackBar(
+            duration: const Duration(seconds: 6),
+            content: Text(l10n.ofdShortageCannotAmend),
+          ),
+        );
+        return;
+      }
+      context.push(
+        AppRoutes.pos,
+        extra: {
+          'mode': 'amendment_draft',
+          'invoice': details.toJson(),
+        },
+      );
+    } catch (e) {
+      if (!mounted) return;
+      messenger.showSnackBar(
+        SnackBar(
+          content: Text(
+            context.userErrorMessage(e, fallback: l10n.invoiceEditInvoiceFailed),
+          ),
+        ),
+      );
+    }
   }
   bool _allowHScroll = true; // new state
   bool _posProfileDialogActive = false;
@@ -1257,55 +1339,54 @@ class _KanbanBoardScreenState extends ConsumerState<KanbanBoardScreen> with Rout
         return;
       }
       
-      // Fast-path for pickup orders and already-paid Sales Partner invoices.
-      if (isPickup || (hasPartner && isPaid)) {
-        String? shortageReason;
+      // Fast-path for pickup orders and Sales Partner invoices (paid: plain
+      // state move; unpaid: the partner cash fast path). Both run the same
+      // pre-dispatch preview first, so a shortage is answered here and its
+      // cause travels with the move.
+      if (isPickup || hasPartner) {
+        final OfdDispatchClearance? clearance;
         try {
-          shortageReason = await _previewInvoiceOfdReason(invoiceId);
-          if (shortageReason == null) {
-            return;
-          }
+          clearance = await _previewInvoiceOfdClearance(invoiceId);
         } catch (e) {
           messenger.showSnackBar(
             SnackBar(content: Text(context.userErrorMessage(e))),
           );
           return;
         }
+        if (clearance == null) {
+          return;
+        }
 
         await ref.read(kanbanProvider.notifier).updateInvoiceState(
           invoiceId,
           'Out For Delivery',
-          shortageApproved: shortageReason.isNotEmpty,
-          shortageReason: shortageReason.isEmpty ? null : shortageReason,
+          shortageApproved: clearance.shortageApproved,
+          shortageReason: clearance.shortageReason,
+          shortageCause: clearance.shortageCause,
         );
-        return;
-      }
-
-      if (hasPartner && !isPaid) {
-        await ref.read(kanbanProvider.notifier).updateInvoiceState(invoiceId, 'Out For Delivery');
         return;
       }
 
       // Every courier dispatch runs the same pre-dispatch gates as the plain
       // state move: sub-territory, pending shipping request, and a stock
-      // shortage that needs a reason. The server now enforces them on the
+      // shortage that needs an answer. The server enforces them on the
       // courier endpoints too, so ask here rather than fail after the courier
-      // dialog. null = blocked or the operator backed out; '' = nothing needed.
-      final String? courierShortageReason;
+      // dialog. null = blocked, backed out, or sent to edit the order.
+      final OfdDispatchClearance? courierClearance;
       try {
-        courierShortageReason = await _previewInvoiceOfdReason(invoiceId);
+        courierClearance = await _previewInvoiceOfdClearance(invoiceId);
       } catch (e) {
         messenger.showSnackBar(
           SnackBar(content: Text(context.userErrorMessage(e))),
         );
         return;
       }
-      if (courierShortageReason == null) {
+      if (courierClearance == null) {
         return;
       }
-      final courierShortageApproved = courierShortageReason.isNotEmpty;
-      final String? courierShortageReasonText =
-          courierShortageReason.isEmpty ? null : courierShortageReason;
+      final courierShortageApproved = courierClearance.shortageApproved;
+      final String? courierShortageReasonText = courierClearance.shortageReason;
+      final String? courierShortageCause = courierClearance.shortageCause;
 
       // InstaPay-on-delivery: an UNPAID online order (Instapay / Mobile Wallet),
       // non-partner and non-pickup, still needs a courier assigned but must NOT
@@ -1373,6 +1454,7 @@ class _KanbanBoardScreenState extends ConsumerState<KanbanBoardScreen> with Rout
                 partnerFee: partnerFee,
                 shortageApproved: courierShortageApproved,
                 shortageReason: courierShortageReasonText,
+                shortageCause: courierShortageCause,
               );
           messenger.showSnackBar(
             SnackBar(
@@ -1492,6 +1574,7 @@ class _KanbanBoardScreenState extends ConsumerState<KanbanBoardScreen> with Rout
             courier: courier ?? courierDisplay ?? 'UNKNOWN',
             shortageApproved: courierShortageApproved,
             shortageReason: courierShortageReasonText,
+            shortageCause: courierShortageCause,
           );
           if (res['success'] != true) {
             messenger.showSnackBar(SnackBar(content: Text(l10n.kanbanSettleLaterFailed)));
@@ -1604,6 +1687,7 @@ class _KanbanBoardScreenState extends ConsumerState<KanbanBoardScreen> with Rout
             partnerFee: confirmation?.partnerFee,
             shortageApproved: courierShortageApproved,
             shortageReason: courierShortageReasonText,
+            shortageCause: courierShortageCause,
           );
           if (res['success'] != true) {
             messenger.showSnackBar(SnackBar(content: Text(l10n.kanbanSettlementFailed)));
@@ -1645,6 +1729,9 @@ class _KanbanBoardScreenState extends ConsumerState<KanbanBoardScreen> with Rout
             partyType: partyType,
             party: party,
             courierDisplay: courierDisplay,
+            shortageApproved: courierShortageApproved,
+            shortageReason: courierShortageReasonText,
+            shortageCause: courierShortageCause,
           )
           .then((res) async {
         if (mode == SettlementModes.payNow) {

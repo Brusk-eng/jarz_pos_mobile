@@ -979,6 +979,39 @@
   "ofdShortageReasonHint": "Explain why dispatch should continue despite the shortage",
   "ofdShortageReasonRequired": "Provide a shortage reason to continue",
   "ofdShortageApprove": "Approve and continue",
+  "ofdShortageChoiceTitle": "Item short in this branch",
+  "ofdShortageChoiceMessage": "The system shows these items are short in this branch:",
+  "ofdShortageItemLine": "{item}: in branch {available}, needed {required}",
+  "@ofdShortageItemLine": {
+    "placeholders": {
+      "item": {"type": "String"},
+      "available": {"type": "String"},
+      "required": {"type": "String"}
+    }
+  },
+  "ofdShortageHaveIt": "I have it physically",
+  "ofdShortageEditOrder": "I don''t have it, edit the order",
+  "ofdShortageDontSend": "I don''t have it, don''t send",
+  "ofdShortageCausePrompt": "What is the reason?",
+  "ofdShortageCauseReceived": "Arrived, not entered yet",
+  "ofdShortageCauseCountWrong": "The system count is wrong",
+  "ofdShortageCauseOther": "Other reason",
+  "ofdShortageNoteLabel": "Note",
+  "ofdShortageNoteOptionalHint": "Optional",
+  "ofdShortageNoteRequiredHint": "Write what happened",
+  "ofdShortageNoteTooShort": "Write at least 3 letters",
+  "ofdShortagePickCause": "Pick a reason",
+  "ofdShortageManagersNotified": "Managers will get an alert about this dispatch.",
+  "ofdShortageSend": "Send out",
+  "ofdShortageBack": "Back",
+  "ofdShortageCannotAmend": "This order can''t be edited. Change the flavour with a manager.",
+  "ofdShortageTripAborted": "Trip not sent. Short orders: {orders}",
+  "@ofdShortageTripAborted": {
+    "placeholders": {
+      "orders": {"type": "String"}
+    }
+  },
+  "ofdShortageTripAbortedNoOrders": "Trip not sent. Fix the short items first.",
   "commonNotSpecified": "Not specified",
   "commonWalkIn": "Walk-in",
   "commonScheduled": "Scheduled",
@@ -3690,6 +3723,14 @@
     }
   },
   "shiftMonitorForceCloseCourierAck": "I understand and want to close anyway",
+  "shiftMonitorForceCloseBlockersWarning": "{count, plural, =1{1 open item stays open} other{{count} open items stay open}} after this close. The owner is notified.",
+  "@shiftMonitorForceCloseBlockersWarning": {
+    "placeholders": {
+      "count": {"type": "int"}
+    }
+  },
+  "shiftMonitorForceCloseBlockersAck": "I take responsibility for closing with these open items",
+  "shiftMonitorForceCloseBlockersAckRequired": "Tick the box to take responsibility first.",
   "shiftMonitorForceCloseConfirm": "Close Shift",
   "shiftMonitorForceCloseSuccess": "Shift closed.",
   "returnOrderTitle": "Return Order",
@@ -6592,6 +6633,44 @@
     }
   },
   "shiftCourierCarryUnconfirmed": "Confirm every order still out with a courier, or settle it, before closing.",
+  "shiftCloseBlockedTitle": "Must be resolved before closing",
+  "shiftCloseBlockedBody": "{count, plural, =1{1 open item.} other{{count} open items.}} End Shift works once they are done.",
+  "@shiftCloseBlockedBody": {
+    "placeholders": {
+      "count": {"type": "int"}
+    }
+  },
+  "shiftCloseBlockerNegativeStock": "Stock below zero",
+  "shiftCloseBlockerStockMovements": "Stock transfers not confirmed",
+  "shiftCloseBlockerDrawerExpenses": "Drawer expenses awaiting approval",
+  "shiftCloseBlockerPaymentReceipts": "Payment receipts not confirmed",
+  "shiftCloseBlockerOnlinePayments": "Online payments not confirmed",
+  "shiftCloseBlockerOpen": "Open",
+  "shiftCloseBlockerMore": "+{count} more",
+  "@shiftCloseBlockerMore": {
+    "placeholders": {
+      "count": {"type": "int"}
+    }
+  },
+  "shiftCloseBlockerAgeMinutes": "{count}m ago",
+  "@shiftCloseBlockerAgeMinutes": {
+    "placeholders": {
+      "count": {"type": "int"}
+    }
+  },
+  "shiftCloseBlockerAgeHours": "{count}h ago",
+  "@shiftCloseBlockerAgeHours": {
+    "placeholders": {
+      "count": {"type": "int"}
+    }
+  },
+  "shiftCloseBlockerAgeDays": "{count}d ago",
+  "@shiftCloseBlockerAgeDays": {
+    "placeholders": {
+      "count": {"type": "int"}
+    }
+  },
+  "shiftCloseBlockedError": "The shift can''t close yet: some items are still open. See the list.",
   "shiftCourierCarriedSummary": "{count} order(s) worth {amount} left the shift still with couriers. They stay open until settled.",
   "@shiftCourierCarriedSummary": {
     "placeholders": {

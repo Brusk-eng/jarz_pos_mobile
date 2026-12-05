@@ -139,6 +139,26 @@ class KanbanService {
     }
   }
 
+  /// The operator's stock-shortage answer, in the shape every dispatch
+  /// endpoint takes it: `shortage_approved` + `shortage_reason` and, from
+  /// shift-close-gates on, `shortage_cause` (ignored by older servers).
+  static void _addShortageParams(
+    Map<String, dynamic> payload, {
+    bool shortageApproved = false,
+    String? shortageReason,
+    String? shortageCause,
+  }) {
+    if (shortageApproved) {
+      payload['shortage_approved'] = 1;
+    }
+    if (shortageReason != null && shortageReason.trim().isNotEmpty) {
+      payload['shortage_reason'] = shortageReason.trim();
+    }
+    if (shortageCause != null && shortageCause.trim().isNotEmpty) {
+      payload['shortage_cause'] = shortageCause.trim();
+    }
+  }
+
   /// Update the state of an invoice
   Future<Map<String, dynamic>> previewOutForDelivery(String invoiceId) async {
     final response = await _dio.get(
@@ -162,6 +182,7 @@ class KanbanService {
     String newState, {
     bool shortageApproved = false,
     String? shortageReason,
+    String? shortageCause,
     String? expectedState,
   }) async {
     final payload = <String, dynamic>{
@@ -174,12 +195,12 @@ class KanbanService {
     if (expectedState != null && expectedState.isNotEmpty) {
       payload['expected_state'] = expectedState;
     }
-    if (shortageApproved) {
-      payload['shortage_approved'] = 1;
-    }
-    if (shortageReason != null && shortageReason.trim().isNotEmpty) {
-      payload['shortage_reason'] = shortageReason.trim();
-    }
+    _addShortageParams(
+      payload,
+      shortageApproved: shortageApproved,
+      shortageReason: shortageReason,
+      shortageCause: shortageCause,
+    );
 
     final response = await _dio.post(
       ApiEndpoints.updateInvoiceState,
@@ -505,20 +526,30 @@ class KanbanService {
     required String idempotencyToken,
     String? partyType,
     String? party,
+    bool shortageApproved = false,
+    String? shortageReason,
+    String? shortageCause,
   }) async {
     try {
       _logger.info("OFD transition $invoiceName mode=$mode courier=$courier token=$idempotencyToken");
+      final data = <String, dynamic>{
+        "invoice_name": invoiceName,
+        "courier": courier,
+        "mode": mode,
+        "pos_profile": posProfile,
+        "idempotency_token": idempotencyToken,
+        if (partyType != null) "party_type": partyType,
+        if (party != null) "party": party,
+      };
+      _addShortageParams(
+        data,
+        shortageApproved: shortageApproved,
+        shortageReason: shortageReason,
+        shortageCause: shortageCause,
+      );
       final response = await _dio.post(
         ApiEndpoints.handleOutForDeliveryTransition,
-        data: {
-          "invoice_name": invoiceName,
-          "courier": courier,
-          "mode": mode,
-            "pos_profile": posProfile,
-            "idempotency_token": idempotencyToken,
-          if (partyType != null) "party_type": partyType,
-          if (party != null) "party": party,
-        },
+        data: data,
       );
       final msg = response.data["message"];
       if (msg is Map && msg['success'] == true) {
@@ -587,17 +618,27 @@ class KanbanService {
     required String courier,
     String? partyType,
     String? party,
+    bool shortageApproved = false,
+    String? shortageReason,
+    String? shortageCause,
   }) async {
     try {
       _logger.info("Mark courier outstanding $invoiceName courier=$courier");
+      final data = <String, dynamic>{
+        "invoice_name": invoiceName,
+        "courier": courier,
+        if (partyType != null) "party_type": partyType,
+        if (party != null) "party": party,
+      };
+      _addShortageParams(
+        data,
+        shortageApproved: shortageApproved,
+        shortageReason: shortageReason,
+        shortageCause: shortageCause,
+      );
       final response = await _dio.post(
         ApiEndpoints.markCourierOutstanding,
-        data: {
-          "invoice_name": invoiceName,
-          "courier": courier,
-          if (partyType != null) "party_type": partyType,
-          if (party != null) "party": party,
-        },
+        data: data,
       );
       final msg = response.data["message"];
       if (msg is Map) {
@@ -754,16 +795,26 @@ class KanbanService {
     required String invoiceName,
     required String posProfile,
     String modeOfPayment = PaymentModes.cash,
+    bool shortageApproved = false,
+    String? shortageReason,
+    String? shortageCause,
   }) async {
     try {
       _logger.info('SalesPartner unpaid OFD invoice=$invoiceName pos_profile=$posProfile');
+      final data = <String, dynamic>{
+        'invoice_name': invoiceName,
+        'pos_profile': posProfile,
+        'mode_of_payment': modeOfPayment,
+      };
+      _addShortageParams(
+        data,
+        shortageApproved: shortageApproved,
+        shortageReason: shortageReason,
+        shortageCause: shortageCause,
+      );
       final resp = await _dio.post(
         ApiEndpoints.salesPartnerUnpaidOutForDelivery,
-        data: {
-          'invoice_name': invoiceName,
-          'pos_profile': posProfile,
-          'mode_of_payment': modeOfPayment,
-        },
+        data: data,
       );
       final msg = resp.data['message'];
       if (msg is Map && (msg['success'] == true)) {

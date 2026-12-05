@@ -143,6 +143,9 @@ class CourierService {
     // this path and refuses an approvable shortage without a reason.
     bool shortageApproved = false,
     String? shortageReason,
+    // Why the operator says the stock is physically there (one of
+    // OfdShortageCauses). Older servers ignore it.
+    String? shortageCause,
   }) async {
     try {
       final resp = await _dio.post(
@@ -160,6 +163,8 @@ class CourierService {
           if (shortageApproved) 'shortage_approved': 1,
           if (shortageReason != null && shortageReason.trim().isNotEmpty)
             'shortage_reason': shortageReason.trim(),
+          if (shortageCause != null && shortageCause.trim().isNotEmpty)
+            'shortage_cause': shortageCause.trim(),
         },
       );
       return _parseMethodResponse(

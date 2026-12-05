@@ -475,4 +475,145 @@ void main() {
       expect(find.textContaining('still with couriers'), findsOneWidget);
     });
   });
+
+  group('ShiftEndScreen close blockers', () {
+    ShiftSummary blockedSummary() => ShiftSummary.fromJson({
+          'opening_entry': 'POS-OPN-001',
+          'status': 'Open',
+          'invoice_count': 3,
+          'payment_reconciliation': [
+            {'mode_of_payment': 'Cash'},
+          ],
+          'amounts_hidden': true,
+          'close_blockers': {
+            'enabled': true,
+            'blocked': true,
+            'total': 3,
+            'categories': [
+              {
+                'key': 'negative_stock',
+                'count': 2,
+                'items': [
+                  {'ref': 'JAR-LOTUS', 'label': 'Lotus Jar', 'detail': '-3', 'since': null},
+                  {'ref': 'JAR-NUT', 'label': 'Nutella Jar', 'detail': '-1', 'since': null},
+                ],
+              },
+              {'key': 'stock_movements', 'count': 0, 'items': []},
+              {'key': 'drawer_expenses', 'count': 0, 'items': []},
+              {
+                'key': 'payment_receipts',
+                'count': 1,
+                'items': [
+                  {
+                    'ref': 'PPR-1',
+                    'label': 'Mona',
+                    'detail': '350 InstaPay',
+                    'invoice': 'ACC-SINV-9',
+                  },
+                ],
+              },
+              {'key': 'online_payments', 'count': 0, 'items': []},
+            ],
+          },
+        });
+
+    testWidgets('lists the open items and disables End Shift', (tester) async {
+      final repository = _FakeShiftRepository(
+        activeShift: const ShiftEntry(
+          name: 'POS-OPN-001',
+          posProfile: 'Dokki',
+          status: 'Open',
+        ),
+        summary: blockedSummary(),
+      );
+
+      await _pumpShiftEndScreen(tester, repository);
+
+      expect(find.byKey(const Key('shiftCloseBlockersCard')), findsOneWidget);
+      expect(find.text('Must be resolved before closing'), findsOneWidget);
+      expect(find.text('Stock below zero (2)'), findsOneWidget);
+      expect(find.text('Payment receipts not confirmed (1)'), findsOneWidget);
+      expect(find.text('Lotus Jar · -3'), findsOneWidget);
+      expect(find.text('Mona · 350 InstaPay'), findsOneWidget);
+      // Empty categories are not listed.
+      expect(find.textContaining('Drawer expenses awaiting approval'), findsNothing);
+      // Each listed kind links to where it is cleared.
+      expect(find.byKey(const Key('shiftCloseBlocker_negative_stock')), findsOneWidget);
+      expect(find.byKey(const Key('shiftCloseBlocker_payment_receipts')), findsOneWidget);
+      expect(find.byKey(const Key('shiftCloseBlockersRefresh')), findsOneWidget);
+
+      final endButton =
+          tester.widget<ButtonStyleButton>(_buttonWithLabel('End Shift').first);
+      expect(endButton.onPressed, isNull);
+
+      await tester.tap(_buttonWithLabel('End Shift').first, warnIfMissed: false);
+      await tester.pumpAndSettle();
+      expect(repository.submittedClosingBalances, isNull);
+    });
+
+    testWidgets('an older server without close_blockers leaves End Shift enabled',
+        (tester) async {
+      final repository = _FakeShiftRepository(
+        activeShift: const ShiftEntry(
+          name: 'POS-OPN-001',
+          posProfile: 'Dokki',
+          status: 'Open',
+        ),
+        summary: ShiftSummary.fromJson(const {
+          'opening_entry': 'POS-OPN-001',
+          'status': 'Open',
+          'payment_reconciliation': [
+            {'mode_of_payment': 'Cash'},
+          ],
+        }),
+      );
+
+      await _pumpShiftEndScreen(tester, repository);
+
+      expect(find.byKey(const Key('shiftCloseBlockersCard')), findsNothing);
+      final endButton =
+          tester.widget<ButtonStyleButton>(_buttonWithLabel('End Shift').first);
+      expect(endButton.onPressed, isNotNull);
+    });
+
+    testWidgets('a "Shift Close Blocked" refusal shows the localized line',
+        (tester) async {
+      final repository = _BlockedEndShiftRepository(
+        activeShift: const ShiftEntry(
+          name: 'POS-OPN-001',
+          posProfile: 'Dokki',
+          status: 'Open',
+        ),
+        summary: const ShiftSummary(
+          openingEntry: 'POS-OPN-001',
+          status: 'Open',
+          paymentReconciliation: [ShiftBalanceDetail(modeOfPayment: 'Cash')],
+          amountsHidden: true,
+        ),
+      );
+
+      await _pumpShiftEndScreen(tester, repository);
+      await tester.enterText(find.byType(TextField).first, '500');
+      await tester.tap(_buttonWithLabel('End Shift').first);
+      await tester.pumpAndSettle();
+
+      expect(
+        find.text("The shift can't close yet: some items are still open. See the list."),
+        findsOneWidget,
+      );
+    });
+  });
+}
+
+class _BlockedEndShiftRepository extends _FakeShiftRepository {
+  _BlockedEndShiftRepository({required super.activeShift, required super.summary});
+
+  @override
+  Future<ShiftSummary> endShift({
+    required String openingEntry,
+    required List<Map<String, dynamic>> closingBalances,
+    List<String> acknowledgedCourierTransactions = const [],
+  }) async {
+    throw Exception(shiftCloseBlockedErrorTitle);
+  }
 }

@@ -7,6 +7,28 @@ import '../../../core/network/frappe_error_message.dart';
 import '../models/shift_models.dart';
 import '../models/shift_sheet_models.dart';
 
+/// The title `end_shift` / `force_close_shift` throw with while the branch
+/// still has open items. A refusal carrying it is rethrown as exactly this
+/// text, so the screens can show their own localized line instead of the
+/// server's English count list.
+const shiftCloseBlockedErrorTitle = 'Shift Close Blocked';
+
+/// [mapFrappeError], except that a "Shift Close Blocked" refusal becomes
+/// `Exception('Shift Close Blocked')`.
+Exception mapShiftCloseError(Object error, {String fallback = 'Request failed'}) {
+  if (extractFrappeErrorTitle(error) == shiftCloseBlockedErrorTitle) {
+    return Exception(shiftCloseBlockedErrorTitle);
+  }
+  return mapFrappeError(error, fallback: fallback);
+}
+
+/// Whether an error text (as stored on the shift state, or shown in a
+/// dialog) is the close-gate refusal.
+bool isShiftCloseBlockedError(Object? error) {
+  final text = error?.toString() ?? '';
+  return text.contains(shiftCloseBlockedErrorTitle);
+}
+
 class ShiftRepository {
   ShiftRepository(this._dio);
 
@@ -179,7 +201,7 @@ class ShiftRepository {
       }
       throw Exception('Unexpected end shift response');
     } catch (e) {
-      throw _mapApiException(e, fallback: 'Failed to close shift');
+      throw mapShiftCloseError(e, fallback: 'Failed to close shift');
     }
   }
 }

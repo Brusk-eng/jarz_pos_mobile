@@ -9,9 +9,11 @@ import '../../../core/localization/localized_display_mappers.dart';
 import '../../../core/localization/localized_formatters.dart';
 import '../../auth/state/login_notifier.dart';
 import '../../pos/presentation/widgets/courier_balances_dialog.dart';
+import '../data/shift_repository.dart';
 import '../models/shift_models.dart';
 import '../state/shift_notifier.dart';
 import 'shift_sheet_screen.dart';
+import 'widgets/shift_close_blockers_text.dart';
 import 'widgets/shift_history.dart';
 
 String _normalizeShiftError(String error) {
@@ -21,6 +23,13 @@ String _normalizeShiftError(String error) {
 String _localizedShiftError(BuildContext context, String error) {
   final l10n = context.l10n;
   final message = _normalizeShiftError(error);
+
+  // The close gate refused: the branch still has open items. The list is on
+  // screen (the summary is re-read after a refused close), so a short line
+  // in the operator's language beats the server's English count list.
+  if (isShiftCloseBlockedError(message)) {
+    return l10n.shiftCloseBlockedError;
+  }
 
   switch (message) {
     case 'Unexpected start shift response':
@@ -235,6 +244,10 @@ class _ShiftEndScreenState extends ConsumerState<ShiftEndScreen> {
       (row) => _confirmedCourierTransactions.contains(row.courierTransaction),
     );
     final hasClosingPaymentModes = summary.paymentReconciliation.isNotEmpty;
+    // Open items on the branch (negative stock, unconfirmed transfers,
+    // receipts...) hold the close. Staff cannot bypass it; a manager can
+    // force-close from the shift monitor.
+    final closeBlocked = summary.closeBlockers.blocked;
     final displayError = _validationError ??
         (shiftState.error != null ? _localizedShiftError(context, shiftState.error!) : null);
 
@@ -252,6 +265,8 @@ class _ShiftEndScreenState extends ConsumerState<ShiftEndScreen> {
             child: ListView(
               padding: const EdgeInsets.only(bottom: 12),
               children: [
+                if (closeBlocked)
+                  _buildCloseBlockersCard(context, summary.closeBlockers),
                 // The paper sales sheet, on screen. Rows only for staff: the
                 // server sends no totals, so the blind count below stays blind.
                 Card(
@@ -342,6 +357,8 @@ class _ShiftEndScreenState extends ConsumerState<ShiftEndScreen> {
                       ? null
                       : (hasCourierCloseBlock && !canAcknowledge)
                       ? () => _handleCourierSettlementReview(summary)
+                      : closeBlocked
+                      ? null
                       : !hasClosingPaymentModes
                       ? null
                       : (hasCourierCloseBlock && !allCourierConfirmed)
@@ -807,6 +824,162 @@ class _ShiftEndScreenState extends ConsumerState<ShiftEndScreen> {
     );
   }
 
+  /// The red "must be resolved before closing" card: every open item on the
+  /// branch, grouped by kind, each kind linking to the screen that clears it.
+  Widget _buildCloseBlockersCard(BuildContext context, ShiftCloseBlockers blockers) {
+    final l10n = context.l10n;
+    final theme = Theme.of(context);
+    final onColor = theme.colorScheme.onErrorContainer;
+    const maxItemsPerCategory = 5;
+
+    // A Card is its own Material, so the tappable rows below paint their ink
+    // on it rather than on the Scaffold underneath the red tint.
+    return Card(
+      key: const Key('shiftCloseBlockersCard'),
+      color: theme.colorScheme.errorContainer,
+      margin: const EdgeInsets.only(bottom: 14),
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(14, 10, 6, 12),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Icon(Icons.block, color: onColor),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Text(
+                    l10n.shiftCloseBlockedTitle,
+                    style: theme.textTheme.titleSmall?.copyWith(
+                      color: onColor,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ),
+                IconButton(
+                  key: const Key('shiftCloseBlockersRefresh'),
+                  tooltip: l10n.shiftRefresh,
+                  color: onColor,
+                  icon: const Icon(Icons.refresh),
+                  onPressed: _refreshSummary,
+                ),
+              ],
+            ),
+            Padding(
+              padding: const EdgeInsetsDirectional.only(end: 8),
+              child: Text(
+                l10n.shiftCloseBlockedBody(blockers.total),
+                style: theme.textTheme.bodyMedium?.copyWith(color: onColor),
+              ),
+            ),
+            for (final category in blockers.openCategories) ...[
+              Divider(height: 18, color: onColor.withValues(alpha: 0.25)),
+              _buildCloseBlockerCategory(context, category, maxItemsPerCategory),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildCloseBlockerCategory(
+    BuildContext context,
+    ShiftCloseBlockerCategory category,
+    int maxItems,
+  ) {
+    final l10n = context.l10n;
+    final theme = Theme.of(context);
+    final onColor = theme.colorScheme.onErrorContainer;
+    final route = _closeBlockerRoute(category.key);
+    final shown = category.items.take(maxItems).toList();
+    final count = category.count > 0 ? category.count : category.items.length;
+    final hidden = count - shown.length;
+
+    final header = Row(
+      children: [
+        Expanded(
+          child: Text(
+            '${shiftCloseBlockerTitle(context, category.key)} (${formatCount(context, count)})',
+            style: theme.textTheme.bodyMedium?.copyWith(
+              color: onColor,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+        ),
+        if (route != null) ...[
+          Text(
+            l10n.shiftCloseBlockerOpen,
+            style: theme.textTheme.labelLarge?.copyWith(
+              color: onColor,
+              decoration: TextDecoration.underline,
+            ),
+          ),
+          Icon(Icons.chevron_right, color: onColor, size: 20),
+        ],
+      ],
+    );
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        if (route == null)
+          Padding(padding: const EdgeInsetsDirectional.only(end: 8), child: header)
+        else
+          InkWell(
+            key: Key('shiftCloseBlocker_${category.key}'),
+            borderRadius: BorderRadius.circular(6),
+            onTap: () => _openCloseBlockerRoute(route),
+            child: Padding(
+              padding: const EdgeInsetsDirectional.only(top: 4, bottom: 4, end: 8),
+              child: header,
+            ),
+          ),
+        for (final item in shown)
+          Padding(
+            padding: const EdgeInsetsDirectional.only(start: 8, top: 4, end: 8),
+            child: Text(
+              shiftCloseBlockerItemLine(context, item),
+              style: theme.textTheme.bodySmall?.copyWith(color: onColor),
+            ),
+          ),
+        if (hidden > 0)
+          Padding(
+            padding: const EdgeInsetsDirectional.only(start: 8, top: 4),
+            child: Text(
+              l10n.shiftCloseBlockerMore(hidden),
+              style: theme.textTheme.bodySmall?.copyWith(
+                color: onColor,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ),
+      ],
+    );
+  }
+
+  /// Where each kind of open item is cleared. Online payments have no staff
+  /// screen (a manager confirms them on reconciliation), so no link.
+  static String? _closeBlockerRoute(String key) {
+    switch (key) {
+      case ShiftCloseBlockerCategory.negativeStock:
+        return AppRoutes.weeklyCount;
+      case ShiftCloseBlockerCategory.stockMovements:
+        return AppRoutes.stockTransferHandovers;
+      case ShiftCloseBlockerCategory.drawerExpenses:
+        return AppRoutes.expenses;
+      case ShiftCloseBlockerCategory.paymentReceipts:
+        return '${AppRoutes.kanban}?receipts=1';
+      default:
+        return null;
+    }
+  }
+
+  Future<void> _openCloseBlockerRoute(String route) async {
+    await context.push(route);
+    // Whatever was cleared over there changes the list; re-read it.
+    _refreshSummary();
+  }
+
   Widget _buildMissingPaymentModesCard(BuildContext context) {
     final l10n = context.l10n;
     final theme = Theme.of(context);
@@ -869,6 +1042,12 @@ class _ShiftEndScreenState extends ConsumerState<ShiftEndScreen> {
   }
 
   Future<void> _handleEndShift(ShiftSummary summary) async {
+    if (summary.closeBlockers.blocked) {
+      setState(() {
+        _validationError = context.l10n.shiftCloseBlockedError;
+      });
+      return;
+    }
     if (summary.paymentReconciliation.isEmpty) {
       setState(() {
         _validationError = context.l10n.shiftNoClosingPaymentMethodsBody;

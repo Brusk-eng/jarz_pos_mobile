@@ -165,6 +165,7 @@ class TripService {
     String tripName, {
     bool shortageApproved = false,
     String? shortageReason,
+    String? shortageCause,
   }) async {
     try {
       _logger.info('Sending trip $tripName for delivery');
@@ -174,6 +175,9 @@ class TripService {
       }
       if (shortageReason != null && shortageReason.trim().isNotEmpty) {
         payload['shortage_reason'] = shortageReason.trim();
+      }
+      if (shortageCause != null && shortageCause.trim().isNotEmpty) {
+        payload['shortage_cause'] = shortageCause.trim();
       }
       final resp = await _postWithRetry(
         ApiEndpoints.sendTripForDelivery,

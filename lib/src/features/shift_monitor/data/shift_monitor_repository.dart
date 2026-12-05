@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/constants/api_endpoints.dart';
 import '../../../core/network/dio_provider.dart';
 import '../../../core/network/frappe_error_message.dart';
+import '../../shift/data/shift_repository.dart' show mapShiftCloseError;
 import '../models/shift_monitor_models.dart';
 
 class ShiftMonitorRepository {
@@ -72,6 +73,10 @@ class ShiftMonitorRepository {
     required Map<String, double> closingAmounts,
     required String reason,
     bool acknowledgeUnsettled = false,
+    // The manager takes responsibility for closing with open items on the
+    // branch (negative stock, unconfirmed transfers...). Sent only when true,
+    // so a server older than the close gates sees the request it knows.
+    bool acknowledgeCloseBlockers = false,
   }) async {
     try {
       final response = await _dio.post(
@@ -80,6 +85,7 @@ class ShiftMonitorRepository {
           'pos_opening_entry': openingEntry,
           'reason': reason,
           'acknowledge_unsettled': acknowledgeUnsettled ? 1 : 0,
+          if (acknowledgeCloseBlockers) 'acknowledge_close_blockers': 1,
           'closing_balances': closingAmounts.entries
               .map(
                 (e) => {
@@ -95,7 +101,7 @@ class ShiftMonitorRepository {
           ? message
           : <String, dynamic>{'closed': true};
     } catch (error) {
-      throw mapFrappeError(error, fallback: 'Failed to close shift');
+      throw mapShiftCloseError(error, fallback: 'Failed to close shift');
     }
   }
 

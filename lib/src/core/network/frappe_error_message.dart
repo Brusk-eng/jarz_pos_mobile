@@ -25,6 +25,34 @@ Exception mapFrappeError(
   return Exception(extractFrappeErrorMessage(error, fallback: fallback));
 }
 
+/// The `title` of the first server message on a Frappe error response
+/// (`frappe.throw(..., title=...)`), or null. The message extractor above
+/// drops titles; this is for callers that branch on a known title.
+String? extractFrappeErrorTitle(Object error) {
+  final data = error is DioException ? error.response?.data : error;
+  return _findTitle(data);
+}
+
+String? _findTitle(dynamic value, [int depth = 0]) {
+  if (value == null || depth > 4) return null;
+  if (value is String) {
+    final decoded = _tryDecodeJsonPayload(value.trim());
+    return decoded == null ? null : _findTitle(decoded, depth + 1);
+  }
+  if (value is Map) {
+    final title = value['title'];
+    if (title is String && title.trim().isNotEmpty) return title.trim();
+    return _findTitle(value['_server_messages'], depth + 1);
+  }
+  if (value is List) {
+    for (final item in value) {
+      final title = _findTitle(item, depth + 1);
+      if (title != null) return title;
+    }
+  }
+  return null;
+}
+
 String? _extractDioMessage(DioException error) {
   final payloadMessage = _extractFromValue(error.response?.data);
   if (payloadMessage != null && payloadMessage.isNotEmpty) {
