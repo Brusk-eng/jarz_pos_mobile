@@ -656,6 +656,8 @@ class PurchaseDraft extends AssistantDraft {
     this.paymentOption,
     this.remarks,
     this.totalOnDocument,
+    this.discountOnDocument,
+    this.vat = '',
     this.lines = const [],
   });
 
@@ -670,19 +672,37 @@ class PurchaseDraft extends AssistantDraft {
   /// `cash` / `instapay`; only meaningful when [isPaid].
   final String? paymentOption;
   final String? remarks;
+  /// The final net payable printed on the bill.
   final double? totalOnDocument;
+
+  /// The invoice-level discount printed on the bill, if any.
+  final double? discountOnDocument;
+
+  /// `none` (the bill charges no VAT), `yes`, or `''` (not stated — the
+  /// server applies its default VAT).
+  final String vat;
   final List<PurchaseDraftLine> lines;
 
   static const paymentCash = 'cash';
   static const paymentInstapay = 'instapay';
+  static const vatNone = 'none';
+  static const vatYes = 'yes';
 
   @override
   String get kind => AssistantKind.purchaseInvoice;
 
-  double get computedTotal =>
+  /// The sum of the line amounts, before the invoice-level discount.
+  double get linesTotal =>
       lines.fold<double>(0, (sum, line) => sum + line.amount);
 
-  /// The printed total differs from the lines by more than half a pound.
+  /// The invoice-level discount, or 0 when none is printed.
+  double get discount => (discountOnDocument ?? 0) > 0 ? discountOnDocument! : 0;
+
+  /// The lines total net of the invoice-level discount.
+  double get computedTotal => linesTotal - discount;
+
+  /// The printed total differs from the discounted lines total by more than
+  /// half a pound.
   bool get totalMismatch =>
       totalOnDocument != null && (totalOnDocument! - computedTotal).abs() > 0.5;
 
@@ -703,6 +723,9 @@ class PurchaseDraft extends AssistantDraft {
     String? paymentOption,
     bool clearPaymentOption = false,
     String? remarks,
+    double? discountOnDocument,
+    bool clearDiscountOnDocument = false,
+    String? vat,
     List<PurchaseDraftLine>? lines,
   }) => PurchaseDraft(
     supplier: supplier ?? this.supplier,
@@ -717,11 +740,16 @@ class PurchaseDraft extends AssistantDraft {
         : (paymentOption ?? this.paymentOption),
     remarks: remarks ?? this.remarks,
     totalOnDocument: totalOnDocument,
+    discountOnDocument: clearDiscountOnDocument
+        ? null
+        : (discountOnDocument ?? this.discountOnDocument),
+    vat: vat ?? this.vat,
     lines: lines ?? this.lines,
   );
 
   factory PurchaseDraft.fromJson(Map<String, dynamic> json) {
     final option = _str(json['payment_option'])?.toLowerCase();
+    final vat = _str(json['vat'])?.toLowerCase();
     return PurchaseDraft(
       supplier: _str(json['supplier']),
       supplierName: _str(json['supplier_name']),
@@ -735,6 +763,8 @@ class PurchaseDraft extends AssistantDraft {
           : null,
       remarks: _str(json['remarks']),
       totalOnDocument: _numOrNull(json['total_on_document']),
+      discountOnDocument: _numOrNull(json['discount_on_document']),
+      vat: vat == vatNone || vat == vatYes ? vat! : '',
       lines: _mapList(json['lines']).map(PurchaseDraftLine.fromJson).toList(),
     );
   }
@@ -753,6 +783,10 @@ class PurchaseDraft extends AssistantDraft {
     'total_on_document': totalOnDocument == null
         ? null
         : _wireNum(totalOnDocument!),
+    'discount_on_document': discountOnDocument == null
+        ? null
+        : _wireNum(discountOnDocument!),
+    'vat': vat,
     'lines': [for (final line in lines) line.toJson()],
   };
 }

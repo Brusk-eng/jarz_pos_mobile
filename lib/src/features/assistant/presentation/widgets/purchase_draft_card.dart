@@ -399,10 +399,24 @@ class _TotalsBlock extends StatelessWidget {
       children: [
         Text(
           l10n.assistantComputedTotal(
-            assistantFormatMoney(draft.computedTotal),
+            assistantFormatMoney(draft.linesTotal),
           ),
           style: theme.textTheme.titleSmall,
         ),
+        if (draft.discount > 0)
+          Text(
+            l10n.posCartItemDiscountAmountApplied(
+              assistantFormatMoney(draft.discount),
+            ),
+            style: theme.textTheme.bodyMedium,
+          ),
+        if (draft.vat == PurchaseDraft.vatNone)
+          Text(l10n.purchaseTaxesNone, style: theme.textTheme.bodyMedium)
+        else if (draft.vat == PurchaseDraft.vatYes)
+          Text(
+            l10n.partnerSettlementVatLabel,
+            style: theme.textTheme.bodyMedium,
+          ),
         if (draft.totalOnDocument != null)
           Text(
             l10n.assistantDocumentTotal(

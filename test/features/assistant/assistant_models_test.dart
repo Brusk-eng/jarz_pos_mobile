@@ -249,6 +249,85 @@ void main() {
       expect(lines[0]['amount'], 700);
     });
 
+    test('absent discount / vat parse to null / "" and are sent back', () {
+      final draft = AssistantInterpretResult.fromJson(_purchaseResponse())
+          .draft as PurchaseDraft;
+      expect(draft.discountOnDocument, isNull);
+      expect(draft.vat, '');
+      expect(draft.discount, 0);
+      final sent = _confirmDraft('AST-1', draft);
+      expect(sent.containsKey('discount_on_document'), isTrue);
+      expect(sent['discount_on_document'], isNull);
+      expect(sent['vat'], '');
+    });
+
+    test('round-trips discount_on_document and vat through confirm', () {
+      final draft = PurchaseDraft.fromJson({
+        'supplier': 'SUP-1',
+        'discount_on_document': '90',
+        'vat': 'NONE',
+        'total_on_document': 4740,
+        'lines': [
+          {'item_code': 'X', 'qty': 3, 'rate': 1610},
+        ],
+      });
+      expect(draft.discountOnDocument, 90);
+      expect(draft.vat, PurchaseDraft.vatNone);
+
+      // Edits keep both keys; copyWith can also set or clear them.
+      final edited = draft.copyWith(supplierName: 'S1');
+      expect(edited.discountOnDocument, 90);
+      expect(edited.vat, 'none');
+      final sent = _confirmDraft('AST-2', edited);
+      expect(sent['discount_on_document'], 90);
+      expect(sent['vat'], 'none');
+      expect(sent['total_on_document'], 4740);
+
+      final changed = draft.copyWith(discountOnDocument: 10, vat: 'yes');
+      expect(changed.discountOnDocument, 10);
+      expect(changed.toJson()['vat'], 'yes');
+      final cleared = draft.copyWith(clearDiscountOnDocument: true, vat: '');
+      expect(cleared.toJson()['discount_on_document'], isNull);
+      expect(cleared.toJson()['vat'], '');
+
+      // Unknown vat values and null fall back to "not stated".
+      expect(PurchaseDraft.fromJson({'vat': 'maybe'}).vat, '');
+      expect(PurchaseDraft.fromJson({'vat': null}).vat, '');
+      expect(
+        PurchaseDraft.fromJson({'discount_on_document': null})
+            .discountOnDocument,
+        isNull,
+      );
+    });
+
+    test('the printed total is compared net of the discount', () {
+      final draft = PurchaseDraft.fromJson({
+        'discount_on_document': 90,
+        'total_on_document': 4740,
+        'lines': [
+          {'item_code': 'X', 'qty': 3, 'rate': 1610},
+        ],
+      });
+      expect(draft.linesTotal, 4830);
+      expect(draft.computedTotal, 4740);
+      expect(draft.totalMismatch, isFalse);
+
+      // Without the discount the same bill is a mismatch.
+      final noDiscount = draft.copyWith(clearDiscountOnDocument: true);
+      expect(noDiscount.computedTotal, 4830);
+      expect(noDiscount.totalMismatch, isTrue);
+
+      // A wrong printed total is still caught with the discount applied.
+      final wrong = PurchaseDraft.fromJson({
+        'discount_on_document': 90,
+        'total_on_document': 4830,
+        'lines': [
+          {'item_code': 'X', 'qty': 3, 'rate': 1610},
+        ],
+      });
+      expect(wrong.totalMismatch, isTrue);
+    });
+
     test('unpaid drops the payment option; paid needs one', () {
       final draft = AssistantInterpretResult.fromJson(_purchaseResponse())
           .draft as PurchaseDraft;
