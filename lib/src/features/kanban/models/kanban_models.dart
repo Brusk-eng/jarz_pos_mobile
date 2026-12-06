@@ -197,6 +197,10 @@ class InvoiceCard {
   /// Gross value already credited back to the customer. 0 when nothing has
   /// been returned, and 0 for older payloads that predate the field.
   final double returnedAmount;
+  /// Why the order was cancelled: the preset reason on the first line, then
+  /// `Notes: …` when the operator added any. Sent only for cards in the
+  /// Cancelled column; null otherwise and on older payloads.
+  final String? cancellationReason;
   final double? customDeliveryIncome;
   final int? wooOrderId;
   // ── Delivery address geo (courier lane M1) ────────────────────────────
@@ -332,6 +336,7 @@ class InvoiceCard {
     this.returnBlockReason,
     this.returnStatus,
     this.returnedAmount = 0.0,
+    this.cancellationReason,
     this.customDeliveryIncome,
     this.wooOrderId,
     this.addressLatitude,
@@ -360,6 +365,15 @@ class InvoiceCard {
   /// every caller only has to test for null.
   static String? _parseReturnStatus(Map<String, dynamic> json) {
     final raw = (json['return_status'] ?? json['custom_return_status'])
+        ?.toString()
+        .trim();
+    return (raw == null || raw.isEmpty) ? null : raw;
+  }
+
+  /// Blank collapses to null. `custom_cancellation_reason` is read too, so a
+  /// full invoice-details payload (the raw doc) carries it as well.
+  static String? _parseCancellationReason(Map<String, dynamic> json) {
+    final raw = (json['cancellation_reason'] ?? json['custom_cancellation_reason'])
         ?.toString()
         .trim();
     return (raw == null || raw.isEmpty) ? null : raw;
@@ -518,6 +532,7 @@ class InvoiceCard {
       returnBlockReason: json['return_block_reason']?.toString(),
       returnStatus: _parseReturnStatus(json),
       returnedAmount: _parseAmount(json['returned_amount']),
+      cancellationReason: _parseCancellationReason(json),
       customDeliveryIncome: json['custom_delivery_income'] != null
           ? (json['custom_delivery_income'] as num).toDouble()
           : null,
@@ -660,6 +675,7 @@ class InvoiceCard {
       // on an older one.
       'custom_return_status': returnStatus,
       'returned_amount': returnedAmount,
+      'cancellation_reason': cancellationReason,
       'custom_delivery_income': customDeliveryIncome,
       'woo_order_id': wooOrderId,
       'address_latitude': addressLatitude,
@@ -744,6 +760,7 @@ class InvoiceCard {
   String? returnBlockReason,
   String? returnStatus,
   double? returnedAmount,
+  String? cancellationReason,
   String? amendmentBlockCode,
   String? amendmentBlockReason,
   String? amendmentPaymentMethod,
@@ -838,6 +855,7 @@ class InvoiceCard {
       returnBlockReason: returnBlockReason ?? this.returnBlockReason,
       returnStatus: returnStatus ?? this.returnStatus,
       returnedAmount: returnedAmount ?? this.returnedAmount,
+      cancellationReason: cancellationReason ?? this.cancellationReason,
       amendmentBlockCode: amendmentBlockCode ?? this.amendmentBlockCode,
       amendmentBlockReason: amendmentBlockReason ?? this.amendmentBlockReason,
       amendmentPaymentMethod: amendmentPaymentMethod ?? this.amendmentPaymentMethod,

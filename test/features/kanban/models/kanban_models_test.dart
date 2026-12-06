@@ -378,6 +378,29 @@ void main() {
       expect(json['items'][0]['item_code'], 'ITEM-001');
     });
 
+    // ── Cancellation reason ─────────────────────────────────────────────
+    test('fromJson reads cancellation_reason and round-trips it', () {
+      final card = buildCard(overrides: {
+        'status': 'Cancelled',
+        'cancellation_reason': 'Payment issue\nNotes: customer unreachable',
+      });
+
+      expect(card.cancellationReason, 'Payment issue\nNotes: customer unreachable');
+      expect(
+        InvoiceCard.fromJson(card.toJson()).cancellationReason,
+        'Payment issue\nNotes: customer unreachable',
+      );
+    });
+
+    test('fromJson collapses a blank or missing cancellation reason to null', () {
+      expect(buildCard(overrides: {'cancellation_reason': '  '}).cancellationReason, isNull);
+      expect(buildCard().cancellationReason, isNull);
+      expect(
+        buildCard(overrides: {'custom_cancellation_reason': 'Other'}).cancellationReason,
+        'Other',
+      );
+    });
+
     // ── Post-dispatch return ────────────────────────────────────────────
     test('fromJson reads the current return_status / returned_amount keys', () {
       final card = buildCard(overrides: {

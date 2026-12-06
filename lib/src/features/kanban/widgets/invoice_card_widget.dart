@@ -1563,6 +1563,12 @@ class _InvoiceCardWidgetState extends ConsumerState<InvoiceCardWidget>
                         child: _buildReturnStatusBadge(),
                       ),
                     ],
+
+                    // Why this order was cancelled — only in the Cancelled column.
+                    if (_showsCancellationReason) ...[
+                      const SizedBox(height: 4),
+                      _buildCancellationReason(),
+                    ],
                   ],
                 ),
               ),
@@ -3231,6 +3237,78 @@ class _InvoiceCardWidgetState extends ConsumerState<InvoiceCardWidget>
                 fontWeight: FontWeight.w600,
                 color: textColor,
               ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  bool get _showsCancellationReason {
+    final invoice = widget.invoice;
+    final reason = invoice.cancellationReason?.trim() ?? '';
+    if (reason.isEmpty) return false;
+    return invoice.status.trim().toLowerCase() == InvoiceStatus.cancelledLower ||
+        invoice.docstatusValue == 2;
+  }
+
+  /// The cancellation reason on a Cancelled-column card. The backend stores
+  /// `<preset reason>\nNotes: <notes>`: the preset reason is translated (the
+  /// English text is what the cancel dialog sends), the notes shown as typed.
+  /// Reuses Icons.cancel_outlined, already in the app, so no new glyph enters
+  /// the tree-shaken icon font (that would make the Shorebird patch fail).
+  Widget _buildCancellationReason() {
+    final lines = (widget.invoice.cancellationReason ?? '')
+        .split('\n')
+        .map((l) => l.trim())
+        .where((l) => l.isNotEmpty)
+        .toList();
+    if (lines.isEmpty) return const SizedBox.shrink();
+    final reason = localizedCancelReason(context, lines.first);
+    final notes = lines.skip(1).join(' ').replaceFirst(RegExp(r'^Notes:\s*'), '');
+    final textColor = Colors.red[800]!;
+
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+      decoration: BoxDecoration(
+        color: Colors.red[50],
+        borderRadius: BorderRadius.circular(8),
+        border: Border.all(color: textColor.withValues(alpha: 0.25)),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Padding(
+            padding: const EdgeInsets.only(top: 1),
+            child: Icon(Icons.cancel_outlined, size: 13, color: textColor),
+          ),
+          const SizedBox(width: 6),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  '${context.l10n.cancelOrderReasonLabel}: $reason',
+                  maxLines: 3,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: 11,
+                    fontWeight: FontWeight.w600,
+                    color: textColor,
+                  ),
+                ),
+                if (notes.isNotEmpty)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 2),
+                    child: Text(
+                      notes,
+                      maxLines: 3,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(fontSize: 11, color: Colors.grey[800]),
+                    ),
+                  ),
+              ],
             ),
           ),
         ],
