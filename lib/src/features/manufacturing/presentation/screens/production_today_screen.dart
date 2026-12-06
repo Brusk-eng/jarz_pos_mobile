@@ -183,93 +183,105 @@ class _ProductionTodayScreenState extends ConsumerState<ProductionTodayScreen> {
           Expanded(
             child: RefreshIndicator(
               onRefresh: _refresh,
-              child: ListView(
+              // Not a lazy ListView, on purpose. Every row here holds a number
+              // field, and a sliver list stops laying out a row it has scrolled
+              // past while still keeping its focused field alive. When the app
+              // comes back to the foreground (or the keyboard opens) Flutter
+              // scrolls that field into view, asks the sliver where the row
+              // sits, gets null, and throws in getOffsetToReveal — the
+              // production crash of 2026-12-06 (Sentry JARZ-FLUTTER-CLIENT-9T,
+              // -B5). A few dozen rows cost nothing to lay out at once.
+              child: SingleChildScrollView(
+                physics: const AlwaysScrollableScrollPhysics(),
                 padding: ResponsiveUtils.getResponsivePadding(
                   context,
                   small: 10,
                   medium: 12,
                   large: 12,
                 ),
-                children: [
-                  // The safety valve. Work started somewhere else — the Batch
-                  // tab, a base card, yesterday — is still holding material in
-                  // WIP, and a screen that only ever shows today's list would
-                  // hide it completely.
-                  if (runningCount > 0)
-                    _OpenBatchesBanner(count: runningCount),
-                  _SectionHeader(
-                    title: l10n.productionTodayBasesSection,
-                    hint: l10n.productionTodayBasesHint,
-                  ),
-                  ...basesAsync.when(
-                    loading: () => const [_SectionLoading()],
-                    error: (error, _) => [
-                      _SectionError(
-                        message: context.userErrorMessage(
-                          error,
-                          fallback: l10n.commonError,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    // The safety valve. Work started somewhere else — the Batch
+                    // tab, a base card, yesterday — is still holding material in
+                    // WIP, and a screen that only ever shows today's list would
+                    // hide it completely.
+                    if (runningCount > 0)
+                      _OpenBatchesBanner(count: runningCount),
+                    _SectionHeader(
+                      title: l10n.productionTodayBasesSection,
+                      hint: l10n.productionTodayBasesHint,
+                    ),
+                    ...basesAsync.when(
+                      loading: () => const [_SectionLoading()],
+                      error: (error, _) => [
+                        _SectionError(
+                          message: context.userErrorMessage(
+                            error,
+                            fallback: l10n.commonError,
+                          ),
+                          onRetry: () => ref.invalidate(baseItemsProvider),
                         ),
-                        onRetry: () => ref.invalidate(baseItemsProvider),
-                      ),
-                    ],
-                    data: (page) => page.items.isEmpty
-                        ? [_SectionEmpty(message: l10n.basesEmpty)]
-                        : [
-                            for (final item in page.items)
-                              _BaseRow(
-                                item: item,
-                                hasDemand: page.hasDemand,
-                                controller: _baseController(
-                                  item.itemCode,
-                                  today.baseBatches[item.itemCode] ?? 0,
+                      ],
+                      data: (page) => page.items.isEmpty
+                          ? [_SectionEmpty(message: l10n.basesEmpty)]
+                          : [
+                              for (final item in page.items)
+                                _BaseRow(
+                                  item: item,
+                                  hasDemand: page.hasDemand,
+                                  controller: _baseController(
+                                    item.itemCode,
+                                    today.baseBatches[item.itemCode] ?? 0,
+                                  ),
+                                  onChanged: (batches) => ref
+                                      .read(productionTodayProvider.notifier)
+                                      .setBaseBatches(item.itemCode, batches),
                                 ),
-                                onChanged: (batches) => ref
-                                    .read(productionTodayProvider.notifier)
-                                    .setBaseBatches(item.itemCode, batches),
-                              ),
-                          ],
-                  ),
-                  _SectionHeader(
-                    title: l10n.productionTodayJarsSection,
-                    hint: l10n.productionTodayJarsHint,
-                  ),
-                  ...templateAsync.when(
-                    loading: () => const [_SectionLoading()],
-                    error: (error, _) => [
-                      _SectionError(
-                        message: context.userErrorMessage(
-                          error,
-                          fallback: l10n.commonError,
+                            ],
+                    ),
+                    _SectionHeader(
+                      title: l10n.productionTodayJarsSection,
+                      hint: l10n.productionTodayJarsHint,
+                    ),
+                    ...templateAsync.when(
+                      loading: () => const [_SectionLoading()],
+                      error: (error, _) => [
+                        _SectionError(
+                          message: context.userErrorMessage(
+                            error,
+                            fallback: l10n.commonError,
+                          ),
+                          onRetry: () =>
+                              ref.invalidate(dailyPlanTemplateProvider),
                         ),
-                        onRetry: () =>
-                            ref.invalidate(dailyPlanTemplateProvider),
-                      ),
-                    ],
-                    data: (data) => data.items.isEmpty
-                        ? [_SectionEmpty(message: l10n.dailyPlanNoItems)]
-                        : [
-                            for (final item in data.items)
-                              _JarRow(
-                                item: item,
-                                plannedTarget:
-                                    _plannedTarget[item.itemCode] ?? 0,
-                                controller: _jarController(
-                                  item.itemCode,
-                                  draft.quantities[item.itemCode] ?? 0,
+                      ],
+                      data: (data) => data.items.isEmpty
+                          ? [_SectionEmpty(message: l10n.dailyPlanNoItems)]
+                          : [
+                              for (final item in data.items)
+                                _JarRow(
+                                  item: item,
+                                  plannedTarget:
+                                      _plannedTarget[item.itemCode] ?? 0,
+                                  controller: _jarController(
+                                    item.itemCode,
+                                    draft.quantities[item.itemCode] ?? 0,
+                                  ),
+                                  onChanged: (qty) => ref
+                                      .read(dailyPlanDraftProvider.notifier)
+                                      .setQuantity(item.itemCode, qty.round()),
                                 ),
-                                onChanged: (qty) => ref
-                                    .read(dailyPlanDraftProvider.notifier)
-                                    .setQuantity(item.itemCode, qty.round()),
-                              ),
-                          ],
-                  ),
-                  // Every size of a recipe typed above, as one sheet: the
-                  // kitchen makes them together, not one SOP per row.
-                  const RecipeSheetSection(
-                    padding: EdgeInsetsDirectional.only(top: 8),
-                  ),
-                  const SizedBox(height: 12),
-                ],
+                            ],
+                    ),
+                    // Every size of a recipe typed above, as one sheet: the
+                    // kitchen makes them together, not one SOP per row.
+                    const RecipeSheetSection(
+                      padding: EdgeInsetsDirectional.only(top: 8),
+                    ),
+                    const SizedBox(height: 12),
+                  ],
+                ),
               ),
             ),
           ),
@@ -290,7 +302,9 @@ class _ProductionTodayScreenState extends ConsumerState<ProductionTodayScreen> {
               // Past tense on purpose: the field above this bar asks what came
               // out of the oven, and the Daily tab's "you plan to fill" would
               // contradict it in the same glance.
-              totalLabel: context.l10n.productionTodayTotalJars(draft.totalJars),
+              totalLabel: context.l10n.productionTodayTotalJars(
+                draft.totalJars,
+              ),
               emptyHint: context.l10n.productionTodayEnterQuantities,
             ),
           ),
@@ -765,7 +779,11 @@ class _BaseRow extends StatelessWidget {
             Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Icon(Icons.warning_amber_rounded, size: 14, color: scheme.error),
+                Icon(
+                  Icons.warning_amber_rounded,
+                  size: 14,
+                  color: scheme.error,
+                ),
                 const SizedBox(width: 6),
                 Expanded(
                   child: Text(

@@ -826,4 +826,59 @@ void main() {
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
   });
+
+  // Production crash 2026-12-06 (Sentry JARZ-FLUTTER-CLIENT-9T): the owner
+  // typed into a base field, scrolled down, left the app and came back. On
+  // resume Flutter scrolls the focused field back into view; in a lazy list
+  // the field's row was no longer laid out, so getOffsetToReveal hit a null
+  // and threw. The field must be revealable from anywhere on the screen.
+  testWidgets('a focused field scrolled far off screen can be revealed again', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(360 * 3, 640 * 3);
+    tester.view.devicePixelRatio = 3;
+    addTearDown(tester.view.reset);
+
+    final manyBases = BaseItemsPage(
+      demandSource: BaseDemandSource.plan,
+      items: [
+        for (var i = 0; i < 40; i++)
+          BaseItem(
+            itemCode: 'BASE-$i',
+            itemName: 'Base $i',
+            stockUom: 'Kg',
+            defaultBom: 'BOM-BASE-$i',
+            batchYield: _baseYield,
+            batchesOnHand: 0,
+            demand: const BaseDemand(batchesRequired: 1),
+          ),
+      ],
+    );
+    await _pump(tester, page: manyBases);
+
+    await tester.showKeyboard(_baseField());
+    await tester.enterText(_baseField(), '2');
+    await tester.pumpAndSettle();
+
+    // Far past the cache extent, so a lazy list would stop laying out row 0.
+    final scrollable = find.byType(Scrollable).first;
+    await tester.drag(scrollable, const Offset(0, -3000));
+    await tester.pumpAndSettle();
+    final position = tester.state<ScrollableState>(scrollable).position;
+    expect(position.pixels, greaterThan(1500));
+
+    // What EditableText does on resume and when the keyboard inset changes.
+    final field = tester.renderObject(
+      find.descendant(
+        of: find.byType(TextField).first,
+        matching: find.byType(EditableText),
+      ),
+    );
+    field.showOnScreen();
+    await tester.pumpAndSettle();
+
+    expect(tester.takeException(), isNull);
+    // And it really came back into view.
+    expect(position.pixels, lessThan(500));
+  });
 }
