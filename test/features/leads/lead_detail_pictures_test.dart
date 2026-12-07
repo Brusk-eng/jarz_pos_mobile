@@ -12,6 +12,7 @@ import 'package:jarz_pos/src/features/leads/presentation/screens/lead_detail_scr
 import 'package:jarz_pos/src/features/leads/presentation/widgets/lead_card.dart';
 import 'package:jarz_pos/src/features/leads/presentation/widgets/lead_logo_avatar.dart';
 import 'package:jarz_pos/src/features/leads/presentation/widgets/lead_photos_strip.dart';
+import 'package:jarz_pos/src/features/leads/state/lead_detail_notifier.dart';
 
 class _FakeLeadsRepository extends LeadsRepository {
   _FakeLeadsRepository(this.lead, this.photos) : super(Dio());
@@ -134,6 +135,41 @@ void main() {
     await tester.pump();
     final overflows = finish();
     expect(overflows.where(_isOwnOverflow), isEmpty);
+  });
+
+  testWidgets('a detail refresh does not ask for the photos again', (
+    tester,
+  ) async {
+    _phone(tester);
+    final repo = _FakeLeadsRepository(
+      _lead,
+      const LeadPhotos(
+        photos: [LeadPhoto(url: 'https://lh3.googleusercontent.com/a')],
+      ),
+    );
+    final finish = _collectOverflows();
+    await tester.pumpWidget(
+      _app(
+        const LeadDetailScreen(leadName: 'LEAD-ZOOBA'),
+        overrides: [leadsRepositoryProvider.overrideWithValue(repo)],
+      ),
+    );
+    await tester.pump();
+    await tester.pump();
+    expect(repo.photoCalls, 1);
+
+    // A save refreshes the detail: the body swaps to a spinner and back, which
+    // unmounts and remounts the strip.
+    final container = ProviderScope.containerOf(
+      tester.element(find.byType(LeadDetailScreen)),
+    );
+    await container.read(leadDetailProvider('LEAD-ZOOBA').notifier).refresh();
+    await tester.pump();
+    await tester.pump();
+
+    expect(find.byType(LeadPhotosStrip), findsOneWidget);
+    expect(repo.photoCalls, 1);
+    finish();
   });
 
   testWidgets('lead detail shows a quiet line when Google has no photos', (
