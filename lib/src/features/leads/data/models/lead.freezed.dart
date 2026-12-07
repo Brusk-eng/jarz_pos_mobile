@@ -102,7 +102,15 @@ mixin _$Lead {
   String? get lastVerified => throw _privateConstructorUsedError;
   double? get latitude => throw _privateConstructorUsedError;
   double? get longitude =>
-      throw _privateConstructorUsedError; // ── Manual-inspection verdict ──────────────────────────────────────────
+      throw _privateConstructorUsedError; // ── Pictures ───────────────────────────────────────────────────────────
+  // [image] is the brand logo as a SITE-RELATIVE path (`/files/x.png`),
+  // resolved against the ERP base URL by `LeadLogoAvatar`. [placeId] is the
+  // Google Maps place the detail screen asks `get_lead_photos` about. Both
+  // are null on a lead without them and on a catalog cached before they
+  // existed, so an old Hive payload still decodes.
+  String? get image => throw _privateConstructorUsedError;
+  @JsonKey(name: 'custom_place_id')
+  String? get placeId => throw _privateConstructorUsedError; // ── Manual-inspection verdict ──────────────────────────────────────────
   // Set by a rep through `set_lead_suitability`, never through `save_lead`.
   // A not-suitable lead is hidden from the working catalog by default and
   // never appears on the B2B pipeline board.
@@ -221,6 +229,8 @@ abstract class $LeadCopyWith<$Res> {
     @JsonKey(name: 'last_verified') String? lastVerified,
     double? latitude,
     double? longitude,
+    String? image,
+    @JsonKey(name: 'custom_place_id') String? placeId,
     @JsonKey(name: 'not_suitable') bool notSuitable,
     @JsonKey(name: 'not_suitable_reason') String notSuitableReason,
     @JsonKey(name: 'not_suitable_notes') String notSuitableNotes,
@@ -305,6 +315,8 @@ class _$LeadCopyWithImpl<$Res, $Val extends Lead>
     Object? lastVerified = freezed,
     Object? latitude = freezed,
     Object? longitude = freezed,
+    Object? image = freezed,
+    Object? placeId = freezed,
     Object? notSuitable = null,
     Object? notSuitableReason = null,
     Object? notSuitableNotes = null,
@@ -494,6 +506,14 @@ class _$LeadCopyWithImpl<$Res, $Val extends Lead>
                 ? _value.longitude
                 : longitude // ignore: cast_nullable_to_non_nullable
                       as double?,
+            image: freezed == image
+                ? _value.image
+                : image // ignore: cast_nullable_to_non_nullable
+                      as String?,
+            placeId: freezed == placeId
+                ? _value.placeId
+                : placeId // ignore: cast_nullable_to_non_nullable
+                      as String?,
             notSuitable: null == notSuitable
                 ? _value.notSuitable
                 : notSuitable // ignore: cast_nullable_to_non_nullable
@@ -666,6 +686,8 @@ abstract class _$$LeadImplCopyWith<$Res> implements $LeadCopyWith<$Res> {
     @JsonKey(name: 'last_verified') String? lastVerified,
     double? latitude,
     double? longitude,
+    String? image,
+    @JsonKey(name: 'custom_place_id') String? placeId,
     @JsonKey(name: 'not_suitable') bool notSuitable,
     @JsonKey(name: 'not_suitable_reason') String notSuitableReason,
     @JsonKey(name: 'not_suitable_notes') String notSuitableNotes,
@@ -749,6 +771,8 @@ class __$$LeadImplCopyWithImpl<$Res>
     Object? lastVerified = freezed,
     Object? latitude = freezed,
     Object? longitude = freezed,
+    Object? image = freezed,
+    Object? placeId = freezed,
     Object? notSuitable = null,
     Object? notSuitableReason = null,
     Object? notSuitableNotes = null,
@@ -938,6 +962,14 @@ class __$$LeadImplCopyWithImpl<$Res>
             ? _value.longitude
             : longitude // ignore: cast_nullable_to_non_nullable
                   as double?,
+        image: freezed == image
+            ? _value.image
+            : image // ignore: cast_nullable_to_non_nullable
+                  as String?,
+        placeId: freezed == placeId
+            ? _value.placeId
+            : placeId // ignore: cast_nullable_to_non_nullable
+                  as String?,
         notSuitable: null == notSuitable
             ? _value.notSuitable
             : notSuitable // ignore: cast_nullable_to_non_nullable
@@ -1077,6 +1109,8 @@ class _$LeadImpl extends _Lead {
     @JsonKey(name: 'last_verified') this.lastVerified,
     this.latitude,
     this.longitude,
+    this.image,
+    @JsonKey(name: 'custom_place_id') this.placeId,
     @JsonKey(name: 'not_suitable') this.notSuitable = false,
     @JsonKey(name: 'not_suitable_reason') this.notSuitableReason = '',
     @JsonKey(name: 'not_suitable_notes') this.notSuitableNotes = '',
@@ -1274,6 +1308,17 @@ class _$LeadImpl extends _Lead {
   final double? latitude;
   @override
   final double? longitude;
+  // ── Pictures ───────────────────────────────────────────────────────────
+  // [image] is the brand logo as a SITE-RELATIVE path (`/files/x.png`),
+  // resolved against the ERP base URL by `LeadLogoAvatar`. [placeId] is the
+  // Google Maps place the detail screen asks `get_lead_photos` about. Both
+  // are null on a lead without them and on a catalog cached before they
+  // existed, so an old Hive payload still decodes.
+  @override
+  final String? image;
+  @override
+  @JsonKey(name: 'custom_place_id')
+  final String? placeId;
   // ── Manual-inspection verdict ──────────────────────────────────────────
   // Set by a rep through `set_lead_suitability`, never through `save_lead`.
   // A not-suitable lead is hidden from the working catalog by default and
@@ -1400,7 +1445,7 @@ class _$LeadImpl extends _Lead {
 
   @override
   String toString() {
-    return 'Lead(name: $name, sourceBrandId: $sourceBrandId, leadName: $leadName, companyName: $companyName, category: $category, score: $score, tier: $tier, branchCount: $branchCount, priceBand: $priceBand, avgRating: $avgRating, totalReviews: $totalReviews, openStatus: $openStatus, sahelBranches: $sahelBranches, isSpecialty: $isSpecialty, takeout: $takeout, dineIn: $dineIn, servesDessert: $servesDessert, onTalabat: $onTalabat, talabatAreas: $talabatAreas, talabatRating: $talabatRating, talabatReviews: $talabatReviews, talabatRatingSource: $talabatRatingSource, primaryArea: $primaryArea, regions: $regions, governorates: $governorates, areas: $areas, phone: $phone, mobileNo: $mobileNo, emailId: $emailId, source: $source, territory: $territory, website: $website, instagram: $instagram, facebook: $facebook, mapsUrl: $mapsUrl, confidence: $confidence, status: $status, b2bStage: $b2bStage, lastVerified: $lastVerified, latitude: $latitude, longitude: $longitude, notSuitable: $notSuitable, notSuitableReason: $notSuitableReason, notSuitableNotes: $notSuitableNotes, notSuitableOn: $notSuitableOn, notSuitableBy: $notSuitableBy, mergedInto: $mergedInto, mergedOn: $mergedOn, mergedBy: $mergedBy, contacts: $contacts, locations: $locations, branches: $branches, primaryAddress: $primaryAddress, shippingAddress: $shippingAddress, notes: $notes, journeyCount: $journeyCount, lastJourneyDate: $lastJourneyDate, lastJourneyType: $lastJourneyType, lastJourneyNote: $lastJourneyNote, lastJourneyContact: $lastJourneyContact, nextActionDate: $nextActionDate, nextAction: $nextAction, journeyNotes: $journeyNotes)';
+    return 'Lead(name: $name, sourceBrandId: $sourceBrandId, leadName: $leadName, companyName: $companyName, category: $category, score: $score, tier: $tier, branchCount: $branchCount, priceBand: $priceBand, avgRating: $avgRating, totalReviews: $totalReviews, openStatus: $openStatus, sahelBranches: $sahelBranches, isSpecialty: $isSpecialty, takeout: $takeout, dineIn: $dineIn, servesDessert: $servesDessert, onTalabat: $onTalabat, talabatAreas: $talabatAreas, talabatRating: $talabatRating, talabatReviews: $talabatReviews, talabatRatingSource: $talabatRatingSource, primaryArea: $primaryArea, regions: $regions, governorates: $governorates, areas: $areas, phone: $phone, mobileNo: $mobileNo, emailId: $emailId, source: $source, territory: $territory, website: $website, instagram: $instagram, facebook: $facebook, mapsUrl: $mapsUrl, confidence: $confidence, status: $status, b2bStage: $b2bStage, lastVerified: $lastVerified, latitude: $latitude, longitude: $longitude, image: $image, placeId: $placeId, notSuitable: $notSuitable, notSuitableReason: $notSuitableReason, notSuitableNotes: $notSuitableNotes, notSuitableOn: $notSuitableOn, notSuitableBy: $notSuitableBy, mergedInto: $mergedInto, mergedOn: $mergedOn, mergedBy: $mergedBy, contacts: $contacts, locations: $locations, branches: $branches, primaryAddress: $primaryAddress, shippingAddress: $shippingAddress, notes: $notes, journeyCount: $journeyCount, lastJourneyDate: $lastJourneyDate, lastJourneyType: $lastJourneyType, lastJourneyNote: $lastJourneyNote, lastJourneyContact: $lastJourneyContact, nextActionDate: $nextActionDate, nextAction: $nextAction, journeyNotes: $journeyNotes)';
   }
 
   @override
@@ -1481,6 +1526,8 @@ class _$LeadImpl extends _Lead {
                 other.latitude == latitude) &&
             (identical(other.longitude, longitude) ||
                 other.longitude == longitude) &&
+            (identical(other.image, image) || other.image == image) &&
+            (identical(other.placeId, placeId) || other.placeId == placeId) &&
             (identical(other.notSuitable, notSuitable) ||
                 other.notSuitable == notSuitable) &&
             (identical(other.notSuitableReason, notSuitableReason) ||
@@ -1573,6 +1620,8 @@ class _$LeadImpl extends _Lead {
     lastVerified,
     latitude,
     longitude,
+    image,
+    placeId,
     notSuitable,
     notSuitableReason,
     notSuitableNotes,
@@ -1654,6 +1703,8 @@ abstract class _Lead extends Lead {
     @JsonKey(name: 'last_verified') final String? lastVerified,
     final double? latitude,
     final double? longitude,
+    final String? image,
+    @JsonKey(name: 'custom_place_id') final String? placeId,
     @JsonKey(name: 'not_suitable') final bool notSuitable,
     @JsonKey(name: 'not_suitable_reason') final String notSuitableReason,
     @JsonKey(name: 'not_suitable_notes') final String notSuitableNotes,
@@ -1802,7 +1853,17 @@ abstract class _Lead extends Lead {
   @override
   double? get latitude;
   @override
-  double? get longitude; // ── Manual-inspection verdict ──────────────────────────────────────────
+  double? get longitude; // ── Pictures ───────────────────────────────────────────────────────────
+  // [image] is the brand logo as a SITE-RELATIVE path (`/files/x.png`),
+  // resolved against the ERP base URL by `LeadLogoAvatar`. [placeId] is the
+  // Google Maps place the detail screen asks `get_lead_photos` about. Both
+  // are null on a lead without them and on a catalog cached before they
+  // existed, so an old Hive payload still decodes.
+  @override
+  String? get image;
+  @override
+  @JsonKey(name: 'custom_place_id')
+  String? get placeId; // ── Manual-inspection verdict ──────────────────────────────────────────
   // Set by a rep through `set_lead_suitability`, never through `save_lead`.
   // A not-suitable lead is hidden from the working catalog by default and
   // never appears on the B2B pipeline board.

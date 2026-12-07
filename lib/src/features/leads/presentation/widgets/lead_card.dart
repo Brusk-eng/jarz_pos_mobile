@@ -8,6 +8,7 @@ import '../../domain/lead_clustering.dart';
 import '../../../../core/localization/localization_extensions.dart';
 import '../leads_theme.dart';
 import 'lead_actions.dart';
+import 'lead_logo_avatar.dart';
 import '../../../visits/presentation/widgets/add_to_visit_sheet.dart';
 import 'sahel_badge.dart';
 import 'talabat_badge.dart';
@@ -59,6 +60,16 @@ class LeadCard extends StatelessWidget {
                   children: [
                     Row(
                       children: [
+                        // The brand's logo, or its initials: a rep scanning
+                        // the catalog recognises a sign faster than a name.
+                        LeadLogoAvatar(
+                          image: lead.image,
+                          name: lead.leadName.isEmpty
+                              ? lead.name
+                              : lead.leadName,
+                          size: 30,
+                        ),
+                        const SizedBox(width: 8),
                         Expanded(
                           child: Directionality(
                             textDirection: nameRtl

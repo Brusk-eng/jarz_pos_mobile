@@ -34,6 +34,7 @@ import '../../../leads/data/models/lead.dart';
 import '../../../leads/presentation/leads_theme.dart';
 import '../../../leads/presentation/widgets/category_chip.dart';
 import '../../../leads/presentation/widgets/lead_actions.dart';
+import '../../../leads/presentation/widgets/lead_logo_avatar.dart';
 import '../../../leads/presentation/widgets/sahel_badge.dart';
 import '../../../leads/presentation/widgets/score_bar.dart';
 import '../../../leads/presentation/widgets/tier_pill.dart';
@@ -2572,6 +2573,12 @@ class _LeadProfileCard extends StatelessWidget {
                 children: [
                   ScoreBar(lead.score, width: 52),
                   const SizedBox(width: 14),
+                  LeadLogoAvatar(
+                    image: lead.image,
+                    name: lead.leadName.isEmpty ? lead.name : lead.leadName,
+                    size: 40,
+                  ),
+                  const SizedBox(width: 10),
                   Expanded(
                     child: Wrap(
                       spacing: 8,

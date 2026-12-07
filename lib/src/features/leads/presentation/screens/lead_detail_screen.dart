@@ -23,6 +23,8 @@ import '../leads_theme.dart';
 import '../../../visits/presentation/widgets/add_to_visit_sheet.dart';
 import '../widgets/lead_actions.dart';
 import '../widgets/lead_contacts_section.dart';
+import '../widgets/lead_logo_avatar.dart';
+import '../widgets/lead_photos_strip.dart';
 import '../widgets/merge_leads_sheet.dart';
 import '../widgets/sahel_badge.dart';
 import '../widgets/talabat_badge.dart';
@@ -254,6 +256,7 @@ class _Header extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final nameRtl = LeadsTheme.isArabic(lead.leadName);
+    final displayName = lead.leadName.isEmpty ? lead.name : lead.leadName;
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
@@ -261,60 +264,90 @@ class _Header extends StatelessWidget {
         borderRadius: BorderRadius.circular(14),
         border: Border.all(color: LeadsTheme.line),
       ),
-      child: Row(
+      child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          ScoreBar(lead.score, width: 52),
-          const SizedBox(width: 14),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Directionality(
-                  textDirection: nameRtl
-                      ? TextDirection.rtl
-                      : TextDirection.ltr,
-                  child: Text(
-                    lead.leadName.isEmpty ? lead.name : lead.leadName,
-                    style: LeadsTheme.nameStyle(lead.leadName, fontSize: 20),
-                  ),
-                ),
-                const SizedBox(height: 8),
-                Wrap(
-                  spacing: 8,
-                  runSpacing: 6,
-                  crossAxisAlignment: WrapCrossAlignment.center,
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              ScoreBar(lead.score, width: 52),
+              const SizedBox(width: 14),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    TierPill(lead.tier),
-                    if (lead.sahelBranches > 0) SahelBadge(lead.sahelBranches),
-                    if (lead.onTalabat)
-                      TalabatBadge(
-                        areas: lead.talabatAreas,
-                        rating: lead.talabatRating,
-                        reviews: lead.talabatReviews,
-                        ratingSource: lead.talabatRatingSource,
-                      ),
-                    if (lead.avgRating != null)
-                      _Pill(
-                        icon: Icons.star_rounded,
-                        iconColor: LeadsTheme.gold,
-                        text:
-                            '${lead.avgRating!.toStringAsFixed(1)} (${lead.totalReviews})',
-                      ),
-                    if (lead.priceBand.isNotEmpty)
-                      _Pill(icon: Icons.sell_outlined, text: lead.priceBand),
-                    if (lead.primaryArea.isNotEmpty)
-                      _Pill(icon: Icons.place_outlined, text: lead.primaryArea),
-                    if (lead.category != null && lead.category!.isNotEmpty)
-                      _Pill(
-                        icon: Icons.category_outlined,
-                        text: lead.category!,
-                      ),
+                    Row(
+                      children: [
+                        LeadLogoAvatar(
+                          image: lead.image,
+                          name: displayName,
+                          size: 44,
+                        ),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: Directionality(
+                            textDirection: nameRtl
+                                ? TextDirection.rtl
+                                : TextDirection.ltr,
+                            child: Text(
+                              displayName,
+                              style: LeadsTheme.nameStyle(
+                                lead.leadName,
+                                fontSize: 20,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 8),
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 6,
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      children: [
+                        TierPill(lead.tier),
+                        if (lead.sahelBranches > 0)
+                          SahelBadge(lead.sahelBranches),
+                        if (lead.onTalabat)
+                          TalabatBadge(
+                            areas: lead.talabatAreas,
+                            rating: lead.talabatRating,
+                            reviews: lead.talabatReviews,
+                            ratingSource: lead.talabatRatingSource,
+                          ),
+                        if (lead.avgRating != null)
+                          _Pill(
+                            icon: Icons.star_rounded,
+                            iconColor: LeadsTheme.gold,
+                            text:
+                                '${lead.avgRating!.toStringAsFixed(1)} (${lead.totalReviews})',
+                          ),
+                        if (lead.priceBand.isNotEmpty)
+                          _Pill(
+                            icon: Icons.sell_outlined,
+                            text: lead.priceBand,
+                          ),
+                        if (lead.primaryArea.isNotEmpty)
+                          _Pill(
+                            icon: Icons.place_outlined,
+                            text: lead.primaryArea,
+                          ),
+                        if (lead.category != null && lead.category!.isNotEmpty)
+                          _Pill(
+                            icon: Icons.category_outlined,
+                            text: lead.category!,
+                          ),
+                      ],
+                    ),
                   ],
                 ),
-              ],
-            ),
+              ),
+            ],
           ),
+          // Google Maps photos of the venue, fetched once per opening (each
+          // lookup is billed). Takes no room when there is nothing to show.
+          LeadPhotosStrip(leadName: lead.name, placeId: lead.placeId),
         ],
       ),
     );

@@ -83,6 +83,14 @@ class Lead with _$Lead {
     @JsonKey(name: 'last_verified') String? lastVerified,
     double? latitude,
     double? longitude,
+    // ── Pictures ───────────────────────────────────────────────────────────
+    // [image] is the brand logo as a SITE-RELATIVE path (`/files/x.png`),
+    // resolved against the ERP base URL by `LeadLogoAvatar`. [placeId] is the
+    // Google Maps place the detail screen asks `get_lead_photos` about. Both
+    // are null on a lead without them and on a catalog cached before they
+    // existed, so an old Hive payload still decodes.
+    String? image,
+    @JsonKey(name: 'custom_place_id') String? placeId,
     // ── Manual-inspection verdict ──────────────────────────────────────────
     // Set by a rep through `set_lead_suitability`, never through `save_lead`.
     // A not-suitable lead is hidden from the working catalog by default and

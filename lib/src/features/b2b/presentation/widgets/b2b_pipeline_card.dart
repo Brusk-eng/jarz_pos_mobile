@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../../../core/localization/localization_extensions.dart';
 import '../../../journey/presentation/widgets/journey_badge.dart';
+import '../../../leads/presentation/widgets/lead_logo_avatar.dart';
 import '../../data/models/b2b_models.dart';
 import '../../../visits/presentation/widgets/add_to_visit_sheet.dart';
 import 'b2b_stage_chip.dart';
@@ -54,11 +55,20 @@ class B2bPipelineCard extends StatelessWidget {
             children: [
               Row(
                 children: [
-                  Icon(
-                    isLead ? Icons.person_add_alt : Icons.business_center,
-                    size: 16,
-                    color: theme.colorScheme.primary,
-                  ),
+                  // A lead shows its logo (or initials); an Opportunity keeps
+                  // its doctype icon, as it has no lead logo behind it.
+                  if (isLead)
+                    LeadLogoAvatar(
+                      image: card.image,
+                      name: card.title,
+                      size: 26,
+                    )
+                  else
+                    Icon(
+                      Icons.business_center,
+                      size: 16,
+                      color: theme.colorScheme.primary,
+                    ),
                   const SizedBox(width: 6),
                   Expanded(
                     child: Text(

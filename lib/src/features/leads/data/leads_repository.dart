@@ -8,6 +8,13 @@ import '../../../core/network/dio_provider.dart';
 import '../../../core/network/frappe_error_message.dart';
 import 'models/lead_maps_preview.dart';
 import 'models/lead.dart';
+import 'models/lead_photo.dart';
+
+export 'models/lead_photo.dart' show LeadPhoto, LeadPhotos;
+
+/// Kept beside the repository rather than in `core/constants/api_endpoints.dart`
+/// so adding it stays a Dart-only (Shorebird-patchable) change.
+const leadPhotosPath = '/api/method/jarz_pos.api.leads.get_lead_photos';
 
 final leadsRepositoryProvider = Provider<LeadsRepository>((ref) {
   final dio = ref.watch(dioProvider);
@@ -77,6 +84,21 @@ class LeadsRepository {
       data: {'name': name},
     );
     return Lead.fromJson(_asMap(_unwrap(response)));
+  }
+
+  /// Up to [limit] Google Maps photos of the lead's venue.
+  ///
+  /// Every call is a billed Places photo lookup, so only the detail screen
+  /// asks, once per opening — never the list. The URLs it returns are
+  /// short-lived: render them, never cache them.
+  Future<LeadPhotos> getLeadPhotos(String lead, {int limit = 2}) async {
+    final response = await _dio.post(
+      leadPhotosPath,
+      data: {'lead': lead, 'limit': limit},
+    );
+    final payload = _unwrap(response);
+    if (payload is! Map) return const LeadPhotos();
+    return LeadPhotos.fromJson(Map<String, dynamic>.from(payload));
   }
 
   /// Creates or updates a lead. Pass [name] to update an existing one.

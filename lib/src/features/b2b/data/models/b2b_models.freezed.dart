@@ -33,7 +33,10 @@ mixin _$B2bCard {
   String? get lastActivity => throw _privateConstructorUsedError; // How many of this account's labels need printing (0 when none / when the
   // backend predates the labels feature — absent keys default here).
   @JsonKey(name: 'label_alert')
-  int get labelAlert => throw _privateConstructorUsedError; // ── Journey diary summary ──────────────────────────────────────────
+  int get labelAlert => throw _privateConstructorUsedError; // The lead's logo as a site-relative path (`/files/x.png`); null when the
+  // lead has none, on an Opportunity card, or on an older server.
+  String? get image =>
+      throw _privateConstructorUsedError; // ── Journey diary summary ──────────────────────────────────────────
   // Folded in by `crm.get_b2b_pipeline` so the board shows when a prospect
   // was last visited and what is due, without a request per card.
   @JsonKey(name: 'journey_count')
@@ -75,6 +78,7 @@ abstract class $B2bCardCopyWith<$Res> {
     String? customer,
     @JsonKey(name: 'last_activity') String? lastActivity,
     @JsonKey(name: 'label_alert') int labelAlert,
+    String? image,
     @JsonKey(name: 'journey_count') int journeyCount,
     @JsonKey(name: 'last_journey_date') String? lastJourneyDate,
     @JsonKey(name: 'last_journey_type') String? lastJourneyType,
@@ -109,6 +113,7 @@ class _$B2bCardCopyWithImpl<$Res, $Val extends B2bCard>
     Object? customer = freezed,
     Object? lastActivity = freezed,
     Object? labelAlert = null,
+    Object? image = freezed,
     Object? journeyCount = null,
     Object? lastJourneyDate = freezed,
     Object? lastJourneyType = freezed,
@@ -155,6 +160,10 @@ class _$B2bCardCopyWithImpl<$Res, $Val extends B2bCard>
                 ? _value.labelAlert
                 : labelAlert // ignore: cast_nullable_to_non_nullable
                       as int,
+            image: freezed == image
+                ? _value.image
+                : image // ignore: cast_nullable_to_non_nullable
+                      as String?,
             journeyCount: null == journeyCount
                 ? _value.journeyCount
                 : journeyCount // ignore: cast_nullable_to_non_nullable
@@ -207,6 +216,7 @@ abstract class _$$B2bCardImplCopyWith<$Res> implements $B2bCardCopyWith<$Res> {
     String? customer,
     @JsonKey(name: 'last_activity') String? lastActivity,
     @JsonKey(name: 'label_alert') int labelAlert,
+    String? image,
     @JsonKey(name: 'journey_count') int journeyCount,
     @JsonKey(name: 'last_journey_date') String? lastJourneyDate,
     @JsonKey(name: 'last_journey_type') String? lastJourneyType,
@@ -240,6 +250,7 @@ class __$$B2bCardImplCopyWithImpl<$Res>
     Object? customer = freezed,
     Object? lastActivity = freezed,
     Object? labelAlert = null,
+    Object? image = freezed,
     Object? journeyCount = null,
     Object? lastJourneyDate = freezed,
     Object? lastJourneyType = freezed,
@@ -286,6 +297,10 @@ class __$$B2bCardImplCopyWithImpl<$Res>
             ? _value.labelAlert
             : labelAlert // ignore: cast_nullable_to_non_nullable
                   as int,
+        image: freezed == image
+            ? _value.image
+            : image // ignore: cast_nullable_to_non_nullable
+                  as String?,
         journeyCount: null == journeyCount
             ? _value.journeyCount
             : journeyCount // ignore: cast_nullable_to_non_nullable
@@ -332,6 +347,7 @@ class _$B2bCardImpl extends _B2bCard {
     this.customer,
     @JsonKey(name: 'last_activity') this.lastActivity,
     @JsonKey(name: 'label_alert') this.labelAlert = 0,
+    this.image,
     @JsonKey(name: 'journey_count') this.journeyCount = 0,
     @JsonKey(name: 'last_journey_date') this.lastJourneyDate,
     @JsonKey(name: 'last_journey_type') this.lastJourneyType,
@@ -368,6 +384,10 @@ class _$B2bCardImpl extends _B2bCard {
   @override
   @JsonKey(name: 'label_alert')
   final int labelAlert;
+  // The lead's logo as a site-relative path (`/files/x.png`); null when the
+  // lead has none, on an Opportunity card, or on an older server.
+  @override
+  final String? image;
   // ── Journey diary summary ──────────────────────────────────────────
   // Folded in by `crm.get_b2b_pipeline` so the board shows when a prospect
   // was last visited and what is due, without a request per card.
@@ -395,7 +415,7 @@ class _$B2bCardImpl extends _B2bCard {
 
   @override
   String toString() {
-    return 'B2bCard(doctype: $doctype, name: $name, title: $title, stage: $stage, owner: $owner, leadScore: $leadScore, customer: $customer, lastActivity: $lastActivity, labelAlert: $labelAlert, journeyCount: $journeyCount, lastJourneyDate: $lastJourneyDate, lastJourneyType: $lastJourneyType, lastJourneyNote: $lastJourneyNote, lastJourneyContact: $lastJourneyContact, nextActionDate: $nextActionDate, nextAction: $nextAction)';
+    return 'B2bCard(doctype: $doctype, name: $name, title: $title, stage: $stage, owner: $owner, leadScore: $leadScore, customer: $customer, lastActivity: $lastActivity, labelAlert: $labelAlert, image: $image, journeyCount: $journeyCount, lastJourneyDate: $lastJourneyDate, lastJourneyType: $lastJourneyType, lastJourneyNote: $lastJourneyNote, lastJourneyContact: $lastJourneyContact, nextActionDate: $nextActionDate, nextAction: $nextAction)';
   }
 
   @override
@@ -416,6 +436,7 @@ class _$B2bCardImpl extends _B2bCard {
                 other.lastActivity == lastActivity) &&
             (identical(other.labelAlert, labelAlert) ||
                 other.labelAlert == labelAlert) &&
+            (identical(other.image, image) || other.image == image) &&
             (identical(other.journeyCount, journeyCount) ||
                 other.journeyCount == journeyCount) &&
             (identical(other.lastJourneyDate, lastJourneyDate) ||
@@ -445,6 +466,7 @@ class _$B2bCardImpl extends _B2bCard {
     customer,
     lastActivity,
     labelAlert,
+    image,
     journeyCount,
     lastJourneyDate,
     lastJourneyType,
@@ -479,6 +501,7 @@ abstract class _B2bCard extends B2bCard {
     final String? customer,
     @JsonKey(name: 'last_activity') final String? lastActivity,
     @JsonKey(name: 'label_alert') final int labelAlert,
+    final String? image,
     @JsonKey(name: 'journey_count') final int journeyCount,
     @JsonKey(name: 'last_journey_date') final String? lastJourneyDate,
     @JsonKey(name: 'last_journey_type') final String? lastJourneyType,
@@ -512,7 +535,10 @@ abstract class _B2bCard extends B2bCard {
   // backend predates the labels feature — absent keys default here).
   @override
   @JsonKey(name: 'label_alert')
-  int get labelAlert; // ── Journey diary summary ──────────────────────────────────────────
+  int get labelAlert; // The lead's logo as a site-relative path (`/files/x.png`); null when the
+  // lead has none, on an Opportunity card, or on an older server.
+  @override
+  String? get image; // ── Journey diary summary ──────────────────────────────────────────
   // Folded in by `crm.get_b2b_pipeline` so the board shows when a prospect
   // was last visited and what is due, without a request per card.
   @override
