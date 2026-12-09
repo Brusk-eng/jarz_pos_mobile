@@ -119,7 +119,7 @@ void main() {
     testWidgets('founder Today starts with what waits for his yes', (
       tester,
     ) async {
-      usePhone(tester, height: 1400);
+      usePhone(tester, height: 1700);
       await pumpStudio(tester, role: 'founder');
       expect(orderOf(tester, todayKeys).take(2).toList(), [
         'today-block-toApprove',

@@ -12,6 +12,7 @@ import '../../../shared/view_edit_scaffold.dart';
 import '../../shell/more_common.dart';
 import '../../shell/more_strings.dart';
 import '../../settings/data/settings_repository.dart';
+import '../data/paid_repository.dart';
 import '../paid_rule_check.dart';
 import '../paid_strings.dart';
 import '../state/paid_state.dart';
@@ -33,7 +34,10 @@ class PaidRoundScreen extends ConsumerWidget {
       contentWidth: StudioContentWidth.full,
       title: round?.title ?? roundCode,
       parentRoute: '/more/paid',
-      onEdit: round != null && round.actions.contains('edit')
+      onEdit:
+          round != null &&
+              round.actions.contains('edit') &&
+              !ref.watch(paidReadOnlyProvider)
           ? () => _editRound(context, ref, round)
           : null,
       actions: [
@@ -162,6 +166,7 @@ class _AdCard extends ConsumerWidget {
     final m = MoreStrings.of(context);
     final theme = Theme.of(context);
     final colors = adStateColors(ad.state);
+    final readOnly = ref.watch(paidReadOnlyProvider);
     final n = ad.numbers;
 
     return MoreCard(
@@ -257,11 +262,13 @@ class _AdCard extends ConsumerWidget {
               ),
             ),
           ],
-          if (ad.hint != null) ...[
+          if (ad.hint != null && !readOnly) ...[
             const SizedBox(height: StudioSpacing.md),
             _Hint(hint: ad.hint!, adId: ad.id),
           ],
-          if (ad.readDue != null && ad.readDue != ReadWindow.unknown)
+          if (!readOnly &&
+              ad.readDue != null &&
+              ad.readDue != ReadWindow.unknown)
             Padding(
               padding: const EdgeInsets.only(top: StudioSpacing.sm),
               child: Text(
@@ -276,7 +283,7 @@ class _AdCard extends ConsumerWidget {
               padding: const EdgeInsets.only(top: StudioSpacing.sm),
               child: Text('${t.adNoteLabel}: ${ad.note}'),
             ),
-          if (ad.actions.contains('set_state'))
+          if (!readOnly && ad.actions.contains('set_state'))
             Padding(
               padding: const EdgeInsets.only(top: StudioSpacing.md),
               child: FilledButton.tonal(

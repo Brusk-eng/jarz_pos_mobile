@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/network/studio_api.dart';
 import '../../../data/models/studio_models.dart';
+import '../../session/state/studio_session_notifier.dart';
 
 class PaidRepository {
   PaidRepository(this._api);
@@ -57,6 +58,12 @@ class PaidRepository {
 
 final paidRepositoryProvider = Provider<PaidRepository>(
   (ref) => PaidRepository(ref.watch(studioApiProvider)),
+);
+
+/// True for anyone who does not run the paid ads (the founder): every paid
+/// screen shows results only, with no button that changes anything.
+final paidReadOnlyProvider = Provider<bool>(
+  (ref) => !(ref.watch(studioSessionProvider).valueOrNull?.runsPaid ?? false),
 );
 
 /// Rounds, what is due, the queue and the stop signs.

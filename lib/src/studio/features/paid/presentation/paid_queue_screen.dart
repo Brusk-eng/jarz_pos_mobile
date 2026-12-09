@@ -92,7 +92,9 @@ class _QueueList extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final t = PaidStrings.of(context);
     final m = MoreStrings.of(context);
-    final canMove = items.any((q) => q.actions.contains('move'));
+    final canMove =
+        !ref.watch(paidReadOnlyProvider) &&
+        items.any((q) => q.actions.contains('move'));
 
     return Column(
       children: [
@@ -157,8 +159,9 @@ class _QueueRow extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final t = PaidStrings.of(context);
     final theme = Theme.of(context);
-    final canMove = q.actions.contains('move');
-    final canRemove = q.actions.contains('remove');
+    final readOnly = ref.watch(paidReadOnlyProvider);
+    final canMove = !readOnly && q.actions.contains('move');
+    final canRemove = !readOnly && q.actions.contains('remove');
 
     return MoreCard(
       child: Row(

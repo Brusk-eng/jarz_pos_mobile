@@ -32,6 +32,7 @@ void main() {
       await pumpMore(
         tester,
         const PaidOverviewScreen(),
+        api: FakeStudioApi(role: 'lead', delay: Duration.zero),
         locale: locale,
         size: const Size(360, 1500),
       );

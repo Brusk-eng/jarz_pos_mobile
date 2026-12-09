@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:jarz_pos/src/studio/core/network/studio_api.dart';
 import 'package:jarz_pos/src/studio/features/paid/presentation/paid_overview_screen.dart';
 import 'package:jarz_pos/src/studio/features/paid/presentation/paid_queue_screen.dart';
 import 'package:jarz_pos/src/studio/features/paid/presentation/paid_round_screen.dart';
@@ -29,12 +31,27 @@ Map<String, String> _twoInQueue({List<String>? actions}) => patchFixtures({
   },
 });
 
+/// The marketing lead runs paid (contract 1.8): these screens are tested as
+/// him. The founder's read-only view is in `paid_readonly_test.dart`.
+class _LeadApi extends RecordingApi {
+  _LeadApi({super.role = 'lead', super.fixtures});
+}
+
+Future<ProviderContainer> _pump(
+  WidgetTester tester,
+  Widget child, {
+  StudioApi? api,
+  String locale = 'en',
+  Size size = const Size(360, 740),
+}) =>
+    pumpMore(tester, child, api: api ?? _LeadApi(), locale: locale, size: size);
+
 void main() {
   group('overview', () {
     testWidgets('shows what is due and why, rounds, stop signs, queue', (
       tester,
     ) async {
-      await pumpMore(
+      await _pump(
         tester,
         const PaidOverviewScreen(),
         size: const Size(360, 1800),
@@ -54,7 +71,7 @@ void main() {
     });
 
     testWidgets('empty overview says what to do first', (tester) async {
-      final api = RecordingApi(
+      final api = _LeadApi(
         fixtures: patchFixtures({
           'paid.overview': (j) => {
             ...(j as Map),
@@ -65,14 +82,14 @@ void main() {
           },
         }),
       );
-      await pumpMore(tester, const PaidOverviewScreen(), api: api);
+      await _pump(tester, const PaidOverviewScreen(), api: api);
       expect(_key('empty-purpose'), findsOneWidget);
       expect(find.textContaining('No round is running'), findsOneWidget);
     });
 
     testWidgets('error offers a retry', (tester) async {
-      final api = RecordingApi()..failNext('paid.overview', 'SERVER_ERROR');
-      await pumpMore(tester, const PaidOverviewScreen(), api: api);
+      final api = _LeadApi()..failNext('paid.overview', 'SERVER_ERROR');
+      await _pump(tester, const PaidOverviewScreen(), api: api);
       expect(_key('error-text'), findsOneWidget);
       await tester.tap(find.text('Try again'));
       await tester.pumpAndSettle();
@@ -85,6 +102,7 @@ void main() {
       final h = await pumpMoreRouter(
         tester,
         location: '/more/paid',
+        api: _LeadApi(),
         size: const Size(360, 1800),
       );
       await tapKey(tester, 'due-read_d7-AD-00013');
@@ -96,7 +114,7 @@ void main() {
     });
 
     testWidgets('Arabic overview at 360 px has no overflow', (tester) async {
-      await pumpMore(
+      await _pump(
         tester,
         const PaidOverviewScreen(),
         locale: 'ar',
@@ -108,11 +126,11 @@ void main() {
   });
 
   group('queue', () {
-    testWidgets('founder sees the add button, handles and remove buttons', (
+    testWidgets('lead sees the add button, handles and remove buttons', (
       tester,
     ) async {
-      final api = RecordingApi(fixtures: _twoInQueue());
-      await pumpMore(tester, const PaidQueueScreen(), api: api);
+      final api = _LeadApi(fixtures: _twoInQueue());
+      await _pump(tester, const PaidQueueScreen(), api: api);
       expect(_key('queue-add'), findsOneWidget);
       expect(_key('drag-AD-00031'), findsOneWidget);
       expect(_key('queue-remove-AD-00032'), findsOneWidget);
@@ -120,38 +138,42 @@ void main() {
       expect(find.text('Ready for ads'), findsWidgets);
     });
 
-    testWidgets('lead reads it: no add, no handles, no remove', (tester) async {
-      final api = RecordingApi(
-        role: 'lead',
-        fixtures: _twoInQueue(actions: []),
-      );
-      await pumpMore(tester, const PaidQueueScreen(), api: api);
-      expect(_key('queue-add'), findsNothing);
-      expect(find.byIcon(Icons.drag_handle), findsNothing);
-      expect(find.byIcon(Icons.close), findsNothing);
-      expect(find.text('Second in line'), findsOneWidget);
-    });
+    testWidgets(
+      'with no move or remove from the server: no handles, no remove',
+      (tester) async {
+        final api = _LeadApi(
+          role: 'lead',
+          fixtures: _twoInQueue(actions: []),
+        );
+        await _pump(tester, const PaidQueueScreen(), api: api);
+        // He runs paid, so he may add; the server gives no move or remove.
+        expect(_key('queue-add'), findsOneWidget);
+        expect(find.byIcon(Icons.drag_handle), findsNothing);
+        expect(find.byIcon(Icons.close), findsNothing);
+        expect(find.text('Second in line'), findsOneWidget);
+      },
+    );
 
     testWidgets('only the actions the server gives show', (tester) async {
-      final api = RecordingApi(fixtures: _twoInQueue(actions: ['remove']));
-      await pumpMore(tester, const PaidQueueScreen(), api: api);
+      final api = _LeadApi(fixtures: _twoInQueue(actions: ['remove']));
+      await _pump(tester, const PaidQueueScreen(), api: api);
       expect(find.byIcon(Icons.drag_handle), findsNothing);
       expect(_key('queue-remove-AD-00031'), findsOneWidget);
     });
 
     testWidgets('empty queue says what to do first', (tester) async {
-      final api = RecordingApi(
+      final api = _LeadApi(
         fixtures: patchFixtures({
           'paid.overview': (j) => {...(j as Map), 'queue': []},
         }),
       );
-      await pumpMore(tester, const PaidQueueScreen(), api: api);
+      await _pump(tester, const PaidQueueScreen(), api: api);
       expect(find.textContaining('The queue is empty'), findsOneWidget);
     });
 
     testWidgets('dragging reorders and sends the full list', (tester) async {
-      final api = RecordingApi(fixtures: _twoInQueue());
-      await pumpMore(tester, const PaidQueueScreen(), api: api);
+      final api = _LeadApi(fixtures: _twoInQueue());
+      await _pump(tester, const PaidQueueScreen(), api: api);
       final before = tester.getTopLeft(_key('queue-AD-00032')).dy;
       await tester.drag(_key('drag-AD-00032'), const Offset(0, -140));
       await tester.pumpAndSettle();
@@ -164,13 +186,13 @@ void main() {
     testWidgets('a refused reorder puts the order back and says why', (
       tester,
     ) async {
-      final api = RecordingApi(fixtures: _twoInQueue())
+      final api = _LeadApi(fixtures: _twoInQueue())
         ..failNext(
           'paid.queue_reorder',
           'VALIDATION',
           message: 'The list must hold exactly the queued ads.',
         );
-      await pumpMore(tester, const PaidQueueScreen(), api: api);
+      await _pump(tester, const PaidQueueScreen(), api: api);
       final before = tester.getTopLeft(_key('queue-AD-00032')).dy;
       await tester.drag(_key('drag-AD-00032'), const Offset(0, -140));
       await tester.pumpAndSettle();
@@ -179,8 +201,8 @@ void main() {
     });
 
     testWidgets('remove asks first, then removes', (tester) async {
-      final api = RecordingApi(fixtures: _twoInQueue());
-      await pumpMore(tester, const PaidQueueScreen(), api: api);
+      final api = _LeadApi(fixtures: _twoInQueue());
+      await _pump(tester, const PaidQueueScreen(), api: api);
       await tapKey(tester, 'queue-remove-AD-00032');
       expect(_key('remove-dialog'), findsOneWidget);
       await tapKey(tester, 'remove-confirm');
@@ -191,9 +213,9 @@ void main() {
     testWidgets('remove refused: ALREADY_DONE says so, queue is kept', (
       tester,
     ) async {
-      final api = RecordingApi(fixtures: _twoInQueue())
+      final api = _LeadApi(fixtures: _twoInQueue())
         ..failNext('paid.queue_remove', 'ALREADY_DONE');
-      await pumpMore(tester, const PaidQueueScreen(), api: api);
+      await _pump(tester, const PaidQueueScreen(), api: api);
       await tapKey(tester, 'queue-remove-AD-00032');
       await tapKey(tester, 'remove-confirm');
       expect(snackText(tester), contains('Already done'));
@@ -201,13 +223,13 @@ void main() {
     });
 
     Future<RecordingApi> openAdd(WidgetTester tester) async {
-      final api = RecordingApi();
+      final api = _LeadApi();
       api.respond['versions.get'] = (p) => {
         ...(fixtureJson('versions.get') as Map),
         'id': p['version_id'],
         'ready_for_ads': p['version_id'] == 'PC-00188-v1',
       };
-      await pumpMore(tester, const PaidQueueScreen(), api: api);
+      await _pump(tester, const PaidQueueScreen(), api: api);
       await tapKey(tester, 'queue-add');
       return api;
     }
@@ -263,13 +285,13 @@ void main() {
     });
 
     testWidgets('nothing ready: the sheet says why', (tester) async {
-      final api = RecordingApi();
+      final api = _LeadApi();
       api.respond['versions.get'] = (p) => {
         ...(fixtureJson('versions.get') as Map),
         'id': p['version_id'],
         'ready_for_ads': false,
       };
-      await pumpMore(tester, const PaidQueueScreen(), api: api);
+      await _pump(tester, const PaidQueueScreen(), api: api);
       await tapKey(tester, 'queue-add');
       expect(_key('no-candidates'), findsOneWidget);
     });
@@ -279,7 +301,7 @@ void main() {
     testWidgets('ads show their numbers, the rules line and diagnostics', (
       tester,
     ) async {
-      await pumpMore(
+      await _pump(
         tester,
         const PaidRoundScreen(roundCode: 'R2b'),
         size: const Size(360, 2000),
@@ -304,7 +326,7 @@ void main() {
     });
 
     testWidgets('no purchases shows words, not a number', (tester) async {
-      final api = RecordingApi(
+      final api = _LeadApi(
         fixtures: patchFixtures({
           'paid.round_get': (j) {
             final r = Map<String, dynamic>.from(j as Map);
@@ -320,7 +342,7 @@ void main() {
           },
         }),
       );
-      await pumpMore(
+      await _pump(
         tester,
         const PaidRoundScreen(roundCode: 'R2b'),
         api: api,
@@ -332,7 +354,7 @@ void main() {
     testWidgets('state buttons show when the ad allows set_state', (
       tester,
     ) async {
-      await pumpMore(
+      await _pump(
         tester,
         const PaidRoundScreen(roundCode: 'R2b'),
         size: const Size(360, 2000),
@@ -342,7 +364,7 @@ void main() {
     });
 
     testWidgets('no actions, no state buttons and no pencil', (tester) async {
-      final none = RecordingApi(
+      final none = _LeadApi(
         fixtures: patchFixtures({
           'paid.round_get': (j) {
             final r = Map<String, dynamic>.from(j as Map);
@@ -357,7 +379,7 @@ void main() {
           },
         }),
       );
-      await pumpMore(
+      await _pump(
         tester,
         const PaidRoundScreen(roundCode: 'R2b'),
         api: none,
@@ -370,8 +392,8 @@ void main() {
     testWidgets('setting a state is optimistic and sent with the round', (
       tester,
     ) async {
-      final api = RecordingApi();
-      await pumpMore(
+      final api = _LeadApi();
+      await _pump(
         tester,
         const PaidRoundScreen(roundCode: 'R2b'),
         api: api,
@@ -396,8 +418,8 @@ void main() {
     });
 
     testWidgets('clearing sends an empty state', (tester) async {
-      final api = RecordingApi();
-      await pumpMore(
+      final api = _LeadApi();
+      await _pump(
         tester,
         const PaidRoundScreen(roundCode: 'R2b'),
         api: api,
@@ -411,8 +433,8 @@ void main() {
     });
 
     testWidgets('a failed state change rolls back', (tester) async {
-      final api = RecordingApi()..failNext('paid.ad_set_state', 'SERVER_ERROR');
-      await pumpMore(
+      final api = _LeadApi()..failNext('paid.ad_set_state', 'SERVER_ERROR');
+      await _pump(
         tester,
         const PaidRoundScreen(roundCode: 'R2b'),
         api: api,
@@ -437,7 +459,7 @@ void main() {
     });
 
     testWidgets('STALE takes the fresh ad and says so', (tester) async {
-      final api = RecordingApi();
+      final api = _LeadApi();
       final round = fixtureJson('paid.round_get') as Map;
       final fresh = {
         ...((round['ads'] as List).first as Map),
@@ -446,7 +468,7 @@ void main() {
         'actions': ['set_state'],
       };
       api.failNext('paid.ad_set_state', 'STALE', current: fresh);
-      await pumpMore(
+      await _pump(
         tester,
         const PaidRoundScreen(roundCode: 'R2b'),
         api: api,
@@ -471,9 +493,8 @@ void main() {
     });
 
     testWidgets('NOT_PERMITTED is said plainly', (tester) async {
-      final api = RecordingApi()
-        ..failNext('paid.ad_set_state', 'NOT_PERMITTED');
-      await pumpMore(
+      final api = _LeadApi()..failNext('paid.ad_set_state', 'NOT_PERMITTED');
+      await _pump(
         tester,
         const PaidRoundScreen(roundCode: 'R2b'),
         api: api,
@@ -487,8 +508,8 @@ void main() {
     });
 
     testWidgets('the pencil edits the round date', (tester) async {
-      final api = RecordingApi();
-      await pumpMore(
+      final api = _LeadApi();
+      await _pump(
         tester,
         const PaidRoundScreen(roundCode: 'R2b'),
         api: api,
@@ -506,13 +527,13 @@ void main() {
     testWidgets('a round that is not there shows the error state', (
       tester,
     ) async {
-      final api = RecordingApi()..failNext('paid.round_get', 'NOT_FOUND');
-      await pumpMore(tester, const PaidRoundScreen(roundCode: 'R9'), api: api);
+      final api = _LeadApi()..failNext('paid.round_get', 'NOT_FOUND');
+      await _pump(tester, const PaidRoundScreen(roundCode: 'R9'), api: api);
       expect(_key('error-text'), findsOneWidget);
     });
 
     testWidgets('Arabic round page at 360 px has no overflow', (tester) async {
-      await pumpMore(
+      await _pump(
         tester,
         const PaidRoundScreen(roundCode: 'R2b'),
         locale: 'ar',

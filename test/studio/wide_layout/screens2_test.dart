@@ -37,10 +37,12 @@ Future<ProviderContainerLike> _open(
   double h,
   String route, {
   String locale = 'en',
+  String role = 'founder',
 }) async {
   useSize(tester, w, h);
   final c = await pumpStudio(
     tester,
+    role: role,
     locale: locale,
     now: DateTime.parse('2026-11-25T14:05:00+02:00'),
   );
@@ -78,7 +80,7 @@ void main() {
 
   group('Paid overview', () {
     testWidgets('1440: sections side by side', (tester) async {
-      await _open(tester, 1440, 900, '/more/paid');
+      await _open(tester, 1440, 900, '/more/paid', role: 'lead');
       expect(_keys('due-'), findsWidgets);
       expect(_keys('round-'), findsWidgets);
       expect(_sideBySide(tester, _keys('due-'), _keys('round-')), isTrue);
@@ -86,13 +88,13 @@ void main() {
     });
 
     testWidgets('390: one column, no overflow', (tester) async {
-      await _open(tester, 390, 844, '/more/paid');
+      await _open(tester, 390, 844, '/more/paid', role: 'lead');
       expect(_stacked(tester, _keys('due-'), _keys('round-')), isTrue);
       expect(tester.takeException(), isNull);
     });
 
     testWidgets('1440 Arabic: no overflow', (tester) async {
-      await _open(tester, 1440, 900, '/more/paid', locale: 'ar');
+      await _open(tester, 1440, 900, '/more/paid', locale: 'ar', role: 'lead');
       expect(_keys('due-'), findsWidgets);
       expect(tester.takeException(), isNull);
     });

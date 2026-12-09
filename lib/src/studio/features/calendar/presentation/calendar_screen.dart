@@ -1,4 +1,5 @@
 import '../../../shared/hide_stories.dart';
+import '../../../shared/posted_group.dart';
 import '../../../shared/layout/studio_layout.dart';
 import '../../../shared/studio_chips.dart';
 import 'package:flutter/material.dart';
@@ -13,6 +14,7 @@ import '../../../core/router/studio_screen.dart';
 import '../../../core/theme/studio_status_colors.dart';
 import '../../../core/theme/studio_theme.dart';
 import '../../../core/theme/studio_tokens.dart';
+import '../../../data/models/studio_enums.dart';
 import '../../../data/models/studio_models.dart';
 import '../../../shared/studio_async_view.dart';
 import '../../../shared/view_edit_scaffold.dart';
@@ -113,6 +115,8 @@ class CalendarScreen extends ConsumerWidget {
                           today: today,
                           range: r,
                           posts: posts,
+                          // Asking for Published posts on purpose shows them.
+                          foldPosted: status != PostStatus.published,
                           canAdd: canSet,
                           onAdd: addPost,
                         )
@@ -324,8 +328,10 @@ class _WeekView extends StatefulWidget {
     required this.posts,
     required this.canAdd,
     required this.onAdd,
+    this.foldPosted = true,
   });
 
+  final bool foldPosted;
   final DateTime start;
   final DateTime today;
   final CalendarRange range;
@@ -396,6 +402,7 @@ class _WeekViewState extends State<_WeekView> {
         canAdd: canAdd,
         onAdd: () => onAdd(day),
         column: context.isWideScreen,
+        foldPosted: widget.foldPosted,
       );
     }
 
@@ -451,7 +458,11 @@ class _DayBlock extends StatelessWidget {
     required this.canAdd,
     required this.onAdd,
     this.column = false,
+    this.foldPosted = true,
   });
+
+  /// Published posts fold into one chip (false: they are the ask, show them).
+  final bool foldPosted;
 
   /// A column of the wide week grid: short heading, stacked tiles.
   final bool column;
@@ -555,7 +566,18 @@ class _DayBlock extends StatelessWidget {
               child: Text(c.nothingPlanned, style: textTheme.bodySmall),
             ),
           for (final p in posts)
-            PostTile(post: p, stacked: column, dense: !column),
+            if (!foldPosted || !isPublishedPost(p))
+              PostTile(post: p, stacked: column, dense: !column),
+          // Published posts fold into one "N posted" chip.
+          PostedGroup(
+            groupKey: 'calendar',
+            compact: true,
+            count: foldPosted ? posts.where(isPublishedPost).length : 0,
+            children: [
+              for (final p in posts.where(isPublishedPost))
+                PostTile(post: p, stacked: column, dense: !column),
+            ],
+          ),
         ],
       ),
     );

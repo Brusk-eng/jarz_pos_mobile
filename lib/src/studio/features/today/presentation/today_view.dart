@@ -35,7 +35,9 @@ import 'task_form.dart';
 import 'today_strings.dart';
 import '../../../shared/studio_error_text.dart';
 import '../../../shared/hide_stories.dart';
+import '../../paid/presentation/paid_results_screen.dart';
 import '../../pieces/presentation/ready_card.dart';
+import '../../../shared/posted_group.dart';
 
 /// Whether the person may add tasks. The contract has no flag for it (only
 /// the founder and the marketing lead may call `today.task_create`), so this
@@ -171,6 +173,7 @@ class TodayBody extends ConsumerWidget {
       children: [
         const HideStoriesChip(),
         if (!other) const ReadyCountCard(),
+        if (!other && role == StudioRole.founder) const PaidWeekCard(),
         Expanded(child: lines),
       ],
     );
@@ -481,6 +484,14 @@ class _BlockCardState extends ConsumerState<_BlockCard> {
           ),
           if (focused)
             _FocusGrid(lines: lines)
+          else if (block.key == BlockKey.readsMissing)
+            // The reads wait on posts that already went out: folded under
+            // "Posted · N" like every other posted thing.
+            PostedGroup(
+              groupKey: 'today.reads',
+              count: lines.length,
+              children: [for (final line in lines) TodayLineTile(line: line)],
+            )
           else
             for (final line in lines) TodayLineTile(line: line),
           if (const {

@@ -317,8 +317,16 @@ void main() {
     });
 
     testWidgets('a "Results to add" line opens the read form', (tester) async {
-      usePhone(tester, height: 1600);
+      usePhone(tester, height: 2400);
       final c = await pumpStudio(tester);
+      // The reads wait on posts that already went out: folded by default.
+      await tester.scrollUntilVisible(
+        find.byKey(const ValueKey('posted-group-today.reads')),
+        300,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await tester.tap(find.byKey(const ValueKey('posted-group-today.reads')));
+      await tester.pumpAndSettle();
       await tester.scrollUntilVisible(
         find.byKey(const ValueKey('today-line-SP-2026-00190:72h')),
         300,

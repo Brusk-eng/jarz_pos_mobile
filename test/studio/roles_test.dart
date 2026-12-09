@@ -33,7 +33,7 @@ void main() {
     test('the generated table says who may call what', () {
       expect(studioEndpointRoles['versions.approve'], 'F');
       expect(studioEndpointRoles['ideas.keep'], 'F');
-      expect(studioEndpointRoles['paid.ad_set_state'], 'F');
+      expect(studioEndpointRoles['paid.ad_set_state'], 'FL');
       expect(studioEndpointRoles['decisions.answer'], 'F');
       expect(studioEndpointRoles['pieces.assign'], 'FL');
     });
@@ -78,15 +78,18 @@ void main() {
       }
     });
 
-    test('paid: set state and edit are the founder\'s', () async {
-      for (final role in ['founder', 'lead']) {
+    test('paid: set state and edit are open to the founder and the lead', () async {
+      // The real server gives the founder none (contract 1.8) and the app
+      // hides them for him anyway; the fake cuts by the endpoint roles only.
+      for (final role in ['founder', 'lead', 'creator']) {
         final api = FakeStudioApi(role: role, delay: Duration.zero);
         final round = await _call(api, 'paid.round_get');
         final actions = [
           for (final m in _withActions(round)) ...(m['actions'] as List),
         ];
-        expect(actions.contains('set_state'), role == 'founder', reason: role);
-        expect(actions.contains('edit'), role == 'founder', reason: role);
+        final may = role != 'creator';
+        expect(actions.contains('set_state'), may, reason: role);
+        expect(actions.contains('edit'), may, reason: role);
       }
     });
 
@@ -173,20 +176,20 @@ void main() {
       expect(find.byKey(const ValueKey('idea-drop')), findsWidgets);
     });
 
-    testWidgets('lead: a paid round has no Set state and no pencil', (
+    testWidgets('founder: a paid round has no Set state and no pencil', (
       tester,
     ) async {
       usePhone(tester, height: 2400);
-      final api = fakeApi(role: 'lead');
+      final api = fakeApi();
       final c = await pumpStudioWith(tester, api);
       await goTo(tester, c, '/more/paid/rounds/R2b');
       expect(find.byKey(const ValueKey('set-state-AD-00013')), findsNothing);
       expect(find.byTooltip('Edit'), findsNothing);
     });
 
-    testWidgets('founder: a paid round offers Set state', (tester) async {
+    testWidgets('lead: a paid round offers Set state', (tester) async {
       usePhone(tester, height: 2400);
-      final api = fakeApi();
+      final api = fakeApi(role: 'lead');
       final c = await pumpStudioWith(tester, api);
       await goTo(tester, c, '/more/paid/rounds/R2b');
       expect(find.byKey(const ValueKey('set-state-AD-00013')), findsOneWidget);

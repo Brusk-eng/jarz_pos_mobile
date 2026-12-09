@@ -331,7 +331,7 @@ void main() {
     testWidgets('every state has one plain line and the rule is shown', (
       tester,
     ) async {
-      await openDialog(tester, fakeApi());
+      await openDialog(tester, fakeApi(role: 'lead'));
       expect(find.textContaining('Still running its test'), findsOneWidget);
       expect(find.textContaining('one more test round'), findsOneWidget);
       expect(find.textContaining('Stopped.'), findsOneWidget);
@@ -344,7 +344,7 @@ void main() {
     testWidgets('Winner at 6 purchases when the rule says 7 asks twice', (
       tester,
     ) async {
-      final api = fakeApi();
+      final api = fakeApi(role: 'lead');
       await openDialog(tester, api);
       await tester.tap(find.byKey(const ValueKey('state-Winner')));
       await tester.pumpAndSettle();
@@ -373,7 +373,7 @@ void main() {
     testWidgets('a state that agrees with the rule saves with one tap', (
       tester,
     ) async {
-      final api = fakeApi();
+      final api = fakeApi(role: 'lead');
       await openDialog(tester, api);
       await tester.tap(find.byKey(const ValueKey('state-One more round')));
       await tester.pumpAndSettle();

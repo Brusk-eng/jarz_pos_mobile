@@ -13,7 +13,9 @@ import '../../shell/more_common.dart';
 import '../../shell/more_strings.dart';
 import '../data/paid_repository.dart';
 import '../paid_strings.dart';
+import '../../session/state/studio_session_notifier.dart';
 import 'paid_common.dart';
+import 'paid_results_screen.dart';
 
 /// Paid at a glance: what is due now and why, the rounds, the stop signs and
 /// the head of the queue.
@@ -22,7 +24,19 @@ class PaidOverviewScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    // The founder reads what ran; the rounds, queue and budget steps are the
+    // marketing lead's (10 Dec 2026).
     final t = PaidStrings.of(context);
+    // Who is reading decides which screen it is, so nothing is fetched (and no
+    // wrong screen flashes) until the session is known.
+    if (ref.watch(studioSessionProvider).valueOrNull == null) {
+      return ViewEditScaffold(
+        title: t.title,
+        parentRoute: '/more',
+        body: const Center(child: CircularProgressIndicator()),
+      );
+    }
+    if (ref.watch(paidReadOnlyProvider)) return const PaidResultsScreen();
     final value = ref.watch(paidOverviewProvider);
     return ViewEditScaffold(
       contentWidth: StudioContentWidth.full,
