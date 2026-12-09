@@ -13,6 +13,7 @@ import '../../../core/theme/studio_tokens.dart';
 import '../../../core/upload/upload_engine.dart';
 import '../../../data/models/studio_enums.dart';
 import '../../../data/models/studio_models.dart';
+import '../../../shared/hide_stories.dart';
 import '../../../shared/media/studio_media_widgets.dart';
 import '../../../shared/studio_async_view.dart';
 import '../../../shared/view_edit_scaffold.dart';
@@ -170,7 +171,36 @@ class _FilterBar extends ConsumerWidget {
             ),
             onSubmitted: (v) => onChange((f) => f.copyWith(q: v)),
           ),
-          const SizedBox(height: StudioSpacing.sm),
+          Align(
+            alignment: AlignmentDirectional.centerStart,
+            child: Wrap(
+              spacing: StudioSpacing.sm,
+              children: [
+                const HideStoriesChip(padding: EdgeInsets.zero),
+                ActionChip(
+                  key: const ValueKey('old-creatives-chip'),
+                  avatar: Icon(
+                    filters.showOld
+                        ? Icons.visibility_outlined
+                        : Icons.visibility_off_outlined,
+                    size: 16,
+                  ),
+                  label: Text(
+                    filters.showOld
+                        ? context.tr('Hide old creatives', 'إخفاء القديم')
+                        : context.tr(
+                            'Old creatives hidden · Show',
+                            'الشغل القديم مخفي · إظهار',
+                          ),
+                  ),
+                  visualDensity: VisualDensity.compact,
+                  onPressed: () =>
+                      onChange((f) => f.copyWith(showOld: !f.showOld)),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: StudioSpacing.xs),
           SingleChildScrollView(
             scrollDirection: Axis.horizontal,
             child: Row(
@@ -205,6 +235,17 @@ class _FilterBar extends ConsumerWidget {
                       if (s != AssetStatus.unknown) (s.wire, t.status(s)),
                   ],
                   onPick: (v) => onChange((f) => f.copyWith(status: v)),
+                ),
+                _FilterChip<bool>(
+                  key: const ValueKey('filter-used'),
+                  label: context.tr('Used', 'اتستخدم'),
+                  current: filters.used,
+                  anyLabel: t.any,
+                  options: [
+                    (true, context.tr('Used', 'اتستخدم')),
+                    (false, context.tr('Not used', 'لسه ما اتستخدمش')),
+                  ],
+                  onPick: (v) => onChange((f) => f.copyWith(used: v)),
                 ),
                 _FilterChip<String>(
                   key: const ValueKey('filter-consent'),

@@ -64,8 +64,10 @@ Future<StudioTestHarness> pumpFeature(
   double width = 360,
   double height = 780,
   FakeStudioApi? api,
+  Map<String, Object> prefs = const {},
+  List<RouteBase> extraRoutes = const [],
 }) async {
-  SharedPreferences.setMockInitialValues({});
+  SharedPreferences.setMockInitialValues(prefs);
   tester.view.devicePixelRatio = 1;
   tester.view.physicalSize = Size(width, height);
   addTearDown(tester.view.resetPhysicalSize);
@@ -79,6 +81,7 @@ Future<StudioTestHarness> pumpFeature(
     routes: [
       ...piecesRoutes(),
       ...calendarRoutes(),
+      ...extraRoutes,
       GoRoute(
         path: '/versions/:id',
         builder: (_, s) => _stub('VERSION ${s.pathParameters['id']}'),

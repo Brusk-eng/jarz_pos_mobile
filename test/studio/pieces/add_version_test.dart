@@ -1,3 +1,5 @@
+import 'package:jarz_pos/src/studio/core/roles/studio_role.dart';
+import 'package:jarz_pos/src/studio/shared/hide_stories.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -87,6 +89,12 @@ Future<ProviderContainer> pumpAddVersion(
   await tester.pumpWidget(
     ProviderScope(
       overrides: [
+        // Fixed from the first frame: the real app loads the session before any
+        // list, these harnesses do not, and a switch that flipped once the
+        // session arrived would read every list twice.
+        hideStoriesProvider.overrideWith(
+          (ref) => HideStoriesNotifier('test', StudioRole.founder),
+        ),
         studioApiProvider.overrideWithValue(h.api),
         studioS3ClientProvider.overrideWithValue(h.s3),
         studioKvStoreProvider.overrideWithValue(h.kv),

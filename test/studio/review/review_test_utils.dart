@@ -1,3 +1,5 @@
+import 'package:jarz_pos/src/studio/core/roles/studio_role.dart';
+import 'package:jarz_pos/src/studio/shared/hide_stories.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -193,6 +195,12 @@ Future<ProviderContainer> pumpReview(
   await tester.pumpWidget(
     ProviderScope(
       overrides: [
+        // Fixed from the first frame: the real app loads the session before any
+        // list, these harnesses do not, and a switch that flipped once the
+        // session arrived would read every list twice.
+        hideStoriesProvider.overrideWith(
+          (ref) => HideStoriesNotifier('test', StudioRole.founder),
+        ),
         studioApiProvider.overrideWithValue(
           api ?? FakeStudioApi(delay: Duration.zero),
         ),
@@ -240,6 +248,12 @@ Future<void> pumpReviewRouter(
   await tester.pumpWidget(
     ProviderScope(
       overrides: [
+        // Fixed from the first frame: the real app loads the session before any
+        // list, these harnesses do not, and a switch that flipped once the
+        // session arrived would read every list twice.
+        hideStoriesProvider.overrideWith(
+          (ref) => HideStoriesNotifier('test', StudioRole.founder),
+        ),
         studioApiProvider.overrideWithValue(api ?? RoleApi()),
         studioVideoControllerFactoryProvider.overrideWithValue(log.factory),
       ],
@@ -272,6 +286,7 @@ class FeedApi extends RoleApi {
     int? limit,
     String? after,
     String? kind,
+    String? excludeFormat,
   }) async {
     asked.add(after);
     return pages[after] ?? const RateCardPage(items: [], next: null);

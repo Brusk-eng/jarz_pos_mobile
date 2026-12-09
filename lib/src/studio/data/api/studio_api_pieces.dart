@@ -25,6 +25,7 @@ mixin StudioApiPieces on StudioApiCore {
     bool? readyForAds,
     bool? needsVerdict,
     String? sort,
+    String? excludeFormat,
   }) async {
     final d = await call(
       'jarz_social.api.studio.pieces.board',
@@ -45,6 +46,7 @@ mixin StudioApiPieces on StudioApiCore {
         if (readyForAds != null) 'ready_for_ads': readyForAds,
         if (needsVerdict != null) 'needs_verdict': needsVerdict,
         if (sort != null) 'sort': sort,
+        if (excludeFormat != null) 'exclude_format': excludeFormat,
       },
       get: true,
     );
@@ -69,6 +71,7 @@ mixin StudioApiPieces on StudioApiCore {
     String? sort,
     int? limit,
     String? after,
+    String? excludeFormat,
   }) async {
     final d = await call(
       'jarz_social.api.studio.pieces.list',
@@ -89,6 +92,7 @@ mixin StudioApiPieces on StudioApiCore {
         if (sort != null) 'sort': sort,
         if (limit != null) 'limit': limit,
         if (after != null) 'after': after,
+        if (excludeFormat != null) 'exclude_format': excludeFormat,
       },
       get: true,
     );
@@ -96,13 +100,35 @@ mixin StudioApiPieces on StudioApiCore {
   }
 
   /// `pieces.this_week` (GET).
-  Future<ThisWeek> piecesThisWeek({String? weekStart}) async {
+  Future<ThisWeek> piecesThisWeek({
+    String? weekStart,
+    String? excludeFormat,
+  }) async {
     final d = await call(
       'jarz_social.api.studio.pieces.this_week',
-      params: {if (weekStart != null) 'week_start': weekStart},
+      params: {
+        if (weekStart != null) 'week_start': weekStart,
+        if (excludeFormat != null) 'exclude_format': excludeFormat,
+      },
       get: true,
     );
     return ThisWeek.fromJson(Map<String, dynamic>.from(d as Map));
+  }
+
+  /// `pieces.ready` (GET).
+  Future<ReadyView> piecesReady({
+    String? excludeFormat,
+    bool? countsOnly,
+  }) async {
+    final d = await call(
+      'jarz_social.api.studio.pieces.ready',
+      params: {
+        if (excludeFormat != null) 'exclude_format': excludeFormat,
+        if (countsOnly != null) 'counts_only': countsOnly,
+      },
+      get: true,
+    );
+    return ReadyView.fromJson(Map<String, dynamic>.from(d as Map));
   }
 
   /// `pieces.get` (GET).

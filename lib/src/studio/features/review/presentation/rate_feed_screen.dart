@@ -1,3 +1,4 @@
+import '../../../shared/hide_stories.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -72,21 +73,34 @@ class _RateFeedScreenState extends ConsumerState<RateFeedScreen> {
           ),
         ),
       ],
-      body: StudioAsyncView<PagedState<RateCard>>(
-        value: value,
-        isEmpty: (s) => feedCards(s.items).isEmpty && !s.hasMore,
-        empty: StudioEmptyConfig(
-          purpose: t.feedEmptyPurpose,
-          firstStep: t.feedEmptyFirstStep,
-          icon: Icons.star_outline,
-        ),
-        onRetry: () => ref.invalidate(toRateProvider),
-        builder: (context, s) => _Feed(
-          cards: feedCards(s.items),
-          hasMore: s.hasMore,
-          loadingMore: s.loadingMore,
-          parentRoute: widget.parentRoute,
-        ),
+      body: Column(
+        children: [
+          const HideStoriesChip(),
+          Expanded(child: _feed(context, t, value)),
+        ],
+      ),
+    );
+  }
+
+  Widget _feed(
+    BuildContext context,
+    ReviewStrings t,
+    AsyncValue<PagedState<RateCard>> value,
+  ) {
+    return StudioAsyncView<PagedState<RateCard>>(
+      value: value,
+      isEmpty: (s) => feedCards(s.items).isEmpty && !s.hasMore,
+      empty: StudioEmptyConfig(
+        purpose: t.feedEmptyPurpose,
+        firstStep: t.feedEmptyFirstStep,
+        icon: Icons.star_outline,
+      ),
+      onRetry: () => ref.invalidate(toRateProvider),
+      builder: (context, s) => _Feed(
+        cards: feedCards(s.items),
+        hasMore: s.hasMore,
+        loadingMore: s.loadingMore,
+        parentRoute: widget.parentRoute,
       ),
     );
   }

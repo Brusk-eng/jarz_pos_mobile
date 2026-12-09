@@ -26,6 +26,7 @@ final Map<String, Future<Object?> Function(StudioApi)> endpointCalls = {
   'pieces.board': (api) => api.piecesBoard(),
   'pieces.list': (api) => api.piecesList(),
   'pieces.this_week': (api) => api.piecesThisWeek(),
+  'pieces.ready': (api) => api.piecesReady(),
   'pieces.get': (api) => api.piecesGet(pieceId: 'x'),
   'pieces.create': (api) => api.piecesCreate(title: 'x', format: 'x'),
   'pieces.update': (api) =>

@@ -901,6 +901,57 @@ abstract class WeekGroup with _$WeekGroup {
       _$WeekGroupFromJson(json);
 }
 
+/// Contract shape `ReadyPieces`.
+@freezed
+abstract class ReadyPieces with _$ReadyPieces {
+  @JsonSerializable(explicitToJson: true)
+  const factory ReadyPieces({
+    /// the full number, whatever the items list holds (at most 200)
+    required int count,
+    required List<PieceSummary> items,
+  }) = _ReadyPieces;
+
+  factory ReadyPieces.fromJson(Map<String, dynamic> json) =>
+      _$ReadyPiecesFromJson(json);
+}
+
+/// Contract shape `ReadyPosts`.
+@freezed
+abstract class ReadyPosts with _$ReadyPosts {
+  @JsonSerializable(explicitToJson: true)
+  const factory ReadyPosts({
+    required int count,
+    required List<PostSummary> items,
+  }) = _ReadyPosts;
+
+  factory ReadyPosts.fromJson(Map<String, dynamic> json) =>
+      _$ReadyPostsFromJson(json);
+}
+
+/// Contract shape `ReadyView`.
+@freezed
+abstract class ReadyView with _$ReadyView {
+  @JsonSerializable(explicitToJson: true)
+  const factory ReadyView({
+    /// stage Approved, not parked, not archived
+    required ReadyPieces ready,
+
+    /// stage In review, not parked, not archived
+    required ReadyPieces waiting,
+
+    /// posts Scheduled in the next 14 days (today included)
+    required ReadyPosts next14,
+
+    /// the formats left out (what was asked)
+    @JsonKey(name: 'exclude_format') required List<String> excludeFormat,
+    required String from,
+    required String to,
+  }) = _ReadyView;
+
+  factory ReadyView.fromJson(Map<String, dynamic> json) =>
+      _$ReadyViewFromJson(json);
+}
+
 /// Contract shape `ThisWeek`.
 @freezed
 abstract class ThisWeek with _$ThisWeek {

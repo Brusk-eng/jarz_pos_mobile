@@ -8,12 +8,17 @@ import 'studio_api_base.dart';
 /// (real or fake) is all an implementation needs.
 mixin StudioApiToday on StudioApiCore {
   /// `today.get` (GET).
-  Future<TodayView> todayGet({String? date, String? asValue}) async {
+  Future<TodayView> todayGet({
+    String? date,
+    String? asValue,
+    String? excludeFormat,
+  }) async {
     final d = await call(
       'jarz_social.api.studio.today.get',
       params: {
         if (date != null) 'date': date,
         if (asValue != null) 'as': asValue,
+        if (excludeFormat != null) 'exclude_format': excludeFormat,
       },
       get: true,
     );

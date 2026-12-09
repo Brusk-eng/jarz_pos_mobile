@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/upload/upload_engine.dart';
 import '../../../data/models/studio_models.dart';
 import '../../../data/paging.dart';
+import '../../../shared/hide_stories.dart';
 import '../data/assets_repository.dart';
 
 /// What the Library is filtered by (wire values; null = no filter).
@@ -13,6 +14,8 @@ class AssetFilters {
     this.flavourId,
     this.status,
     this.consent,
+    this.used,
+    this.showOld = false,
     this.q = '',
   });
 
@@ -20,13 +23,30 @@ class AssetFilters {
   final String? flavourId;
   final String? status;
   final String? consent;
+
+  /// true: only files that went into something; false: only the ones that
+  /// did not; null: both.
+  final bool? used;
+
+  /// The Library opens on useful files: Old creative, Retired and Skipped are
+  /// left out until this is on. It is not a filter (it never counts as one).
+  final bool showOld;
   final String q;
+
+  /// What goes in `exclude_kind` / `exclude_status`. A kind or a status the
+  /// person picked wins, and asking for Old creative shows it whole.
+  String? get excludeKind => !showOld && kind == null ? 'Old creative' : null;
+  String? get excludeStatus =>
+      !showOld && status == null && kind != 'Old creative'
+      ? 'Retired,Skipped'
+      : null;
 
   bool get any =>
       kind != null ||
       flavourId != null ||
       status != null ||
       consent != null ||
+      used != null ||
       q.trim().isNotEmpty;
 
   AssetFilters copyWith({
@@ -34,8 +54,12 @@ class AssetFilters {
     Object? flavourId = _keep,
     Object? status = _keep,
     Object? consent = _keep,
+    Object? used = _keep,
+    bool? showOld,
     String? q,
   }) => AssetFilters(
+    used: identical(used, _keep) ? this.used : used as bool?,
+    showOld: showOld ?? this.showOld,
     kind: identical(kind, _keep) ? this.kind : kind as String?,
     flavourId: identical(flavourId, _keep)
         ? this.flavourId
@@ -61,6 +85,12 @@ final libraryProvider =
 
 class LibraryNotifier extends PagedNotifier<StudioAsset> {
   @override
+  Future<PagedState<StudioAsset>> build() {
+    ref.watch(excludeFormatProvider); // read again when Hide stories moves
+    return super.build();
+  }
+
+  @override
   Future<StudioAssetPage> fetchPage(String? after) {
     final f = ref.watch(assetFiltersProvider);
     return ref
@@ -70,6 +100,9 @@ class LibraryNotifier extends PagedNotifier<StudioAsset> {
           flavourId: f.flavourId,
           status: f.status,
           consent: f.consent,
+          used: f.used,
+          excludeKind: f.excludeKind,
+          excludeStatus: f.excludeStatus,
           q: f.q.trim().isEmpty ? null : f.q.trim(),
           after: after,
         );

@@ -1,3 +1,5 @@
+import 'package:jarz_pos/src/studio/core/roles/studio_role.dart';
+import 'package:jarz_pos/src/studio/shared/hide_stories.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -63,9 +65,17 @@ class AssetsTestApi extends UploadTestApi {
     bool? includeHidden,
     int? limit,
     String? after,
+    String? excludeFormat,
+    String? excludeKind,
+    String? excludeStatus,
+    bool? used,
   }) async {
     if (offline) throw const StudioNetworkError('No connection.');
     listCalls.add({
+      'exclude_format': excludeFormat,
+      'exclude_kind': excludeKind,
+      'exclude_status': excludeStatus,
+      'used': used?.toString(),
       'kind': kind,
       'flavour_id': flavourId,
       'status': status,
@@ -77,6 +87,11 @@ class AssetsTestApi extends UploadTestApi {
     var rows = [
       for (final a in base)
         if ((kind == null || a.kind.wire == kind) &&
+            (excludeKind == null ||
+                !excludeKind.split(',').contains(a.kind.wire)) &&
+            (excludeStatus == null ||
+                !excludeStatus.split(',').contains(a.status.wire)) &&
+            (used == null || (a.status.wire == 'Used') == used) &&
             (consent == null || a.consent?.status.wire == consent) &&
             (status == null || a.status.wire == status) &&
             (flavourId == null || a.flavour?.id == flavourId) &&
@@ -270,6 +285,12 @@ Future<ProviderContainer> pumpAssets(
   await tester.pumpWidget(
     ProviderScope(
       overrides: [
+        // Fixed from the first frame: the real app loads the session before any
+        // list, these harnesses do not, and a switch that flipped once the
+        // session arrived would read every list twice.
+        hideStoriesProvider.overrideWith(
+          (ref) => HideStoriesNotifier('test', StudioRole.founder),
+        ),
         studioApiProvider.overrideWithValue(h.api),
         studioS3ClientProvider.overrideWithValue(h.s3),
         studioKvStoreProvider.overrideWithValue(h.kv),

@@ -14063,6 +14063,717 @@ abstract class _WeekGroup implements WeekGroup {
       throw _privateConstructorUsedError;
 }
 
+ReadyPieces _$ReadyPiecesFromJson(Map<String, dynamic> json) {
+  return _ReadyPieces.fromJson(json);
+}
+
+/// @nodoc
+mixin _$ReadyPieces {
+  /// the full number, whatever the items list holds (at most 200)
+  int get count => throw _privateConstructorUsedError;
+  List<PieceSummary> get items => throw _privateConstructorUsedError;
+
+  /// Serializes this ReadyPieces to a JSON map.
+  Map<String, dynamic> toJson() => throw _privateConstructorUsedError;
+
+  /// Create a copy of ReadyPieces
+  /// with the given fields replaced by the non-null parameter values.
+  @JsonKey(includeFromJson: false, includeToJson: false)
+  $ReadyPiecesCopyWith<ReadyPieces> get copyWith =>
+      throw _privateConstructorUsedError;
+}
+
+/// @nodoc
+abstract class $ReadyPiecesCopyWith<$Res> {
+  factory $ReadyPiecesCopyWith(
+    ReadyPieces value,
+    $Res Function(ReadyPieces) then,
+  ) = _$ReadyPiecesCopyWithImpl<$Res, ReadyPieces>;
+  @useResult
+  $Res call({int count, List<PieceSummary> items});
+}
+
+/// @nodoc
+class _$ReadyPiecesCopyWithImpl<$Res, $Val extends ReadyPieces>
+    implements $ReadyPiecesCopyWith<$Res> {
+  _$ReadyPiecesCopyWithImpl(this._value, this._then);
+
+  // ignore: unused_field
+  final $Val _value;
+  // ignore: unused_field
+  final $Res Function($Val) _then;
+
+  /// Create a copy of ReadyPieces
+  /// with the given fields replaced by the non-null parameter values.
+  @pragma('vm:prefer-inline')
+  @override
+  $Res call({Object? count = null, Object? items = null}) {
+    return _then(
+      _value.copyWith(
+            count: null == count
+                ? _value.count
+                : count // ignore: cast_nullable_to_non_nullable
+                      as int,
+            items: null == items
+                ? _value.items
+                : items // ignore: cast_nullable_to_non_nullable
+                      as List<PieceSummary>,
+          )
+          as $Val,
+    );
+  }
+}
+
+/// @nodoc
+abstract class _$$ReadyPiecesImplCopyWith<$Res>
+    implements $ReadyPiecesCopyWith<$Res> {
+  factory _$$ReadyPiecesImplCopyWith(
+    _$ReadyPiecesImpl value,
+    $Res Function(_$ReadyPiecesImpl) then,
+  ) = __$$ReadyPiecesImplCopyWithImpl<$Res>;
+  @override
+  @useResult
+  $Res call({int count, List<PieceSummary> items});
+}
+
+/// @nodoc
+class __$$ReadyPiecesImplCopyWithImpl<$Res>
+    extends _$ReadyPiecesCopyWithImpl<$Res, _$ReadyPiecesImpl>
+    implements _$$ReadyPiecesImplCopyWith<$Res> {
+  __$$ReadyPiecesImplCopyWithImpl(
+    _$ReadyPiecesImpl _value,
+    $Res Function(_$ReadyPiecesImpl) _then,
+  ) : super(_value, _then);
+
+  /// Create a copy of ReadyPieces
+  /// with the given fields replaced by the non-null parameter values.
+  @pragma('vm:prefer-inline')
+  @override
+  $Res call({Object? count = null, Object? items = null}) {
+    return _then(
+      _$ReadyPiecesImpl(
+        count: null == count
+            ? _value.count
+            : count // ignore: cast_nullable_to_non_nullable
+                  as int,
+        items: null == items
+            ? _value._items
+            : items // ignore: cast_nullable_to_non_nullable
+                  as List<PieceSummary>,
+      ),
+    );
+  }
+}
+
+/// @nodoc
+
+@JsonSerializable(explicitToJson: true)
+class _$ReadyPiecesImpl implements _ReadyPieces {
+  const _$ReadyPiecesImpl({
+    required this.count,
+    required final List<PieceSummary> items,
+  }) : _items = items;
+
+  factory _$ReadyPiecesImpl.fromJson(Map<String, dynamic> json) =>
+      _$$ReadyPiecesImplFromJson(json);
+
+  /// the full number, whatever the items list holds (at most 200)
+  @override
+  final int count;
+  final List<PieceSummary> _items;
+  @override
+  List<PieceSummary> get items {
+    if (_items is EqualUnmodifiableListView) return _items;
+    // ignore: implicit_dynamic_type
+    return EqualUnmodifiableListView(_items);
+  }
+
+  @override
+  String toString() {
+    return 'ReadyPieces(count: $count, items: $items)';
+  }
+
+  @override
+  bool operator ==(Object other) {
+    return identical(this, other) ||
+        (other.runtimeType == runtimeType &&
+            other is _$ReadyPiecesImpl &&
+            (identical(other.count, count) || other.count == count) &&
+            const DeepCollectionEquality().equals(other._items, _items));
+  }
+
+  @JsonKey(includeFromJson: false, includeToJson: false)
+  @override
+  int get hashCode => Object.hash(
+    runtimeType,
+    count,
+    const DeepCollectionEquality().hash(_items),
+  );
+
+  /// Create a copy of ReadyPieces
+  /// with the given fields replaced by the non-null parameter values.
+  @JsonKey(includeFromJson: false, includeToJson: false)
+  @override
+  @pragma('vm:prefer-inline')
+  _$$ReadyPiecesImplCopyWith<_$ReadyPiecesImpl> get copyWith =>
+      __$$ReadyPiecesImplCopyWithImpl<_$ReadyPiecesImpl>(this, _$identity);
+
+  @override
+  Map<String, dynamic> toJson() {
+    return _$$ReadyPiecesImplToJson(this);
+  }
+}
+
+abstract class _ReadyPieces implements ReadyPieces {
+  const factory _ReadyPieces({
+    required final int count,
+    required final List<PieceSummary> items,
+  }) = _$ReadyPiecesImpl;
+
+  factory _ReadyPieces.fromJson(Map<String, dynamic> json) =
+      _$ReadyPiecesImpl.fromJson;
+
+  /// the full number, whatever the items list holds (at most 200)
+  @override
+  int get count;
+  @override
+  List<PieceSummary> get items;
+
+  /// Create a copy of ReadyPieces
+  /// with the given fields replaced by the non-null parameter values.
+  @override
+  @JsonKey(includeFromJson: false, includeToJson: false)
+  _$$ReadyPiecesImplCopyWith<_$ReadyPiecesImpl> get copyWith =>
+      throw _privateConstructorUsedError;
+}
+
+ReadyPosts _$ReadyPostsFromJson(Map<String, dynamic> json) {
+  return _ReadyPosts.fromJson(json);
+}
+
+/// @nodoc
+mixin _$ReadyPosts {
+  int get count => throw _privateConstructorUsedError;
+  List<PostSummary> get items => throw _privateConstructorUsedError;
+
+  /// Serializes this ReadyPosts to a JSON map.
+  Map<String, dynamic> toJson() => throw _privateConstructorUsedError;
+
+  /// Create a copy of ReadyPosts
+  /// with the given fields replaced by the non-null parameter values.
+  @JsonKey(includeFromJson: false, includeToJson: false)
+  $ReadyPostsCopyWith<ReadyPosts> get copyWith =>
+      throw _privateConstructorUsedError;
+}
+
+/// @nodoc
+abstract class $ReadyPostsCopyWith<$Res> {
+  factory $ReadyPostsCopyWith(
+    ReadyPosts value,
+    $Res Function(ReadyPosts) then,
+  ) = _$ReadyPostsCopyWithImpl<$Res, ReadyPosts>;
+  @useResult
+  $Res call({int count, List<PostSummary> items});
+}
+
+/// @nodoc
+class _$ReadyPostsCopyWithImpl<$Res, $Val extends ReadyPosts>
+    implements $ReadyPostsCopyWith<$Res> {
+  _$ReadyPostsCopyWithImpl(this._value, this._then);
+
+  // ignore: unused_field
+  final $Val _value;
+  // ignore: unused_field
+  final $Res Function($Val) _then;
+
+  /// Create a copy of ReadyPosts
+  /// with the given fields replaced by the non-null parameter values.
+  @pragma('vm:prefer-inline')
+  @override
+  $Res call({Object? count = null, Object? items = null}) {
+    return _then(
+      _value.copyWith(
+            count: null == count
+                ? _value.count
+                : count // ignore: cast_nullable_to_non_nullable
+                      as int,
+            items: null == items
+                ? _value.items
+                : items // ignore: cast_nullable_to_non_nullable
+                      as List<PostSummary>,
+          )
+          as $Val,
+    );
+  }
+}
+
+/// @nodoc
+abstract class _$$ReadyPostsImplCopyWith<$Res>
+    implements $ReadyPostsCopyWith<$Res> {
+  factory _$$ReadyPostsImplCopyWith(
+    _$ReadyPostsImpl value,
+    $Res Function(_$ReadyPostsImpl) then,
+  ) = __$$ReadyPostsImplCopyWithImpl<$Res>;
+  @override
+  @useResult
+  $Res call({int count, List<PostSummary> items});
+}
+
+/// @nodoc
+class __$$ReadyPostsImplCopyWithImpl<$Res>
+    extends _$ReadyPostsCopyWithImpl<$Res, _$ReadyPostsImpl>
+    implements _$$ReadyPostsImplCopyWith<$Res> {
+  __$$ReadyPostsImplCopyWithImpl(
+    _$ReadyPostsImpl _value,
+    $Res Function(_$ReadyPostsImpl) _then,
+  ) : super(_value, _then);
+
+  /// Create a copy of ReadyPosts
+  /// with the given fields replaced by the non-null parameter values.
+  @pragma('vm:prefer-inline')
+  @override
+  $Res call({Object? count = null, Object? items = null}) {
+    return _then(
+      _$ReadyPostsImpl(
+        count: null == count
+            ? _value.count
+            : count // ignore: cast_nullable_to_non_nullable
+                  as int,
+        items: null == items
+            ? _value._items
+            : items // ignore: cast_nullable_to_non_nullable
+                  as List<PostSummary>,
+      ),
+    );
+  }
+}
+
+/// @nodoc
+
+@JsonSerializable(explicitToJson: true)
+class _$ReadyPostsImpl implements _ReadyPosts {
+  const _$ReadyPostsImpl({
+    required this.count,
+    required final List<PostSummary> items,
+  }) : _items = items;
+
+  factory _$ReadyPostsImpl.fromJson(Map<String, dynamic> json) =>
+      _$$ReadyPostsImplFromJson(json);
+
+  @override
+  final int count;
+  final List<PostSummary> _items;
+  @override
+  List<PostSummary> get items {
+    if (_items is EqualUnmodifiableListView) return _items;
+    // ignore: implicit_dynamic_type
+    return EqualUnmodifiableListView(_items);
+  }
+
+  @override
+  String toString() {
+    return 'ReadyPosts(count: $count, items: $items)';
+  }
+
+  @override
+  bool operator ==(Object other) {
+    return identical(this, other) ||
+        (other.runtimeType == runtimeType &&
+            other is _$ReadyPostsImpl &&
+            (identical(other.count, count) || other.count == count) &&
+            const DeepCollectionEquality().equals(other._items, _items));
+  }
+
+  @JsonKey(includeFromJson: false, includeToJson: false)
+  @override
+  int get hashCode => Object.hash(
+    runtimeType,
+    count,
+    const DeepCollectionEquality().hash(_items),
+  );
+
+  /// Create a copy of ReadyPosts
+  /// with the given fields replaced by the non-null parameter values.
+  @JsonKey(includeFromJson: false, includeToJson: false)
+  @override
+  @pragma('vm:prefer-inline')
+  _$$ReadyPostsImplCopyWith<_$ReadyPostsImpl> get copyWith =>
+      __$$ReadyPostsImplCopyWithImpl<_$ReadyPostsImpl>(this, _$identity);
+
+  @override
+  Map<String, dynamic> toJson() {
+    return _$$ReadyPostsImplToJson(this);
+  }
+}
+
+abstract class _ReadyPosts implements ReadyPosts {
+  const factory _ReadyPosts({
+    required final int count,
+    required final List<PostSummary> items,
+  }) = _$ReadyPostsImpl;
+
+  factory _ReadyPosts.fromJson(Map<String, dynamic> json) =
+      _$ReadyPostsImpl.fromJson;
+
+  @override
+  int get count;
+  @override
+  List<PostSummary> get items;
+
+  /// Create a copy of ReadyPosts
+  /// with the given fields replaced by the non-null parameter values.
+  @override
+  @JsonKey(includeFromJson: false, includeToJson: false)
+  _$$ReadyPostsImplCopyWith<_$ReadyPostsImpl> get copyWith =>
+      throw _privateConstructorUsedError;
+}
+
+ReadyView _$ReadyViewFromJson(Map<String, dynamic> json) {
+  return _ReadyView.fromJson(json);
+}
+
+/// @nodoc
+mixin _$ReadyView {
+  /// stage Approved, not parked, not archived
+  ReadyPieces get ready => throw _privateConstructorUsedError;
+
+  /// stage In review, not parked, not archived
+  ReadyPieces get waiting => throw _privateConstructorUsedError;
+
+  /// posts Scheduled in the next 14 days (today included)
+  ReadyPosts get next14 => throw _privateConstructorUsedError;
+
+  /// the formats left out (what was asked)
+  @JsonKey(name: 'exclude_format')
+  List<String> get excludeFormat => throw _privateConstructorUsedError;
+  String get from => throw _privateConstructorUsedError;
+  String get to => throw _privateConstructorUsedError;
+
+  /// Serializes this ReadyView to a JSON map.
+  Map<String, dynamic> toJson() => throw _privateConstructorUsedError;
+
+  /// Create a copy of ReadyView
+  /// with the given fields replaced by the non-null parameter values.
+  @JsonKey(includeFromJson: false, includeToJson: false)
+  $ReadyViewCopyWith<ReadyView> get copyWith =>
+      throw _privateConstructorUsedError;
+}
+
+/// @nodoc
+abstract class $ReadyViewCopyWith<$Res> {
+  factory $ReadyViewCopyWith(ReadyView value, $Res Function(ReadyView) then) =
+      _$ReadyViewCopyWithImpl<$Res, ReadyView>;
+  @useResult
+  $Res call({
+    ReadyPieces ready,
+    ReadyPieces waiting,
+    ReadyPosts next14,
+    @JsonKey(name: 'exclude_format') List<String> excludeFormat,
+    String from,
+    String to,
+  });
+
+  $ReadyPiecesCopyWith<$Res> get ready;
+  $ReadyPiecesCopyWith<$Res> get waiting;
+  $ReadyPostsCopyWith<$Res> get next14;
+}
+
+/// @nodoc
+class _$ReadyViewCopyWithImpl<$Res, $Val extends ReadyView>
+    implements $ReadyViewCopyWith<$Res> {
+  _$ReadyViewCopyWithImpl(this._value, this._then);
+
+  // ignore: unused_field
+  final $Val _value;
+  // ignore: unused_field
+  final $Res Function($Val) _then;
+
+  /// Create a copy of ReadyView
+  /// with the given fields replaced by the non-null parameter values.
+  @pragma('vm:prefer-inline')
+  @override
+  $Res call({
+    Object? ready = null,
+    Object? waiting = null,
+    Object? next14 = null,
+    Object? excludeFormat = null,
+    Object? from = null,
+    Object? to = null,
+  }) {
+    return _then(
+      _value.copyWith(
+            ready: null == ready
+                ? _value.ready
+                : ready // ignore: cast_nullable_to_non_nullable
+                      as ReadyPieces,
+            waiting: null == waiting
+                ? _value.waiting
+                : waiting // ignore: cast_nullable_to_non_nullable
+                      as ReadyPieces,
+            next14: null == next14
+                ? _value.next14
+                : next14 // ignore: cast_nullable_to_non_nullable
+                      as ReadyPosts,
+            excludeFormat: null == excludeFormat
+                ? _value.excludeFormat
+                : excludeFormat // ignore: cast_nullable_to_non_nullable
+                      as List<String>,
+            from: null == from
+                ? _value.from
+                : from // ignore: cast_nullable_to_non_nullable
+                      as String,
+            to: null == to
+                ? _value.to
+                : to // ignore: cast_nullable_to_non_nullable
+                      as String,
+          )
+          as $Val,
+    );
+  }
+
+  /// Create a copy of ReadyView
+  /// with the given fields replaced by the non-null parameter values.
+  @override
+  @pragma('vm:prefer-inline')
+  $ReadyPiecesCopyWith<$Res> get ready {
+    return $ReadyPiecesCopyWith<$Res>(_value.ready, (value) {
+      return _then(_value.copyWith(ready: value) as $Val);
+    });
+  }
+
+  /// Create a copy of ReadyView
+  /// with the given fields replaced by the non-null parameter values.
+  @override
+  @pragma('vm:prefer-inline')
+  $ReadyPiecesCopyWith<$Res> get waiting {
+    return $ReadyPiecesCopyWith<$Res>(_value.waiting, (value) {
+      return _then(_value.copyWith(waiting: value) as $Val);
+    });
+  }
+
+  /// Create a copy of ReadyView
+  /// with the given fields replaced by the non-null parameter values.
+  @override
+  @pragma('vm:prefer-inline')
+  $ReadyPostsCopyWith<$Res> get next14 {
+    return $ReadyPostsCopyWith<$Res>(_value.next14, (value) {
+      return _then(_value.copyWith(next14: value) as $Val);
+    });
+  }
+}
+
+/// @nodoc
+abstract class _$$ReadyViewImplCopyWith<$Res>
+    implements $ReadyViewCopyWith<$Res> {
+  factory _$$ReadyViewImplCopyWith(
+    _$ReadyViewImpl value,
+    $Res Function(_$ReadyViewImpl) then,
+  ) = __$$ReadyViewImplCopyWithImpl<$Res>;
+  @override
+  @useResult
+  $Res call({
+    ReadyPieces ready,
+    ReadyPieces waiting,
+    ReadyPosts next14,
+    @JsonKey(name: 'exclude_format') List<String> excludeFormat,
+    String from,
+    String to,
+  });
+
+  @override
+  $ReadyPiecesCopyWith<$Res> get ready;
+  @override
+  $ReadyPiecesCopyWith<$Res> get waiting;
+  @override
+  $ReadyPostsCopyWith<$Res> get next14;
+}
+
+/// @nodoc
+class __$$ReadyViewImplCopyWithImpl<$Res>
+    extends _$ReadyViewCopyWithImpl<$Res, _$ReadyViewImpl>
+    implements _$$ReadyViewImplCopyWith<$Res> {
+  __$$ReadyViewImplCopyWithImpl(
+    _$ReadyViewImpl _value,
+    $Res Function(_$ReadyViewImpl) _then,
+  ) : super(_value, _then);
+
+  /// Create a copy of ReadyView
+  /// with the given fields replaced by the non-null parameter values.
+  @pragma('vm:prefer-inline')
+  @override
+  $Res call({
+    Object? ready = null,
+    Object? waiting = null,
+    Object? next14 = null,
+    Object? excludeFormat = null,
+    Object? from = null,
+    Object? to = null,
+  }) {
+    return _then(
+      _$ReadyViewImpl(
+        ready: null == ready
+            ? _value.ready
+            : ready // ignore: cast_nullable_to_non_nullable
+                  as ReadyPieces,
+        waiting: null == waiting
+            ? _value.waiting
+            : waiting // ignore: cast_nullable_to_non_nullable
+                  as ReadyPieces,
+        next14: null == next14
+            ? _value.next14
+            : next14 // ignore: cast_nullable_to_non_nullable
+                  as ReadyPosts,
+        excludeFormat: null == excludeFormat
+            ? _value._excludeFormat
+            : excludeFormat // ignore: cast_nullable_to_non_nullable
+                  as List<String>,
+        from: null == from
+            ? _value.from
+            : from // ignore: cast_nullable_to_non_nullable
+                  as String,
+        to: null == to
+            ? _value.to
+            : to // ignore: cast_nullable_to_non_nullable
+                  as String,
+      ),
+    );
+  }
+}
+
+/// @nodoc
+
+@JsonSerializable(explicitToJson: true)
+class _$ReadyViewImpl implements _ReadyView {
+  const _$ReadyViewImpl({
+    required this.ready,
+    required this.waiting,
+    required this.next14,
+    @JsonKey(name: 'exclude_format') required final List<String> excludeFormat,
+    required this.from,
+    required this.to,
+  }) : _excludeFormat = excludeFormat;
+
+  factory _$ReadyViewImpl.fromJson(Map<String, dynamic> json) =>
+      _$$ReadyViewImplFromJson(json);
+
+  /// stage Approved, not parked, not archived
+  @override
+  final ReadyPieces ready;
+
+  /// stage In review, not parked, not archived
+  @override
+  final ReadyPieces waiting;
+
+  /// posts Scheduled in the next 14 days (today included)
+  @override
+  final ReadyPosts next14;
+
+  /// the formats left out (what was asked)
+  final List<String> _excludeFormat;
+
+  /// the formats left out (what was asked)
+  @override
+  @JsonKey(name: 'exclude_format')
+  List<String> get excludeFormat {
+    if (_excludeFormat is EqualUnmodifiableListView) return _excludeFormat;
+    // ignore: implicit_dynamic_type
+    return EqualUnmodifiableListView(_excludeFormat);
+  }
+
+  @override
+  final String from;
+  @override
+  final String to;
+
+  @override
+  String toString() {
+    return 'ReadyView(ready: $ready, waiting: $waiting, next14: $next14, excludeFormat: $excludeFormat, from: $from, to: $to)';
+  }
+
+  @override
+  bool operator ==(Object other) {
+    return identical(this, other) ||
+        (other.runtimeType == runtimeType &&
+            other is _$ReadyViewImpl &&
+            (identical(other.ready, ready) || other.ready == ready) &&
+            (identical(other.waiting, waiting) || other.waiting == waiting) &&
+            (identical(other.next14, next14) || other.next14 == next14) &&
+            const DeepCollectionEquality().equals(
+              other._excludeFormat,
+              _excludeFormat,
+            ) &&
+            (identical(other.from, from) || other.from == from) &&
+            (identical(other.to, to) || other.to == to));
+  }
+
+  @JsonKey(includeFromJson: false, includeToJson: false)
+  @override
+  int get hashCode => Object.hash(
+    runtimeType,
+    ready,
+    waiting,
+    next14,
+    const DeepCollectionEquality().hash(_excludeFormat),
+    from,
+    to,
+  );
+
+  /// Create a copy of ReadyView
+  /// with the given fields replaced by the non-null parameter values.
+  @JsonKey(includeFromJson: false, includeToJson: false)
+  @override
+  @pragma('vm:prefer-inline')
+  _$$ReadyViewImplCopyWith<_$ReadyViewImpl> get copyWith =>
+      __$$ReadyViewImplCopyWithImpl<_$ReadyViewImpl>(this, _$identity);
+
+  @override
+  Map<String, dynamic> toJson() {
+    return _$$ReadyViewImplToJson(this);
+  }
+}
+
+abstract class _ReadyView implements ReadyView {
+  const factory _ReadyView({
+    required final ReadyPieces ready,
+    required final ReadyPieces waiting,
+    required final ReadyPosts next14,
+    @JsonKey(name: 'exclude_format') required final List<String> excludeFormat,
+    required final String from,
+    required final String to,
+  }) = _$ReadyViewImpl;
+
+  factory _ReadyView.fromJson(Map<String, dynamic> json) =
+      _$ReadyViewImpl.fromJson;
+
+  /// stage Approved, not parked, not archived
+  @override
+  ReadyPieces get ready;
+
+  /// stage In review, not parked, not archived
+  @override
+  ReadyPieces get waiting;
+
+  /// posts Scheduled in the next 14 days (today included)
+  @override
+  ReadyPosts get next14;
+
+  /// the formats left out (what was asked)
+  @override
+  @JsonKey(name: 'exclude_format')
+  List<String> get excludeFormat;
+  @override
+  String get from;
+  @override
+  String get to;
+
+  /// Create a copy of ReadyView
+  /// with the given fields replaced by the non-null parameter values.
+  @override
+  @JsonKey(includeFromJson: false, includeToJson: false)
+  _$$ReadyViewImplCopyWith<_$ReadyViewImpl> get copyWith =>
+      throw _privateConstructorUsedError;
+}
+
 ThisWeek _$ThisWeekFromJson(Map<String, dynamic> json) {
   return _ThisWeek.fromJson(json);
 }

@@ -61,6 +61,7 @@ const Map<String, String> studioEndpointRoles = {
   'pieces.list': 'FLCSV',
   'pieces.move': 'FLC',
   'pieces.park': 'FL',
+  'pieces.ready': 'FLCSV',
   'pieces.this_week': 'FLCSV',
   'pieces.unpark': 'FL',
   'pieces.update': 'FLC',

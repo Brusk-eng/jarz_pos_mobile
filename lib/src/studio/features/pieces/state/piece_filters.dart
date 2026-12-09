@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../data/models/studio_models.dart';
 import '../../../data/paging.dart';
+import '../../../shared/hide_stories.dart';
 import '../data/pieces_repository.dart';
 
 /// The filters of the List view. Stage, owner, format and text go to the
@@ -163,6 +164,7 @@ class PieceListNotifier extends PagedNotifier<PieceSummary> {
   @override
   Future<PagedState<PieceSummary>> build() {
     _filters = ref.watch(pieceFiltersProvider);
+    ref.watch(excludeFormatProvider); // read again when Hide stories moves
     return super.build();
   }
 

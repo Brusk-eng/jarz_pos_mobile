@@ -4,24 +4,39 @@ import '../../../core/network/studio_api.dart';
 import '../../../data/models/studio_enums.dart';
 import '../../../data/models/studio_models.dart';
 import '../../../data/paging.dart';
+import '../../../shared/hide_stories.dart';
 
 /// Inbox, approve, rate and comment (contract groups `inbox` and `versions`).
 class ReviewRepository {
-  ReviewRepository(this._api);
+  ReviewRepository(this._api, {this.excludeFormat});
   final StudioApi _api;
 
-  Future<InboxCounts> counts() => _api.inboxCounts();
+  /// `story` while Hide stories is on: the counts and both feeds leave stories out.
+  final String? excludeFormat;
+
+  Future<InboxCounts> counts() =>
+      _api.inboxCounts(excludeFormat: excludeFormat);
 
   /// [scope] is `waiting` (default) or `approved` (going out in the next 7 days).
   Future<ApproveCardPage> toApprove({
     String? after,
     int? limit,
     String? scope,
-  }) => _api.inboxToApprove(after: after, limit: limit, scope: scope);
+  }) => _api.inboxToApprove(
+    after: after,
+    limit: limit,
+    scope: scope,
+    excludeFormat: excludeFormat,
+  );
 
   /// [kind] is `version`, `asset` or `all` (default).
   Future<RateCardPage> toRate({String? after, String? kind, int? limit}) =>
-      _api.inboxToRate(after: after, kind: kind, limit: limit);
+      _api.inboxToRate(
+        after: after,
+        kind: kind,
+        limit: limit,
+        excludeFormat: excludeFormat,
+      );
 
   Future<PieceVersion> version(String id) => _api.versionsGet(versionId: id);
 
@@ -102,7 +117,10 @@ class ReviewRepository {
 }
 
 final reviewRepositoryProvider = Provider<ReviewRepository>(
-  (ref) => ReviewRepository(ref.watch(studioApiProvider)),
+  (ref) => ReviewRepository(
+    ref.watch(studioApiProvider),
+    excludeFormat: ref.watch(excludeFormatProvider),
+  ),
 );
 
 /// Badges for the Inbox tab and Today. Invalidate after a write that changes
@@ -119,6 +137,12 @@ final toApproveProvider =
 
 class ToApproveNotifier extends PagedNotifier<ApproveCard> {
   ReviewRepository get _repo => ref.read(reviewRepositoryProvider);
+
+  @override
+  Future<PagedState<ApproveCard>> build() {
+    ref.watch(excludeFormatProvider); // read again when Hide stories moves
+    return super.build();
+  }
 
   @override
   Future<ApproveCardPage> fetchPage(String? after) =>
@@ -171,6 +195,12 @@ final approvedSoonProvider =
 
 class ApprovedSoonNotifier extends PagedNotifier<ApproveCard> {
   @override
+  Future<PagedState<ApproveCard>> build() {
+    ref.watch(excludeFormatProvider);
+    return super.build();
+  }
+
+  @override
   Future<ApproveCardPage> fetchPage(String? after) => ref
       .read(reviewRepositoryProvider)
       .toApprove(after: after, scope: 'approved');
@@ -183,6 +213,12 @@ final toRateProvider =
     );
 
 class ToRateNotifier extends PagedNotifier<RateCard> {
+  @override
+  Future<PagedState<RateCard>> build() {
+    ref.watch(excludeFormatProvider);
+    return super.build();
+  }
+
   @override
   Future<RateCardPage> fetchPage(String? after) =>
       ref.read(reviewRepositoryProvider).toRate(after: after);

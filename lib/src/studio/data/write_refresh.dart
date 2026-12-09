@@ -37,11 +37,15 @@ final Map<String, List<ProviderOrFamily>> studioWriteRefreshes = () {
     pieceListProvider,
     parkedPiecesProvider,
     thisWeekProvider,
+    readyViewProvider,
+    readyCountsProvider,
   ];
   // Everywhere a post appears.
   final posts = <ProviderOrFamily>[
     postProvider,
     calendarRangeProvider,
+    readyViewProvider,
+    readyCountsProvider,
     readyToPostProvider,
     postDriftProvider,
     postChecksProvider,

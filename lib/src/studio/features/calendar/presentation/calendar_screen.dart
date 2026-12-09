@@ -1,3 +1,4 @@
+import '../../../shared/hide_stories.dart';
 import '../../../shared/layout/studio_layout.dart';
 import '../../../shared/studio_chips.dart';
 import 'package:flutter/material.dart';
@@ -80,6 +81,7 @@ class CalendarScreen extends ConsumerWidget {
             today: today,
             filterCount: (channel == null ? 0 : 1) + (status == null ? 0 : 1),
           ),
+          const HideStoriesChip(),
           ActiveFilterPills(channel: channel, status: status),
           CalendarBanner(window: window),
           Expanded(

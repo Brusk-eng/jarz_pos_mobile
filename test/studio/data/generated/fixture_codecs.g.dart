@@ -275,6 +275,10 @@ fixtureCodecs = {
     parse: (d) => StudioPiece.fromJson(Map<String, dynamic>.from(d as Map)),
     toJson: (v) => (v as dynamic).toJson(),
   ),
+  'pieces.ready': (
+    parse: (d) => ReadyView.fromJson(Map<String, dynamic>.from(d as Map)),
+    toJson: (v) => (v as dynamic).toJson(),
+  ),
   'pieces.this_week': (
     parse: (d) => ThisWeek.fromJson(Map<String, dynamic>.from(d as Map)),
     toJson: (v) => (v as dynamic).toJson(),

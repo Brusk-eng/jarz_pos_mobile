@@ -3,11 +3,15 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/network/studio_api.dart';
 import '../../../data/models/studio_models.dart';
 import '../../../data/paging.dart';
+import '../../../shared/hide_stories.dart';
 import '../../settings/data/tiktok_repository.dart' show tiktokMethodPrefix;
 
 class CalendarRepository {
-  CalendarRepository(this._api);
+  CalendarRepository(this._api, {this.excludeFormat});
   final StudioApi _api;
+
+  /// `story` while Hide stories is on: story posts are left out of [range].
+  final String? excludeFormat;
 
   /// [from] and [to] are dates (`2026-11-23`), at most 92 days apart.
   Future<CalendarRange> range(
@@ -18,6 +22,7 @@ class CalendarRepository {
     String? assignee,
     String? modifiedSince,
   }) => _api.calendarRange(
+    excludeFormat: excludeFormat,
     from: from,
     to: to,
     channel: channel,
@@ -125,7 +130,10 @@ class CalendarRepository {
 }
 
 final calendarRepositoryProvider = Provider<CalendarRepository>(
-  (ref) => CalendarRepository(ref.watch(studioApiProvider)),
+  (ref) => CalendarRepository(
+    ref.watch(studioApiProvider),
+    excludeFormat: ref.watch(excludeFormatProvider),
+  ),
 );
 
 /// A calendar window: `(from, to)` as dates.

@@ -3,11 +3,16 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/network/studio_api.dart';
 import '../../../data/models/studio_models.dart';
 import '../../../data/paging.dart';
+import '../../../shared/hide_stories.dart';
 
 /// Raw material and consent (group `assets`), plus uploads (group `media`).
 class AssetsRepository {
-  AssetsRepository(this._api);
+  AssetsRepository(this._api, {this.excludeFormat});
   final StudioApi _api;
+
+  /// `story` while Hide stories is on: the Library leaves Story frame and
+  /// Story photo files out.
+  final String? excludeFormat;
 
   Future<StudioAssetPage> list({
     String? kind,
@@ -17,7 +22,14 @@ class AssetsRepository {
     String? consent,
     String? q,
     String? after,
+    String? excludeKind,
+    String? excludeStatus,
+    bool? used,
   }) => _api.assetsList(
+    excludeFormat: excludeFormat,
+    excludeKind: excludeKind,
+    excludeStatus: excludeStatus,
+    used: used,
     kind: kind,
     category: category,
     flavourId: flavourId,
@@ -140,7 +152,10 @@ class AssetsRepository {
 }
 
 final assetsRepositoryProvider = Provider<AssetsRepository>(
-  (ref) => AssetsRepository(ref.watch(studioApiProvider)),
+  (ref) => AssetsRepository(
+    ref.watch(studioApiProvider),
+    excludeFormat: ref.watch(excludeFormatProvider),
+  ),
 );
 
 /// Asset filters, as wire values (null = no filter).

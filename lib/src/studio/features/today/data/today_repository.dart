@@ -3,13 +3,17 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/network/studio_api.dart';
 import '../../../data/models/studio_models.dart';
 import '../../../data/paging.dart';
+import '../../../shared/hide_stories.dart';
 
 class TodayRepository {
-  TodayRepository(this._api);
+  TodayRepository(this._api, {this.excludeFormat});
   final StudioApi _api;
 
+  /// `story` while Hide stories is on: Today's lines and counts leave stories out.
+  final String? excludeFormat;
+
   Future<TodayView> today({String? date, String? asKey}) =>
-      _api.todayGet(date: date, asValue: asKey);
+      _api.todayGet(date: date, asValue: asKey, excludeFormat: excludeFormat);
 
   Future<StudioTaskPage> tasks({
     String? assignee,
@@ -73,7 +77,10 @@ class TodayRepository {
 }
 
 final todayRepositoryProvider = Provider<TodayRepository>(
-  (ref) => TodayRepository(ref.watch(studioApiProvider)),
+  (ref) => TodayRepository(
+    ref.watch(studioApiProvider),
+    excludeFormat: ref.watch(excludeFormatProvider),
+  ),
 );
 
 /// What waits on this person today (blocks already in the role's order).

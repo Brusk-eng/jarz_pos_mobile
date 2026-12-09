@@ -19,6 +19,10 @@ mixin StudioApiAssets on StudioApiCore {
     bool? includeHidden,
     int? limit,
     String? after,
+    String? excludeFormat,
+    String? excludeKind,
+    String? excludeStatus,
+    bool? used,
   }) async {
     final d = await call(
       'jarz_social.api.studio.assets.list',
@@ -33,6 +37,10 @@ mixin StudioApiAssets on StudioApiCore {
         if (includeHidden != null) 'include_hidden': includeHidden,
         if (limit != null) 'limit': limit,
         if (after != null) 'after': after,
+        if (excludeFormat != null) 'exclude_format': excludeFormat,
+        if (excludeKind != null) 'exclude_kind': excludeKind,
+        if (excludeStatus != null) 'exclude_status': excludeStatus,
+        if (used != null) 'used': used,
       },
       get: true,
     );

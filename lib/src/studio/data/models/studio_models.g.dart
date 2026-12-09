@@ -1452,6 +1452,56 @@ Map<String, dynamic> _$$WeekGroupImplToJson(_$WeekGroupImpl instance) =>
       'shots': instance.shots.map((e) => e.toJson()).toList(),
     };
 
+_$ReadyPiecesImpl _$$ReadyPiecesImplFromJson(Map<String, dynamic> json) =>
+    _$ReadyPiecesImpl(
+      count: (json['count'] as num).toInt(),
+      items: (json['items'] as List<dynamic>)
+          .map((e) => PieceSummary.fromJson(e as Map<String, dynamic>))
+          .toList(),
+    );
+
+Map<String, dynamic> _$$ReadyPiecesImplToJson(_$ReadyPiecesImpl instance) =>
+    <String, dynamic>{
+      'count': instance.count,
+      'items': instance.items.map((e) => e.toJson()).toList(),
+    };
+
+_$ReadyPostsImpl _$$ReadyPostsImplFromJson(Map<String, dynamic> json) =>
+    _$ReadyPostsImpl(
+      count: (json['count'] as num).toInt(),
+      items: (json['items'] as List<dynamic>)
+          .map((e) => PostSummary.fromJson(e as Map<String, dynamic>))
+          .toList(),
+    );
+
+Map<String, dynamic> _$$ReadyPostsImplToJson(_$ReadyPostsImpl instance) =>
+    <String, dynamic>{
+      'count': instance.count,
+      'items': instance.items.map((e) => e.toJson()).toList(),
+    };
+
+_$ReadyViewImpl _$$ReadyViewImplFromJson(Map<String, dynamic> json) =>
+    _$ReadyViewImpl(
+      ready: ReadyPieces.fromJson(json['ready'] as Map<String, dynamic>),
+      waiting: ReadyPieces.fromJson(json['waiting'] as Map<String, dynamic>),
+      next14: ReadyPosts.fromJson(json['next14'] as Map<String, dynamic>),
+      excludeFormat: (json['exclude_format'] as List<dynamic>)
+          .map((e) => e as String)
+          .toList(),
+      from: json['from'] as String,
+      to: json['to'] as String,
+    );
+
+Map<String, dynamic> _$$ReadyViewImplToJson(_$ReadyViewImpl instance) =>
+    <String, dynamic>{
+      'ready': instance.ready.toJson(),
+      'waiting': instance.waiting.toJson(),
+      'next14': instance.next14.toJson(),
+      'exclude_format': instance.excludeFormat,
+      'from': instance.from,
+      'to': instance.to,
+    };
+
 _$ThisWeekImpl _$$ThisWeekImplFromJson(Map<String, dynamic> json) =>
     _$ThisWeekImpl(
       weekStart: json['week_start'] as String,

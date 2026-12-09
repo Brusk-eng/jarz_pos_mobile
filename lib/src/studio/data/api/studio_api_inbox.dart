@@ -8,8 +8,12 @@ import 'studio_api_base.dart';
 /// (real or fake) is all an implementation needs.
 mixin StudioApiInbox on StudioApiCore {
   /// `inbox.counts` (GET).
-  Future<InboxCounts> inboxCounts() async {
-    final d = await call('jarz_social.api.studio.inbox.counts', get: true);
+  Future<InboxCounts> inboxCounts({String? excludeFormat}) async {
+    final d = await call(
+      'jarz_social.api.studio.inbox.counts',
+      params: {if (excludeFormat != null) 'exclude_format': excludeFormat},
+      get: true,
+    );
     return InboxCounts.fromJson(Map<String, dynamic>.from(d as Map));
   }
 
@@ -18,6 +22,7 @@ mixin StudioApiInbox on StudioApiCore {
     int? limit,
     String? after,
     String? scope,
+    String? excludeFormat,
   }) async {
     final d = await call(
       'jarz_social.api.studio.inbox.to_approve',
@@ -25,6 +30,7 @@ mixin StudioApiInbox on StudioApiCore {
         if (limit != null) 'limit': limit,
         if (after != null) 'after': after,
         if (scope != null) 'scope': scope,
+        if (excludeFormat != null) 'exclude_format': excludeFormat,
       },
       get: true,
     );
@@ -36,6 +42,7 @@ mixin StudioApiInbox on StudioApiCore {
     int? limit,
     String? after,
     String? kind,
+    String? excludeFormat,
   }) async {
     final d = await call(
       'jarz_social.api.studio.inbox.to_rate',
@@ -43,6 +50,7 @@ mixin StudioApiInbox on StudioApiCore {
         if (limit != null) 'limit': limit,
         if (after != null) 'after': after,
         if (kind != null) 'kind': kind,
+        if (excludeFormat != null) 'exclude_format': excludeFormat,
       },
       get: true,
     );

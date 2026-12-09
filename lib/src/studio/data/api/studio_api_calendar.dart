@@ -15,6 +15,7 @@ mixin StudioApiCalendar on StudioApiCore {
     String? status,
     String? assignee,
     String? modifiedSince,
+    String? excludeFormat,
   }) async {
     final d = await call(
       'jarz_social.api.studio.calendar.range',
@@ -25,6 +26,7 @@ mixin StudioApiCalendar on StudioApiCore {
         if (status != null) 'status': status,
         if (assignee != null) 'assignee': assignee,
         if (modifiedSince != null) 'modified_since': modifiedSince,
+        if (excludeFormat != null) 'exclude_format': excludeFormat,
       },
       get: true,
     );

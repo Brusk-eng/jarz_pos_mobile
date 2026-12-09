@@ -3,11 +3,16 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/network/studio_api.dart';
 import '../../../data/models/studio_models.dart';
 import '../../../data/paging.dart';
+import '../../../shared/hide_stories.dart';
 import '../state/piece_filters.dart';
 
 class PiecesRepository {
-  PiecesRepository(this._api);
+  PiecesRepository(this._api, {this.excludeFormat});
   final StudioApi _api;
+
+  /// `story` while the Hide stories switch is on: the server leaves those
+  /// formats out of the board, the list, This week and Ready.
+  final String? excludeFormat;
 
   Future<PieceBoard> board({
     String? assignee,
@@ -26,6 +31,7 @@ class PiecesRepository {
     bool? needsVerdict,
     String? sort,
   }) => _api.piecesBoard(
+    excludeFormat: excludeFormat,
     batch: batch,
     week: week,
     verdict: verdict,
@@ -59,6 +65,7 @@ class PiecesRepository {
     String? sort,
     String? after,
   }) => _api.piecesList(
+    excludeFormat: excludeFormat,
     situation: situation,
     batch: batch,
     week: week,
@@ -76,7 +83,14 @@ class PiecesRepository {
   );
 
   Future<ThisWeek> thisWeek({String? weekStart}) =>
-      _api.piecesThisWeek(weekStart: weekStart);
+      _api.piecesThisWeek(weekStart: weekStart, excludeFormat: excludeFormat);
+
+  /// The Ready view: ready to use, waiting for the founder's tap, next 14 days.
+  /// [countsOnly] leaves the items out (the card on Today).
+  Future<ReadyView> ready({bool countsOnly = false}) => _api.piecesReady(
+    excludeFormat: excludeFormat,
+    countsOnly: countsOnly ? true : null,
+  );
 
   Future<StudioPiece> get(String id) => _api.piecesGet(pieceId: id);
 
@@ -175,7 +189,10 @@ class PiecesRepository {
 }
 
 final piecesRepositoryProvider = Provider<PiecesRepository>(
-  (ref) => PiecesRepository(ref.watch(studioApiProvider)),
+  (ref) => PiecesRepository(
+    ref.watch(studioApiProvider),
+    excludeFormat: ref.watch(excludeFormatProvider),
+  ),
 );
 
 /// The stage board. Invalidate after a move.
@@ -202,6 +219,16 @@ final pieceBoardProvider = FutureProvider.autoDispose<PieceBoard>((ref) {
 
 final thisWeekProvider = FutureProvider.autoDispose<ThisWeek>(
   (ref) => ref.watch(piecesRepositoryProvider).thisWeek(),
+);
+
+/// The Ready view's three sections. Read again when the switch moves.
+final readyViewProvider = FutureProvider.autoDispose<ReadyView>(
+  (ref) => ref.watch(piecesRepositoryProvider).ready(),
+);
+
+/// Only the three numbers (the one-line card on Today).
+final readyCountsProvider = FutureProvider.autoDispose<ReadyView>(
+  (ref) => ref.watch(piecesRepositoryProvider).ready(countsOnly: true),
 );
 
 /// Stage filter for the flat piece list (wire value, e.g. `In review`).

@@ -34,6 +34,8 @@ import '../state/today_state.dart';
 import 'task_form.dart';
 import 'today_strings.dart';
 import '../../../shared/studio_error_text.dart';
+import '../../../shared/hide_stories.dart';
+import '../../pieces/presentation/ready_card.dart';
 
 /// Whether the person may add tasks. The contract has no flag for it (only
 /// the founder and the marketing lead may call `today.task_create`), so this
@@ -84,7 +86,7 @@ class TodayBody extends ConsumerWidget {
         v.blocks.every((b) => b.lines.every((l) => hidden.contains(l.id))) &&
         (other || (tasks.valueOrNull?.items.isEmpty ?? false));
 
-    return StudioAsyncView<TodayView>(
+    final lines = StudioAsyncView<TodayView>(
       value: value,
       onRetry: () => ref.invalidate(todayProvider),
       isEmpty: nothing,
@@ -162,6 +164,15 @@ class TodayBody extends ConsumerWidget {
                 ],
               ),
             ),
+    );
+    // The Hide stories chip and the Ready count card sit above the day's
+    // lines, on the phone and on the wide page alike.
+    return Column(
+      children: [
+        const HideStoriesChip(),
+        if (!other) const ReadyCountCard(),
+        Expanded(child: lines),
+      ],
     );
   }
 }

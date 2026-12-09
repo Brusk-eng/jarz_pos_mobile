@@ -26,6 +26,16 @@ class PiecesStrings {
   String get viewBoard => tr('Board', 'اللوحة');
   String get viewWeek => tr('This week', 'الأسبوع ده');
   String get viewList => tr('List', 'القايمة');
+  String get viewReady => tr('Ready', 'جاهز');
+  String get readyToUse => tr('Ready to use', 'جاهز للاستخدام');
+  String get waitingForTap => tr('Waiting for your tap', 'مستني موافقتك');
+  String get next14Days => tr('Next 14 days', 'الـ 14 يوم الجايين');
+  String get readyNothing =>
+      tr('Nothing here right now.', 'مفيش حاجة هنا دلوقتي.');
+  String readyCard(int ready, int waiting) => tr(
+    'Ready to use: $ready · Waiting for you: $waiting',
+    'جاهز للاستخدام: $ready · مستنيك: $waiting',
+  );
   String get parkedShelf => tr('Parked', 'مؤجّلة');
   String get newPiece => tr('New piece', 'قطعة جديدة');
   String get emptyColumn =>

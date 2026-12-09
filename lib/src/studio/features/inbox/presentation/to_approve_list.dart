@@ -1,3 +1,4 @@
+import '../../../shared/hide_stories.dart';
 import '../../../shared/layout/studio_layout.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -149,6 +150,7 @@ class _ToApproveListState extends ConsumerState<ToApproveList> {
     final s = ApprovalsStrings.of(context);
     return Column(
       children: [
+        const HideStoriesChip(),
         Padding(
           padding: const EdgeInsets.fromLTRB(
             StudioSpacing.gutter,
