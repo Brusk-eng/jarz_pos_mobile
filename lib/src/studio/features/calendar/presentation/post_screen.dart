@@ -277,6 +277,11 @@ class _PostScreenState extends ConsumerState<PostScreen> {
 
 // --------------------------------------------------------------- sections
 
+/// Every story frame's media, in frame order, skipping frames with none.
+List<StudioMedia> _frameMedia(SocialPost post) => [
+  for (final f in post.frames) ?f.asset.media,
+];
+
 class _Creative extends StatelessWidget {
   const _Creative({required this.post});
   final SocialPost post;
@@ -284,7 +289,14 @@ class _Creative extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = CalendarStrings.of(context);
-    final media = post.files.isNotEmpty ? post.files : [?post.thumb];
+    // A story's files come as frames (the server sends `files: []`), so show
+    // every frame's media rather than the single thumb.
+    final frameMedia = _frameMedia(post);
+    final media = post.files.isNotEmpty
+        ? post.files
+        : frameMedia.isNotEmpty
+        ? frameMedia
+        : [?post.thumb];
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -352,6 +364,13 @@ class _Frames extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = CalendarStrings.of(context);
     final canSet = post.actions.contains('frame_set');
+    final media = _frameMedia(post);
+    // Each frame's index into [media] (frames without media are skipped).
+    final mediaIndex = <int, int>{};
+    var next = 0;
+    for (final f in post.frames) {
+      mediaIndex[f.position] = f.asset.media == null ? -1 : next++;
+    }
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -402,11 +421,10 @@ class _Frames extends StatelessWidget {
               child: Row(
                 key: ValueKey('frame-${f.position}'),
                 children: [
-                  StudioThumb(
-                    media: f.asset.media,
-                    width: 44,
-                    height: 70,
-                    radius: BorderRadius.circular(StudioRadii.sm),
+                  _FrameThumb(
+                    frame: f,
+                    media: media,
+                    index: mediaIndex[f.position] ?? -1,
                   ),
                   const SizedBox(width: StudioSpacing.md),
                   Expanded(
@@ -461,6 +479,46 @@ class _Frames extends StatelessWidget {
             ),
           ),
       ],
+    );
+  }
+}
+
+/// A frame's small thumb. Tapping it opens the viewer at this frame, with every
+/// frame's media so a swipe moves between them; a frame with no media is not
+/// tappable.
+class _FrameThumb extends StatelessWidget {
+  const _FrameThumb({
+    required this.frame,
+    required this.media,
+    required this.index,
+  });
+
+  final StoryFrame frame;
+  final List<StudioMedia> media;
+
+  /// This frame's place in [media]; -1 when it has none.
+  final int index;
+
+  @override
+  Widget build(BuildContext context) {
+    final thumb = StudioThumb(
+      media: frame.asset.media,
+      width: 44,
+      height: 70,
+      radius: BorderRadius.circular(StudioRadii.sm),
+    );
+    if (frame.asset.media == null || index < 0) return thumb;
+    final n = frame.position;
+    return Semantics(
+      button: true,
+      label: context.tr('Open frame $n', 'افتح الفريم $n'),
+      child: InkWell(
+        key: ValueKey('frame-thumb-$n'),
+        borderRadius: BorderRadius.circular(StudioRadii.sm),
+        onTap: () =>
+            openStudioMediaViewer(context, items: media, initialIndex: index),
+        child: thumb,
+      ),
     );
   }
 }

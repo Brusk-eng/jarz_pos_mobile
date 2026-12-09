@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:jarz_pos/src/studio/data/fake/fake_studio_api.dart';
 import 'package:jarz_pos/src/studio/data/fake/studio_fixtures.g.dart';
+import 'package:jarz_pos/src/studio/shared/media/studio_media_viewer.dart';
 
 import '../pieces/harness.dart';
 
@@ -401,6 +402,87 @@ void main() {
       );
       await _scrollTo(tester, find.byKey(ValueKey('frame-$pos')));
       expect(find.byKey(ValueKey('frame-posted-$pos')), findsNothing);
+    });
+    List storyFrames() =>
+        (jsonDecode(studioFixtures['calendar.frame_set']!) as Map)['frames']
+            as List;
+
+    Map<String, void Function(dynamic)> story(List frames) => {
+      'calendar.post_get': (j) {
+        (j as Map)['files'] = [];
+        j['frames'] = frames;
+        j['actions'] = ['frame_set'];
+      },
+    };
+
+    testWidgets('tapping frame 2 opens the viewer at frame 2', (tester) async {
+      final frames = storyFrames();
+      expect(frames.length, greaterThanOrEqualTo(2));
+      final h = await pumpFeature(
+        tester,
+        location: _path,
+        height: 3000,
+        fixtures: patchedFixtures(story(frames)),
+      );
+      final thumb = find.byKey(const ValueKey('frame-thumb-2'));
+      await _scrollTo(tester, thumb);
+      final sem = tester.widget<Semantics>(
+        find.ancestor(of: thumb, matching: find.byType(Semantics)).first,
+      );
+      expect(sem.properties.label, 'Open frame 2');
+      expect(sem.properties.button, isTrue);
+      await tester.tap(thumb);
+      await tester.pumpAndSettle();
+      final viewer = tester.widget<StudioMediaViewer>(
+        find.byType(StudioMediaViewer),
+      );
+      expect(viewer.initialIndex, 1);
+      expect(viewer.items, hasLength(frames.length));
+      expect(find.text('2 of ${frames.length}'), findsOneWidget);
+      expect(h.api.calls, isNot(contains('calendar.frame_set')));
+    });
+
+    testWidgets('a frame with no media is not tappable and is skipped', (
+      tester,
+    ) async {
+      final frames = storyFrames();
+      (frames.first as Map)['asset']['media'] = null;
+      await pumpFeature(
+        tester,
+        location: _path,
+        height: 3000,
+        fixtures: patchedFixtures(story(frames)),
+      );
+      await _scrollTo(tester, find.byKey(const ValueKey('frame-2')));
+      expect(find.byKey(const ValueKey('frame-thumb-1')), findsNothing);
+      await tester.tap(find.byKey(const ValueKey('frame-thumb-2')));
+      await tester.pumpAndSettle();
+      final viewer = tester.widget<StudioMediaViewer>(
+        find.byType(StudioMediaViewer),
+      );
+      expect(viewer.initialIndex, 0);
+      expect(viewer.items, hasLength(frames.length - 1));
+    });
+
+    testWidgets('a story post shows every frame in the Creative strip', (
+      tester,
+    ) async {
+      final frames = storyFrames();
+      await pumpFeature(
+        tester,
+        location: _path,
+        height: 3000,
+        fixtures: patchedFixtures(story(frames)),
+      );
+      // Before, a story showed only its single thumb (creative-0).
+      expect(find.byKey(const ValueKey('creative-1')), findsOneWidget);
+      await tester.tap(find.byKey(const ValueKey('creative-1')));
+      await tester.pumpAndSettle();
+      final viewer = tester.widget<StudioMediaViewer>(
+        find.byType(StudioMediaViewer),
+      );
+      expect(viewer.items, hasLength(frames.length));
+      expect(viewer.initialIndex, 1);
     });
   });
 }
