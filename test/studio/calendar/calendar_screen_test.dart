@@ -27,6 +27,9 @@ void main() {
       .where((p) => (p['slot_time'] as String).compareTo('2026-11-28') < 0)
       .toList();
 
+  bool published(Map<String, dynamic> p) => p['status'] == 'Published';
+  final unposted = inWeek.where((p) => !published(p)).toList();
+
   group('Calendar: week', () {
     testWidgets('opens on the week that holds today, Saturday to Friday', (
       tester,
@@ -42,6 +45,11 @@ void main() {
       tester,
     ) async {
       await pumpFeature(tester, location: '/calendar', height: 4000);
+      // What already went out is folded into one "N posted" chip a day.
+      expect(_tiles(), unposted.length);
+      expect(find.byKey(const ValueKey('posted-group-calendar')), findsWidgets);
+      await tester.tap(find.byKey(const ValueKey('posted-group-calendar')).first);
+      await tester.pumpAndSettle();
       expect(_tiles(), inWeek.length);
       final first = inWeek.first;
       expect(find.byKey(ValueKey('post-tile-${first['id']}')), findsOneWidget);
@@ -71,8 +79,8 @@ void main() {
 
     testWidgets('filter by channel keeps only that channel', (tester) async {
       await pumpFeature(tester, location: '/calendar', height: 4000);
-      final channel = inWeek.first['channel'] as String;
-      final expected = inWeek.where((p) => p['channel'] == channel).length;
+      final channel = unposted.first['channel'] as String;
+      final expected = unposted.where((p) => p['channel'] == channel).length;
       await tester.tap(find.byKey(const ValueKey('calendar-filter')));
       await tester.pumpAndSettle();
       await tester.tap(find.byKey(ValueKey('channel-$channel')));
@@ -80,7 +88,7 @@ void main() {
       expect(_tiles(), expected);
       await tester.tap(find.byKey(const ValueKey('channel-all')));
       await tester.pumpAndSettle();
-      expect(_tiles(), inWeek.length);
+      expect(_tiles(), unposted.length);
     });
 
     testWidgets('a quiet day says nothing is planned', (tester) async {
@@ -90,7 +98,7 @@ void main() {
 
     testWidgets('tapping a post opens it', (tester) async {
       final h = await pumpFeature(tester, location: '/calendar', height: 4000);
-      final id = inWeek.first['id'];
+      final id = unposted.first['id'];
       await tester.tap(find.byKey(ValueKey('post-tile-$id')));
       await tester.pumpAndSettle();
       expect(locationOf(h), '/calendar/post/$id');

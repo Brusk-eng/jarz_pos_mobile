@@ -30,9 +30,9 @@ void main() {
         expect(await caps('founder'), (
           refs: true,
           settings: true,
-          queue: true,
+          queue: false,
         ));
-        expect(await caps('lead'), (refs: true, settings: false, queue: false));
+        expect(await caps('lead'), (refs: true, settings: false, queue: true));
         expect(await caps('creator'), (
           refs: false,
           settings: false,

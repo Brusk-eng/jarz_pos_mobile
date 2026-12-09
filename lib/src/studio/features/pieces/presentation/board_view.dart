@@ -9,7 +9,9 @@ import '../../../core/router/studio_screen.dart';
 import '../../../core/theme/studio_tokens.dart';
 import '../../../data/models/studio_enums.dart';
 import '../../../data/models/studio_models.dart';
+import '../../../shared/posted_group.dart';
 import '../../../shared/studio_async_view.dart';
+import '../../../shared/studio_tr.dart';
 import '../data/pieces_repository.dart';
 import '../pieces_strings.dart';
 import '../state/piece_filters.dart';
@@ -18,6 +20,14 @@ import 'piece_widgets.dart';
 /// The narrowest a board column gets on a wide window; below it the board
 /// scrolls sideways instead of squeezing the cards.
 const double _minColumnWidth = 220;
+
+/// A folded Posted or Read column: just its header and count.
+const double _foldedColumnWidth = 64;
+
+/// The fold key of a board column: Posted and Read fold on their own.
+String _foldKey(_BoardPage p) => 'board.${p.keyName}';
+
+bool _foldable(_BoardPage p) => isPostedStage(p.stage);
 
 /// One entry of the board: a stage, or the Parked shelf at the end.
 class _BoardPage {
@@ -64,6 +74,9 @@ class _PiecesBoardViewState extends ConsumerState<PiecesBoardView> {
     final board = ref.watch(pieceBoardProvider);
     final parked = ref.watch(parkedPiecesProvider);
     final copy = t.screen(StudioScreen.pieces);
+    final expanded = ref.watch(expandedGroupsProvider);
+    bool folded(_BoardPage p) =>
+        _foldable(p) && !expanded.contains(_foldKey(p));
 
     return StudioAsyncView<PieceBoard>(
       value: board,
@@ -97,11 +110,20 @@ class _PiecesBoardViewState extends ConsumerState<PiecesBoardView> {
             if (context.isWideScreen) {
               // The columns share the width; only when each would get less
               // than [_minColumnWidth] do they keep that width and scroll.
+              final foldedCount = pages.where(folded).length;
+              final openCount = pages.length - foldedCount;
               final inner = box.maxWidth - 2 * StudioSpacing.gutter;
               final gaps = StudioSpacing.md * (pages.length - 1);
-              final fits = (inner - gaps) / pages.length >= _minColumnWidth;
-              Widget column(_BoardPage p) =>
-                  _BoardColumn(page: p, showHeader: true);
+              final fits =
+                  (inner - gaps - foldedCount * _foldedColumnWidth) /
+                      openCount >=
+                  _minColumnWidth;
+              Widget column(_BoardPage p) => _BoardColumn(
+                page: p,
+                showHeader: true,
+                folded: folded(p),
+                wide: true,
+              );
               if (fits) {
                 return Padding(
                   key: const ValueKey('board-wide'),
@@ -110,7 +132,10 @@ class _PiecesBoardViewState extends ConsumerState<PiecesBoardView> {
                     children: [
                       for (final (i, p) in pages.indexed) ...[
                         if (i > 0) const SizedBox(width: StudioSpacing.md),
-                        Expanded(child: column(p)),
+                        if (folded(p))
+                          SizedBox(width: _foldedColumnWidth, child: column(p))
+                        else
+                          Expanded(child: column(p)),
                       ],
                     ],
                   ),
@@ -123,7 +148,7 @@ class _PiecesBoardViewState extends ConsumerState<PiecesBoardView> {
                 children: [
                   for (final p in pages)
                     SizedBox(
-                      width: _minColumnWidth,
+                      width: folded(p) ? _foldedColumnWidth : _minColumnWidth,
                       child: Padding(
                         padding: const EdgeInsetsDirectional.only(
                           end: StudioSpacing.md,
@@ -178,7 +203,12 @@ class _PiecesBoardViewState extends ConsumerState<PiecesBoardView> {
                       padding: const EdgeInsets.symmetric(
                         horizontal: StudioSpacing.xs,
                       ),
-                      child: _BoardColumn(page: pages[i], showHeader: false),
+                      child: _BoardColumn(
+                        page: pages[i],
+                        showHeader: false,
+                        folded: folded(pages[i]),
+                        wide: false,
+                      ),
                     ),
                   ),
                 ),
@@ -192,10 +222,20 @@ class _PiecesBoardViewState extends ConsumerState<PiecesBoardView> {
 }
 
 class _BoardColumn extends ConsumerStatefulWidget {
-  const _BoardColumn({required this.page, required this.showHeader});
+  const _BoardColumn({
+    required this.page,
+    required this.showHeader,
+    this.folded = false,
+    this.wide = false,
+  });
 
   final _BoardPage page;
   final bool showHeader;
+
+  /// A Posted or Read column the person has not opened: a narrow header on a
+  /// wide screen, one tap-to-open line on a phone.
+  final bool folded;
+  final bool wide;
 
   @override
   ConsumerState<_BoardColumn> createState() => _BoardColumnState();
@@ -265,6 +305,42 @@ class _BoardColumnState extends ConsumerState<_BoardColumn> {
       ...p.items,
       ..._more.where((m) => !p.items.any((x) => x.id == m.id)),
     ];
+    final foldLabel = '${p.label} · ${p.count}';
+    void toggleFold() =>
+        ref.read(expandedGroupsProvider.notifier).toggle(_foldKey(p));
+    if (widget.folded) {
+      final label = Text(
+        foldLabel,
+        style: Theme.of(
+          context,
+        ).textTheme.titleSmall?.copyWith(color: StudioColors.plumMuted),
+      );
+      return InkWell(
+        key: ValueKey('board-fold-${p.keyName}'),
+        onTap: toggleFold,
+        child: widget.wide
+            ? Padding(
+                padding: const EdgeInsets.symmetric(vertical: StudioSpacing.sm),
+                child: Column(
+                  children: [
+                    const Icon(Icons.chevron_right, size: 20),
+                    const SizedBox(height: StudioSpacing.sm),
+                    Expanded(child: RotatedBox(quarterTurns: 1, child: label)),
+                  ],
+                ),
+              )
+            : Padding(
+                padding: const EdgeInsets.all(StudioSpacing.md),
+                child: Row(
+                  children: [
+                    const Icon(Icons.chevron_right, size: 20),
+                    const SizedBox(width: StudioSpacing.xs),
+                    label,
+                  ],
+                ),
+              ),
+      );
+    }
     return Column(
       key: ValueKey('board-column-${p.keyName}'),
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -272,10 +348,24 @@ class _BoardColumnState extends ConsumerState<_BoardColumn> {
         if (widget.showHeader)
           Padding(
             padding: const EdgeInsets.symmetric(vertical: StudioSpacing.sm),
-            child: Text(
-              '${p.label} (${p.count})',
-              style: Theme.of(context).textTheme.titleSmall,
-            ),
+            child: _foldable(p)
+                ? InkWell(
+                    key: ValueKey('board-unfold-${p.keyName}'),
+                    onTap: toggleFold,
+                    child: Row(
+                      children: [
+                        const Icon(Icons.expand_more, size: 20),
+                        Text(
+                          '${p.label} (${p.count})',
+                          style: Theme.of(context).textTheme.titleSmall,
+                        ),
+                      ],
+                    ),
+                  )
+                : Text(
+                    '${p.label} (${p.count})',
+                    style: Theme.of(context).textTheme.titleSmall,
+                  ),
           ),
         Expanded(
           child: shown.isEmpty
@@ -294,6 +384,16 @@ class _BoardColumnState extends ConsumerState<_BoardColumn> {
                     StudioSpacing.xl,
                   ),
                   children: [
+                    if (_foldable(p) && !widget.showHeader)
+                      Align(
+                        alignment: AlignmentDirectional.centerStart,
+                        child: TextButton.icon(
+                          key: ValueKey('board-unfold-${p.keyName}'),
+                          onPressed: toggleFold,
+                          icon: const Icon(Icons.expand_less, size: 18),
+                          label: Text(context.tr('Fold', 'اقفل')),
+                        ),
+                      ),
                     for (final piece in shown)
                       PieceCard(
                         piece: piece,

@@ -22,8 +22,14 @@ extension MeProfileX on MeProfile {
   bool get canManageMoments =>
       primaryRole == StudioRole.founder || primaryRole == StudioRole.lead;
 
-  /// Adding a version to the paid queue is the founder's write.
-  bool get canAddToPaidQueue => isFounder;
+  /// Running the paid ads (rounds, the queue, ad states, budget steps) is the
+  /// marketing lead's since 10 Dec 2026; the founder reads what ran and steers
+  /// the creative. The server lets both write; the app shows the founder paid
+  /// read-only.
+  bool get runsPaid => roles.contains(StudioRole.lead.frappeName);
+
+  /// Adding a version to the paid queue is the lead's write.
+  bool get canAddToPaidQueue => runsPaid;
 
   /// Settings can be changed by the founder; everyone else reads them.
   bool get canEditSettings => isFounder;

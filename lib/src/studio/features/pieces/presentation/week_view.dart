@@ -6,6 +6,7 @@ import 'package:go_router/go_router.dart';
 import '../../../core/theme/studio_tokens.dart';
 import '../../../data/models/studio_enums.dart';
 import '../../../data/models/studio_models.dart';
+import '../../../shared/posted_group.dart';
 import '../../../shared/studio_async_view.dart';
 import '../../calendar/presentation/calendar_widgets.dart';
 import '../../calendar/state/cairo_format.dart';
@@ -85,8 +86,23 @@ class _WeekGroupBlock extends StatelessWidget {
           child: Text(name, style: Theme.of(context).textTheme.titleMedium),
         ),
         for (final p in group.pieces)
-          PieceCard(piece: p, onTap: () => context.push('/pieces/${p.id}')),
-        for (final p in group.posts) PostTile(post: p, showDate: true),
+          if (!isPostedPiece(p))
+            PieceCard(piece: p, onTap: () => context.push('/pieces/${p.id}')),
+        for (final p in group.posts)
+          if (!isPublishedPost(p)) PostTile(post: p, showDate: true),
+        // What already went out is folded under "Posted · N".
+        PostedGroup(
+          groupKey: 'week',
+          count:
+              group.pieces.where(isPostedPiece).length +
+              group.posts.where(isPublishedPost).length,
+          children: [
+            for (final p in group.pieces.where(isPostedPiece))
+              PieceCard(piece: p, onTap: () => context.push('/pieces/${p.id}')),
+            for (final p in group.posts.where(isPublishedPost))
+              PostTile(post: p, showDate: true),
+          ],
+        ),
         // Tasks and shots are not pieces: their own group below the pieces.
         if (group.shots.isNotEmpty || group.tasks.isNotEmpty)
           Padding(

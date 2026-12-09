@@ -21,8 +21,9 @@ Future<ProviderContainer> _app(
   bool firstLogin = false,
   String locale = 'en',
   FakeStudioApi? api,
+  double height = 1600,
 }) async {
-  usePhone(tester, height: 1600);
+  usePhone(tester, height: height);
   final fake =
       api ??
       FakeStudioApi(
@@ -94,7 +95,7 @@ void main() {
     testWidgets('a task added on Today is in the list with its own text', (
       tester,
     ) async {
-      await _app(tester, role: 'lead');
+      await _app(tester, role: 'lead', height: 2400);
       await tester.tap(find.byKey(const ValueKey('task-add')));
       await tester.pumpAndSettle();
       await tester.enterText(
@@ -109,7 +110,7 @@ void main() {
     testWidgets('setting an ad state moves the round counters at once', (
       tester,
     ) async {
-      final c = await _app(tester);
+      final c = await _app(tester, role: 'lead');
       await goTo(tester, c, '/more/paid/rounds/R2b');
       expect(find.textContaining('Testing 1'), findsWidgets);
       await tester.tap(find.byKey(const ValueKey('set-state-AD-00013')));
@@ -144,7 +145,15 @@ void main() {
     testWidgets('opens the form that files that read, not the post', (
       tester,
     ) async {
-      final c = await _app(tester);
+      final c = await _app(tester, height: 2400);
+      // The reads wait on posts that already went out: folded by default.
+      await tester.scrollUntilVisible(
+        find.byKey(const ValueKey('posted-group-today.reads')),
+        300,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await tester.tap(find.byKey(const ValueKey('posted-group-today.reads')));
+      await tester.pumpAndSettle();
       await tester.scrollUntilVisible(
         find.byKey(const ValueKey('today-line-SP-2026-00190:72h')),
         300,
@@ -165,7 +174,7 @@ void main() {
     testWidgets('says which rule and the numbers; the second button is Set it anyway', (
       tester,
     ) async {
-      final c = await _app(tester);
+      final c = await _app(tester, role: 'lead');
       await goTo(tester, c, '/more/paid/rounds/R2b');
       await tester.tap(find.byKey(const ValueKey('set-state-AD-00013')));
       await tester.pumpAndSettle();
@@ -185,7 +194,11 @@ void main() {
     testWidgets('a state the server refuses shows its message, no override', (
       tester,
     ) async {
-      final api = FakeStudioApi(delay: Duration.zero, textDecisions: true)
+      final api = FakeStudioApi(
+        role: 'lead',
+        delay: Duration.zero,
+        textDecisions: true,
+      )
         ..failNext(
           'paid.ad_set_state',
           'VALIDATION',

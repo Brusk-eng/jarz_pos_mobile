@@ -14,6 +14,7 @@ import '../../../core/theme/studio_tokens.dart';
 import '../../../data/models/studio_enums.dart';
 import '../../../data/models/studio_models.dart';
 import '../../../data/paging.dart';
+import '../../../shared/posted_group.dart';
 import '../../../shared/studio_async_view.dart';
 import '../../settings/data/settings_repository.dart';
 import '../pieces_strings.dart';
@@ -84,6 +85,7 @@ class _PiecesListViewState extends ConsumerState<PiecesListView> {
     final filters = ref.watch(pieceFiltersProvider);
     final list = ref.watch(pieceListProvider);
     final copy = t.screen(StudioScreen.pieces);
+    final foldsPosted = !const {'Posted', 'Read'}.contains(filters.stage);
 
     return Column(
       children: [
@@ -132,8 +134,20 @@ class _PiecesListViewState extends ConsumerState<PiecesListView> {
               key: const ValueKey('piece-list'),
               padding: const EdgeInsets.all(StudioSpacing.gutter),
               children: [
+                // Posted and Read pieces are folded under "Posted · N", unless
+                // the person filtered to one of those stages on purpose.
                 for (final piece in p.items)
-                  PieceCard(piece: piece, onTap: () => open(piece.id)),
+                  if (!foldsPosted || !isPostedPiece(piece))
+                    PieceCard(piece: piece, onTap: () => open(piece.id)),
+                if (foldsPosted)
+                  PostedGroup(
+                    groupKey: 'pieces.list',
+                    count: p.items.where(isPostedPiece).length,
+                    children: [
+                      for (final piece in p.items.where(isPostedPiece))
+                        PieceCard(piece: piece, onTap: () => open(piece.id)),
+                    ],
+                  ),
                 if (p.hasMore)
                   Center(
                     child: TextButton(

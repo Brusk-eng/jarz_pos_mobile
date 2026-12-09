@@ -85,7 +85,7 @@ class HideStoriesChip extends ConsumerWidget {
         size: 16,
       ),
       label: Text(label),
-      visualDensity: VisualDensity.compact,
+      materialTapTargetSize: MaterialTapTargetSize.padded,
       onPressed: () => ref.read(hideStoriesProvider.notifier).set(!hidden),
     );
     return Padding(

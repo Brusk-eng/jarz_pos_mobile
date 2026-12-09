@@ -134,13 +134,10 @@ void main() {
 
     testWidgets('a dense week card is under 90 dp', (tester) async {
       await pumpFeature(tester, location: '/calendar', height: 4000);
-      final tile = find
-          .byWidgetPredicate(
-            (w) =>
-                w.key is ValueKey &&
-                (w.key! as ValueKey).value.toString().startsWith('post-tile-'),
-          )
-          .first;
+      // The week's one published post is folded into a chip; open it.
+      await tester.tap(find.byKey(const ValueKey('posted-group-calendar')).first);
+      await tester.pumpAndSettle();
+      final tile = find.byKey(const ValueKey('post-tile-SP-2026-00190'));
       expect(tester.getSize(tile).height, lessThan(90));
     });
 
