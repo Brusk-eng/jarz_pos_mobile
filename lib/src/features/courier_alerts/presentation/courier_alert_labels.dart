@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import 'package:jarz_pos/l10n/app_localizations.dart';
 import '../data/courier_alert_models.dart';
+import 'courier_alert_location_labels.dart';
 
 /// Severity colours: red for High (act now), amber for Medium, grey for Low.
 Color courierAlertSeverityColor(CourierAlertSeverity severity) {
@@ -71,6 +72,9 @@ String courierAlertTypeLabel(AppLocalizations l10n, String anomalyType) {
       return l10n.courierAlertTypeActionRefused;
     case 'Delivery Code Failed':
       return l10n.courierAlertTypeDeliveryCodeFailed;
+    case customerLocationDiffersType:
+      // Dart-only label (no .arb key) so this ships as an over-the-air patch.
+      return CourierAlertLocationLabels.forLanguage(l10n.localeName).typeName;
     default:
       return anomalyType.isEmpty ? '-' : anomalyType;
   }

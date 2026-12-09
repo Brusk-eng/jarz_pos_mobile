@@ -905,6 +905,8 @@ abstract final class ApiEndpoints {
       '/api/method/jarz_courier.api.alerts.list_alerts';
   static const courierAcknowledgeAlert =
       '/api/method/jarz_courier.api.alerts.acknowledge_alert';
+  static const courierApplyAlertLocation =
+      '/api/method/jarz_courier.api.alerts.apply_alert_location';
   static const courierAlertCounts =
       '/api/method/jarz_courier.api.alerts.get_alert_counts';
   static const courierListCandidates =

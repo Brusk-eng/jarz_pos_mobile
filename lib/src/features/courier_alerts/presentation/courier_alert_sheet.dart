@@ -8,6 +8,7 @@ import '../../user_admin/presentation/widgets/user_admin_widgets.dart';
 import '../data/courier_alert_models.dart';
 import '../data/courier_alerts_repository.dart';
 import 'courier_alert_labels.dart';
+import 'courier_alert_location_card.dart';
 
 /// Opens the alert detail sheet. Resolves to true when the alert was
 /// acknowledged (Reviewed or Dismissed), so the caller refreshes the list.
@@ -164,6 +165,15 @@ class _CourierAlertSheetState extends ConsumerState<CourierAlertSheet> {
               ),
               row(l10n.courierAlertsFieldDetails, alert.details),
               row(l10n.courierAlertsFieldNote, alert.reviewNote),
+              // Courier-reported / far-from-pin spot a manager may adopt.
+              if (alert.canApplyLocation && alert.hasSpot) ...[
+                const SizedBox(height: 8),
+                CourierAlertLocationCard(
+                  alert: alert,
+                  errorText: (e) => userAdminErrorText(context, e),
+                  onApplied: () => Navigator.of(context).pop(true),
+                ),
+              ],
               // The courier's day, scrubbed to the moment of the alert.
               if (_canShowOnMap(alert)) ...[
                 const SizedBox(height: 8),

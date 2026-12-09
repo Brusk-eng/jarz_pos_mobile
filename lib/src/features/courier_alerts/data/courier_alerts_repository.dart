@@ -87,6 +87,17 @@ class CourierAlertsRepository {
     return CourierAlert.fromJson(_asMap(_unwrap(response)));
   }
 
+  /// Saves the alert's delivery spot as the customer address's new pin and
+  /// marks the alert Reviewed. A refusal (not the line-manager tier, already
+  /// applied) propagates as the server's own sentence.
+  Future<void> applyLocation({required String name, String? note}) async {
+    final trimmed = note?.trim() ?? '';
+    await _dio.post(
+      ApiEndpoints.courierApplyAlertLocation,
+      data: {'alert': name, if (trimmed.isNotEmpty) 'notes': trimmed},
+    );
+  }
+
   Future<CourierAlertCounts> getCounts() async {
     final response = await _dio.post(ApiEndpoints.courierAlertCounts, data: {});
     return CourierAlertCounts.fromJson(_asMap(_unwrap(response)));

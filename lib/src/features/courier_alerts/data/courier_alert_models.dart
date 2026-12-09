@@ -4,6 +4,8 @@
 /// oddly typed field degrades to a blank/zero rather than breaking the list.
 library;
 
+import 'package:latlong2/latlong.dart';
+
 enum CourierAlertSeverity { low, medium, high }
 
 enum CourierAlertStatus { open, reviewed, dismissed }
@@ -23,7 +25,11 @@ const knownCourierAnomalyTypes = <String>[
   'Tracking Lost',
   'Action Refused',
   'Delivery Code Failed',
+  customerLocationDiffersType,
 ];
+
+/// Courier says the customer is somewhere other than the saved pin.
+const customerLocationDiffersType = 'Customer Location Differs';
 
 class CourierAlert {
   const CourierAlert({
@@ -40,6 +46,16 @@ class CourierAlert {
     this.run,
     this.details,
     this.reviewNote,
+    this.latitude,
+    this.longitude,
+    this.accuracyM,
+    this.address,
+    this.observed,
+    this.unit,
+    this.pinLatitude,
+    this.pinLongitude,
+    this.pinSource,
+    this.canApplyLocation = false,
   });
 
   /// The Courier Anomaly document name.
@@ -56,6 +72,45 @@ class CourierAlert {
   final String? run;
   final String? details;
   final String? reviewNote;
+
+  /// Where the courier actually was (the proposed customer location).
+  final double? latitude;
+  final double? longitude;
+  final double? accuracyM;
+
+  /// Address document the location would be written to.
+  final String? address;
+
+  /// Distance between the saved pin and the delivery spot, in [unit].
+  final double? observed;
+  final String? unit;
+
+  /// The address's current saved pin, and where that pin came from.
+  final double? pinLatitude;
+  final double? pinLongitude;
+  final String? pinSource;
+
+  /// Server says a manager may apply the delivery spot as the new location.
+  final bool canApplyLocation;
+
+  bool get hasSpot => _validCoord(latitude, longitude);
+  bool get hasPin => _validCoord(pinLatitude, pinLongitude);
+
+  /// Distance between the pin and the spot in metres: the server's figure when
+  /// it is in metres, else computed from the two points.
+  double? get distanceMeters {
+    if (observed != null && (unit ?? 'm').toLowerCase() == 'm') {
+      return observed;
+    }
+    if (hasSpot && hasPin) {
+      return const Distance().as(
+        LengthUnit.Meter,
+        LatLng(pinLatitude!, pinLongitude!),
+        LatLng(latitude!, longitude!),
+      );
+    }
+    return null;
+  }
 
   bool get isOpen => status == CourierAlertStatus.open;
 
@@ -76,6 +131,16 @@ class CourierAlert {
     run: _nullIfBlank(json['run']),
     details: _nullIfBlank(json['details']),
     reviewNote: _nullIfBlank(json['review_note'] ?? json['note']),
+    latitude: _toDouble(json['latitude']),
+    longitude: _toDouble(json['longitude']),
+    accuracyM: _toDouble(json['accuracy_m']),
+    address: _nullIfBlank(json['address']),
+    observed: _toDouble(json['observed']),
+    unit: _nullIfBlank(json['unit']),
+    pinLatitude: _toDouble(json['pin_latitude']),
+    pinLongitude: _toDouble(json['pin_longitude']),
+    pinSource: _nullIfBlank(json['pin_source']),
+    canApplyLocation: _toBool(json['can_apply_location']),
   );
 }
 
@@ -164,3 +229,22 @@ String? _nullIfBlank(dynamic value) {
   final text = value?.toString().trim() ?? '';
   return text.isEmpty ? null : text;
 }
+
+double? _toDouble(dynamic value) {
+  if (value is num) return value.toDouble();
+  return double.tryParse(value?.toString().trim() ?? '');
+}
+
+bool _toBool(dynamic value) {
+  if (value is bool) return value;
+  if (value is num) return value != 0;
+  final text = value?.toString().trim().toLowerCase();
+  return text == 'true' || text == '1';
+}
+
+bool _validCoord(double? lat, double? lng) =>
+    lat != null &&
+    lng != null &&
+    lat.abs() <= 90 &&
+    lng.abs() <= 180 &&
+    !(lat == 0 && lng == 0);
