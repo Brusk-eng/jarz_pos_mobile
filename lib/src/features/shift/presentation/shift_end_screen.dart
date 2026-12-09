@@ -267,6 +267,33 @@ class _ShiftEndScreenState extends ConsumerState<ShiftEndScreen> {
               children: [
                 if (closeBlocked)
                   _buildCloseBlockersCard(context, summary.closeBlockers),
+                // A manager allowed this shift to close past the items open
+                // when they looked (Shift Monitor > Allow close). Informational
+                // only: anything newer is still in the red card above.
+                if (!summary.closeBlockers.allowed.isEmpty)
+                  _buildCloseInfoCard(
+                    context,
+                    key: const Key('shiftCloseAllowedCard'),
+                    icon: Icons.task_alt,
+                    text: l10n.shiftCloseAllowedInfo(
+                      summary.closeBlockers.allowed.byLabel,
+                      summary.closeBlockers.allowed.count,
+                    ),
+                    detail: summary.closeBlockers.allowed.reason == null
+                        ? null
+                        : l10n.shiftCloseAllowedReason(
+                            summary.closeBlockers.allowed.reason!,
+                          ),
+                  ),
+                if (!summary.closeBlockers.carried.isEmpty)
+                  _buildCloseInfoCard(
+                    context,
+                    key: const Key('shiftCloseCarriedCard'),
+                    icon: Icons.info_outline,
+                    text: l10n.shiftCloseCarriedInfo(
+                      summary.closeBlockers.carried.count,
+                    ),
+                  ),
                 // The paper sales sheet, on screen. Rows only for staff: the
                 // server sends no totals, so the blind count below stays blind.
                 Card(
@@ -820,6 +847,52 @@ class _ShiftEndScreenState extends ConsumerState<ShiftEndScreen> {
               ),
             ),
         ],
+      ),
+    );
+  }
+
+  /// A neutral note above the count (a manager's allowance, orders carried to
+  /// the next shift). Never blocks anything.
+  Widget _buildCloseInfoCard(
+    BuildContext context, {
+    required Key key,
+    required IconData icon,
+    required String text,
+    String? detail,
+  }) {
+    final theme = Theme.of(context);
+    final onColor = theme.colorScheme.onSecondaryContainer;
+    return Card(
+      key: key,
+      color: theme.colorScheme.secondaryContainer,
+      margin: const EdgeInsets.only(bottom: 14),
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Icon(icon, color: onColor),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    text,
+                    style: theme.textTheme.bodyMedium?.copyWith(color: onColor),
+                  ),
+                  if (detail != null) ...[
+                    const SizedBox(height: 4),
+                    Text(
+                      detail,
+                      style: theme.textTheme.bodySmall?.copyWith(color: onColor),
+                    ),
+                  ],
+                ],
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }

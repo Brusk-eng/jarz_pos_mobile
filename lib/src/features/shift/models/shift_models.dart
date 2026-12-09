@@ -452,6 +452,111 @@ class ShiftCloseBlockerCategory {
   }
 }
 
+int _blockerCount(dynamic raw, int fallback) {
+  if (raw is num) return raw.toInt();
+  return int.tryParse(raw?.toString() ?? '') ?? fallback;
+}
+
+String? _blockerText(dynamic raw) {
+  final text = (raw ?? '').toString().trim();
+  return text.isEmpty ? null : text;
+}
+
+List<ShiftCloseBlockerItem> _blockerItems(dynamic raw) => raw is List
+    ? raw
+        .whereType<Map>()
+        .map((e) => ShiftCloseBlockerItem.fromJson(Map<String, dynamic>.from(e)))
+        .toList(growable: false)
+    : const <ShiftCloseBlockerItem>[];
+
+/// One item a manager allowed the shift to close with. [key] is the category
+/// it came from (`payment_receipts`, ...).
+class ShiftCloseAllowedItem {
+  final String key;
+  final ShiftCloseBlockerItem item;
+
+  const ShiftCloseAllowedItem({required this.key, required this.item});
+
+  factory ShiftCloseAllowedItem.fromJson(Map<String, dynamic> json) =>
+      ShiftCloseAllowedItem(
+        key: (json['key'] ?? '').toString(),
+        item: ShiftCloseBlockerItem.fromJson(json),
+      );
+}
+
+/// `close_blockers.allowed`: a manager allowed this one shift to close with
+/// the items open at that moment (`allow_shift_close`). Those items are no
+/// longer in `categories`; anything that opened later still blocks.
+class ShiftCloseAllowance {
+  final int count;
+  final List<ShiftCloseAllowedItem> items;
+  final String? by;
+  final String? byName;
+  final DateTime? at;
+  final String? reason;
+
+  const ShiftCloseAllowance({
+    this.count = 0,
+    this.items = const [],
+    this.by,
+    this.byName,
+    this.at,
+    this.reason,
+  });
+
+  static const empty = ShiftCloseAllowance();
+
+  bool get isEmpty => count <= 0;
+
+  /// Who allowed it, by name when the server sent one.
+  String get byLabel => byName ?? by ?? '';
+
+  /// Null-tolerant: anything that is not a map is "no allowance".
+  static ShiftCloseAllowance parse(dynamic raw) {
+    if (raw is! Map) return empty;
+    final json = Map<String, dynamic>.from(raw);
+    final itemsRaw = json['items'];
+    final items = itemsRaw is List
+        ? itemsRaw
+            .whereType<Map>()
+            .map((e) => ShiftCloseAllowedItem.fromJson(Map<String, dynamic>.from(e)))
+            .toList(growable: false)
+        : const <ShiftCloseAllowedItem>[];
+    final atRaw = _blockerText(json['at']);
+    return ShiftCloseAllowance(
+      count: _blockerCount(json['count'], items.length),
+      items: items,
+      by: _blockerText(json['by']),
+      byName: _blockerText(json['by_name']),
+      at: atRaw == null ? null : DateTime.tryParse(atRaw),
+      reason: _blockerText(json['reason']),
+    );
+  }
+}
+
+/// `close_blockers.carried`: online orders still awaiting payment that do not
+/// block this close and move to the next shift.
+class ShiftCloseCarried {
+  final int count;
+  final List<ShiftCloseBlockerItem> items;
+
+  const ShiftCloseCarried({this.count = 0, this.items = const []});
+
+  static const empty = ShiftCloseCarried();
+
+  bool get isEmpty => count <= 0;
+
+  /// Null-tolerant: anything that is not a map is "nothing carried".
+  static ShiftCloseCarried parse(dynamic raw) {
+    if (raw is! Map) return empty;
+    final items = _blockerItems(raw['items']);
+    return ShiftCloseCarried(
+      count: _blockerCount(raw['count'], items.length),
+      items: items,
+    );
+  }
+}
+
 /// `close_blockers` from `get_shift_summary` / `get_force_close_preview`.
 ///
 /// A server older than the close gates sends no key at all; [none] stands in
@@ -462,11 +567,20 @@ class ShiftCloseBlockers {
   final int total;
   final List<ShiftCloseBlockerCategory> categories;
 
+  /// What a manager allowed this shift to close with, if anything. Those items
+  /// are already removed from [categories].
+  final ShiftCloseAllowance allowed;
+
+  /// Online orders awaiting payment that move to the next shift.
+  final ShiftCloseCarried carried;
+
   const ShiftCloseBlockers({
     this.enabled = false,
     this.blocked = false,
     this.total = 0,
     this.categories = const [],
+    this.allowed = ShiftCloseAllowance.empty,
+    this.carried = ShiftCloseCarried.empty,
   });
 
   static const none = ShiftCloseBlockers();
@@ -508,6 +622,8 @@ class ShiftCloseBlockers {
       blocked: toBool(json['blocked']),
       total: total,
       categories: categories,
+      allowed: ShiftCloseAllowance.parse(json['allowed']),
+      carried: ShiftCloseCarried.parse(json['carried']),
     );
   }
 }

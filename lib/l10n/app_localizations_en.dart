@@ -7040,6 +7040,54 @@ class AppLocalizationsEn extends AppLocalizations {
   String get shiftMonitorForceCloseSuccess => 'Shift closed.';
 
   @override
+  String get shiftMonitorAllowCloseAction => 'Allow close';
+
+  @override
+  String shiftMonitorAllowCloseTitle(String user) {
+    return 'Allow $user to close';
+  }
+
+  @override
+  String shiftMonitorAllowCloseIntro(String user, String branch) {
+    return '$user will close the shift on $branch themselves, with their own count. Only the items open right now are allowed; anything new blocks the close again.';
+  }
+
+  @override
+  String shiftMonitorAllowCloseItems(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count open items will be allowed',
+      one: '1 open item will be allowed',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get shiftMonitorAllowCloseNothing => 'Nothing is blocking this shift';
+
+  @override
+  String shiftMonitorAllowCloseExisting(String name, String time) {
+    return 'Allowed by $name at $time';
+  }
+
+  @override
+  String get shiftMonitorAllowCloseReasonHint =>
+      'e.g. receipt confirmed by phone, fixed tomorrow';
+
+  @override
+  String get shiftMonitorAllowCloseReasonTooShort =>
+      'Write a reason of at least 3 characters.';
+
+  @override
+  String get shiftMonitorAllowCloseConfirm => 'Allow close';
+
+  @override
+  String shiftMonitorAllowCloseSuccess(String user) {
+    return '$user can now close the shift.';
+  }
+
+  @override
   String get returnOrderTitle => 'Return Order';
 
   @override
@@ -11538,6 +11586,34 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get shiftCloseBlockedError =>
       'The shift can\'t close yet: some items are still open. See the list.';
+
+  @override
+  String shiftCloseAllowedInfo(String name, int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count open items',
+      one: '1 open item',
+    );
+    return 'A manager ($name) allowed closing with $_temp0.';
+  }
+
+  @override
+  String shiftCloseAllowedReason(String reason) {
+    return 'Reason: $reason';
+  }
+
+  @override
+  String shiftCloseCarriedInfo(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          '$count online orders still awaiting payment will move to the next shift.',
+      one: '1 online order still awaiting payment will move to the next shift.',
+    );
+    return '$_temp0';
+  }
 
   @override
   String shiftCourierCarriedSummary(int count, Object amount) {

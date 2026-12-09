@@ -3733,6 +3733,43 @@
   "shiftMonitorForceCloseBlockersAckRequired": "Tick the box to take responsibility first.",
   "shiftMonitorForceCloseConfirm": "Close Shift",
   "shiftMonitorForceCloseSuccess": "Shift closed.",
+  "shiftMonitorAllowCloseAction": "Allow close",
+  "shiftMonitorAllowCloseTitle": "Allow {user} to close",
+  "@shiftMonitorAllowCloseTitle": {
+    "placeholders": {
+      "user": {"type": "String"}
+    }
+  },
+  "shiftMonitorAllowCloseIntro": "{user} will close the shift on {branch} themselves, with their own count. Only the items open right now are allowed; anything new blocks the close again.",
+  "@shiftMonitorAllowCloseIntro": {
+    "placeholders": {
+      "user": {"type": "String"},
+      "branch": {"type": "String"}
+    }
+  },
+  "shiftMonitorAllowCloseItems": "{count, plural, =1{1 open item will be allowed} other{{count} open items will be allowed}}",
+  "@shiftMonitorAllowCloseItems": {
+    "placeholders": {
+      "count": {"type": "int"}
+    }
+  },
+  "shiftMonitorAllowCloseNothing": "Nothing is blocking this shift",
+  "shiftMonitorAllowCloseExisting": "Allowed by {name} at {time}",
+  "@shiftMonitorAllowCloseExisting": {
+    "placeholders": {
+      "name": {"type": "String"},
+      "time": {"type": "String"}
+    }
+  },
+  "shiftMonitorAllowCloseReasonHint": "e.g. receipt confirmed by phone, fixed tomorrow",
+  "shiftMonitorAllowCloseReasonTooShort": "Write a reason of at least 3 characters.",
+  "shiftMonitorAllowCloseConfirm": "Allow close",
+  "shiftMonitorAllowCloseSuccess": "{user} can now close the shift.",
+  "@shiftMonitorAllowCloseSuccess": {
+    "placeholders": {
+      "user": {"type": "String"}
+    }
+  },
   "returnOrderTitle": "Return Order",
   "returnOrderLinesLabel": "Items coming back",
   "returnOrderLineAvailable": "Up to {qty} can be returned",
@@ -6671,6 +6708,25 @@
     }
   },
   "shiftCloseBlockedError": "The shift can''t close yet: some items are still open. See the list.",
+  "shiftCloseAllowedInfo": "A manager ({name}) allowed closing with {count, plural, =1{1 open item} other{{count} open items}}.",
+  "@shiftCloseAllowedInfo": {
+    "placeholders": {
+      "name": {"type": "String"},
+      "count": {"type": "int"}
+    }
+  },
+  "shiftCloseAllowedReason": "Reason: {reason}",
+  "@shiftCloseAllowedReason": {
+    "placeholders": {
+      "reason": {"type": "String"}
+    }
+  },
+  "shiftCloseCarriedInfo": "{count, plural, =1{1 online order still awaiting payment will move to the next shift.} other{{count} online orders still awaiting payment will move to the next shift.}}",
+  "@shiftCloseCarriedInfo": {
+    "placeholders": {
+      "count": {"type": "int"}
+    }
+  },
   "shiftCourierCarriedSummary": "{count} order(s) worth {amount} left the shift still with couriers. They stay open until settled.",
   "@shiftCourierCarriedSummary": {
     "placeholders": {

@@ -155,6 +155,132 @@ void main() {
     });
   });
 
+  group('ShiftCloseBlockers allowed / carried', () {
+    test('absent keys (older server) parse to empty', () {
+      final blockers = ShiftCloseBlockers.parse(_fullBlockers());
+      expect(blockers.allowed.isEmpty, isTrue);
+      expect(blockers.allowed.count, 0);
+      expect(blockers.allowed.items, isEmpty);
+      expect(blockers.allowed.byName, isNull);
+      expect(blockers.allowed.at, isNull);
+      expect(blockers.carried.isEmpty, isTrue);
+      expect(blockers.carried.items, isEmpty);
+      expect(ShiftCloseBlockers.none.allowed.isEmpty, isTrue);
+      expect(ShiftCloseBlockers.none.carried.isEmpty, isTrue);
+    });
+
+    test('present keys keep every field', () {
+      final blockers = ShiftCloseBlockers.parse({
+        'enabled': true,
+        'blocked': false,
+        'total': 0,
+        'categories': const [],
+        'allowed': {
+          'count': 2,
+          'items': [
+            {
+              'key': 'payment_receipts',
+              'ref': 'PPR-1',
+              'label': 'Mona',
+              'detail': '350 InstaPay',
+              'since': '2026-12-08 22:15:00',
+              'invoice': 'ACC-SINV-9',
+            },
+            {'key': 'negative_stock', 'ref': 'JAR-LOTUS', 'label': 'Lotus Jar'},
+          ],
+          'by': 'belal@example.com',
+          'by_name': 'Belal',
+          'at': '2026-12-09T00:40:00',
+          'reason': 'Receipt confirmed by phone',
+        },
+        'carried': {
+          'count': 1,
+          'items': [
+            {'ref': 'ACC-SINV-12', 'label': 'Omar', 'detail': '420 Kashier'},
+          ],
+        },
+      });
+
+      expect(blockers.blocked, isFalse);
+      final allowed = blockers.allowed;
+      expect(allowed.isEmpty, isFalse);
+      expect(allowed.count, 2);
+      expect(allowed.by, 'belal@example.com');
+      expect(allowed.byName, 'Belal');
+      expect(allowed.byLabel, 'Belal');
+      expect(allowed.at, DateTime(2026, 12, 9, 0, 40));
+      expect(allowed.reason, 'Receipt confirmed by phone');
+      expect(allowed.items.map((e) => e.key), ['payment_receipts', 'negative_stock']);
+      expect(allowed.items.first.item.ref, 'PPR-1');
+      expect(allowed.items.first.item.invoice, 'ACC-SINV-9');
+      expect(allowed.items.first.item.since, DateTime(2026, 12, 8, 22, 15));
+
+      expect(blockers.carried.count, 1);
+      expect(blockers.carried.items.single.ref, 'ACC-SINV-12');
+      expect(blockers.carried.items.single.detail, '420 Kashier');
+    });
+
+    test('malformed values fall back without throwing', () {
+      final blockers = ShiftCloseBlockers.parse({
+        ..._fullBlockers(),
+        'allowed': {
+          'count': 'two',
+          'items': ['oops', 7, null, {'ref': 'PPR-1'}],
+          'by': null,
+          'by_name': '',
+          'at': 'not a date',
+          'reason': '  ',
+        },
+        'carried': 'oops',
+      });
+      final allowed = blockers.allowed;
+      // A non-numeric count falls back to the item count.
+      expect(allowed.count, 1);
+      expect(allowed.items.single.item.ref, 'PPR-1');
+      expect(allowed.items.single.key, '');
+      expect(allowed.by, isNull);
+      expect(allowed.byName, isNull);
+      expect(allowed.byLabel, '');
+      expect(allowed.at, isNull);
+      expect(allowed.reason, isNull);
+      expect(blockers.carried.isEmpty, isTrue);
+
+      final other = ShiftCloseBlockers.parse({
+        ..._fullBlockers(),
+        'allowed': const [],
+        'carried': {'count': '3', 'items': 'nope'},
+      });
+      expect(other.allowed.isEmpty, isTrue);
+      expect(other.carried.count, 3);
+      expect(other.carried.items, isEmpty);
+    });
+
+    test('allow_shift_close result parses', () {
+      final result = AllowShiftCloseResult.fromJson({
+        'success': true,
+        'opening_entry': 'POS-OPN-7',
+        'pos_profile': 'Dokki',
+        'allowed_count': 2,
+        'allowed_by': 'belal@example.com',
+        'allowed_by_name': 'Belal',
+        'allowed_at': '2026-12-09T00:40:00',
+        'close_blockers': {
+          'enabled': true,
+          'blocked': false,
+          'total': 0,
+          'categories': const [],
+          'allowed': {'count': 2, 'by_name': 'Belal'},
+        },
+      });
+      expect(result.openingEntry, 'POS-OPN-7');
+      expect(result.allowedCount, 2);
+      expect(result.allowedByName, 'Belal');
+      expect(result.allowedAt, DateTime(2026, 12, 9, 0, 40));
+      expect(result.closeBlockers.blocked, isFalse);
+      expect(result.closeBlockers.allowed.count, 2);
+    });
+  });
+
   group('mapShiftCloseError', () {
     DioException refusal(String title, String message) {
       final options = RequestOptions(path: '/api/method/jarz_pos.api.shift.end_shift');

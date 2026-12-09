@@ -105,6 +105,29 @@ class ShiftMonitorRepository {
     }
   }
 
+  /// Let the opener close this one shift themselves, past the items open on
+  /// the branch right now. Anything that opens later blocks again. The
+  /// server's refusal ("Nothing is blocking this shift", ...) is kept as the
+  /// exception message so the dialog can show it.
+  Future<AllowShiftCloseResult> allowShiftClose({
+    required String openingEntry,
+    required String reason,
+  }) async {
+    try {
+      final response = await _dio.post(
+        ApiEndpoints.allowShiftClose,
+        data: {'pos_opening_entry': openingEntry, 'reason': reason},
+      );
+      final message = _unwrap(response.data);
+      if (message is Map<String, dynamic>) {
+        return AllowShiftCloseResult.fromJson(message);
+      }
+      return AllowShiftCloseResult(openingEntry: openingEntry);
+    } catch (error) {
+      throw mapFrappeError(error, fallback: 'Failed to allow closing the shift');
+    }
+  }
+
   Object? _unwrap(Object? raw) {
     final data = raw is String ? json.decode(raw) : raw;
     if (data is Map<String, dynamic>) {

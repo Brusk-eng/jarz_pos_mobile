@@ -6999,6 +6999,56 @@ class AppLocalizationsAr extends AppLocalizations {
   String get shiftMonitorForceCloseSuccess => 'تم إقفال الوردية.';
 
   @override
+  String get shiftMonitorAllowCloseAction => 'السماح بالإقفال';
+
+  @override
+  String shiftMonitorAllowCloseTitle(String user) {
+    return 'السماح لـ $user بالإقفال';
+  }
+
+  @override
+  String shiftMonitorAllowCloseIntro(String user, String branch) {
+    return '$user سيقفل الوردية في $branch بنفسه وبعدّه الخاص. السماح يشمل البنود المفتوحة الآن فقط، وأي بند جديد يمنع الإقفال مرة أخرى.';
+  }
+
+  @override
+  String shiftMonitorAllowCloseItems(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'سيتم السماح بـ $count بنود مفتوحة',
+      two: 'سيتم السماح ببندين مفتوحين',
+      one: 'سيتم السماح ببند مفتوح واحد',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get shiftMonitorAllowCloseNothing =>
+      'لا يوجد ما يمنع إقفال هذه الوردية';
+
+  @override
+  String shiftMonitorAllowCloseExisting(String name, String time) {
+    return 'سمح بها $name في $time';
+  }
+
+  @override
+  String get shiftMonitorAllowCloseReasonHint =>
+      'مثلاً: الإيصال اتأكد بالتليفون، وهيتظبط بكرة';
+
+  @override
+  String get shiftMonitorAllowCloseReasonTooShort =>
+      'اكتب سبباً من 3 أحرف على الأقل.';
+
+  @override
+  String get shiftMonitorAllowCloseConfirm => 'السماح بالإقفال';
+
+  @override
+  String shiftMonitorAllowCloseSuccess(String user) {
+    return 'يمكن لـ $user الآن إقفال الوردية.';
+  }
+
+  @override
   String get returnOrderTitle => 'مرتجع الطلب';
 
   @override
@@ -11467,6 +11517,35 @@ class AppLocalizationsAr extends AppLocalizations {
   @override
   String get shiftCloseBlockedError =>
       'لا يمكن إغلاق الشيفت: توجد بنود مفتوحة. راجع القائمة.';
+
+  @override
+  String shiftCloseAllowedInfo(String name, int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count بنود مفتوحة',
+      two: 'بندين مفتوحين',
+      one: 'بند مفتوح واحد',
+    );
+    return 'سمح المدير ($name) بإغلاق الشيفت مع $_temp0.';
+  }
+
+  @override
+  String shiftCloseAllowedReason(String reason) {
+    return 'السبب: $reason';
+  }
+
+  @override
+  String shiftCloseCarriedInfo(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count طلبات أونلاين لم تُدفع بعد ستنتقل إلى الشيفت التالي.',
+      two: 'طلبان أونلاين لم يُدفعا بعد سينتقلان إلى الشيفت التالي.',
+      one: 'طلب أونلاين واحد لم يُدفع بعد سينتقل إلى الشيفت التالي.',
+    );
+    return '$_temp0';
+  }
 
   @override
   String shiftCourierCarriedSummary(int count, Object amount) {

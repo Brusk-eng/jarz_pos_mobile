@@ -576,6 +576,94 @@ void main() {
       expect(endButton.onPressed, isNotNull);
     });
 
+    testWidgets('a manager allowance and carried orders show as info, not blocked',
+        (tester) async {
+      final repository = _FakeShiftRepository(
+        activeShift: const ShiftEntry(
+          name: 'POS-OPN-001',
+          posProfile: 'Dokki',
+          status: 'Open',
+        ),
+        summary: ShiftSummary.fromJson(const {
+          'opening_entry': 'POS-OPN-001',
+          'status': 'Open',
+          'payment_reconciliation': [
+            {'mode_of_payment': 'Cash'},
+          ],
+          'amounts_hidden': true,
+          'close_blockers': {
+            'enabled': true,
+            'blocked': false,
+            'total': 0,
+            'categories': [],
+            'allowed': {
+              'count': 2,
+              'items': [],
+              'by': 'belal@example.com',
+              'by_name': 'Belal',
+              'at': '2026-12-09T00:40:00',
+              'reason': 'Receipt confirmed by phone',
+            },
+            'carried': {'count': 1, 'items': []},
+          },
+        }),
+      );
+
+      await _pumpShiftEndScreen(tester, repository);
+
+      expect(find.byKey(const Key('shiftCloseBlockersCard')), findsNothing);
+      expect(find.byKey(const Key('shiftCloseAllowedCard')), findsOneWidget);
+      expect(
+        find.text('A manager (Belal) allowed closing with 2 open items.'),
+        findsOneWidget,
+      );
+      expect(find.text('Reason: Receipt confirmed by phone'), findsOneWidget);
+      expect(find.byKey(const Key('shiftCloseCarriedCard')), findsOneWidget);
+      expect(
+        find.text(
+          '1 online order still awaiting payment will move to the next shift.',
+        ),
+        findsOneWidget,
+      );
+      final endButton =
+          tester.widget<ButtonStyleButton>(_buttonWithLabel('End Shift').first);
+      expect(endButton.onPressed, isNotNull);
+    });
+
+    testWidgets('a new item after the allowance still shows the red card',
+        (tester) async {
+      final summary = blockedSummary();
+      final repository = _FakeShiftRepository(
+        activeShift: const ShiftEntry(
+          name: 'POS-OPN-001',
+          posProfile: 'Dokki',
+          status: 'Open',
+        ),
+        summary: ShiftSummary(
+          openingEntry: summary.openingEntry,
+          status: summary.status,
+          paymentReconciliation: summary.paymentReconciliation,
+          amountsHidden: true,
+          closeBlockers: ShiftCloseBlockers(
+            enabled: true,
+            blocked: true,
+            total: summary.closeBlockers.total,
+            categories: summary.closeBlockers.categories,
+            allowed: const ShiftCloseAllowance(count: 1, byName: 'Belal'),
+          ),
+        ),
+      );
+
+      await _pumpShiftEndScreen(tester, repository);
+
+      expect(find.byKey(const Key('shiftCloseBlockersCard')), findsOneWidget);
+      expect(find.byKey(const Key('shiftCloseAllowedCard')), findsOneWidget);
+      expect(find.byKey(const Key('shiftCloseCarriedCard')), findsNothing);
+      final endButton =
+          tester.widget<ButtonStyleButton>(_buttonWithLabel('End Shift').first);
+      expect(endButton.onPressed, isNull);
+    });
+
     testWidgets('a "Shift Close Blocked" refusal shows the localized line',
         (tester) async {
       final repository = _BlockedEndShiftRepository(

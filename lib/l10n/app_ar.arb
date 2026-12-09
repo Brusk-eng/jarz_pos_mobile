@@ -3277,6 +3277,43 @@
   "shiftMonitorForceCloseBlockersAckRequired": "علّم المربع لتحمّل المسؤولية أولاً.",
   "shiftMonitorForceCloseConfirm": "إقفال الوردية",
   "shiftMonitorForceCloseSuccess": "تم إقفال الوردية.",
+  "shiftMonitorAllowCloseAction": "السماح بالإقفال",
+  "shiftMonitorAllowCloseTitle": "السماح لـ {user} بالإقفال",
+  "@shiftMonitorAllowCloseTitle": {
+    "placeholders": {
+      "user": {"type": "String"}
+    }
+  },
+  "shiftMonitorAllowCloseIntro": "{user} سيقفل الوردية في {branch} بنفسه وبعدّه الخاص. السماح يشمل البنود المفتوحة الآن فقط، وأي بند جديد يمنع الإقفال مرة أخرى.",
+  "@shiftMonitorAllowCloseIntro": {
+    "placeholders": {
+      "user": {"type": "String"},
+      "branch": {"type": "String"}
+    }
+  },
+  "shiftMonitorAllowCloseItems": "{count, plural, =1{سيتم السماح ببند مفتوح واحد} =2{سيتم السماح ببندين مفتوحين} other{سيتم السماح بـ {count} بنود مفتوحة}}",
+  "@shiftMonitorAllowCloseItems": {
+    "placeholders": {
+      "count": {"type": "int"}
+    }
+  },
+  "shiftMonitorAllowCloseNothing": "لا يوجد ما يمنع إقفال هذه الوردية",
+  "shiftMonitorAllowCloseExisting": "سمح بها {name} في {time}",
+  "@shiftMonitorAllowCloseExisting": {
+    "placeholders": {
+      "name": {"type": "String"},
+      "time": {"type": "String"}
+    }
+  },
+  "shiftMonitorAllowCloseReasonHint": "مثلاً: الإيصال اتأكد بالتليفون، وهيتظبط بكرة",
+  "shiftMonitorAllowCloseReasonTooShort": "اكتب سبباً من 3 أحرف على الأقل.",
+  "shiftMonitorAllowCloseConfirm": "السماح بالإقفال",
+  "shiftMonitorAllowCloseSuccess": "يمكن لـ {user} الآن إقفال الوردية.",
+  "@shiftMonitorAllowCloseSuccess": {
+    "placeholders": {
+      "user": {"type": "String"}
+    }
+  },
   "returnOrderTitle": "مرتجع الطلب",
   "returnOrderLinesLabel": "الأصناف الراجعة",
   "returnOrderLineAvailable": "تقدر ترجّع لحد {qty}",
@@ -4612,6 +4649,25 @@
     }
   },
   "shiftCloseBlockedError": "لا يمكن إغلاق الشيفت: توجد بنود مفتوحة. راجع القائمة.",
+  "shiftCloseAllowedInfo": "سمح المدير ({name}) بإغلاق الشيفت مع {count, plural, =1{بند مفتوح واحد} =2{بندين مفتوحين} other{{count} بنود مفتوحة}}.",
+  "@shiftCloseAllowedInfo": {
+    "placeholders": {
+      "name": {"type": "String"},
+      "count": {"type": "int"}
+    }
+  },
+  "shiftCloseAllowedReason": "السبب: {reason}",
+  "@shiftCloseAllowedReason": {
+    "placeholders": {
+      "reason": {"type": "String"}
+    }
+  },
+  "shiftCloseCarriedInfo": "{count, plural, =1{طلب أونلاين واحد لم يُدفع بعد سينتقل إلى الشيفت التالي.} =2{طلبان أونلاين لم يُدفعا بعد سينتقلان إلى الشيفت التالي.} other{{count} طلبات أونلاين لم تُدفع بعد ستنتقل إلى الشيفت التالي.}}",
+  "@shiftCloseCarriedInfo": {
+    "placeholders": {
+      "count": {"type": "int"}
+    }
+  },
   "shiftCourierCarriedSummary": "{count} طلب بقيمة {amount} خرجت من الشيفت وما زالت مع المندوبين، وتبقى مفتوحة حتى تتم تسويتها.",
   "@shiftCourierCarriedSummary": {
     "placeholders": {

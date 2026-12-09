@@ -11,6 +11,7 @@ import '../../manager/state/manager_providers.dart';
 import '../../shift/presentation/shift_sheet_screen.dart';
 import '../../shift/presentation/widgets/shift_history.dart';
 import '../models/shift_monitor_models.dart';
+import 'allow_close_shift_dialog.dart';
 import 'force_close_shift_dialog.dart';
 import 'providers/shift_monitor_providers.dart';
 
@@ -774,6 +775,30 @@ class _ShiftDetailsCard extends ConsumerWidget {
                     onPressed: () =>
                         ShiftSheetScreen.open(context, shift.openingEntry),
                   ),
+                  // Let the opener close it themselves, past the items open on
+                  // the branch right now, instead of counting it for them.
+                  if (shift.isOpen)
+                    OutlinedButton.icon(
+                      key: const Key('shiftMonitorAllowClose'),
+                      // Already in the bundle; see the note on Icons.logout.
+                      icon: const Icon(Icons.task_alt, size: 18),
+                      label: Text(l10n.shiftMonitorAllowCloseAction),
+                      onPressed: () async {
+                        final user = await AllowCloseShiftDialog.show(
+                          context,
+                          shift.openingEntry,
+                        );
+                        if (user != null && context.mounted) {
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            SnackBar(
+                              content: Text(
+                                l10n.shiftMonitorAllowCloseSuccess(user),
+                              ),
+                            ),
+                          );
+                        }
+                      },
+                    ),
                   // An open shift blocks every other user from starting one on
                   // this branch, so a manager needs a way to close it without
                   // going to Desk.

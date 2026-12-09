@@ -142,6 +142,8 @@ abstract final class ApiEndpoints {
       '/api/method/jarz_pos.api.shift.get_force_close_preview';
   static const forceCloseShift =
       '/api/method/jarz_pos.api.shift.force_close_shift';
+  static const allowShiftClose =
+      '/api/method/jarz_pos.api.shift.allow_shift_close';
 
   /// Per-shift sales sheet (orders, jars by flavour, payouts). Totals are
   /// filled for managers only.

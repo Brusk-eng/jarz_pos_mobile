@@ -358,3 +358,46 @@ class ForceClosePreview {
     );
   }
 }
+
+/// What `allow_shift_close` returns: the allowance a manager just recorded on
+/// one open shift, and the shift's open items after it.
+class AllowShiftCloseResult {
+  const AllowShiftCloseResult({
+    required this.openingEntry,
+    this.posProfile = '',
+    this.allowedCount = 0,
+    this.allowedBy,
+    this.allowedByName,
+    this.allowedAt,
+    this.closeBlockers = ShiftCloseBlockers.none,
+  });
+
+  final String openingEntry;
+  final String posProfile;
+  final int allowedCount;
+  final String? allowedBy;
+  final String? allowedByName;
+  final DateTime? allowedAt;
+  final ShiftCloseBlockers closeBlockers;
+
+  factory AllowShiftCloseResult.fromJson(Map<String, dynamic> json) {
+    String? text(dynamic raw) {
+      final value = (raw ?? '').toString().trim();
+      return value.isEmpty ? null : value;
+    }
+
+    final countRaw = json['allowed_count'];
+    final atRaw = text(json['allowed_at']);
+    return AllowShiftCloseResult(
+      openingEntry: (json['opening_entry'] ?? '').toString(),
+      posProfile: (json['pos_profile'] ?? '').toString(),
+      allowedCount: countRaw is num
+          ? countRaw.toInt()
+          : int.tryParse(countRaw?.toString() ?? '') ?? 0,
+      allowedBy: text(json['allowed_by']),
+      allowedByName: text(json['allowed_by_name']),
+      allowedAt: atRaw == null ? null : DateTime.tryParse(atRaw),
+      closeBlockers: ShiftCloseBlockers.parse(json['close_blockers']),
+    );
+  }
+}

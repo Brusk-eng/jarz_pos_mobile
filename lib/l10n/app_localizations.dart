@@ -11801,6 +11801,66 @@ abstract class AppLocalizations {
   /// **'Shift closed.'**
   String get shiftMonitorForceCloseSuccess;
 
+  /// No description provided for @shiftMonitorAllowCloseAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Allow close'**
+  String get shiftMonitorAllowCloseAction;
+
+  /// No description provided for @shiftMonitorAllowCloseTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Allow {user} to close'**
+  String shiftMonitorAllowCloseTitle(String user);
+
+  /// No description provided for @shiftMonitorAllowCloseIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'{user} will close the shift on {branch} themselves, with their own count. Only the items open right now are allowed; anything new blocks the close again.'**
+  String shiftMonitorAllowCloseIntro(String user, String branch);
+
+  /// No description provided for @shiftMonitorAllowCloseItems.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 open item will be allowed} other{{count} open items will be allowed}}'**
+  String shiftMonitorAllowCloseItems(int count);
+
+  /// No description provided for @shiftMonitorAllowCloseNothing.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing is blocking this shift'**
+  String get shiftMonitorAllowCloseNothing;
+
+  /// No description provided for @shiftMonitorAllowCloseExisting.
+  ///
+  /// In en, this message translates to:
+  /// **'Allowed by {name} at {time}'**
+  String shiftMonitorAllowCloseExisting(String name, String time);
+
+  /// No description provided for @shiftMonitorAllowCloseReasonHint.
+  ///
+  /// In en, this message translates to:
+  /// **'e.g. receipt confirmed by phone, fixed tomorrow'**
+  String get shiftMonitorAllowCloseReasonHint;
+
+  /// No description provided for @shiftMonitorAllowCloseReasonTooShort.
+  ///
+  /// In en, this message translates to:
+  /// **'Write a reason of at least 3 characters.'**
+  String get shiftMonitorAllowCloseReasonTooShort;
+
+  /// No description provided for @shiftMonitorAllowCloseConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Allow close'**
+  String get shiftMonitorAllowCloseConfirm;
+
+  /// No description provided for @shiftMonitorAllowCloseSuccess.
+  ///
+  /// In en, this message translates to:
+  /// **'{user} can now close the shift.'**
+  String shiftMonitorAllowCloseSuccess(String user);
+
   /// No description provided for @returnOrderTitle.
   ///
   /// In en, this message translates to:
@@ -18858,6 +18918,24 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'The shift can\'\'t close yet: some items are still open. See the list.'**
   String get shiftCloseBlockedError;
+
+  /// No description provided for @shiftCloseAllowedInfo.
+  ///
+  /// In en, this message translates to:
+  /// **'A manager ({name}) allowed closing with {count, plural, =1{1 open item} other{{count} open items}}.'**
+  String shiftCloseAllowedInfo(String name, int count);
+
+  /// No description provided for @shiftCloseAllowedReason.
+  ///
+  /// In en, this message translates to:
+  /// **'Reason: {reason}'**
+  String shiftCloseAllowedReason(String reason);
+
+  /// No description provided for @shiftCloseCarriedInfo.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 online order still awaiting payment will move to the next shift.} other{{count} online orders still awaiting payment will move to the next shift.}}'**
+  String shiftCloseCarriedInfo(int count);
 
   /// No description provided for @shiftCourierCarriedSummary.
   ///
