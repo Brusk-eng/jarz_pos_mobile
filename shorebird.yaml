@@ -9,6 +9,12 @@ app_id: 6deabbfc-d808-4d71-8c9f-36f438e4aee9
 flavors:
   production: d34935e5-553f-491f-b746-320f588247c2
   staging: c51396fa-fd14-45a3-8e98-c9b3e0acbf1b
+  # Studio and Staff (lib/main_studio.dart, lib/main_staff.dart): own Shorebird apps,
+  # created by .github/workflows/shorebird-bootstrap-apps.yml (run 48612344101).
+  studioStaging: 58762ad1-31d8-4ab1-aa4a-c4e60ec6b70e
+  studioProduction: 59f22f9e-27dd-436a-846e-f60c296490ef
+  staffStaging: 1db8a344-2bd4-46cd-b28f-848740896131
+  staffProduction: 376f3a39-5a78-4b7a-a6ce-303d57a1e183
 
 # auto_update controls if Shorebird should automatically update in the background on launch.
 # If auto_update: false, you will need to use package:shorebird_code_push to trigger updates.
