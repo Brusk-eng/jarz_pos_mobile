@@ -10,6 +10,7 @@ import '../../../core/network/dio_provider.dart'
     show SessionInterceptor, buildSessionDio, dioProvider;
 import '../../../core/offline/offline_queue.dart';
 import '../../../core/session/session_manager.dart';
+import '../../../shared/app_update/app_identity_interceptor.dart';
 import '../../data/api/studio_api_endpoints.dart';
 import '../../data/fake/fake_studio_api.dart';
 import '../../data/models/studio_models.dart' show MeProfile;
@@ -277,7 +278,8 @@ class NoReplayOfflineQueue extends OfflineQueue {
 /// these overrides and keeps sending them.
 List<Override> studioRootOverrides() => [
   dioProvider.overrideWith(
-    (ref) => buildSessionDio(ref, sendBuildIdentity: false),
+    (ref) => buildSessionDio(ref, sendBuildIdentity: false)
+      ..interceptors.add(AppIdentityInterceptor('studio')),
   ),
 ];
 
@@ -289,6 +291,7 @@ List<Override> studioRootOverrides() => [
 final studioDioProvider = Provider<Dio>((ref) {
   final posDio = ref.watch(dioProvider);
   final dio = Dio(posDio.options.copyWith());
+  dio.interceptors.add(AppIdentityInterceptor('studio'));
   dio.interceptors.add(
     SessionInterceptor(
       ref.watch(sessionManagerProvider),

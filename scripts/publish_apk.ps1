@@ -20,8 +20,10 @@
         into the image by the Dockerfile straight from the store, so any web deploy keeps them.
 
     -App picks the app: pos (default, every existing call keeps working), studio or staff.
-    Studio and Staff have no in-app update gate, so the Android update floor is raised for POS
-    only. -DryRun resolves the artifact, renders the page and stops before any server contact.
+    Every app has its own Android update floor, raised here after the page verifies: POS in Jarz
+    POS Settings, Studio and Staff in their Jarz Mobile App Release row (publish_android_release
+    with app=<app>; a backend that predates per-app floors only logs a warning for those two).
+    -DryRun resolves the artifact, renders the page and stops before any server contact.
 
 .EXAMPLE
     powershell -ExecutionPolicy Bypass -File scripts\publish_apk.ps1 -Environment production
@@ -527,10 +529,11 @@ catch {
 # bench execute, not HTTP: the raise is deliberately not a whitelisted endpoint, so the
 # only way to move the floor is to already hold a shell on that server.
 Write-Host ''
-if ($App -ne 'pos') {
-    Write-Info "No update floor for $($appConfig.Name): the download page is the update channel."
-}
-elseif ($SkipForceUpdate) {
+#
+# Studio and Staff have their own floor too (Jarz Mobile App Release, one row per app): the
+# same call with app='<app>', judged against the X-Jarz-App-Build header those apps send.
+# It is independent of the POS floor, so raising it never touches the tills.
+if ($SkipForceUpdate) {
     Write-Warn 'SkipForceUpdate: the Android update floor was NOT raised. Devices on older builds keep working.'
 }
 elseif ($buildNumber -notmatch '^\d+$') {
@@ -538,7 +541,12 @@ elseif ($buildNumber -notmatch '^\d+$') {
 }
 else {
     Write-Step "Raising the Android update floor to build $buildNumber..."
-    $floorKwargs = "{'build_number': $buildNumber, 'download_url': '$downloadUrl'}"
+    $floorKwargs = if ($App -eq 'pos') {
+        "{'build_number': $buildNumber, 'download_url': '$downloadUrl'}"
+    }
+    else {
+        "{'build_number': $buildNumber, 'download_url': '$downloadUrl', 'app': '$App'}"
+    }
     # Shipped to the host as base64: PowerShell rewrites the quotes in a native command's
     # arguments (5.1 drops them outright), so a bench --kwargs dict typed inline arrives
     # at the remote shell split into words and bench answers with its usage text. The
@@ -547,37 +555,63 @@ else {
     # exit code is ever read.
     $floorScript = "docker exec $BackendContainer bench --site $SiteName execute jarz_pos.api.app_release.publish_android_release --kwargs `"$floorKwargs`" 2>&1"
     $floorEncoded = [Convert]::ToBase64String([System.Text.Encoding]::UTF8.GetBytes($floorScript))
-    $floorOutput = Invoke-Remote "echo $floorEncoded | base64 -d | bash"
-    $floorSummary = ($floorOutput -split "`r?`n" | Where-Object { $_ -match 'minimum_build' } | Select-Object -Last 1)
-    if ($floorSummary) { Write-Info $floorSummary } elseif ($floorOutput) { Write-Host $floorOutput }
+    $backendKnowsApps = $true
+    try {
+        $floorOutput = Invoke-Remote "echo $floorEncoded | base64 -d | bash"
+    }
+    catch {
+        # A backend that predates per-app floors rejects the new `app` argument. That must not
+        # fail a Studio/Staff release (the page is already published and verified): those apps
+        # are simply ungated until the backend is deployed. POS never passes `app`, so it never
+        # lands here, and any other failure is still fatal.
+        if ($App -ne 'pos' -and $_.Exception.Message -match "unexpected keyword argument 'app'") {
+            $backendKnowsApps = $false
+            Write-Warn "The backend on $($config.EnvLabel) predates per-app update floors (publish_android_release has no 'app' argument). The $($appConfig.Name) floor was NOT raised; deploy the backend and re-run this script."
+        }
+        else {
+            throw
+        }
+    }
+    if ($backendKnowsApps) {
+        $floorSummary = ($floorOutput -split "`r?`n" | Where-Object { $_ -match 'minimum_build' } | Select-Object -Last 1)
+        if ($floorSummary) { Write-Info $floorSummary } elseif ($floorOutput) { Write-Host $floorOutput }
 
-    # Prove it from the outside, the way a device would ask: a build one behind this one
-    # must now be told to update, and told that THIS build is the floor.
-    Write-Step 'Verifying the update gate over HTTPS...'
-    $probeBuild = [int]$buildNumber - 1
-    $probeUrl = "$($config.BaseUrl)/api/method/jarz_pos.api.app_release.get_app_requirement?platform=android&build_number=$probeBuild"
-    $requirement = $null
-    $attempt = 0
-    while ($attempt -lt 6) {
-        $attempt++
-        try {
-            $probe = Invoke-RestMethod -Uri $probeUrl -Method Get -UseBasicParsing -TimeoutSec 30
-            $requirement = $probe.message
-            if ($requirement -and $requirement.update_required -and ([int]$requirement.minimum_build -eq [int]$buildNumber)) { break }
+        # Prove it from the outside, the way a device would ask: a build one behind this one
+        # must now be told to update, and told that THIS build is the floor.
+        Write-Step 'Verifying the update gate over HTTPS...'
+        $probeBuild = [int]$buildNumber - 1
+        $probeUrl = "$($config.BaseUrl)/api/method/jarz_pos.api.app_release.get_app_requirement?platform=android&build_number=$probeBuild"
+        if ($App -ne 'pos') { $probeUrl += "&app=$App" }
+        $requirement = $null
+        $attempt = 0
+        while ($attempt -lt 6) {
+            $attempt++
+            try {
+                $probe = Invoke-RestMethod -Uri $probeUrl -Method Get -UseBasicParsing -TimeoutSec 30
+                $requirement = $probe.message
+                if ($requirement -and $requirement.update_required -and ([int]$requirement.minimum_build -eq [int]$buildNumber)) { break }
+            }
+            catch {
+                Write-Warn "Gate probe attempt $attempt failed: $($_.Exception.Message)"
+            }
+            Start-Sleep -Seconds 5
         }
-        catch {
-            Write-Warn "Gate probe attempt $attempt failed: $($_.Exception.Message)"
+        if (-not $requirement) {
+            throw "The update gate could not be read at $probeUrl"
         }
-        Start-Sleep -Seconds 5
+        if ($App -ne 'pos' -and -not $requirement.PSObject.Properties['app']) {
+            # An older backend ignores the unknown `app` argument and answers for POS: the reply
+            # has no "app" key. Nothing to verify until the backend is deployed.
+            Write-Warn "The backend answers without an 'app' key: it predates per-app update floors, so the $($appConfig.Name) gate cannot be verified yet."
+        }
+        elseif (-not $requirement.update_required -or ([int]$requirement.minimum_build -ne [int]$buildNumber)) {
+            throw "The update gate did not take: build $probeBuild reports update_required=$($requirement.update_required) minimum_build=$($requirement.minimum_build), expected minimum_build=$buildNumber. Check Jarz POS Settings > Minimum Android Build on $($config.EnvLabel)."
+        }
+        else {
+            Write-Info "update floor=$($requirement.minimum_build) latest=$($requirement.latest_build) download_url=$($requirement.download_url)"
+            Write-Info "Installed apps below build $buildNumber are now forced to update from $downloadUrl"
+        }
     }
-    if (-not $requirement) {
-        throw "The update gate could not be read at $probeUrl"
-    }
-    if (-not $requirement.update_required -or ([int]$requirement.minimum_build -ne [int]$buildNumber)) {
-        throw "The update gate did not take: build $probeBuild reports update_required=$($requirement.update_required) minimum_build=$($requirement.minimum_build), expected minimum_build=$buildNumber. Check Jarz POS Settings > Minimum Android Build on $($config.EnvLabel)."
-    }
-    Write-Info "update floor=$($requirement.minimum_build) latest=$($requirement.latest_build) download_url=$($requirement.download_url)"
-    Write-Info "Installed apps below build $buildNumber are now forced to update from $downloadUrl"
 }
 
 Write-Host ''

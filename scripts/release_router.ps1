@@ -17,6 +17,12 @@ param(
     [string]$SocialCommitSha,
     [string]$FlutterCommitSha,
     [string]$ReleaseNotes,
+    # Which apps this run releases. pos = backend + POS web + POS Android exactly as before.
+    # studio / staff / courier = their own Android workflows, dispatched for production only
+    # (on staging they release by themselves on every push to main). Comma separated, e.g.
+    # -Apps pos,studio. Default: all four. Parsed by hand because `powershell -File ... -Apps a,b`
+    # delivers one string "a,b" to a [string[]] parameter.
+    [string[]]$Apps = @('pos', 'studio', 'staff', 'courier'),
     [int]$FirebaseTimeoutMinutes = 45,
     [int]$FirebasePollSeconds = 10,
     [int]$FirebaseRunDiscoveryGraceSeconds = 60,
@@ -269,6 +275,41 @@ function Invoke-MobileClassifier {
     return $map
 }
 
+$validApps = @('pos', 'studio', 'staff', 'courier')
+$selectedApps = @($Apps | ForEach-Object { $_ -split '[,\s]+' } | Where-Object { $_ } | ForEach-Object { $_.ToLowerInvariant() } | Select-Object -Unique)
+foreach ($appName in $selectedApps) {
+    if ($validApps -notcontains $appName) {
+        throw "Unknown app '$appName' in -Apps. Valid: $($validApps -join ', ')."
+    }
+}
+if ($selectedApps.Count -eq 0) {
+    throw '-Apps selected nothing.'
+}
+$includePos = $selectedApps -contains 'pos'
+
+# The non-POS Android apps. Studio and Staff live in this repo and release through their own
+# workflows (file names are fixed: run_number is the build number); Courier is a separate repo.
+# On staging each releases by itself on every push to main, so only production is dispatched.
+$extraAppWorkflows = [ordered]@{
+    studio  = @{ Repo = 'poparab/jarz_pos_mobile';     Workflow = 'studio-android-distribution.yml' }
+    staff   = @{ Repo = 'poparab/jarz_pos_mobile';     Workflow = 'staff-android-distribution.yml'  }
+    courier = @{ Repo = 'poparab/jarz_courier_mobile'; Workflow = 'firebase-app-distribution.yml'  }
+}
+
+function Get-ExtraAppDispatchArgs([string]$AppName) {
+    $spec = $extraAppWorkflows[$AppName]
+    $dispatchArgs = @('workflow', 'run', $spec.Workflow, '--repo', $spec.Repo, '--ref', 'main', '-f', 'environment=production')
+    # Only forward a release type somebody chose on purpose; 'auto' is every workflow's default.
+    # (Courier's workflow is being given the same inputs; omit the flag unless it is needed.)
+    if ($MobileReleaseType -in @('full_apk', 'shorebird_patch')) {
+        $dispatchArgs += @('-f', "release_type=$($MobileReleaseType)")
+    }
+    if ($ReleaseNotes) {
+        $dispatchArgs += @('-f', "release_notes=$ReleaseNotes")
+    }
+    return $dispatchArgs
+}
+
 Test-CommandAvailable 'git'
 Test-CommandAvailable 'powershell'
 
@@ -341,6 +382,18 @@ if ($PlanOnly) {
     if (-not $mobileRuntimeDirty -and -not $webRuntimeDirty -and -not $backendRuntimeDirty) {
         Write-Info 'No runtime-impacting local changes detected.'
     }
+    Write-Info "apps=$($selectedApps -join ',')"
+    if (-not $includePos) {
+        Write-Info 'pos not selected: backend, POS web and POS Android are skipped.'
+    }
+    foreach ($appName in @($extraAppWorkflows.Keys | Where-Object { $selectedApps -contains $_ })) {
+        if ($Environment -eq 'production') {
+            Write-Info "$appName would be dispatched: gh $((Get-ExtraAppDispatchArgs $appName) -join ' ')"
+        }
+        else {
+            Write-Info "$appName releases to staging by itself on every push to main; nothing to dispatch."
+        }
+    }
     Write-Host ''
     exit 0
 }
@@ -349,17 +402,20 @@ if ($anyDirty -and -not $AllowDirtyWorkingTree) {
     throw 'Smart release router refused to execute because one or more repos have uncommitted changes. Commit and push first, or use -PlanOnly to inspect the plan safely.'
 }
 
-$backendPlanArgs = @('-Environment', $Environment, '-PlanOnly')
-if ($BackendCommitSha) {
-    $backendPlanArgs += @('-Commit', $BackendCommitSha)
+$backendDeployRequired = $false
+if ($includePos) {
+    $backendPlanArgs = @('-Environment', $Environment, '-PlanOnly')
+    if ($BackendCommitSha) {
+        $backendPlanArgs += @('-Commit', $BackendCommitSha)
+    }
+    if ($SocialCommitSha) {
+        $backendPlanArgs += @('-SocialCommit', $SocialCommitSha)
+    }
+    $backendPlanOutput = Invoke-PowerShellScript -ScriptPath $backendScriptPath -Arguments $backendPlanArgs
+    $backendDeployRequired = (Get-KeyValueFromText -Text $backendPlanOutput -Key 'DEPLOY_REQUIRED') -eq 'true'
 }
-if ($SocialCommitSha) {
-    $backendPlanArgs += @('-SocialCommit', $SocialCommitSha)
-}
-$backendPlanOutput = Invoke-PowerShellScript -ScriptPath $backendScriptPath -Arguments $backendPlanArgs
-$backendDeployRequired = (Get-KeyValueFromText -Text $backendPlanOutput -Key 'DEPLOY_REQUIRED') -eq 'true'
 $webDeployRequired = $false
-if (-not $SkipWeb) {
+if ($includePos -and -not $SkipWeb) {
     $webPlanArgs = @('-Environment', $Environment, '-PlanOnly')
     if ($effectiveFlutterCommitSha) {
         $webPlanArgs += @('-Commit', $effectiveFlutterCommitSha)
@@ -369,7 +425,10 @@ if (-not $SkipWeb) {
 }
 
 $androidReleaseShouldRun = $false
-if ($Environment -eq 'staging' -and $effectiveMobileType -ne 'none') {
+if (-not $includePos) {
+    # POS not selected: no POS Android release either.
+}
+elseif ($Environment -eq 'staging' -and $effectiveMobileType -ne 'none') {
     $androidReleaseShouldRun = $true
 }
 elseif ($IncludeFirebase -and $effectiveMobileType -ne 'none') {
@@ -418,6 +477,9 @@ if ($webDeployRequired) {
             throw "Web deploy failed with exit code $LASTEXITCODE"
         }
     }
+}
+elseif (-not $includePos) {
+    Write-Info 'Skipping Flutter web deploy because pos was not selected in -Apps.'
 }
 elseif (-not $SkipWeb) {
     Write-Info 'Skipping Flutter web deploy; target web app is already current or no web-impacting commit delta was detected.'
@@ -475,6 +537,36 @@ if ($releaseJobs.Count -gt 0) {
         }
         Remove-Job $job | Out-Null
     }
+}
+
+# Studio / Staff / Courier: dispatched LAST, after the backend job above has finished, so the
+# per-app update gate their release verifies already exists on the server. Production only.
+$dispatchedApps = @()
+foreach ($appName in @($extraAppWorkflows.Keys | Where-Object { $selectedApps -contains $_ })) {
+    if ($Environment -ne 'production') {
+        Write-Info "Skipping $appName dispatch: on staging it releases by itself on every push to main."
+        continue
+    }
+    Test-CommandAvailable 'gh'
+    $spec = $extraAppWorkflows[$appName]
+    if ($spec.Repo -eq 'poparab/jarz_pos_mobile') {
+        # A dispatch builds the tip of main, not a pinned SHA. Say so when the caller pinned one.
+        $remoteMain = ((Invoke-GitText -RepositoryPath $repoRoot -Arguments @('ls-remote', 'origin', 'refs/heads/main')) -split '\s+')[0]
+        if ($effectiveFlutterCommitSha -and $remoteMain -and -not (Test-SameCommit $effectiveFlutterCommitSha $remoteMain)) {
+            Write-Warn "$appName builds the tip of main ($($remoteMain.Substring(0, 8))), not the pinned commit $effectiveFlutterCommitSha."
+        }
+    }
+    $ghArgs = Get-ExtraAppDispatchArgs $appName
+    Write-Step "Dispatching $appName production release..."
+    $ghOutput = & gh @ghArgs 2>&1
+    if ($LASTEXITCODE -ne 0) {
+        throw "gh $($ghArgs -join ' ') failed ($LASTEXITCODE)`n$($ghOutput -join "`n")"
+    }
+    $dispatchedApps += $appName
+    Write-Info "$appName dispatched. Follow it: gh run list --repo $($spec.Repo) --workflow $($spec.Workflow) --limit 1"
+}
+if ($dispatchedApps.Count -gt 0) {
+    Write-Info "Dispatched: $($dispatchedApps -join ', '). Each verifies its own download page and update gate; check the runs before calling the release done."
 }
 
 Write-Host ''

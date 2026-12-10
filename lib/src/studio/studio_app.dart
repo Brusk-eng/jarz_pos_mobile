@@ -2,6 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../shared/app_update/app_release_host.dart';
+import 'core/config/studio_config.dart';
+import 'core/network/studio_api.dart' show studioDioProvider;
 import 'core/l10n/studio_language_sync.dart';
 import 'core/l10n/studio_locale.dart';
 import 'core/l10n/studio_material_localizations.dart';
@@ -66,13 +69,19 @@ class _StudioAppState extends ConsumerState<StudioApp> {
       scaffoldMessengerKey: studioMessengerKey,
       // The upload tray sits under every screen, so a running upload stays in
       // sight while the person moves around. It draws nothing when idle.
-      builder: (context, child) => BiometricOfferHost(
-        dialogContext: () => router.routerDelegate.navigatorKey.currentContext,
-        child: Column(
-          children: [
-            Expanded(child: child ?? const SizedBox.shrink()),
-            const SafeArea(top: false, child: UploadTray()),
-          ],
+      builder: (context, child) => AppReleaseHost(
+        app: 'studio',
+        dioProvider: studioDioProvider,
+        enabled: !ref.watch(studioFakeProvider),
+        child: BiometricOfferHost(
+          dialogContext: () =>
+              router.routerDelegate.navigatorKey.currentContext,
+          child: Column(
+            children: [
+              Expanded(child: child ?? const SizedBox.shrink()),
+              const SafeArea(top: false, child: UploadTray()),
+            ],
+          ),
         ),
       ),
     );

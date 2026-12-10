@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../shared/app_update/app_release_host.dart';
+import '../core/api/staff_api.dart' show staffDioProvider;
 import '../core/l10n/staff_strings.dart';
 import '../core/session/staff_session.dart';
 import '../core/theme/staff_theme.dart';
@@ -38,6 +40,14 @@ class _StaffAppState extends ConsumerState<StaffApp> {
       return MaterialApp(
         debugShowCheckedModeBanner: false,
         theme: buildStaffTheme(),
+        locale: locale,
+        supportedLocales: const [Locale('ar'), Locale('en')],
+        localizationsDelegates: const [
+          GlobalMaterialLocalizations.delegate,
+          GlobalWidgetsLocalizations.delegate,
+          GlobalCupertinoLocalizations.delegate,
+        ],
+        builder: _releaseHost,
         home: const Scaffold(body: Center(child: CircularProgressIndicator())),
       );
     }
@@ -53,6 +63,14 @@ class _StaffAppState extends ConsumerState<StaffApp> {
         GlobalCupertinoLocalizations.delegate,
       ],
       routerConfig: router,
+      builder: _releaseHost,
     );
   }
+
+  /// Force-update gate + Shorebird patch prompt, above login and every route.
+  Widget _releaseHost(BuildContext context, Widget? child) => AppReleaseHost(
+    app: 'staff',
+    dioProvider: staffDioProvider,
+    child: child ?? const SizedBox.shrink(),
+  );
 }

@@ -1,11 +1,46 @@
 name: Studio Android Distribution
 
-run-name: Studio Android / ${{ inputs.environment }} / ${{ github.ref_name }}
+run-name: Studio Android / ${{ inputs.environment || 'staging' }} / ${{ inputs.release_type || 'auto' }} / ${{ github.ref_name }}
 
 # Builds Jarz Studio (lib/main_studio.dart) as its own Android app and sends it to the
 # Firebase App Distribution group "studio". Separate from the POS workflow: different
-# applicationIds (com.orderjarz.studio[.staging]), no Shorebird, never reaches POS testers.
+# applicationIds (com.orderjarz.studio[.staging]), never reaches POS testers.
+#
+# Releases the way POS does (.github/workflows/firebase-app-distribution.yml):
+#   * push to main that touches this app's code -> staging, release_type auto;
+#   * workflow_dispatch -> staging or production, release_type auto | full_apk | shorebird_patch.
+# auto = Shorebird patch when everything since the last released full APK is Dart under lib/
+# and a Shorebird release exists to patch, otherwise a full APK (scripts/app_release_plan.sh).
+# A full APK also feeds the internal /studio/download/ page and raises the update floor for this
+# app (X-Jarz-App gate, jarz_pos.api.app_release); a patch never moves the floor.
+#
+# DO NOT RENAME this file: github.run_number is the Android build number, and a rename
+# resets it, which would put new builds below the update floor.
+# Version: pubspec.yaml's x.y.z + this workflow's run_number (--build-number).
+
 on:
+  push:
+    branches: [main]
+    paths:
+      - 'lib/main_studio.dart'
+      - 'lib/src/studio/**'
+      - 'lib/src/core/**'
+      - 'lib/src/shared/**'
+      - 'lib/src/features/about/**'
+      - 'lib/src/features/app_update/**'
+      - 'lib/src/features/update_channel/**'
+      - 'lib/src/features/auth/**'
+      - 'android/**'
+      - 'assets/**'
+      - 'pubspec.yaml'
+      - 'pubspec.lock'
+      - 'shorebird.yaml'
+      - 'l10n.yaml'
+      - '.env.prod'
+      - '.env.staging'
+      - '.github/workflows/studio-android-distribution.yml'
+      - 'scripts/app_release_plan.sh'
+      - 'scripts/publish_apk.ps1'
   workflow_dispatch:
     inputs:
       environment:
@@ -16,55 +51,97 @@ on:
         options:
           - staging
           - production
+      release_type:
+        description: auto = Shorebird patch when only Dart changed since the last released APK, else a full APK
+        required: true
+        default: auto
+        type: choice
+        options:
+          - auto
+          - full_apk
+          - shorebird_patch
       release_notes:
         description: Release notes shown to testers
         required: false
         type: string
 
 permissions:
+  actions: read
   contents: read
 
 env:
   FLUTTER_VERSION: "3.44.6"
 
 concurrency:
-  group: studio-android-${{ inputs.environment }}
-  cancel-in-progress: true
+  group: studio-android-${{ inputs.environment || 'staging' }}
+  # A newer push replaces an older in-flight push build. A dispatch is never cancelled by
+  # being queued behind another run, and a production release is never cancelled at all.
+  cancel-in-progress: ${{ github.event_name == 'push' }}
 
 jobs:
   studio-android:
-    name: Studio Android (${{ inputs.environment }})
+    name: Studio Android (${{ inputs.environment || 'staging' }})
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
 
     steps:
+      # Full history: the plan step diffs against the commit of the last released full APK.
       - name: Checkout source revision
         uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
 
       - name: Resolve Studio target
         id: target
         shell: bash
         env:
+          EVENT_NAME: ${{ github.event_name }}
           INPUT_ENVIRONMENT: ${{ inputs.environment }}
         run: |
-          if [ "$INPUT_ENVIRONMENT" = "production" ]; then
+          # A push always releases staging; production is a deliberate dispatch.
+          if [ "$EVENT_NAME" = "push" ]; then target_env=staging; else target_env="$INPUT_ENVIRONMENT"; fi
+          if [ "$target_env" = "production" ]; then
             {
+              echo "environment=production"
               echo "flavor=studioProduction"
               echo "env_define=prod"
               echo "env_file=.env.prod"
               echo "sentry_environment=production"
               echo "firebase_app_id=1:91050591321:android:bb8b5d3f8414f3a5bd1d48"
+              echo "base_url=https://erp.orderjarz.com"
             } >> "$GITHUB_OUTPUT"
           else
             {
+              echo "environment=staging"
               echo "flavor=studioStaging"
               echo "env_define=staging"
               echo "env_file=.env.staging"
               echo "sentry_environment=staging"
               echo "firebase_app_id=1:91050591321:android:f88167ce4c589c5abd1d48"
+              echo "base_url=https://erpstg.orderjarz.com"
             } >> "$GITHUB_OUTPUT"
           fi
 
+      # full_apk, shorebird_patch or none. See scripts/app_release_plan.sh for the rules.
+      - name: Plan release
+        id: plan
+        shell: bash
+        env:
+          APP: studio
+          TARGET_ENV: ${{ steps.target.outputs.environment }}
+          EVENT: ${{ github.event_name }}
+          REQUESTED_TYPE: ${{ inputs.release_type }}
+          FLAVOR: ${{ steps.target.outputs.flavor }}
+          WORKFLOW_FILE: studio-android-distribution.yml
+          VERSION_FILE: ''
+          SHOREBIRD_TOKEN: ${{ secrets.SHOREBIRD_TOKEN }}
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          HEAD_SHA: ${{ github.sha }}
+        run: bash scripts/app_release_plan.sh
+
       - name: Set up Java
+        if: steps.plan.outputs.release_type != 'none'
         uses: actions/setup-java@v5
         with:
           distribution: temurin
@@ -72,13 +149,21 @@ jobs:
           cache: gradle
 
       - name: Set up Flutter
+        if: steps.plan.outputs.release_type != 'none'
         uses: subosito/flutter-action@v2
         with:
           flutter-version: ${{ env.FLUTTER_VERSION }}
           channel: stable
           cache: true
 
+      - name: Set up Shorebird CLI
+        if: steps.plan.outputs.release_engine == 'shorebird'
+        uses: shorebirdtech/setup-shorebird@v1
+        with:
+          cache: true
+
       - name: Restore pub cache
+        if: steps.plan.outputs.release_type != 'none'
         uses: actions/cache@v5
         with:
           path: ~/.pub-cache
@@ -87,11 +172,13 @@ jobs:
             ${{ runner.os }}-pub-
 
       - name: Install dependencies
+        if: steps.plan.outputs.release_type != 'none'
         run: flutter pub get
 
-      # Same pattern as the Courier app: one saved google-services.json (from the Firebase console, holding both
+      # One saved google-services.json (from the Firebase console, holding both
       # Studio apps) restored into the flavour's source set.
       - name: Restore google-services.json
+        if: steps.plan.outputs.release_type != 'none'
         shell: bash
         env:
           CFG: ${{ secrets.STUDIO_GOOGLE_SERVICES_JSON_BASE64 }}
@@ -107,6 +194,7 @@ jobs:
           test -s "android/app/src/$FLAVOR/google-services.json"
 
       - name: Restore Android release keystore
+        if: steps.plan.outputs.release_type != 'none'
         id: signing
         shell: bash
         env:
@@ -116,36 +204,108 @@ jobs:
           echo "$ANDROID_UPLOAD_KEYSTORE_BASE64" | base64 --decode > "$keystore_path"
           echo "keystore_path=$keystore_path" >> "$GITHUB_OUTPUT"
 
-      - name: Build Studio APK
+      - name: Resolve build metadata
+        if: steps.plan.outputs.release_type != 'none'
+        id: meta
+        shell: bash
+        env:
+          ENV_DEFINE: ${{ steps.target.outputs.env_define }}
+          BUILD_NUMBER: ${{ github.run_number }}
+        run: |
+          set -euo pipefail
+          version="$(grep -m1 '^version:' pubspec.yaml | sed -E 's/^version:[[:space:]]*//; s/\+.*$//' | tr -d '[:space:]')"
+          release_id="studio-${ENV_DEFINE}-v${version}+${BUILD_NUMBER}-${GITHUB_SHA::8}"
+          {
+            echo "version=$version"
+            echo "build_number=$BUILD_NUMBER"
+            echo "release_id=$release_id"
+          } >> "$GITHUB_OUTPUT"
+
+      # One step for all three builds so the dart-defines can never differ between them:
+      #   full_apk + flutter   -> flutter build apk (Shorebird not usable)
+      #   full_apk + shorebird -> shorebird release android (creates the Shorebird release)
+      #   shorebird_patch      -> shorebird patch android against the last released build
+      # Every APK is arm64 only (every phone runs arm64-v8a; the other CPU copies tripled the APK).
+      - name: Build Studio
+        if: steps.plan.outputs.release_type != 'none'
         id: build
+        shell: bash
         env:
           ANDROID_UPLOAD_KEYSTORE_PATH: ${{ steps.signing.outputs.keystore_path }}
           ANDROID_UPLOAD_KEY_ALIAS: ${{ secrets.ANDROID_UPLOAD_KEY_ALIAS }}
           ANDROID_UPLOAD_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_UPLOAD_KEYSTORE_PASSWORD }}
           ANDROID_UPLOAD_KEY_PASSWORD: ${{ secrets.ANDROID_UPLOAD_KEY_PASSWORD }}
+          SHOREBIRD_TOKEN: ${{ secrets.SHOREBIRD_TOKEN }}
+          RELEASE_TYPE: ${{ steps.plan.outputs.release_type }}
+          ENGINE: ${{ steps.plan.outputs.release_engine }}
+          PATCH_RELEASE_VERSION: ${{ steps.plan.outputs.patch_release_version }}
+          FLAVOR: ${{ steps.target.outputs.flavor }}
+          ENV_DEFINE: ${{ steps.target.outputs.env_define }}
+          ENV_FILE: ${{ steps.target.outputs.env_file }}
+          SENTRY_ENVIRONMENT: ${{ steps.target.outputs.sentry_environment }}
+          VERSION: ${{ steps.meta.outputs.version }}
+          BUILD_NUMBER: ${{ steps.meta.outputs.build_number }}
+          RELEASE_ID: ${{ steps.meta.outputs.release_id }}
         run: |
-          build_number="${{ github.run_number }}"
-          release_id="studio-${{ steps.target.outputs.env_define }}-${GITHUB_SHA::8}"
-          # arm64 only, like the POS release: every staff phone runs arm64-v8a, and the other
-          # two CPU copies (armeabi-v7a, x86_64) roughly tripled the APK for nothing.
-          flutter build apk --release \
-            --target-platform android-arm64 \
-            --flavor ${{ steps.target.outputs.flavor }} \
-            -t lib/main_studio.dart \
-            --dart-define=ENV=${{ steps.target.outputs.env_define }} \
-            --dart-define=SENTRY_ENVIRONMENT=${{ steps.target.outputs.sentry_environment }} \
-            --dart-define=SENTRY_RELEASE="$release_id" \
-            --dart-define=SENTRY_DIST="$build_number" \
-            --dart-define-from-file=${{ steps.target.outputs.env_file }} \
-            --build-number="$build_number"
-          flavor_lc=$(echo "${{ steps.target.outputs.flavor }}" | tr '[:upper:]' '[:lower:]')
-          apk="build/app/outputs/flutter-apk/app-${flavor_lc}-release.apk"
-          test -f "$apk"
-          echo "apk_path=$apk" >> "$GITHUB_OUTPUT"
+          set -euo pipefail
+          defines=(
+            "--dart-define=ENV=$ENV_DEFINE"
+            "--dart-define=SENTRY_ENVIRONMENT=$SENTRY_ENVIRONMENT"
+            "--dart-define=SENTRY_RELEASE=$RELEASE_ID"
+            "--dart-define=SENTRY_DIST=$BUILD_NUMBER"
+            "--dart-define-from-file=$ENV_FILE"
+          )
+          target=lib/main_studio.dart
+          case "$RELEASE_TYPE/$ENGINE" in
+            full_apk/flutter)
+              flutter build apk --release \
+                --target-platform android-arm64 \
+                --flavor "$FLAVOR" \
+                -t "$target" \
+                "${defines[@]}" \
+                --build-number="$BUILD_NUMBER"
+              ;;
+            full_apk/shorebird)
+              # --flutter-version pins the toolchain: left unset, shorebird release pulls the
+              # latest stable Flutter instead of FLUTTER_VERSION (see shorebird-flutter-version-ceiling).
+              shorebird release android \
+                --flavor "$FLAVOR" \
+                --target "$target" \
+                --flutter-version "$FLUTTER_VERSION" \
+                --artifact apk \
+                --target-platform android-arm64 \
+                -- \
+                --build-number="$BUILD_NUMBER" \
+                "${defines[@]}"
+              ;;
+            shorebird_patch/shorebird)
+              # Stable track only (no update channels for this app). The patch targets the exact
+              # release the plan step found, never 'latest'. --allow-build-flag-diffs because
+              # SENTRY_RELEASE / SENTRY_DIST differ on every build (shorebird-patch-refuses-dart-define-diffs).
+              [ -n "$PATCH_RELEASE_VERSION" ] || { echo "::error::No Shorebird release version to patch"; exit 1; }
+              shorebird patch android \
+                --flavor "$FLAVOR" \
+                --target "$target" \
+                --release-version "$PATCH_RELEASE_VERSION" \
+                --track stable \
+                --allow-build-flag-diffs \
+                -- \
+                "${defines[@]}"
+              ;;
+            *)
+              echo "::error::Unsupported plan: $RELEASE_TYPE/$ENGINE"; exit 1 ;;
+          esac
+          if [ "$RELEASE_TYPE" = "full_apk" ]; then
+            flavor_lc=$(echo "$FLAVOR" | tr '[:upper:]' '[:lower:]')
+            apk="build/app/outputs/flutter-apk/app-${flavor_lc}-release.apk"
+            test -f "$apk"
+            echo "apk_path=$apk" >> "$GITHUB_OUTPUT"
+          fi
 
       # Same guard as the POS release: fail before distribution if the app code or the
       # Flutter engine was built for any CPU type other than arm64.
       - name: Verify APK is arm64 only
+        if: steps.plan.outputs.release_type == 'full_apk'
         shell: bash
         env:
           APK: ${{ steps.build.outputs.apk_path }}
@@ -161,40 +321,46 @@ jobs:
           echo "APK is arm64 only: $(du -m "$APK" | cut -f1) MB"
 
       - name: Distribute Studio APK
+        if: steps.plan.outputs.release_type == 'full_apk'
         uses: wzieba/Firebase-Distribution-Github-Action@v1
         with:
           appId: ${{ steps.target.outputs.firebase_app_id }}
           serviceCredentialsFileContent: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_JSON }}
           groups: studio
           file: ${{ steps.build.outputs.apk_path }}
-          releaseNotes: ${{ inputs.release_notes }}
+          releaseNotes: ${{ inputs.release_notes || format('Auto build from main {0}', github.sha) }}
 
       # Feeds scripts/publish_apk.ps1 -App studio (the internal /studio/download/ page). Runs only
       # after Firebase accepted the APK, so the page never serves a build that was not distributed.
       # Names mirror the POS release: APK artifact studio-<env>-release-v<version>+<build>, metadata
       # artifact studio-<env>-release-metadata-v<version>+<build> (holds release-metadata.json).
+      # The metadata also records the release engine and Shorebird release version: the next
+      # run's plan step reads it to know what a patch may target (scripts/app_release_plan.sh).
+      # Only a FULL APK uploads these artifacts; a patch must not, or it would look like a release.
       - name: Stage APK and metadata for the download page
+        if: steps.plan.outputs.release_type == 'full_apk'
         id: release
         shell: bash
         env:
           APK: ${{ steps.build.outputs.apk_path }}
-          TARGET_ENV: ${{ inputs.environment }}
-          BUILD_NUMBER: ${{ github.run_number }}
+          TARGET_ENV: ${{ steps.target.outputs.environment }}
+          BUILD_NUMBER: ${{ steps.meta.outputs.build_number }}
+          VERSION: ${{ steps.meta.outputs.version }}
+          ENGINE: ${{ steps.plan.outputs.release_engine }}
         run: |
           set -euo pipefail
-          version="$(grep -m1 '^version:' pubspec.yaml | sed -E 's/^version:[[:space:]]*//; s/\+.*$//' | tr -d '[:space:]')"
           short_sha="${GITHUB_SHA::7}"
           stage="$RUNNER_TEMP/studio-release"
           rm -rf "$stage"
           mkdir -p "$stage/apk" "$stage/meta"
-          apk_name="jarz-studio-${TARGET_ENV}-v${version}+${BUILD_NUMBER}-${short_sha}.apk"
+          apk_name="jarz-studio-${TARGET_ENV}-v${VERSION}+${BUILD_NUMBER}-${short_sha}.apk"
           cp "$APK" "$stage/apk/$apk_name"
           sha256="$(sha256sum "$stage/apk/$apk_name" | cut -d' ' -f1)"
           size_bytes="$(stat -c%s "$stage/apk/$apk_name")"
           jq -n \
             --arg app "studio" \
             --arg environment "$TARGET_ENV" \
-            --arg version "$version" \
+            --arg version "$VERSION" \
             --arg build_number "$BUILD_NUMBER" \
             --arg sha "$GITHUB_SHA" \
             --arg short_sha "$short_sha" \
@@ -202,32 +368,169 @@ jobs:
             --arg sha256 "$sha256" \
             --argjson size_bytes "$size_bytes" \
             --arg apk_file "$apk_name" \
+            --arg release_engine "$ENGINE" \
+            --arg shorebird_release_version "$([ "$ENGINE" = shorebird ] && echo "${VERSION}+${BUILD_NUMBER}" || true)" \
             '{app:$app, environment:$environment, version:$version, build_number:$build_number,
               commit:$short_sha, source:{sha:$sha, short_sha:$short_sha}, built_at:$built_at,
-              sha256:$sha256, size_bytes:$size_bytes, apk_file:$apk_file}' \
+              sha256:$sha256, size_bytes:$size_bytes, apk_file:$apk_file,
+              release_engine:$release_engine, shorebird_release_version:$shorebird_release_version}' \
             > "$stage/meta/studio-${TARGET_ENV}-release-metadata.json"
           {
             echo "apk_dir=$stage/apk"
             echo "meta_dir=$stage/meta"
-            echo "version=$version"
           } >> "$GITHUB_OUTPUT"
 
       - name: Upload APK artifact (download page)
+        if: steps.plan.outputs.release_type == 'full_apk'
         uses: actions/upload-artifact@v7
         with:
-          name: studio-${{ inputs.environment }}-release-v${{ steps.release.outputs.version }}+${{ github.run_number }}
+          name: studio-${{ steps.target.outputs.environment }}-release-v${{ steps.meta.outputs.version }}+${{ github.run_number }}
           path: ${{ steps.release.outputs.apk_dir }}
           compression-level: 0
           retention-days: 14
           if-no-files-found: error
 
+      # 90 days, not 14: this small file is how the plan step finds the release a later patch
+      # targets, so it must outlive the APK it describes.
       - name: Upload metadata artifact (download page)
+        if: steps.plan.outputs.release_type == 'full_apk'
         uses: actions/upload-artifact@v7
         with:
-          name: studio-${{ inputs.environment }}-release-metadata-v${{ steps.release.outputs.version }}+${{ github.run_number }}
+          name: studio-${{ steps.target.outputs.environment }}-release-metadata-v${{ steps.meta.outputs.version }}+${{ github.run_number }}
           path: ${{ steps.release.outputs.meta_dir }}
-          retention-days: 14
+          retention-days: 90
           if-no-files-found: error
+
+      # ── /studio/download/ and the update floor (full APK only) ──────────────
+      # A Shorebird patch updates installed apps over the air and produces no APK to publish;
+      # it never moves the floor either: the patch itself is the update.
+      - name: Check download-page publishing credentials
+        if: steps.plan.outputs.release_type == 'full_apk'
+        id: publish_creds
+        shell: bash
+        env:
+          POS_WEB_SSH_KEY: ${{ secrets.POS_WEB_SSH_KEY }}
+        run: |
+          # Read through a step env var, never a job/workflow-level one: a workflow-level
+          # secret is visible to every step in the job, including the third-party actions.
+          if [ -n "${POS_WEB_SSH_KEY:-}" ]; then
+            echo "available=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "available=false" >> "$GITHUB_OUTPUT"
+            echo "::warning title=Download page::POS_WEB_SSH_KEY is not set, so /studio/download/ and the update floor are NOT updated by this run. Publish by hand: scripts/publish_apk.ps1 -App studio -Environment ${{ steps.target.outputs.environment }} -RunId ${{ github.run_id }}"
+          fi
+
+      - name: Publish APK to /studio/download/ and raise the update floor
+        if: steps.plan.outputs.release_type == 'full_apk' && steps.publish_creds.outputs.available == 'true'
+        shell: bash
+        env:
+          POS_WEB_SSH_KEY: ${{ secrets.POS_WEB_SSH_KEY }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          key="$(mktemp)"
+          chmod 600 "$key"
+          trap 'rm -f "$key"' EXIT
+          printf '%s\n' "$POS_WEB_SSH_KEY" > "$key"
+          # -RunId is THIS run, so the page serves the very artifact that was just handed to
+          # Firebase. publish_apk.ps1 raises the floor (app=studio) once the page verifies.
+          pwsh -File scripts/publish_apk.ps1 \
+            -App studio \
+            -Environment '${{ steps.target.outputs.environment }}' \
+            -RunId '${{ github.run_id }}' \
+            -SshKeyPath "$key"
+
+      - name: Verify /studio/download/ serves this build
+        if: steps.plan.outputs.release_type == 'full_apk' && steps.publish_creds.outputs.available == 'true'
+        shell: bash
+        env:
+          BASE_URL: ${{ steps.target.outputs.base_url }}
+        run: |
+          set -uo pipefail
+          url="$BASE_URL/studio/download/download-metadata.json"
+          echo "Expecting $url to report source_run_id=$GITHUB_RUN_ID"
+          elapsed=0
+          served=""
+          while :; do
+            body="$(curl -fsS --max-time 20 "$url" 2>/dev/null || true)"
+            if [ -n "$body" ]; then
+              served="$(printf '%s' "$body" | tr -d ' \r\n' | sed -n 's/.*"source_run_id":"\([0-9]*\)".*/\1/p')"
+              if [ "$served" = "$GITHUB_RUN_ID" ]; then
+                echo "OK: /studio/download/ is serving this run's APK."
+                exit 0
+              fi
+            fi
+            if [ "$elapsed" -ge 180 ]; then break; fi
+            sleep 30
+            elapsed=$((elapsed + 30))
+          done
+          echo "::error title=Download page is stale::$url reports run ${served:-unknown}, not $GITHUB_RUN_ID. Run scripts/publish_apk.ps1 -App studio -Environment ${{ steps.target.outputs.environment }} -RunId $GITHUB_RUN_ID."
+          exit 1
+
+      # Proves the floor landed by asking the public version check what a device one build
+      # behind should do (same as the POS release). Until the backend that understands
+      # app=studio is deployed the answer has no "app" key; that is reported as a warning,
+      # not a failure, so this workflow can ship before the backend does.
+      - name: Verify the update gate requires this build
+        if: steps.plan.outputs.release_type == 'full_apk' && steps.publish_creds.outputs.available == 'true'
+        shell: bash
+        env:
+          BASE_URL: ${{ steps.target.outputs.base_url }}
+          BUILD_NUMBER: ${{ steps.meta.outputs.build_number }}
+        run: |
+          set -uo pipefail
+          probe=$((BUILD_NUMBER - 1))
+          url="$BASE_URL/api/method/jarz_pos.api.app_release.get_app_requirement?platform=android&app=studio&build_number=$probe"
+          echo "Expecting $url to require an update with minimum_build=$BUILD_NUMBER"
+          elapsed=0
+          summary=""
+          body=""
+          while :; do
+            body="$(curl -fsS --max-time 20 "$url" 2>/dev/null | tr -d ' \r\n' || true)"
+            if [ -n "$body" ]; then
+              if ! printf '%s' "$body" | grep -q '"app":"studio"'; then
+                echo "::warning title=Update gate::The backend at $BASE_URL does not answer for app=studio yet (no \"app\" key in the reply). Deploy the app-release backend; until then Studio is not gated. Floor NOT verified."
+                exit 0
+              fi
+              summary="$(printf '%s' "$body" | sed -n 's/.*"minimum_build":\([0-9]*\).*"update_required":\(true\|false\).*/floor=\1 update_required=\2/p')"
+              if printf '%s' "$body" | grep -q '"update_required":true' && printf '%s' "$body" | grep -Eq "\"minimum_build\":$BUILD_NUMBER[,}]"; then
+                echo "OK: build $probe is told to update; the floor is $BUILD_NUMBER. Installed Studio apps below it are now forced onto this release."
+                exit 0
+              fi
+            fi
+            if [ "$elapsed" -ge 120 ]; then break; fi
+            sleep 15
+            elapsed=$((elapsed + 15))
+          done
+          echo "::error title=Update gate not raised::$url reports ${summary:-no answer}; expected minimum_build=$BUILD_NUMBER with update_required=true. Re-run scripts/publish_apk.ps1 -App studio -Environment ${{ steps.target.outputs.environment }} -RunId $GITHUB_RUN_ID."
+          exit 1
+
+      - name: Write release summary
+        if: always()
+        shell: bash
+        env:
+          TARGET_ENV: ${{ steps.target.outputs.environment }}
+          RELEASE_TYPE: ${{ steps.plan.outputs.release_type }}
+          ENGINE: ${{ steps.plan.outputs.release_engine }}
+          REASON: ${{ steps.plan.outputs.reason }}
+          BASE_SHA: ${{ steps.plan.outputs.base_sha }}
+          PATCH_RELEASE_VERSION: ${{ steps.plan.outputs.patch_release_version }}
+          BUILD_NUMBER: ${{ steps.meta.outputs.build_number }}
+          VERSION: ${{ steps.meta.outputs.version }}
+        run: |
+          {
+            echo "## Studio Android"
+            echo
+            echo "| Field | Value |"
+            echo "| --- | --- |"
+            echo "| Environment | ${TARGET_ENV:-n/a} |"
+            echo "| Release type | ${RELEASE_TYPE:-n/a} (${ENGINE:-n/a}) |"
+            echo "| Reason | ${REASON:-n/a} |"
+            echo "| Compared with | ${BASE_SHA:-n/a} |"
+            echo "| Patched release | ${PATCH_RELEASE_VERSION:-n/a} |"
+            echo "| Version | ${VERSION:-n/a}+${BUILD_NUMBER:-n/a} |"
+            echo "| Commit | ${GITHUB_SHA::7} |"
+          } >> "$GITHUB_STEP_SUMMARY"
 
       - name: Remove signing material
         if: always()

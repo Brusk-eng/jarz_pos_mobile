@@ -69,7 +69,7 @@ void main() {
     return c;
   }
 
-  test('Studio login and logout carry no build or platform header', () async {
+  test('Studio login and logout carry no POS build header', () async {
     final c = container(studio: true);
     final adapter = _RecordingAdapter();
     c.read(dioProvider).httpClientAdapter = adapter;
@@ -81,7 +81,8 @@ void main() {
     expect(adapter.seen, isNotEmpty);
     for (final o in adapter.seen) {
       expect(o.headers.containsKey(kBuildHeader), isFalse, reason: o.path);
-      expect(o.headers.containsKey(kPlatformHeader), isFalse, reason: o.path);
+      // X-Jarz-Platform is now sent by Studio's app identity interceptor
+      // (contract app-auto-release); only the POS build floor header is banned.
     }
   });
 

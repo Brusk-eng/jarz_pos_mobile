@@ -10,6 +10,7 @@ import '../../../core/network/dio_provider.dart'
     show SessionInterceptor;
 import '../../../core/offline/offline_queue.dart';
 import '../../../core/session/session_manager.dart';
+import '../../../shared/app_update/app_identity_interceptor.dart';
 import '../device/staff_device.dart';
 
 /// Thrown for HTTP / Frappe errors. `{ok:false}` results are NOT thrown.
@@ -207,6 +208,7 @@ final staffDioProvider = Provider<Dio>((ref) {
       },
     ),
   );
+  dio.interceptors.add(AppIdentityInterceptor('staff'));
   dio.interceptors.add(
     SessionInterceptor(
       SessionManager(),
