@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:typed_data';
 
 import 'package:dio/dio.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
@@ -13,6 +14,7 @@ import '../../data/api/studio_api_endpoints.dart';
 import '../../data/fake/fake_studio_api.dart';
 import '../../data/models/studio_models.dart' show MeProfile;
 import '../../data/studio_error.dart';
+import '../../data/studio_file.dart';
 import '../../features/session/state/studio_session_notifier.dart'
     show studioSessionProvider;
 import '../config/studio_config.dart';
@@ -45,6 +47,12 @@ abstract class StudioApi extends StudioApiEndpoints {
     Duration? sendTimeout,
     Duration? receiveTimeout,
   }) => call(method, params: params, get: get);
+
+  /// The bytes of one Studio Media file, read from the Studio's own address
+  /// (`share.file`), because the browser cannot read a CloudFront or S3 object
+  /// from another origin. Not part of contract 1.13 (extension group).
+  Future<StudioFile> fileBytes(String mediaId) =>
+      throw UnsupportedError('fileBytes');
 
   /// Called by an implementation after a call succeeded.
   void announceCall(String method) {
@@ -150,6 +158,41 @@ class DioStudioApi extends StudioApi {
         onDeadSession?.call();
       }
       throw error;
+    }
+  }
+
+  @override
+  Future<StudioFile> fileBytes(String mediaId) async {
+    try {
+      final response = await _dio.get<List<int>>(
+        '/api/method/${studioMethodPrefix}share.file',
+        queryParameters: {'media_id': mediaId, 'purpose': 'download'},
+        options: Options(
+          responseType: ResponseType.bytes,
+          receiveTimeout: const Duration(minutes: 3),
+        ),
+      );
+      final bytes = Uint8List.fromList(response.data ?? const <int>[]);
+      if (bytes.isEmpty) throw StudioNetworkError('The file came back empty.');
+      final type = (response.headers.value('content-type') ?? '')
+          .split(';')
+          .first
+          .trim();
+      return StudioFile(
+        bytes: bytes,
+        name: fileNameFromDisposition(
+          response.headers.value('content-disposition'),
+          mediaId,
+        ),
+        mime: type.isEmpty ? 'application/octet-stream' : type,
+      );
+    } on DioException catch (e) {
+      final body = e.response?.data;
+      if (body is List<int>) {
+        // An error answer is JSON even though we asked for bytes.
+        e.response!.data = utf8.decode(body, allowMalformed: true);
+      }
+      throw _toStudioError(e);
     }
   }
 

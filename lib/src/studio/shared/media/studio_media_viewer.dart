@@ -2,13 +2,13 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:url_launcher/url_launcher.dart';
 
-import '../../core/network/studio_api.dart';
 import '../../data/models/studio_enums.dart';
 import '../../data/models/studio_models.dart';
 import 'media_strings.dart';
 import 'studio_network_image.dart';
 import 'studio_video_player.dart';
 import 'studio_video_pool.dart';
+import '../share/studio_share.dart';
 import '../studio_toast.dart';
 
 /// Opens a link outside the app (the browser or the system downloader).
@@ -83,10 +83,7 @@ class _StudioMediaViewerState extends ConsumerState<StudioMediaViewer> {
     final media = widget.items[_index];
     setState(() => _downloading = true);
     try {
-      final link = await ref
-          .read(studioApiProvider)
-          .mediaDownloadLink(mediaId: media.id);
-      final ok = await ref.read(studioLinkOpenerProvider)(Uri.parse(link.url));
+      final ok = await saveStudioFile(ref, media);
       if (!ok) throw StateError('could not open');
     } catch (_) {
       showStudioToast(t.downloadFailed);
@@ -166,6 +163,13 @@ class _StudioMediaViewerState extends ConsumerState<StudioMediaViewer> {
                           textAlign: TextAlign.center,
                           style: const TextStyle(color: Colors.white),
                         ),
+                      ),
+                      StudioShareButton(
+                        key: ValueKey(
+                          'viewer-share-${widget.items[_index].id}',
+                        ),
+                        compact: true,
+                        items: [ShareItem(widget.items[_index])],
                       ),
                       _downloading
                           ? const Padding(

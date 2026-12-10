@@ -8,6 +8,7 @@ import '../../../data/models/studio_enums.dart';
 import '../../../data/models/studio_models.dart';
 import '../../../shared/how_this_works_sheet.dart';
 import '../../../shared/save_files.dart';
+import '../../../shared/share/studio_share.dart' show versionShareItems;
 import '../../../shared/stage_chip.dart';
 import '../../../shared/studio_async_view.dart';
 import '../../../shared/view_edit_scaffold.dart';
@@ -200,7 +201,11 @@ class _VersionScreenState extends ConsumerState<VersionScreen> {
       _Header(version: v),
       if (versionFiles(v).isNotEmpty) ...[
         const SizedBox(height: StudioSpacing.md),
-        SaveFilesBar(files: versionFiles(v)),
+        SaveFilesBar(
+          files: versionFiles(v),
+          caption: v.caption,
+          shareItems: versionShareItems(v),
+        ),
       ],
       const SizedBox(height: StudioSpacing.lg),
       VerdictSection(version: v),

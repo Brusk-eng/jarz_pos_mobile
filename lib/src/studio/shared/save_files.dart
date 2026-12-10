@@ -1,21 +1,33 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../core/network/studio_api.dart';
 import '../core/theme/studio_tokens.dart';
 import '../data/models/studio_enums.dart';
 import '../data/models/studio_models.dart';
-import 'media/studio_media_viewer.dart';
+import 'share/studio_share.dart';
 import 'studio_toast.dart';
 import 'studio_tr.dart';
 
-/// "Save" for the files of a version or an asset: one button per file (each
-/// slide of a carousel) and "Save all" when there are several, each through
-/// `media.download_link` (a signed link that opens in the browser; no zip).
+/// "Share" and "Save" for the files of a version or an asset. Share opens the
+/// device share sheet with the real files (carousel slides in order, a pair
+/// asks which language) and copies the caption in the same tap. Save is one
+/// button per file and "Save all" when there are several: a real file download
+/// on the web, the signed link from `media.download_link` in the app.
 class SaveFilesBar extends ConsumerStatefulWidget {
-  const SaveFilesBar({super.key, required this.files});
+  const SaveFilesBar({
+    super.key,
+    required this.files,
+    this.caption,
+    this.shareItems,
+  });
 
   final List<StudioMedia> files;
+
+  /// Copied to the clipboard by Share. Null for an asset (it has none).
+  final String? caption;
+
+  /// Overrides what Share sends (a version's files with their languages).
+  final List<ShareItem>? shareItems;
 
   @override
   ConsumerState<SaveFilesBar> createState() => _SaveFilesBarState();
@@ -23,17 +35,9 @@ class SaveFilesBar extends ConsumerStatefulWidget {
 
 class _SaveFilesBarState extends ConsumerState<SaveFilesBar> {
   bool _busy = false;
+  late final StudioFileCache _cache = StudioFileCache(ref);
 
-  Future<bool> _save(StudioMedia m) async {
-    try {
-      final link = await ref
-          .read(studioApiProvider)
-          .mediaDownloadLink(mediaId: m.id);
-      return await ref.read(studioLinkOpenerProvider)(Uri.parse(link.url));
-    } catch (_) {
-      return false;
-    }
-  }
+  Future<bool> _save(StudioMedia m) => saveStudioFile(ref, m, cache: _cache);
 
   Future<void> _run(List<StudioMedia> files) async {
     final failed = context.tr(
@@ -70,6 +74,10 @@ class _SaveFilesBarState extends ConsumerState<SaveFilesBar> {
       spacing: StudioSpacing.sm,
       runSpacing: StudioSpacing.sm,
       children: [
+        StudioShareButton(
+          items: widget.shareItems ?? [for (final m in files) ShareItem(m)],
+          caption: widget.caption,
+        ),
         for (final (i, m) in files.indexed)
           OutlinedButton.icon(
             key: ValueKey('save-media-$i'),

@@ -1,7 +1,9 @@
 import 'dart:convert';
+import 'dart:typed_data';
 
 import '../../core/l10n/plural.dart';
 import '../../core/network/studio_api.dart';
+import '../studio_file.dart';
 import 'studio_endpoint_roles.g.dart';
 import 'studio_fixtures.g.dart';
 
@@ -141,6 +143,20 @@ class FakeStudioApi extends StudioApi {
       failNext(match, code, times: -1, message: message);
 
   void clearFailures() => _failures.clear();
+
+  /// Media ids [fileBytes] was asked for, in order.
+  final List<String> fileRequests = [];
+
+  @override
+  Future<StudioFile> fileBytes(String mediaId) async {
+    await Future<void>.delayed(delay);
+    fileRequests.add(mediaId);
+    return StudioFile(
+      bytes: Uint8List.fromList(_tinyPng),
+      name: '$mediaId.png',
+      mime: 'image/png',
+    );
+  }
 
   @override
   Future<dynamic> call(
@@ -1793,3 +1809,77 @@ const Map<String, Map<String, String>> fakeActionEndpoints = {
     'posted': 'calendar.post_mark_posted',
   },
 };
+
+/// A 1x1 PNG, the body of every fake file.
+const _tinyPng = <int>[
+  0x89,
+  0x50,
+  0x4e,
+  0x47,
+  0x0d,
+  0x0a,
+  0x1a,
+  0x0a,
+  0x00,
+  0x00,
+  0x00,
+  0x0d,
+  0x49,
+  0x48,
+  0x44,
+  0x52,
+  0x00,
+  0x00,
+  0x00,
+  0x01,
+  0x00,
+  0x00,
+  0x00,
+  0x01,
+  0x08,
+  0x06,
+  0x00,
+  0x00,
+  0x00,
+  0x1f,
+  0x15,
+  0xc4,
+  0x89,
+  0x00,
+  0x00,
+  0x00,
+  0x0d,
+  0x49,
+  0x44,
+  0x41,
+  0x54,
+  0x78,
+  0x9c,
+  0x63,
+  0xf8,
+  0xcf,
+  0xc0,
+  0xf0,
+  0x1f,
+  0x00,
+  0x05,
+  0x00,
+  0x01,
+  0xff,
+  0x89,
+  0x99,
+  0x3d,
+  0x1d,
+  0x00,
+  0x00,
+  0x00,
+  0x00,
+  0x49,
+  0x45,
+  0x4e,
+  0x44,
+  0xae,
+  0x42,
+  0x60,
+  0x82,
+];
