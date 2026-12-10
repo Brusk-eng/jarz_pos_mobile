@@ -1,5 +1,6 @@
 import 'package:jarz_pos/src/studio/core/roles/studio_role.dart';
 import 'package:jarz_pos/src/studio/shared/hide_stories.dart';
+import 'package:jarz_pos/src/studio/shared/studio_mode.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -95,6 +96,7 @@ Future<ProviderContainer> pumpAddVersion(
         hideStoriesProvider.overrideWith(
           (ref) => HideStoriesNotifier('test', StudioRole.founder),
         ),
+        canUseModeProvider.overrideWithValue(true),
         studioApiProvider.overrideWithValue(h.api),
         studioS3ClientProvider.overrideWithValue(h.s3),
         studioKvStoreProvider.overrideWithValue(h.kv),

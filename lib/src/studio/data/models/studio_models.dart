@@ -241,6 +241,20 @@ abstract class PostBrief with _$PostBrief {
 
     /// additive: per platform, posted | by hand | failed | planned
     @JsonKey(name: 'platform_status') Map<String, String>? platformStatus,
+
+    /// additive 1.12: the one status people read, derived on the server (never Draft or Checked); absent from an older server
+    @JsonKey(name: 'post_state', unknownEnumValue: PostState.unknown)
+    PostState? postState,
+
+    /// additive 1.12: one short line under the chip, in the reader's language; absent from an older server
+    @JsonKey(name: 'post_reason') String? postReason,
+
+    /// additive 1.12: the piece stage while the post is being made, else null
+    @JsonKey(name: 'post_stage', unknownEnumValue: PieceStage.unknown)
+    PieceStage? postStage,
+
+    /// additive 1.12: Feed = Instagram and TikTok; Trial reel; Story; TikTok only; null with no channel
+    @JsonKey(unknownEnumValue: PostWhere.unknown) PostWhere? where,
   }) = _PostBrief;
 
   factory PostBrief.fromJson(Map<String, dynamic> json) =>
@@ -293,6 +307,9 @@ abstract class PieceSummary with _$PieceSummary {
 
     /// reason; null = not parked
     String? parked,
+
+    /// additive 1.13: why it was rejected; set exactly when stage is Rejected (terminal)
+    String? rejected,
     @JsonKey(unknownEnumValue: Persona.unknown) Persona? persona,
     @JsonKey(unknownEnumValue: Situation.unknown) Situation? situation,
     @JsonKey(unknownEnumValue: ContentLayer.unknown) ContentLayer? layer,
@@ -316,7 +333,7 @@ abstract class PieceSummary with _$PieceSummary {
     Blocked? blocked,
     required String modified,
 
-    /// edit assign move park unpark add_version
+    /// edit assign move park unpark add_version reject unreject
     required List<String> actions,
   }) = _PieceSummary;
 
@@ -710,6 +727,9 @@ abstract class StudioPiece with _$StudioPiece {
 
     /// reason; null = not parked
     String? parked,
+
+    /// additive 1.13: why it was rejected; set exactly when stage is Rejected (terminal)
+    String? rejected,
     @JsonKey(unknownEnumValue: Persona.unknown) Persona? persona,
     @JsonKey(unknownEnumValue: Situation.unknown) Situation? situation,
     @JsonKey(unknownEnumValue: ContentLayer.unknown) ContentLayer? layer,
@@ -733,7 +753,7 @@ abstract class StudioPiece with _$StudioPiece {
     Blocked? blocked,
     required String modified,
 
-    /// edit assign move park unpark add_version
+    /// edit assign move park unpark add_version reject unreject
     required List<String> actions,
     @JsonKey(unknownEnumValue: ProdRoute.unknown) ProdRoute? route,
     String? lane,
@@ -749,6 +769,12 @@ abstract class StudioPiece with _$StudioPiece {
     MomentRef? launch,
     @JsonKey(name: 'parked_by') PersonRef? parkedBy,
     @JsonKey(name: 'parked_at') String? parkedAt,
+
+    /// additive 1.13: login or person key of who rejected it
+    @JsonKey(name: 'rejected_by') String? rejectedBy,
+
+    /// additive 1.13
+    @JsonKey(name: 'rejected_at') String? rejectedAt,
     required String created,
     required List<PieceVersion> versions,
     required List<PostSummary> posts,
@@ -877,6 +903,9 @@ abstract class PieceBoard with _$PieceBoard {
     required List<BoardColumn> columns,
     required int total,
     @JsonKey(name: 'parked_count') required int parkedCount,
+
+    /// additive 1.13: the folded "Rejected · N" group; its pieces come from pieces.list(stage=Rejected)
+    @JsonKey(name: 'rejected_count') @Default(0) int rejectedCount,
   }) = _PieceBoard;
 
   factory PieceBoard.fromJson(Map<String, dynamic> json) =>
@@ -899,6 +928,99 @@ abstract class WeekGroup with _$WeekGroup {
 
   factory WeekGroup.fromJson(Map<String, dynamic> json) =>
       _$WeekGroupFromJson(json);
+}
+
+/// Contract shape `PieceListPage`.
+@freezed
+abstract class PieceListPage
+    with _$PieceListPage
+    implements PageLike<PieceSummary> {
+  @JsonSerializable(explicitToJson: true)
+  const factory PieceListPage({
+    required List<PieceSummary> items,
+    String? next,
+
+    /// additive 1.13: rejected pieces the same filters would show (0 when the list is the Rejected one)
+    @JsonKey(name: 'rejected_count') @Default(0) int rejectedCount,
+  }) = _PieceListPage;
+
+  factory PieceListPage.fromJson(Map<String, dynamic> json) =>
+      _$PieceListPageFromJson(json);
+}
+
+/// Contract shape `PaidViewItem`.
+@freezed
+abstract class PaidViewItem with _$PaidViewItem {
+  @JsonSerializable(explicitToJson: true)
+  const factory PaidViewItem({
+    required PieceSummary piece,
+
+    /// the newest FINAL sell verdict of the current version
+    @JsonKey(unknownEnumValue: VerdictLabel.unknown) VerdictLabel? verdict,
+
+    /// linked ads that spent (0 in ready and needs_fix)
+    required int ads,
+
+    /// in_ads: the last 7 days; ran_before: the period since 1 Nov; else null
+    PaidFigures? figures,
+
+    /// ran_before only: scaled | stopped
+    String? outcome,
+
+    /// in_ads and ran_before: the newest day with spend
+    @JsonKey(name: 'last_spend') String? lastSpend,
+  }) = _PaidViewItem;
+
+  factory PaidViewItem.fromJson(Map<String, dynamic> json) =>
+      _$PaidViewItemFromJson(json);
+}
+
+/// Contract shape `PaidViewGroup`.
+@freezed
+abstract class PaidViewGroup with _$PaidViewGroup {
+  @JsonSerializable(explicitToJson: true)
+  const factory PaidViewGroup({
+    /// the full number, whatever the items list holds (at most 200)
+    required int count,
+    required List<PaidViewItem> items,
+  }) = _PaidViewGroup;
+
+  factory PaidViewGroup.fromJson(Map<String, dynamic> json) =>
+      _$PaidViewGroupFromJson(json);
+}
+
+/// Contract shape `PaidView`.
+@freezed
+abstract class PaidView with _$PaidView {
+  @JsonSerializable(explicitToJson: true)
+  const factory PaidView({
+    /// 1 Nov
+    required String since,
+
+    /// the last 7 days start here (today and the 6 days before)
+    @JsonKey(name: 'week_start') required String weekStart,
+
+    /// today, Cairo
+    required String until,
+
+    /// the formats left out (what was asked)
+    @JsonKey(name: 'exclude_format') required List<String> excludeFormat,
+
+    /// Approved or later, newest final verdict RUN, used for paid, not in ads, not rejected
+    required PaidViewGroup ready,
+
+    /// a linked ad spent in the last 7 days: 7-day spend, purchases, cost per purchase
+    @JsonKey(name: 'in_ads') required PaidViewGroup inAds,
+
+    /// spent since 1 Nov but not in the last 7 days: totals and outcome
+    @JsonKey(name: 'ran_before') required PaidViewGroup ranBefore,
+
+    /// newest final verdict FIX, used for paid
+    @JsonKey(name: 'needs_fix') required PaidViewGroup needsFix,
+  }) = _PaidView;
+
+  factory PaidView.fromJson(Map<String, dynamic> json) =>
+      _$PaidViewFromJson(json);
 }
 
 /// Contract shape `ReadyPieces`.
@@ -1031,6 +1153,20 @@ abstract class PostSummary with _$PostSummary {
 
     /// additive: per platform, posted | by hand | failed | planned
     @JsonKey(name: 'platform_status') Map<String, String>? platformStatus,
+
+    /// additive 1.12: the one status people read, derived on the server (never Draft or Checked); absent from an older server
+    @JsonKey(name: 'post_state', unknownEnumValue: PostState.unknown)
+    PostState? postState,
+
+    /// additive 1.12: one short line under the chip, in the reader's language; absent from an older server
+    @JsonKey(name: 'post_reason') String? postReason,
+
+    /// additive 1.12: the piece stage while the post is being made, else null
+    @JsonKey(name: 'post_stage', unknownEnumValue: PieceStage.unknown)
+    PieceStage? postStage,
+
+    /// additive 1.12: Feed = Instagram and TikTok; Trial reel; Story; TikTok only; null with no channel
+    @JsonKey(unknownEnumValue: PostWhere.unknown) PostWhere? where,
     PersonRef? assignee,
     @JsonKey(name: 'assignee_team', unknownEnumValue: OwnerTeam.unknown)
     OwnerTeam? assigneeTeam,
@@ -1090,6 +1226,20 @@ abstract class SocialPost with _$SocialPost {
 
     /// additive: per platform, posted | by hand | failed | planned
     @JsonKey(name: 'platform_status') Map<String, String>? platformStatus,
+
+    /// additive 1.12: the one status people read, derived on the server (never Draft or Checked); absent from an older server
+    @JsonKey(name: 'post_state', unknownEnumValue: PostState.unknown)
+    PostState? postState,
+
+    /// additive 1.12: one short line under the chip, in the reader's language; absent from an older server
+    @JsonKey(name: 'post_reason') String? postReason,
+
+    /// additive 1.12: the piece stage while the post is being made, else null
+    @JsonKey(name: 'post_stage', unknownEnumValue: PieceStage.unknown)
+    PieceStage? postStage,
+
+    /// additive 1.12: Feed = Instagram and TikTok; Trial reel; Story; TikTok only; null with no channel
+    @JsonKey(unknownEnumValue: PostWhere.unknown) PostWhere? where,
     PersonRef? assignee,
     @JsonKey(name: 'assignee_team', unknownEnumValue: OwnerTeam.unknown)
     OwnerTeam? assigneeTeam,
@@ -2266,6 +2416,161 @@ abstract class PaidOverview with _$PaidOverview {
       _$PaidOverviewFromJson(json);
 }
 
+/// Contract shape `PaidFigures`.
+@freezed
+abstract class PaidFigures with _$PaidFigures {
+  @JsonSerializable(explicitToJson: true)
+  const factory PaidFigures({
+    /// EGP
+    required int spend,
+    required int purchases,
+
+    /// EGP
+    @JsonKey(name: 'purchase_value') required int purchaseValue,
+
+    /// EGP per purchase, null with 0 purchases
+    int? cpa,
+
+    /// purchase value / spend, null with 0 spend
+    double? roas,
+  }) = _PaidFigures;
+
+  factory PaidFigures.fromJson(Map<String, dynamic> json) =>
+      _$PaidFiguresFromJson(json);
+}
+
+/// Contract shape `PaidAssetRef`.
+@freezed
+abstract class PaidAssetRef with _$PaidAssetRef {
+  @JsonSerializable(explicitToJson: true)
+  const factory PaidAssetRef({
+    /// Studio Asset id (the Library opens it by this id)
+    required String id,
+    required String title,
+    @JsonKey(unknownEnumValue: AssetKind.unknown) required AssetKind kind,
+
+    /// the file's picture, null when it has none
+    @JsonKey(name: 'thumb_url') String? thumbUrl,
+  }) = _PaidAssetRef;
+
+  factory PaidAssetRef.fromJson(Map<String, dynamic> json) =>
+      _$PaidAssetRefFromJson(json);
+}
+
+/// Contract shape `PaidCreative`.
+@freezed
+abstract class PaidCreative with _$PaidCreative {
+  @JsonSerializable(explicitToJson: true)
+  const factory PaidCreative({
+    /// the Studio piece this ad is; null when none matched
+    PieceRef? piece,
+
+    /// post = Social Post link, plan = Studio Ad link, media = same Instagram media, map = the reviewed evidence map, name = cx-/PC- id in the ad name, creative = same Meta creative as a linked ad, asset = the Library file (no piece), none
+    @JsonKey(name: 'matched_by', unknownEnumValue: PieceMatch.unknown)
+    required PieceMatch matchedBy,
+
+    /// the Library file this ad is, only when the ad has no piece; null otherwise
+    PaidAssetRef? asset,
+
+    /// the piece's picture, else the Library file's picture (thumb_source asset), else the Meta ad's thumbnail, else null
+    @JsonKey(name: 'thumb_url') String? thumbUrl,
+    @JsonKey(name: 'thumb_source', unknownEnumValue: ThumbSource.unknown)
+    required ThumbSource thumbSource,
+  }) = _PaidCreative;
+
+  factory PaidCreative.fromJson(Map<String, dynamic> json) =>
+      _$PaidCreativeFromJson(json);
+}
+
+/// Contract shape `PaidAdResult`.
+@freezed
+abstract class PaidAdResult with _$PaidAdResult {
+  @JsonSerializable(explicitToJson: true)
+  const factory PaidAdResult({
+    /// the Meta ad id
+    required String id,
+    required String name,
+    required PaidCreative creative,
+
+    /// as Meta reports it: video, share, image
+    @JsonKey(name: 'creative_type') String? creativeType,
+    @JsonKey(unknownEnumValue: AdRun.unknown) required AdRun run,
+    @JsonKey(unknownEnumValue: AdOutcome.unknown) required AdOutcome outcome,
+    @JsonKey(name: 'first_spend') String? firstSpend,
+    @JsonKey(name: 'last_spend') String? lastSpend,
+
+    /// the period, summed from the daily rows
+    required PaidFigures figures,
+
+    /// true when the ad has no daily rows and figures are its lifetime totals
+    @JsonKey(name: 'from_lifetime') required bool fromLifetime,
+
+    /// percent, diagnostic only
+    double? hook3,
+
+    /// percent, diagnostic only
+    double? hold,
+
+    /// cost per purchase against the winner line; null with 0 purchases
+    @JsonKey(unknownEnumValue: CppLine.unknown) CppLine? line,
+  }) = _PaidAdResult;
+
+  factory PaidAdResult.fromJson(Map<String, dynamic> json) =>
+      _$PaidAdResultFromJson(json);
+}
+
+/// Contract shape `PaidCampaign`.
+@freezed
+abstract class PaidCampaign with _$PaidCampaign {
+  @JsonSerializable(explicitToJson: true)
+  const factory PaidCampaign({
+    required String name,
+    @JsonKey(unknownEnumValue: CampaignKind.unknown) required CampaignKind kind,
+    @JsonKey(unknownEnumValue: AdRun.unknown) required AdRun run,
+    @JsonKey(name: 'last_spend') String? lastSpend,
+    required PaidFigures figures,
+
+    /// ads that spent in the period, most spend first
+    required List<PaidAdResult> ads,
+  }) = _PaidCampaign;
+
+  factory PaidCampaign.fromJson(Map<String, dynamic> json) =>
+      _$PaidCampaignFromJson(json);
+}
+
+/// Contract shape `PaidResults`.
+@freezed
+abstract class PaidResults with _$PaidResults {
+  @JsonSerializable(explicitToJson: true)
+  const factory PaidResults({
+    required String since,
+
+    /// today, Cairo
+    required String until,
+
+    /// the newest day with numbers
+    @JsonKey(name: 'data_until') String? dataUntil,
+
+    /// the last 7 days start here (today and the 6 days before)
+    @JsonKey(name: 'week_start') required String weekStart,
+
+    /// rule winner_max_cpp, EGP per purchase
+    @JsonKey(name: 'winner_line') int? winnerLine,
+
+    /// the period
+    required PaidFigures totals,
+
+    /// the last 7 days, whatever `since` is
+    required PaidFigures week,
+
+    /// most recent spend first
+    required List<PaidCampaign> campaigns,
+  }) = _PaidResults;
+
+  factory PaidResults.fromJson(Map<String, dynamic> json) =>
+      _$PaidResultsFromJson(json);
+}
+
 /// Contract shape `Read`.
 @freezed
 abstract class PostRead with _$PostRead {
@@ -2675,6 +2980,20 @@ abstract class TodayLine with _$TodayLine {
 
     /// inline actions: tick posted approve fix open
     required List<String> actions,
+
+    /// additive 1.12: set on the lines of a post, null on every other line
+    @JsonKey(name: 'post_state', unknownEnumValue: PostState.unknown)
+    PostState? postState,
+
+    /// additive 1.12
+    @JsonKey(name: 'post_reason') String? postReason,
+
+    /// additive 1.12
+    @JsonKey(name: 'post_stage', unknownEnumValue: PieceStage.unknown)
+    PieceStage? postStage,
+
+    /// additive 1.12
+    @JsonKey(unknownEnumValue: PostWhere.unknown) PostWhere? where,
   }) = _TodayLine;
 
   factory TodayLine.fromJson(Map<String, dynamic> json) =>
@@ -3124,21 +3443,6 @@ abstract class PieceResultPage
 
   factory PieceResultPage.fromJson(Map<String, dynamic> json) =>
       _$PieceResultPageFromJson(json);
-}
-
-/// `Page<PieceSummary>` from the contract (cursor paging).
-@freezed
-abstract class PieceSummaryPage
-    with _$PieceSummaryPage
-    implements PageLike<PieceSummary> {
-  @JsonSerializable(explicitToJson: true, fieldRename: FieldRename.snake)
-  const factory PieceSummaryPage({
-    required List<PieceSummary> items,
-    String? next,
-  }) = _PieceSummaryPage;
-
-  factory PieceSummaryPage.fromJson(Map<String, dynamic> json) =>
-      _$PieceSummaryPageFromJson(json);
 }
 
 /// `Page<RateCard>` from the contract (cursor paging).

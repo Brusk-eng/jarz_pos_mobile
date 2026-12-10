@@ -61,6 +61,35 @@ enum ActualMatch {
   );
 }
 
+/// Contract enum `AdOutcome`. `unknown` stands in for a value this app does not know yet.
+enum AdOutcome {
+  @JsonValue('scaled')
+  scaled,
+  @JsonValue('running')
+  running,
+  @JsonValue('stopped')
+  stopped,
+  @JsonValue('no_purchases')
+  noPurchases,
+  @JsonValue('__unknown__')
+  unknown;
+
+  /// The exact string on the wire.
+  String get wire => switch (this) {
+    AdOutcome.scaled => 'scaled',
+    AdOutcome.running => 'running',
+    AdOutcome.stopped => 'stopped',
+    AdOutcome.noPurchases => 'no_purchases',
+    AdOutcome.unknown => '__unknown__',
+  };
+
+  /// Parses a wire string; anything not listed becomes `unknown`.
+  static AdOutcome parse(String? value) => AdOutcome.values.firstWhere(
+    (e) => e.wire == value,
+    orElse: () => AdOutcome.unknown,
+  );
+}
+
 /// Contract enum `AdRoute`. `unknown` stands in for a value this app does not know yet.
 enum AdRoute {
   @JsonValue('ads + feed')
@@ -90,6 +119,29 @@ enum AdRoute {
   static AdRoute parse(String? value) => AdRoute.values.firstWhere(
     (e) => e.wire == value,
     orElse: () => AdRoute.unknown,
+  );
+}
+
+/// Contract enum `AdRun`. `unknown` stands in for a value this app does not know yet.
+enum AdRun {
+  @JsonValue('running')
+  running,
+  @JsonValue('stopped')
+  stopped,
+  @JsonValue('__unknown__')
+  unknown;
+
+  /// The exact string on the wire.
+  String get wire => switch (this) {
+    AdRun.running => 'running',
+    AdRun.stopped => 'stopped',
+    AdRun.unknown => '__unknown__',
+  };
+
+  /// Parses a wire string; anything not listed becomes `unknown`.
+  static AdRun parse(String? value) => AdRun.values.firstWhere(
+    (e) => e.wire == value,
+    orElse: () => AdRun.unknown,
   );
 }
 
@@ -307,6 +359,32 @@ enum BlockKey {
   static BlockKey parse(String? value) => BlockKey.values.firstWhere(
     (e) => e.wire == value,
     orElse: () => BlockKey.unknown,
+  );
+}
+
+/// Contract enum `CampaignKind`. `unknown` stands in for a value this app does not know yet.
+enum CampaignKind {
+  @JsonValue('winners')
+  winners,
+  @JsonValue('test')
+  test,
+  @JsonValue('other')
+  other,
+  @JsonValue('__unknown__')
+  unknown;
+
+  /// The exact string on the wire.
+  String get wire => switch (this) {
+    CampaignKind.winners => 'winners',
+    CampaignKind.test => 'test',
+    CampaignKind.other => 'other',
+    CampaignKind.unknown => '__unknown__',
+  };
+
+  /// Parses a wire string; anything not listed becomes `unknown`.
+  static CampaignKind parse(String? value) => CampaignKind.values.firstWhere(
+    (e) => e.wire == value,
+    orElse: () => CampaignKind.unknown,
   );
 }
 
@@ -608,6 +686,29 @@ enum ContentLayer {
   static ContentLayer parse(String? value) => ContentLayer.values.firstWhere(
     (e) => e.wire == value,
     orElse: () => ContentLayer.unknown,
+  );
+}
+
+/// Contract enum `CppLine`. `unknown` stands in for a value this app does not know yet.
+enum CppLine {
+  @JsonValue('within')
+  within,
+  @JsonValue('above')
+  above,
+  @JsonValue('__unknown__')
+  unknown;
+
+  /// The exact string on the wire.
+  String get wire => switch (this) {
+    CppLine.within => 'within',
+    CppLine.above => 'above',
+    CppLine.unknown => '__unknown__',
+  };
+
+  /// Parses a wire string; anything not listed becomes `unknown`.
+  static CppLine parse(String? value) => CppLine.values.firstWhere(
+    (e) => e.wire == value,
+    orElse: () => CppLine.unknown,
   );
 }
 
@@ -1230,6 +1331,47 @@ enum PieceFormat {
   );
 }
 
+/// Contract enum `PieceMatch`. `unknown` stands in for a value this app does not know yet.
+enum PieceMatch {
+  @JsonValue('post')
+  post,
+  @JsonValue('plan')
+  plan,
+  @JsonValue('media')
+  media,
+  @JsonValue('map')
+  map,
+  @JsonValue('name')
+  name,
+  @JsonValue('creative')
+  creative,
+  @JsonValue('asset')
+  asset,
+  @JsonValue('none')
+  none,
+  @JsonValue('__unknown__')
+  unknown;
+
+  /// The exact string on the wire.
+  String get wire => switch (this) {
+    PieceMatch.post => 'post',
+    PieceMatch.plan => 'plan',
+    PieceMatch.media => 'media',
+    PieceMatch.map => 'map',
+    PieceMatch.name => 'name',
+    PieceMatch.creative => 'creative',
+    PieceMatch.asset => 'asset',
+    PieceMatch.none => 'none',
+    PieceMatch.unknown => '__unknown__',
+  };
+
+  /// Parses a wire string; anything not listed becomes `unknown`.
+  static PieceMatch parse(String? value) => PieceMatch.values.firstWhere(
+    (e) => e.wire == value,
+    orElse: () => PieceMatch.unknown,
+  );
+}
+
 /// Contract enum `Stage`. `unknown` stands in for a value this app does not know yet.
 enum PieceStage {
   @JsonValue('Idea')
@@ -1250,6 +1392,8 @@ enum PieceStage {
   posted,
   @JsonValue('Read')
   read,
+  @JsonValue('Rejected')
+  rejected,
   @JsonValue('__unknown__')
   unknown;
 
@@ -1264,6 +1408,7 @@ enum PieceStage {
     PieceStage.scheduled => 'Scheduled',
     PieceStage.posted => 'Posted',
     PieceStage.read => 'Read',
+    PieceStage.rejected => 'Rejected',
     PieceStage.unknown => '__unknown__',
   };
 
@@ -1347,6 +1492,47 @@ enum PostChannel {
   );
 }
 
+/// Contract enum `PostState`. `unknown` stands in for a value this app does not know yet.
+enum PostState {
+  @JsonValue('posted')
+  posted,
+  @JsonValue('scheduled')
+  scheduled,
+  @JsonValue('needs_approval')
+  needsApproval,
+  @JsonValue('being_made')
+  beingMade,
+  @JsonValue('sending')
+  sending,
+  @JsonValue('missed')
+  missed,
+  @JsonValue('failed')
+  failed,
+  @JsonValue('wont_post')
+  wontPost,
+  @JsonValue('__unknown__')
+  unknown;
+
+  /// The exact string on the wire.
+  String get wire => switch (this) {
+    PostState.posted => 'posted',
+    PostState.scheduled => 'scheduled',
+    PostState.needsApproval => 'needs_approval',
+    PostState.beingMade => 'being_made',
+    PostState.sending => 'sending',
+    PostState.missed => 'missed',
+    PostState.failed => 'failed',
+    PostState.wontPost => 'wont_post',
+    PostState.unknown => '__unknown__',
+  };
+
+  /// Parses a wire string; anything not listed becomes `unknown`.
+  static PostState parse(String? value) => PostState.values.firstWhere(
+    (e) => e.wire == value,
+    orElse: () => PostState.unknown,
+  );
+}
+
 /// Contract enum `PostStatus`. `unknown` stands in for a value this app does not know yet.
 enum PostStatus {
   @JsonValue('Draft')
@@ -1382,6 +1568,35 @@ enum PostStatus {
   static PostStatus parse(String? value) => PostStatus.values.firstWhere(
     (e) => e.wire == value,
     orElse: () => PostStatus.unknown,
+  );
+}
+
+/// Contract enum `PostWhere`. `unknown` stands in for a value this app does not know yet.
+enum PostWhere {
+  @JsonValue('Feed')
+  feed,
+  @JsonValue('Trial reel')
+  trialReel,
+  @JsonValue('Story')
+  story,
+  @JsonValue('TikTok only')
+  tikTokOnly,
+  @JsonValue('__unknown__')
+  unknown;
+
+  /// The exact string on the wire.
+  String get wire => switch (this) {
+    PostWhere.feed => 'Feed',
+    PostWhere.trialReel => 'Trial reel',
+    PostWhere.story => 'Story',
+    PostWhere.tikTokOnly => 'TikTok only',
+    PostWhere.unknown => '__unknown__',
+  };
+
+  /// Parses a wire string; anything not listed becomes `unknown`.
+  static PostWhere parse(String? value) => PostWhere.values.firstWhere(
+    (e) => e.wire == value,
+    orElse: () => PostWhere.unknown,
   );
 }
 
@@ -2189,6 +2404,35 @@ enum TaskKind {
   static TaskKind parse(String? value) => TaskKind.values.firstWhere(
     (e) => e.wire == value,
     orElse: () => TaskKind.unknown,
+  );
+}
+
+/// Contract enum `ThumbSource`. `unknown` stands in for a value this app does not know yet.
+enum ThumbSource {
+  @JsonValue('studio')
+  studio,
+  @JsonValue('asset')
+  asset,
+  @JsonValue('meta')
+  meta,
+  @JsonValue('none')
+  none,
+  @JsonValue('__unknown__')
+  unknown;
+
+  /// The exact string on the wire.
+  String get wire => switch (this) {
+    ThumbSource.studio => 'studio',
+    ThumbSource.asset => 'asset',
+    ThumbSource.meta => 'meta',
+    ThumbSource.none => 'none',
+    ThumbSource.unknown => '__unknown__',
+  };
+
+  /// Parses a wire string; anything not listed becomes `unknown`.
+  static ThumbSource parse(String? value) => ThumbSource.values.firstWhere(
+    (e) => e.wire == value,
+    orElse: () => ThumbSource.unknown,
   );
 }
 

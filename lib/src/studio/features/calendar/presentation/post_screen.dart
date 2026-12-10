@@ -1,7 +1,6 @@
 import '../../../core/l10n/studio_labels.dart';
 import '../../../shared/bidi_text.dart';
 import '../../../shared/person_name.dart';
-import '../../../shared/post_platforms.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter/services.dart';
@@ -26,6 +25,7 @@ import '../data/calendar_repository.dart';
 import '../state/cairo_format.dart';
 import '../state/cairo_time.dart';
 import 'calendar_widgets.dart';
+import 'post_state_widgets.dart';
 import 'post_slot_form.dart';
 
 /// One post (`/calendar/post/:id`): the creative, the caption, the channel and
@@ -683,18 +683,14 @@ class _SlotBlock extends StatelessWidget {
         SectionTitle(c.sectionSlot),
         Row(
           children: [
-            PostStatusChip(status: post.status),
-            if (platformsOf(post.platforms).isNotEmpty)
-              Padding(
-                padding: const EdgeInsetsDirectional.only(
-                  start: StudioSpacing.sm,
-                ),
-                child: PlatformMarks(
-                  platforms: post.platforms,
-                  status: post.platformStatus,
-                  ar: ar,
-                ),
+            if (post.postState != null)
+              PostStateChip(state: post.postState!, stage: post.postStage),
+            Padding(
+              padding: const EdgeInsetsDirectional.only(
+                start: StudioSpacing.sm,
               ),
+              child: PostWhereLabel(where: post.where),
+            ),
             if (post.waitsOn != null && post.waitsOn!.isNotEmpty)
               Expanded(
                 child: Padding(
@@ -711,16 +707,25 @@ class _SlotBlock extends StatelessWidget {
               ),
           ],
         ),
+        if ((post.postReason ?? '').isNotEmpty)
+          Padding(
+            padding: const EdgeInsets.only(top: StudioSpacing.xs),
+            child: Text(
+              post.postReason!,
+              key: const ValueKey('post-reason'),
+              style: Theme.of(context).textTheme.bodySmall,
+            ),
+          ),
+        if (post.postState == PostState.needsApproval ||
+            post.postState == PostState.missed)
+          Padding(
+            padding: const EdgeInsets.only(top: StudioSpacing.sm),
+            child: PostStateActions(postId: post.id, state: post.postState!),
+          ),
         const SizedBox(height: StudioSpacing.md),
         row(
           channelIcon(post.channel),
-          post.channel == null
-              ? ''
-              : names.channel(post.channel!) +
-                    (hasTikTokPart(post.platforms) &&
-                            post.channel != PostChannel.tikTok
-                        ? ' + TikTok'
-                        : ''),
+          post.channel == null ? '' : names.channel(post.channel!),
           key: const ValueKey('post-channel'),
         ),
         row(

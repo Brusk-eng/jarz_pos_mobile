@@ -152,7 +152,7 @@ Future<ProviderContainer> pumpMore(
         builder: (context, ref, _) {
           final l = ref.watch(studioLocaleProvider);
           return MaterialApp(
-        scaffoldMessengerKey: studioMessengerKey,
+            scaffoldMessengerKey: studioMessengerKey,
             debugShowCheckedModeBanner: false,
             theme: _theme(l.languageCode),
             locale: l,
@@ -223,7 +223,7 @@ Future<({ProviderContainer container, GoRouter router})> pumpMoreRouter(
         builder: (context, ref, _) {
           final l = ref.watch(studioLocaleProvider);
           return MaterialApp.router(
-        scaffoldMessengerKey: studioMessengerKey,
+            scaffoldMessengerKey: studioMessengerKey,
             debugShowCheckedModeBanner: false,
             theme: _theme(l.languageCode),
             locale: l,

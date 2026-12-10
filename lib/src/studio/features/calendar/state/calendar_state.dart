@@ -23,8 +23,8 @@ final calendarChannelFilterProvider = StateProvider<PostChannel?>(
   (ref) => null,
 );
 
-/// Show only the posts in this status (null: every status).
-final calendarStatusFilterProvider = StateProvider<PostStatus?>((ref) => null);
+/// Show only the posts in this state (`post_state`; null: every state).
+final calendarStatusFilterProvider = StateProvider<PostState?>((ref) => null);
 
 /// The window to fetch for [mode] around [anchor], as dates.
 CalendarWindow calendarWindowFor(CalendarMode mode, DateTime anchor) {

@@ -1,14 +1,20 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/network/studio_api.dart';
+import '../../../data/models/studio_enums.dart';
 import '../../../data/models/studio_models.dart';
 import '../../../data/paging.dart';
 import '../../../shared/hide_stories.dart';
+import '../../../shared/studio_mode.dart';
 import '../state/piece_filters.dart';
 
 class PiecesRepository {
-  PiecesRepository(this._api, {this.excludeFormat});
+  PiecesRepository(this._api, {this.excludeFormat, this.mode});
   final StudioApi _api;
+
+  /// `organic` or `paid` for the founder and the lead (the Organic / Paid
+  /// switch), null for the other roles: the server then does not filter by use.
+  final String? mode;
 
   /// `story` while the Hide stories switch is on: the server leaves those
   /// formats out of the board, the list, This week and Ready.
@@ -32,6 +38,7 @@ class PiecesRepository {
     String? sort,
   }) => _api.piecesBoard(
     excludeFormat: excludeFormat,
+    mode: mode,
     batch: batch,
     week: week,
     verdict: verdict,
@@ -49,7 +56,7 @@ class PiecesRepository {
     includeParked: includeParked,
   );
 
-  Future<PieceSummaryPage> list({
+  Future<PieceListPage> list({
     String? stage,
     String? assignee,
     String? format,
@@ -66,6 +73,7 @@ class PiecesRepository {
     String? after,
   }) => _api.piecesList(
     excludeFormat: excludeFormat,
+    mode: mode,
     situation: situation,
     batch: batch,
     week: week,
@@ -82,13 +90,17 @@ class PiecesRepository {
     after: after,
   );
 
-  Future<ThisWeek> thisWeek({String? weekStart}) =>
-      _api.piecesThisWeek(weekStart: weekStart, excludeFormat: excludeFormat);
+  Future<ThisWeek> thisWeek({String? weekStart}) => _api.piecesThisWeek(
+    weekStart: weekStart,
+    excludeFormat: excludeFormat,
+    mode: mode,
+  );
 
   /// The Ready view: ready to use, waiting for the founder's tap, next 14 days.
   /// [countsOnly] leaves the items out (the card on Today).
   Future<ReadyView> ready({bool countsOnly = false}) => _api.piecesReady(
     excludeFormat: excludeFormat,
+    mode: mode,
     countsOnly: countsOnly ? true : null,
   );
 
@@ -150,6 +162,18 @@ class PiecesRepository {
   Future<StudioPiece> unpark(String id, {String? requestId}) =>
       _api.piecesUnpark(pieceId: id, requestId: requestId);
 
+  /// Stops the piece for good (founder and lead). A reason is required.
+  Future<StudioPiece> reject(String id, String reason, {String? requestId}) =>
+      _api.piecesReject(pieceId: id, reason: reason, requestId: requestId);
+
+  /// Brings a rejected piece back (founder only). A reason is required.
+  Future<StudioPiece> unreject(String id, String reason, {String? requestId}) =>
+      _api.piecesUnreject(pieceId: id, reason: reason, requestId: requestId);
+
+  /// Paid mode: the creatives for ads in four groups.
+  Future<PaidView> paidView() =>
+      _api.piecesPaidView(excludeFormat: excludeFormat);
+
   /// Moves to the stage named [to]. A refused move throws `StudioGateFailed`
   /// with the reasons in `problems`; nothing changed.
   Future<StudioPiece> move(
@@ -192,6 +216,7 @@ final piecesRepositoryProvider = Provider<PiecesRepository>(
   (ref) => PiecesRepository(
     ref.watch(studioApiProvider),
     excludeFormat: ref.watch(excludeFormatProvider),
+    mode: ref.watch(modeParamProvider),
   ),
 );
 
@@ -226,6 +251,34 @@ final readyViewProvider = FutureProvider.autoDispose<ReadyView>(
   (ref) => ref.watch(piecesRepositoryProvider).ready(),
 );
 
+/// Paid mode of the Pieces tab: ready for ads, in ads now, ran before and
+/// needs a fix.
+final paidViewProvider = FutureProvider.autoDispose<PaidView>(
+  (ref) => ref.watch(piecesRepositoryProvider).paidView(),
+);
+
+/// The pieces the board's Rejected fold opens on a tap (the same filters as
+/// the list, stage Rejected).
+final rejectedPiecesProvider = FutureProvider.autoDispose<PieceListPage>((ref) {
+  final f = ref.watch(pieceFiltersProvider);
+  return ref
+      .watch(piecesRepositoryProvider)
+      .list(
+        stage: PieceStage.rejected.wire,
+        assignee: f.assignee,
+        format: f.format,
+        q: f.q.isEmpty ? null : f.q,
+        situation: f.situation,
+        batch: f.batch,
+        week: f.week,
+        verdict: f.verdict,
+        route: f.route,
+        readyForAds: f.readyForAds,
+        needsVerdict: f.needsVerdict,
+        sort: f.sort,
+      );
+});
+
 /// Only the three numbers (the one-line card on Today).
 final readyCountsProvider = FutureProvider.autoDispose<ReadyView>(
   (ref) => ref.watch(piecesRepositoryProvider).ready(countsOnly: true),
@@ -241,7 +294,7 @@ final piecesProvider =
 
 class PiecesNotifier extends PagedNotifier<PieceSummary> {
   @override
-  Future<PieceSummaryPage> fetchPage(String? after) => ref
+  Future<PieceListPage> fetchPage(String? after) => ref
       .read(piecesRepositoryProvider)
       .list(stage: ref.watch(piecesStageFilterProvider), after: after);
 }
@@ -282,6 +335,12 @@ class PieceNotifier extends EntityNotifier<StudioPiece> {
       ),
     );
   }
+
+  Future<void> reject(String reason, {String? requestId}) =>
+      mutate(call: () => _repo.reject(arg, reason, requestId: requestId));
+
+  Future<void> unreject(String reason, {String? requestId}) =>
+      mutate(call: () => _repo.unreject(arg, reason, requestId: requestId));
 
   Future<void> park(String reason, {String? requestId}) =>
       mutate(call: () => _repo.park(arg, reason, requestId: requestId));

@@ -5,6 +5,7 @@ import '../../../core/upload/upload_engine.dart';
 import '../../../data/models/studio_models.dart';
 import '../../../data/paging.dart';
 import '../../../shared/hide_stories.dart';
+import '../../../shared/studio_mode.dart';
 import '../data/assets_repository.dart';
 
 /// What the Library is filtered by (wire values; null = no filter).
@@ -16,6 +17,7 @@ class AssetFilters {
     this.consent,
     this.used,
     this.showOld = false,
+    this.notInPiece = false,
     this.q = '',
   });
 
@@ -31,6 +33,10 @@ class AssetFilters {
   /// The Library opens on useful files: Old creative, Retired and Skipped are
   /// left out until this is on. It is not a filter (it never counts as one).
   final bool showOld;
+
+  /// Only finished creatives no piece holds (`/library?not_in_piece=1`, the
+  /// lead's "Not in a piece" line on Today).
+  final bool notInPiece;
   final String q;
 
   /// What goes in `exclude_kind` / `exclude_status`. A kind or a status the
@@ -47,6 +53,7 @@ class AssetFilters {
       status != null ||
       consent != null ||
       used != null ||
+      notInPiece ||
       q.trim().isNotEmpty;
 
   AssetFilters copyWith({
@@ -56,8 +63,10 @@ class AssetFilters {
     Object? consent = _keep,
     Object? used = _keep,
     bool? showOld,
+    bool? notInPiece,
     String? q,
   }) => AssetFilters(
+    notInPiece: notInPiece ?? this.notInPiece,
     used: identical(used, _keep) ? this.used : used as bool?,
     showOld: showOld ?? this.showOld,
     kind: identical(kind, _keep) ? this.kind : kind as String?,
@@ -87,6 +96,7 @@ class LibraryNotifier extends PagedNotifier<StudioAsset> {
   @override
   Future<PagedState<StudioAsset>> build() {
     ref.watch(excludeFormatProvider); // read again when Hide stories moves
+    ref.watch(assetsModeProvider); // and when Organic / Paid moves
     return super.build();
   }
 
@@ -103,6 +113,7 @@ class LibraryNotifier extends PagedNotifier<StudioAsset> {
           used: f.used,
           excludeKind: f.excludeKind,
           excludeStatus: f.excludeStatus,
+          notInPiece: f.notInPiece ? true : null,
           q: f.q.trim().isEmpty ? null : f.q.trim(),
           after: after,
         );

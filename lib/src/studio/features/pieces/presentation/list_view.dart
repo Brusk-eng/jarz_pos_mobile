@@ -20,6 +20,7 @@ import '../../settings/data/settings_repository.dart';
 import '../pieces_strings.dart';
 import '../state/piece_filters.dart';
 import 'piece_widgets.dart';
+import 'rejected_fold.dart';
 
 /// The List view: search and filters over a cursor-paged list.
 class PiecesListView extends ConsumerStatefulWidget {
@@ -113,7 +114,10 @@ class _PiecesListViewState extends ConsumerState<PiecesListView> {
           child: StudioAsyncView<PagedState<PieceSummary>>(
             value: list,
             onRetry: () => ref.invalidate(pieceListProvider),
-            isEmpty: (p) => p.items.isEmpty && !p.hasMore,
+            isEmpty: (p) =>
+                p.items.isEmpty &&
+                !p.hasMore &&
+                ref.read(pieceListProvider.notifier).rejectedCount == 0,
             empty: filters.isEmpty
                 ? StudioEmptyConfig(
                     purpose: s.emptyListPurpose,
@@ -167,6 +171,13 @@ class _PiecesListViewState extends ConsumerState<PiecesListView> {
                             },
                       child: Text(s.showMore),
                     ),
+                  ),
+                // Rejected pieces are hidden by default: a folded group at the
+                // end, loaded only when it opens.
+                if (filters.stage != PieceStage.rejected.wire)
+                  RejectedFoldGroup(
+                    count: ref.read(pieceListProvider.notifier).rejectedCount,
+                    onOpen: open,
                   ),
               ],
             ),

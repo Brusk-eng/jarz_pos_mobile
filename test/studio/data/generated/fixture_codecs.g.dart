@@ -65,6 +65,10 @@ fixtureCodecs = {
     parse: (d) => SocialPost.fromJson(Map<String, dynamic>.from(d as Map)),
     toJson: (v) => (v as dynamic).toJson(),
   ),
+  'calendar.post_approve_all': (
+    parse: (d) => SocialPost.fromJson(Map<String, dynamic>.from(d as Map)),
+    toJson: (v) => (v as dynamic).toJson(),
+  ),
   'calendar.post_get': (
     parse: (d) => SocialPost.fromJson(Map<String, dynamic>.from(d as Map)),
     toJson: (v) => (v as dynamic).toJson(),
@@ -234,6 +238,10 @@ fixtureCodecs = {
     parse: (d) => PaidQueue.fromJson(Map<String, dynamic>.from(d as Map)),
     toJson: (v) => (v as dynamic).toJson(),
   ),
+  'paid.results': (
+    parse: (d) => PaidResults.fromJson(Map<String, dynamic>.from(d as Map)),
+    toJson: (v) => (v as dynamic).toJson(),
+  ),
   'paid.round_get': (
     parse: (d) => PaidRound.fromJson(Map<String, dynamic>.from(d as Map)),
     toJson: (v) => (v as dynamic).toJson(),
@@ -263,12 +271,15 @@ fixtureCodecs = {
     toJson: (v) => (v as dynamic).toJson(),
   ),
   'pieces.list': (
-    parse: (d) =>
-        PieceSummaryPage.fromJson(Map<String, dynamic>.from(d as Map)),
+    parse: (d) => PieceListPage.fromJson(Map<String, dynamic>.from(d as Map)),
     toJson: (v) => (v as dynamic).toJson(),
   ),
   'pieces.move': (
     parse: (d) => StudioPiece.fromJson(Map<String, dynamic>.from(d as Map)),
+    toJson: (v) => (v as dynamic).toJson(),
+  ),
+  'pieces.paid_view': (
+    parse: (d) => PaidView.fromJson(Map<String, dynamic>.from(d as Map)),
     toJson: (v) => (v as dynamic).toJson(),
   ),
   'pieces.park': (
@@ -279,11 +290,19 @@ fixtureCodecs = {
     parse: (d) => ReadyView.fromJson(Map<String, dynamic>.from(d as Map)),
     toJson: (v) => (v as dynamic).toJson(),
   ),
+  'pieces.reject': (
+    parse: (d) => StudioPiece.fromJson(Map<String, dynamic>.from(d as Map)),
+    toJson: (v) => (v as dynamic).toJson(),
+  ),
   'pieces.this_week': (
     parse: (d) => ThisWeek.fromJson(Map<String, dynamic>.from(d as Map)),
     toJson: (v) => (v as dynamic).toJson(),
   ),
   'pieces.unpark': (
+    parse: (d) => StudioPiece.fromJson(Map<String, dynamic>.from(d as Map)),
+    toJson: (v) => (v as dynamic).toJson(),
+  ),
+  'pieces.unreject': (
     parse: (d) => StudioPiece.fromJson(Map<String, dynamic>.from(d as Map)),
     toJson: (v) => (v as dynamic).toJson(),
   ),

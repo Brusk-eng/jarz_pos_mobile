@@ -144,7 +144,7 @@ void main() {
     testWidgets('List view pages with a cursor and shows a Show more row', (
       tester,
     ) async {
-      final h = await pumpFeature(tester);
+      final h = await pumpFeature(tester, height: 1100);
       await tester.tap(find.byKey(const ValueKey('view-list')));
       await tester.pumpAndSettle();
       expect(find.byKey(const ValueKey('piece-list')), findsOneWidget);

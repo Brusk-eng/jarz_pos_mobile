@@ -59,20 +59,26 @@ void main() {
       expect(studioWriteRefreshes['shoots.shot_tick'], isNotEmpty);
     });
 
-    testWidgets('approving on Today drops the Inbox badge and the block count', (
-      tester,
-    ) async {
-      final c = await _app(tester);
-      final before = (await c.read(inboxCountsProvider.future)).toApprove;
-      expect(find.byKey(const ValueKey('line-PC-00163-v2-approve')), findsOne);
-      await tester.tap(find.byKey(const ValueKey('line-PC-00163-v2-approve')));
-      await tester.pumpAndSettle();
-      // The line stays with what happens next; the counts are the server's.
-      expect(find.byKey(const ValueKey('line-PC-00163-v2-done')), findsOne);
-      final after = (await c.read(inboxCountsProvider.future)).toApprove;
-      expect(after, before - 1);
-      expect(find.text('${before - 1}'), findsWidgets);
-    });
+    testWidgets(
+      'approving on Today drops the Inbox badge and the block count',
+      (tester) async {
+        final c = await _app(tester);
+        final before = (await c.read(inboxCountsProvider.future)).toApprove;
+        expect(
+          find.byKey(const ValueKey('line-PC-00163-v2-approve')),
+          findsOne,
+        );
+        await tester.tap(
+          find.byKey(const ValueKey('line-PC-00163-v2-approve')),
+        );
+        await tester.pumpAndSettle();
+        // The line stays with what happens next; the counts are the server's.
+        expect(find.byKey(const ValueKey('line-PC-00163-v2-done')), findsOne);
+        final after = (await c.read(inboxCountsProvider.future)).toApprove;
+        expect(after, before - 1);
+        expect(find.text('${before - 1}'), findsWidgets);
+      },
+    );
 
     testWidgets('an answered decision leaves Today, the list and the badge', (
       tester,
@@ -171,39 +177,37 @@ void main() {
   });
 
   group('3. The ad state dialog', () {
-    testWidgets('says which rule and the numbers; the second button is Set it anyway', (
-      tester,
-    ) async {
-      final c = await _app(tester, role: 'lead');
-      await goTo(tester, c, '/more/paid/rounds/R2b');
-      await tester.tap(find.byKey(const ValueKey('set-state-AD-00013')));
-      await tester.pumpAndSettle();
-      await tester.tap(find.byKey(const ValueKey('state-Winner')));
-      await tester.pumpAndSettle();
-      expect(
-        find.textContaining(
-          'does not meet the rule for Winner: the rule asks for 7 purchases and it has 6',
-        ),
-        findsOneWidget,
-      );
-      await tester.tap(find.byKey(const ValueKey('state-save')));
-      await tester.pumpAndSettle();
-      expect(find.text('Set it anyway'), findsOneWidget);
-    });
+    testWidgets(
+      'says which rule and the numbers; the second button is Set it anyway',
+      (tester) async {
+        final c = await _app(tester, role: 'lead');
+        await goTo(tester, c, '/more/paid/rounds/R2b');
+        await tester.tap(find.byKey(const ValueKey('set-state-AD-00013')));
+        await tester.pumpAndSettle();
+        await tester.tap(find.byKey(const ValueKey('state-Winner')));
+        await tester.pumpAndSettle();
+        expect(
+          find.textContaining(
+            'does not meet the rule for Winner: the rule asks for 7 purchases and it has 6',
+          ),
+          findsOneWidget,
+        );
+        await tester.tap(find.byKey(const ValueKey('state-save')));
+        await tester.pumpAndSettle();
+        expect(find.text('Set it anyway'), findsOneWidget);
+      },
+    );
 
     testWidgets('a state the server refuses shows its message, no override', (
       tester,
     ) async {
-      final api = FakeStudioApi(
-        role: 'lead',
-        delay: Duration.zero,
-        textDecisions: true,
-      )
-        ..failNext(
-          'paid.ad_set_state',
-          'VALIDATION',
-          message: 'Winner needs 7 purchases.',
-        );
+      final api =
+          FakeStudioApi(role: 'lead', delay: Duration.zero, textDecisions: true)
+            ..failNext(
+              'paid.ad_set_state',
+              'VALIDATION',
+              message: 'Winner needs 7 purchases.',
+            );
       final c = await _app(tester, api: api);
       await goTo(tester, c, '/more/paid/rounds/R2b');
       await tester.tap(find.byKey(const ValueKey('set-state-AD-00013')));
@@ -237,7 +241,8 @@ void main() {
         expect(find.byKey(const ValueKey('walkthrough')), findsNothing);
         expect(api.calls, contains('session.help_seen'));
         expect(
-          api.callLog.lastWhere((c) => c.key == 'session.help_seen')
+          api.callLog
+              .lastWhere((c) => c.key == 'session.help_seen')
               .params['key'],
           'walkthrough_$role',
         );
@@ -251,27 +256,28 @@ void main() {
       expect(find.byKey(const ValueKey('walkthrough')), findsNothing);
     });
 
-    testWidgets('the cards page through and end with help; More > Help reopens it', (
-      tester,
-    ) async {
-      final c = await _app(tester, role: 'creator', firstLogin: true);
-      for (var i = 0; i < 3; i++) {
+    testWidgets(
+      'the cards page through and end with help; More > Help reopens it',
+      (tester) async {
+        final c = await _app(tester, role: 'creator', firstLogin: true);
+        for (var i = 0; i < 3; i++) {
+          await tester.tap(find.byKey(const ValueKey('walkthrough-next')));
+          await tester.pumpAndSettle();
+        }
+        // The creator's tour has a card on ideas (New idea, My ideas).
+        expect(find.text('Bring ideas'), findsOneWidget);
         await tester.tap(find.byKey(const ValueKey('walkthrough-next')));
         await tester.pumpAndSettle();
-      }
-      // The creator's tour has a card on ideas (New idea, My ideas).
-      expect(find.text('Bring ideas'), findsOneWidget);
-      await tester.tap(find.byKey(const ValueKey('walkthrough-next')));
-      await tester.pumpAndSettle();
-      expect(find.text('Help is on every screen'), findsOneWidget);
-      await tester.tap(find.byKey(const ValueKey('walkthrough-next')));
-      await tester.pumpAndSettle();
-      expect(find.byKey(const ValueKey('walkthrough')), findsNothing);
-      await goTo(tester, c, '/more');
-      await tester.tap(find.byKey(const ValueKey('more-help')));
-      await tester.pumpAndSettle();
-      expect(find.byKey(const ValueKey('walkthrough')), findsOneWidget);
-    });
+        expect(find.text('Help is on every screen'), findsOneWidget);
+        await tester.tap(find.byKey(const ValueKey('walkthrough-next')));
+        await tester.pumpAndSettle();
+        expect(find.byKey(const ValueKey('walkthrough')), findsNothing);
+        await goTo(tester, c, '/more');
+        await tester.tap(find.byKey(const ValueKey('more-help')));
+        await tester.pumpAndSettle();
+        expect(find.byKey(const ValueKey('walkthrough')), findsOneWidget);
+      },
+    );
 
     testWidgets('Arabic cards read in Arabic', (tester) async {
       await _app(tester, role: 'story', firstLogin: true, locale: 'ar');
@@ -319,12 +325,15 @@ void main() {
       });
     }
 
-    test('the lead sees everyone with all actions, only their own by default', () async {
-      final api = FakeStudioApi(role: 'lead', delay: Duration.zero);
-      final mine = await api.todayTasks();
-      expect(mine.items.every((t) => t.assignee?.fullName == 'Ali'), isTrue);
-      final all = await api.todayTasks(assignee: 'all');
-      expect(all.items.length, greaterThan(mine.items.length));
-    });
+    test(
+      'the lead sees everyone with all actions, only their own by default',
+      () async {
+        final api = FakeStudioApi(role: 'lead', delay: Duration.zero);
+        final mine = await api.todayTasks();
+        expect(mine.items.every((t) => t.assignee?.fullName == 'Ali'), isTrue);
+        final all = await api.todayTasks(assignee: 'all');
+        expect(all.items.length, greaterThan(mine.items.length));
+      },
+    );
   });
 }

@@ -14,7 +14,7 @@ import 'package:jarz_pos/src/studio/shared/view_edit_scaffold.dart';
 import 'package:jarz_pos/src/studio/shared/studio_toast.dart';
 
 Widget host(Widget child, {String locale = 'en'}) => MaterialApp(
-        scaffoldMessengerKey: studioMessengerKey,
+  scaffoldMessengerKey: studioMessengerKey,
   theme: buildStudioTheme(locale: Locale(locale)),
   locale: Locale(locale),
   supportedLocales: StudioStrings.supportedLocales,
@@ -222,7 +222,7 @@ void main() {
   });
 
   group('chips', () {
-    testWidgets('StageChip renders all nine stages', (tester) async {
+    testWidgets('StageChip renders all ten stages', (tester) async {
       await tester.pumpWidget(
         host(
           Scaffold(
@@ -234,8 +234,8 @@ void main() {
           ),
         ),
       );
-      expect(PieceStage.values.length, 9);
-      expect(stageColors.length, 9);
+      expect(PieceStage.values.length, 10);
+      expect(stageColors.length, 10);
       for (final s in PieceStage.values) {
         expect(find.text(s.apiName), findsOneWidget);
       }

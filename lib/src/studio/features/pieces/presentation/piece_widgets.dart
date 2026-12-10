@@ -29,6 +29,7 @@ theme.PieceStage themeStage(PieceStage s) => switch (s) {
   PieceStage.scheduled => theme.PieceStage.scheduled,
   PieceStage.posted => theme.PieceStage.posted,
   PieceStage.read => theme.PieceStage.read,
+  PieceStage.rejected => theme.PieceStage.rejected,
   PieceStage.unknown => theme.PieceStage.idea,
 };
 
@@ -65,10 +66,22 @@ String? waitingText(BuildContext context, PieceSummary p) {
 /// One piece as a card: picture, title, stage, owner, due date and what it
 /// waits on. Tapping opens the piece.
 class PieceCard extends StatelessWidget {
-  const PieceCard({super.key, required this.piece, this.onTap});
+  const PieceCard({
+    super.key,
+    required this.piece,
+    this.onTap,
+    this.dimmed = false,
+    this.extra,
+  });
 
   final PieceSummary piece;
   final VoidCallback? onTap;
+
+  /// A rejected piece in its fold: drawn faded, with its reason.
+  final bool dimmed;
+
+  /// A line under the card's text (the paid view's figures).
+  final Widget? extra;
 
   @override
   Widget build(BuildContext context) {
@@ -77,7 +90,7 @@ class PieceCard extends StatelessWidget {
     final ar = isArabic(context);
     final waiting = waitingText(context, piece);
     final due = CairoTime.parse(piece.dueDate);
-    return Card(
+    final card = Card(
       margin: const EdgeInsets.only(bottom: StudioSpacing.sm),
       child: InkWell(
         key: ValueKey('piece-card-${piece.id}'),
@@ -139,6 +152,22 @@ class PieceCard extends StatelessWidget {
                           ),
                         ),
                       ),
+                    if (piece.rejected != null)
+                      Padding(
+                        padding: const EdgeInsets.only(top: StudioSpacing.xs),
+                        child: Text(
+                          s.rejectedWhy(piece.rejected!),
+                          key: ValueKey('piece-rejected-${piece.id}'),
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: textTheme.bodySmall,
+                        ),
+                      ),
+                    if (extra != null)
+                      Padding(
+                        padding: const EdgeInsets.only(top: StudioSpacing.xs),
+                        child: extra,
+                      ),
                   ],
                 ),
               ),
@@ -147,6 +176,13 @@ class PieceCard extends StatelessWidget {
         ),
       ),
     );
+    return dimmed
+        ? Opacity(
+            key: ValueKey('piece-dimmed-${piece.id}'),
+            opacity: 0.55,
+            child: card,
+          )
+        : card;
   }
 }
 

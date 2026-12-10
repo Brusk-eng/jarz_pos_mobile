@@ -51,6 +51,8 @@ class StudioLabels {
     'move': ('Move', 'انقل'),
     'park': ('Park', 'أجّل'),
     'unpark': ('Bring back', 'رجّعه للشغل'),
+    'reject': ('Reject', 'ارفضها'),
+    'unreject': ('Un-reject', 'رجّعها من الرفض'),
     'add_version': ('Add a version', 'ضيف نسخة'),
     'keep': ('Keep', 'احتفظ'),
     'drop': ('Drop', 'سيب'),
@@ -223,18 +225,8 @@ class StudioLabels {
     PieceStage.scheduled => tr('Scheduled', 'مجدولة'),
     PieceStage.posted => tr('Posted', 'اتنشرت'),
     PieceStage.read => tr('Read', 'اتقرت نتايجها'),
+    PieceStage.rejected => tr('Rejected', 'مرفوضة'),
     PieceStage.unknown => '',
-  };
-
-  String postStatus(PostStatus s) => switch (s) {
-    PostStatus.draft => tr('Planned', 'متخطط'),
-    PostStatus.checked => tr('Checked', 'اتفحص'),
-    PostStatus.scheduled => tr('Scheduled', 'مجدول'),
-    PostStatus.publishing => tr('Going out now', 'بينزل دلوقتي'),
-    PostStatus.published => tr('Posted', 'اتنشر'),
-    PostStatus.failed => tr('Didn\'t go out', 'ما نزلش'),
-    PostStatus.cancelled => tr("Won't post", 'مش هيتنشر'),
-    PostStatus.unknown => '',
   };
 
   String decisionStatus(DecisionStatus s) => switch (s) {

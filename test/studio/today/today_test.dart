@@ -146,13 +146,19 @@ void main() {
           'versions.approve',
           'GATE_FAILED',
           problems: [
-            {'code': 'needs_verdict', 'message': 'The sell judge has not given a verdict yet.'},
+            {
+              'code': 'needs_verdict',
+              'message': 'The sell judge has not given a verdict yet.',
+            },
           ],
         );
       await pumpStudioWith(tester, api);
       await tester.tap(find.byKey(const ValueKey('line-PC-00163-v2-approve')));
       await tester.pumpAndSettle();
-      expect(find.textContaining('The sell judge has not given a verdict yet.'), findsOneWidget);
+      expect(
+        find.textContaining('The sell judge has not given a verdict yet.'),
+        findsOneWidget,
+      );
       expect(
         find.byKey(const ValueKey('today-line-PC-00163-v2')),
         findsOneWidget,

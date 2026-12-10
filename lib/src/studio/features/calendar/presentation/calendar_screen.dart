@@ -103,7 +103,7 @@ class CalendarScreen extends ConsumerWidget {
                 final posts = [
                   for (final p in r.posts)
                     if ((channel == null || p.channel == channel) &&
-                        (status == null || p.status == status))
+                        (status == null || p.postState == status))
                       p,
                 ];
                 return RefreshIndicator(
@@ -116,7 +116,7 @@ class CalendarScreen extends ConsumerWidget {
                           range: r,
                           posts: posts,
                           // Asking for Published posts on purpose shows them.
-                          foldPosted: status != PostStatus.published,
+                          foldPosted: status != PostState.posted,
                           canAdd: canSet,
                           onAdd: addPost,
                         )
@@ -750,7 +750,9 @@ class _MonthCell extends StatelessWidget {
                         width: 8,
                         height: 8,
                         decoration: BoxDecoration(
-                          color: postStatusColors[p.status]!.background,
+                          color:
+                              postStateColors[p.postState ?? PostState.unknown]!
+                                  .background,
                           shape: BoxShape.circle,
                           border: Border.all(color: StudioColors.border),
                         ),

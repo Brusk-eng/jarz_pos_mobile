@@ -1,10 +1,8 @@
 import '../../../shared/person_name.dart';
 import 'package:flutter/material.dart';
 import '../../../shared/person_text.dart';
-import '../../../shared/post_platforms.dart';
 import 'package:go_router/go_router.dart';
 
-import '../../../core/theme/studio_status_colors.dart' as theme;
 import '../../../core/theme/studio_theme.dart';
 import '../../../core/theme/studio_tokens.dart';
 import '../../../data/models/studio_enums.dart';
@@ -14,6 +12,7 @@ import '../../pieces/pieces_strings.dart';
 import '../../pieces/presentation/piece_widgets.dart';
 import '../state/cairo_format.dart';
 import '../state/cairo_time.dart';
+import 'post_state_widgets.dart';
 
 /// A small icon per channel. The channel name is always written next to it.
 IconData channelIcon(PostChannel? c) => switch (c) {
@@ -25,52 +24,6 @@ IconData channelIcon(PostChannel? c) => switch (c) {
   PostChannel.tikTok => Icons.music_note_outlined,
   PostChannel.story => Icons.auto_stories_outlined,
   _ => Icons.event_outlined,
-};
-
-/// The status of a post as a coloured pill with its plain word.
-class PostStatusChip extends StatelessWidget {
-  const PostStatusChip({super.key, required this.status, this.dense = false});
-
-  final PostStatus status;
-
-  /// Slimmer pill for the dense calendar list.
-  final bool dense;
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = theme.postStatusColors[status]!;
-    return Container(
-      padding: EdgeInsets.symmetric(
-        horizontal: dense ? StudioSpacing.sm : StudioSpacing.md,
-        vertical: dense ? StudioSpacing.xxs : StudioSpacing.xs,
-      ),
-      decoration: BoxDecoration(
-        color: colors.background,
-        borderRadius: BorderRadius.circular(StudioRadii.pill),
-      ),
-      child: Text(
-        PiecesStrings.of(context).postStatus(status),
-        style: Theme.of(
-          context,
-        ).textTheme.labelMedium?.copyWith(color: colors.foreground),
-      ),
-    );
-  }
-}
-
-/// The outline a post card wears so its status reads from across the room:
-/// green once posted, red when it won't post, orange when it failed, blue
-/// while scheduled or going out. Drafts and checked posts keep the plain edge.
-BorderSide? postStatusBorder(PostStatus status) => switch (status) {
-  PostStatus.published => const BorderSide(color: Color(0xFF2B7A55), width: 3),
-  PostStatus.cancelled => const BorderSide(
-    color: StudioColors.danger,
-    width: 3,
-  ),
-  PostStatus.failed => const BorderSide(color: Color(0xFFE0661B), width: 3),
-  PostStatus.scheduled ||
-  PostStatus.publishing => const BorderSide(color: Color(0xFF4A6CD4), width: 2),
-  _ => null,
 };
 
 /// One post in a day: channel icon, time, thumbnail, title, status and what it
@@ -105,7 +58,9 @@ class PostTile extends StatelessWidget {
     final waits = post.waitsOn != null && post.waitsOn!.isNotEmpty
         ? s.waitingOn(personName(post.waitsOn))
         : null;
-    final edge = postStatusBorder(post.status);
+    final edge = post.postState == null
+        ? null
+        : postStateBorder(post.postState!);
     return Card(
       margin: EdgeInsets.only(
         bottom: dense ? StudioSpacing.xs : StudioSpacing.sm,
@@ -165,13 +120,13 @@ class PostTile extends StatelessWidget {
                   runSpacing: StudioSpacing.xs,
                   crossAxisAlignment: WrapCrossAlignment.center,
                   children: [
-                    PostStatusChip(status: post.status, dense: dense),
-                    if (platformsOf(post.platforms).isNotEmpty)
-                      PlatformMarks(
-                        platforms: post.platforms,
-                        status: post.platformStatus,
-                        ar: ar,
+                    if (post.postState != null)
+                      PostStateChip(
+                        state: post.postState!,
+                        stage: post.postStage,
+                        dense: dense,
                       ),
+                    PostWhereLabel(where: post.where),
                     if (showDate && when != null)
                       Text(
                         CairoFormat.dayMonth(when, ar),
@@ -193,6 +148,24 @@ class PostTile extends StatelessWidget {
                       ),
                   ],
                 ),
+                if (!dense && (post.postReason ?? '').isNotEmpty)
+                  Padding(
+                    padding: const EdgeInsets.only(top: StudioSpacing.xs),
+                    child: Text(
+                      post.postReason!,
+                      key: ValueKey('post-reason-${post.id}'),
+                      style: textTheme.bodySmall,
+                    ),
+                  ),
+                if (post.postState == PostState.needsApproval ||
+                    post.postState == PostState.missed)
+                  Padding(
+                    padding: const EdgeInsets.only(top: StudioSpacing.xs),
+                    child: PostStateActions(
+                      postId: post.id,
+                      state: post.postState!,
+                    ),
+                  ),
                 if (!dense && post.waitsOn != null && post.waitsOn!.isNotEmpty)
                   Padding(
                     padding: const EdgeInsets.only(top: StudioSpacing.xs),

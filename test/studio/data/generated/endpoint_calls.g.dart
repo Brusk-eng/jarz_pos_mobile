@@ -34,6 +34,9 @@ final Map<String, Future<Object?> Function(StudioApi)> endpointCalls = {
   'pieces.assign': (api) => api.piecesAssign(pieceId: 'x'),
   'pieces.park': (api) => api.piecesPark(pieceId: 'x', reason: 'x'),
   'pieces.unpark': (api) => api.piecesUnpark(pieceId: 'x'),
+  'pieces.reject': (api) => api.piecesReject(pieceId: 'x', reason: 'x'),
+  'pieces.unreject': (api) => api.piecesUnreject(pieceId: 'x', reason: 'x'),
+  'pieces.paid_view': (api) => api.piecesPaidView(),
   'pieces.move': (api) => api.piecesMove(pieceId: 'x', to: 'x'),
   'pieces.history': (api) => api.piecesHistory(pieceId: 'x'),
   'versions.get': (api) => api.versionsGet(versionId: 'x'),
@@ -58,6 +61,7 @@ final Map<String, Future<Object?> Function(StudioApi)> endpointCalls = {
       api.calendarPostWontPost(postId: 'x', reason: 'x'),
   'calendar.post_mark_posted': (api) => api.calendarPostMarkPosted(postId: 'x'),
   'calendar.post_retry': (api) => api.calendarPostRetry(postId: 'x'),
+  'calendar.post_approve_all': (api) => api.calendarPostApproveAll(postId: 'x'),
   'calendar.frame_set': (api) =>
       api.calendarFrameSet(postId: 'x', position: 1, status: 'x'),
   'calendar.ready_to_post': (api) => api.calendarReadyToPost(),
@@ -122,6 +126,7 @@ final Map<String, Future<Object?> Function(StudioApi)> endpointCalls = {
   'paid.queue_remove': (api) => api.paidQueueRemove(adId: 'x'),
   'paid.queue_reorder': (api) =>
       api.paidQueueReorder(adIds: <String, dynamic>{}),
+  'paid.results': (api) => api.paidResults(),
   'results.scorecard': (api) => api.resultsScorecard(),
   'results.scorecard_note': (api) =>
       api.resultsScorecardNote(weekStart: '2026-11-25'),

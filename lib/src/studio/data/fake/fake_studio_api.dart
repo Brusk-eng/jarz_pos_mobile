@@ -539,6 +539,9 @@ class FakeStudioApi extends StudioApi {
         ],
       };
     }
+    if ((key == 'pieces.board' || key == 'pieces.list') && data is Map) {
+      data = _withoutRejected(key, data, p);
+    }
     if (key == 'calendar.post_get' && data is Map) data = _post(data, p);
     if (key == 'calendar.ready_to_post' && data is Map) {
       data = {
@@ -680,6 +683,125 @@ class FakeStudioApi extends StudioApi {
           },
       ],
     };
+  }
+
+  // ---------------------------------------------------------------- rejected
+
+  /// Pieces rejected in this run (summary by id, newest first). The board and
+  /// the list leave them out and count them; `pieces.list(stage=Rejected)`
+  /// serves them; `pieces.get` reads them back as Rejected.
+  final _rejected = <String, Map<String, dynamic>>{};
+
+  static const _summaryKeys = {
+    'id',
+    'legacy_id',
+    'title',
+    'title_ar',
+    'format',
+    'use',
+    'stage',
+    'parked',
+    'rejected',
+    'persona',
+    'situation',
+    'layer',
+    'level',
+    'series',
+    'flavours',
+    'no_flavour',
+    'assignee',
+    'assignee_team',
+    'due_date',
+    'picture',
+    'verdict',
+    'current_version',
+    'next_post',
+    'paid_state',
+    'blocked',
+    'modified',
+    'actions',
+  };
+
+  /// `pieces.reject` and `pieces.unreject`: the piece the app is showing (the
+  /// `pieces.get` fixture under the id asked for) with the stage the contract
+  /// gives it, and the actions of the contract's two fixtures.
+  Map<String, dynamic> _rejectWrite(String key, Map<String, dynamic> p) {
+    final id = '${p['piece_id']}';
+    final reason = '${p['reason'] ?? ''}'.trim();
+    if (reason.isEmpty) {
+      throw StudioValidation('A reason is needed.', field: 'reason');
+    }
+    final base = <String, dynamic>{
+      ...Map<String, dynamic>.from(_fixture('pieces.get') as Map),
+      ..._patches[id] ?? const {},
+      'id': id,
+    };
+    final rejecting = key == 'pieces.reject';
+    final stage = '${base['stage']}';
+    // Already in the state asked for: answered as done, nothing changes.
+    if (rejecting == (stage == 'Rejected')) return base;
+    final actions =
+        (_fixture(key) as Map)['actions'] ?? (rejecting ? ['unreject'] : []);
+    final patch = <String, dynamic>{
+      'stage': rejecting
+          ? 'Rejected'
+          : (base['current_version'] != null ? 'In review' : 'Idea'),
+      'rejected': rejecting ? reason : null,
+      'rejected_by': rejecting ? 'founder@example.test' : null,
+      'rejected_at': rejecting ? '2026-11-25T14:05:00+02:00' : null,
+      'actions': actions,
+    };
+    _patches[id] = {...?_patches[id], ...patch};
+    final out = {...base, ...patch};
+    if (rejecting) {
+      _rejected[id] = {
+        for (final e in out.entries)
+          if (_summaryKeys.contains(e.key)) e.key: e.value,
+      };
+    } else {
+      _rejected.remove(id);
+    }
+    return out;
+  }
+
+  /// The board and the list as the server serves them: rejected pieces left
+  /// out and counted, and the Rejected list when `stage` asks for it.
+  Map<String, dynamic> _withoutRejected(
+    String key,
+    Map data,
+    Map<String, dynamic> p,
+  ) {
+    final out = Map<String, dynamic>.from(data);
+    bool keep(dynamic i) =>
+        !_rejected.containsKey((i as Map)['id']) &&
+        _patches[i['id']]?['stage'] != 'Rejected';
+    final extra = _rejected.length;
+    if (key == 'pieces.board') {
+      out['columns'] = [
+        for (final c in data['columns'] as List)
+          {
+            ...Map<String, dynamic>.from(c as Map),
+            'items': [
+              for (final i in c['items'] as List)
+                if (keep(i)) i,
+            ],
+          },
+      ];
+      out['rejected_count'] = ((data['rejected_count'] as int? ?? 0) + extra);
+      return out;
+    }
+    if (p['stage'] == 'Rejected') {
+      out['items'] = [..._rejected.values];
+      out['next'] = null;
+      out['rejected_count'] = 0;
+      return out;
+    }
+    out['items'] = [
+      for (final i in data['items'] as List)
+        if (keep(i)) i,
+    ];
+    out['rejected_count'] = ((data['rejected_count'] as int? ?? 0) + extra);
+    return out;
   }
 
   // ------------------------------------------------------------------- posts
@@ -1302,6 +1424,21 @@ class FakeStudioApi extends StudioApi {
         final base = _post(_fixture(key) as Map, {'post_id': id});
         _patches[id] = {...?_patches[id], 'retried': true, 'waits_on': null};
         return _overlay(base);
+      case 'calendar.post_approve_all':
+        final id = '${p['post_id']}';
+        final base = _post(_fixture(key) as Map, {'post_id': id});
+        _patches[id] = {
+          ...?_patches[id],
+          'status': 'Scheduled',
+          'post_state': 'scheduled',
+          'post_reason': 'Approved. It goes out at its slot.',
+          'post_stage': null,
+          'waits_on': null,
+        };
+        return _overlay(base);
+      case 'pieces.reject':
+      case 'pieces.unreject':
+        return _rejectWrite(key, p);
       case 'shoots.shot_tick':
         final results = <Map<String, dynamic>>[];
         final shots = <Map<String, dynamic>>[];
@@ -1607,6 +1744,8 @@ const Map<String, Map<String, String>> fakeActionEndpoints = {
     'assign': 'pieces.assign',
     'park': 'pieces.park',
     'unpark': 'pieces.unpark',
+    'reject': 'pieces.reject',
+    'unreject': 'pieces.unreject',
   },
   'post': {
     'move': 'calendar.post_move',

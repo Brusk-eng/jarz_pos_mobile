@@ -12,6 +12,13 @@ import 'presentation/library_screen.dart';
 /// - `/assets/:id`: one file; `/assets/:id/edit`.
 List<RouteBase> assetsRoutes() => [
   GoRoute(path: '/assets', builder: (_, _) => const LibraryScreen()),
+  // The lead's Today line "Not in a piece" opens here (contract 1.13).
+  GoRoute(
+    path: '/library',
+    builder: (_, state) => LibraryScreen(
+      notInPiece: state.uri.queryParameters['not_in_piece'] == '1',
+    ),
+  ),
   GoRoute(path: '/assets/new', builder: (_, _) => const AssetAddScreen()),
   GoRoute(
     path: '/assets/:id',
