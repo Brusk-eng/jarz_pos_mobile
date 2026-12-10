@@ -13074,5 +13074,7 @@
   "labelSwapDeleteTitle": "Delete this swap?",
   "labelSwapDeleteBody": "{count, plural, =1{The record of 1 swapped label will be removed.} other{The record of {count} swapped labels will be removed.}}",
   "@labelSwapDeleteBody": {"placeholders": {"count": {"type": "int"}}},
-  "labelSwapDeleted": "Swap deleted"
+  "labelSwapDeleted": "Swap deleted",
+  "labelSwapsTitle": "Label swaps",
+  "labelSwapsEmpty": "No customer labels are kept at your branch."
 }

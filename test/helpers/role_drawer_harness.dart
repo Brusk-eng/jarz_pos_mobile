@@ -52,7 +52,8 @@ class RoleProfiles {
 }
 
 class _FakePos extends StateNotifier<PosState> implements PosNotifier {
-  _FakePos() : super(PosState());
+  _FakePos([List<Map<String, dynamic>> profiles = const []])
+      : super(PosState(profiles: profiles));
   @override
   dynamic noSuchMethod(Invocation i) => super.noSuchMethod(i);
 }
@@ -69,7 +70,11 @@ class _FakeLocale extends StateNotifier<Locale?> implements LocaleNotifier {
   dynamic noSuchMethod(Invocation i) => super.noSuchMethod(i);
 }
 
-List<Override> roleDrawerOverrides(List<String> roles) {
+/// [posProfiles] are the branches (POS Profiles) the user works at.
+List<Override> roleDrawerOverrides(
+  List<String> roles, {
+  List<Map<String, dynamic>> posProfiles = const [],
+}) {
   final userRoles = UserRoles(
     user: 'someone@jarz.test',
     fullName: 'Someone',
@@ -101,7 +106,7 @@ List<Override> roleDrawerOverrides(List<String> roles) {
       ),
     ),
     chatUnreadTotalProvider.overrideWith((ref) async => ChatUnreadTotal.zero),
-    posNotifierProvider.overrideWith((ref) => _FakePos()),
+    posNotifierProvider.overrideWith((ref) => _FakePos(posProfiles)),
     kanbanProvider.overrideWith((ref) => _FakeKanban()),
     webSocketServiceProvider.overrideWithValue(MockWebSocketService()),
     localeNotifierProvider.overrideWith((ref) => _FakeLocale()),

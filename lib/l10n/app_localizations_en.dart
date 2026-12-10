@@ -23952,4 +23952,10 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get labelSwapDeleted => 'Swap deleted';
+
+  @override
+  String get labelSwapsTitle => 'Label swaps';
+
+  @override
+  String get labelSwapsEmpty => 'No customer labels are kept at your branch.';
 }

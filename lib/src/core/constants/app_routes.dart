@@ -174,6 +174,8 @@ abstract final class AppRoutes {
   static const labels = '/labels';
   static const labelDetail = '/labels/detail';
   static const labelSetup = '/labels/setup';
+  // Branch staff recording "Label swapped" for labels kept at their branch.
+  static const labelSwaps = '/label-swaps';
 
   // ── Leads (B2B prospect research) ─────────────────────────────────────
   static const leads = '/leads';

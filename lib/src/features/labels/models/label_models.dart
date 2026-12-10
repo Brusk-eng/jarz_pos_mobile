@@ -1002,3 +1002,90 @@ class LabelSetupFlavour {
         if (minStockQty != 0) 'min_stock_qty': minStockQty,
       };
 }
+
+// ---------------------------------------------------------------------------
+// Branch "Label swaps" (get_branch_swap_labels)
+// ---------------------------------------------------------------------------
+
+/// One flavour label kept at the user's branch.
+class BranchSwapLabel {
+  final String name;
+  final String? item;
+  final String itemName;
+  final String? size;
+  final String? storageLocation;
+  final int swappedQtyMonth;
+
+  const BranchSwapLabel({
+    required this.name,
+    this.item,
+    required this.itemName,
+    this.size,
+    this.storageLocation,
+    this.swappedQtyMonth = 0,
+  });
+
+  factory BranchSwapLabel.fromJson(Map<String, dynamic> json) {
+    final name = _toStr(json['name']);
+    final item = _toNullableStr(json['item']);
+    return BranchSwapLabel(
+      name: name,
+      item: item,
+      itemName: _toNullableStr(json['item_name']) ?? item ?? name,
+      size: _toNullableStr(json['size']),
+      storageLocation: _toNullableStr(json['storage_location']),
+      swappedQtyMonth: _toInt(json['swapped_qty_month']),
+    );
+  }
+}
+
+/// A B2B customer with the labels kept at the user's branch.
+class BranchSwapCustomer {
+  final String customer;
+  final String customerName;
+  final List<BranchSwapLabel> labels;
+
+  const BranchSwapCustomer({
+    required this.customer,
+    required this.customerName,
+    required this.labels,
+  });
+
+  factory BranchSwapCustomer.fromJson(Map<String, dynamic> json) {
+    final customer = _toStr(json['customer']);
+    return BranchSwapCustomer(
+      customer: customer,
+      customerName: _toNullableStr(json['customer_name']) ?? customer,
+      labels: _parseList(json['labels'], BranchSwapLabel.fromJson),
+    );
+  }
+}
+
+/// What `get_branch_swap_labels` returns.
+class BranchSwapLabels {
+  final bool canRecord;
+  final List<String> branches;
+  final List<BranchSwapCustomer> customers;
+
+  const BranchSwapLabels({
+    required this.canRecord,
+    required this.branches,
+    required this.customers,
+  });
+
+  factory BranchSwapLabels.fromJson(Map<String, dynamic> json) {
+    final rawBranches = json['branches'];
+    return BranchSwapLabels(
+      canRecord: _toBool(json['can_record']),
+      branches: rawBranches is List
+          ? rawBranches
+              .map((b) => b?.toString().trim() ?? '')
+              .where((b) => b.isNotEmpty)
+              .toList()
+          : const [],
+      customers: _parseList(json['customers'], BranchSwapCustomer.fromJson)
+          .where((c) => c.labels.isNotEmpty)
+          .toList(),
+    );
+  }
+}

@@ -960,6 +960,10 @@ abstract final class ApiEndpoints {
       '/api/method/jarz_pos.api.labels.record_label_swap';
   static const deleteLabelSwap =
       '/api/method/jarz_pos.api.labels.delete_label_swap';
+  // Branch staff: the customer labels kept at their own branch, for the
+  // "Label swaps" screen. Throws "Not permitted" for a user with no branch.
+  static const getBranchSwapLabels =
+      '/api/method/jarz_pos.api.labels.get_branch_swap_labels';
 
   // ── Custom Shipping ───────────────────────────────────────────────────
   static const requestCustomShipping =

@@ -23,6 +23,14 @@ import '../../features/chat_inbox/state/chat_providers.dart';
 import '../../features/weekly_count/presentation/widgets/weekly_count_drawer_tiles.dart';
 import '../../features/stock_transfer/state/stock_handover_providers.dart';
 
+/// "Label swaps" is for branch staff only: label users (B2B reps and
+/// managers) record swaps on the Labels screen instead.
+bool showBranchLabelSwaps({
+  required bool canAccessLabels,
+  required bool hasBranch,
+}) =>
+    !canAccessLabels && hasBranch;
+
 class AppDrawer extends ConsumerWidget {
   const AppDrawer({super.key});
 
@@ -47,6 +55,14 @@ class AppDrawer extends ConsumerWidget {
         (s) => (s.selectedProfile?['name'] ?? '').toString(),
       ),
     );
+    // Branch staff who are not label users (reps/managers have the Labels
+    // screen) get "Label swaps": works at a branch = has a POS Profile.
+    // Hidden until the roles load, so a rep never sees it flash in.
+    final hasBranch = ref.watch(
+      posNotifierProvider.select((s) => s.profiles.isNotEmpty),
+    );
+    final showLabelSwaps = ref.watch(userRolesFutureProvider).hasValue &&
+        showBranchLabelSwaps(canAccessLabels: canAccessB2b, hasBranch: hasBranch);
     final activeShift = activeShiftAsync.valueOrNull;
     final hasActiveShift =
         activeShift != null &&
@@ -418,6 +434,12 @@ class AppDrawer extends ConsumerWidget {
         WeeklyCountApprovalsNavTile(
           onTap: () => navigate(AppRoutes.weeklyCountApprovals),
         ),
+      if (showLabelSwaps)
+        navTile(
+          icon: Icons.label_outline,
+          title: l10n.labelSwapsTitle,
+          onTap: () => navigate(AppRoutes.labelSwaps),
+        ),
     ];
 
     // Gated on its own role set rather than the general manager one: the
@@ -642,6 +664,7 @@ class AppDrawer extends ConsumerWidget {
           AppRoutes.stockTransfer,
           AppRoutes.inventoryCount,
           AppRoutes.weeklyCount,
+          AppRoutes.labelSwaps,
         ],
         // The group starts collapsed, so without this the open-request count
         // on its child tile is invisible until someone thinks to expand it.

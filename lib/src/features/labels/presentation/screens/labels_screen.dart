@@ -283,7 +283,7 @@ class _LabelsScreenState extends ConsumerState<LabelsScreen> {
   /// "Label swapped": our label off, the customer's on; ours is waste.
   Future<void> _swap(BuildContext context, CustomerLabel label) async {
     final l10n = context.l10n;
-    final qty = await showLabelSwapSheet(context, label);
+    final qty = await showLabelSwapSheet(context, label.labelTitle);
     if (qty == null || qty <= 0 || !mounted) return;
 
     final requestId = _swapIds.idFor(label.name, qty);

@@ -23910,4 +23910,10 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get labelSwapDeleted => 'اتمسح التغيير';
+
+  @override
+  String get labelSwapsTitle => 'تغيير الليبلات';
+
+  @override
+  String get labelSwapsEmpty => 'مفيش ليبلات عملاء موجودة في فرعك.';
 }

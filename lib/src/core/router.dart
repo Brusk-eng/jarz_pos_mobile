@@ -91,6 +91,7 @@ import '../features/b2b/presentation/screens/b2b_active_accounts_screen.dart';
 import '../features/b2b/presentation/screens/b2b_pipeline_screen.dart';
 import '../features/labels/presentation/screens/labels_screen.dart';
 import '../features/labels/presentation/screens/label_detail_screen.dart';
+import '../features/labels/presentation/screens/branch_label_swaps_screen.dart';
 import '../features/labels/presentation/screens/label_setup_wizard.dart';
 import '../features/b2b/presentation/screens/b2b_account_screen.dart';
 import '../features/b2b/presentation/screens/b2b_today_screen.dart';
@@ -1120,6 +1121,12 @@ final routerProvider = Provider<GoRouter>((ref) {
         path: AppRoutes.labels,
         name: 'labels',
         builder: (context, state) => const LabelsScreen(),
+      ),
+      // Branch staff: "Label swapped" for labels kept at their branch.
+      GoRoute(
+        path: AppRoutes.labelSwaps,
+        name: 'label-swaps',
+        builder: (context, state) => const BranchLabelSwapsScreen(),
       ),
       GoRoute(
         path: AppRoutes.labelDetail,

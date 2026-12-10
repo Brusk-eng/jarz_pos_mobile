@@ -494,19 +494,21 @@ class LabelSwapRequestIds {
 
 /// Opens the "Label swapped" sheet and returns how many labels were swapped,
 /// or null when the operator backed out.
-Future<int?> showLabelSwapSheet(BuildContext context, CustomerLabel label) {
+///
+/// [flavour] is the title shown on the sheet (the label's flavour name).
+Future<int?> showLabelSwapSheet(BuildContext context, String flavour) {
   return showModalBottomSheet<int>(
     context: context,
     isScrollControlled: true,
-    builder: (_) => LabelSwapSheet(label: label),
+    builder: (_) => LabelSwapSheet(flavour: flavour),
   );
 }
 
 /// Tiny sheet: one explanatory line, a quantity stepper (default 1), Save.
 class LabelSwapSheet extends StatefulWidget {
-  final CustomerLabel label;
+  final String flavour;
 
-  const LabelSwapSheet({super.key, required this.label});
+  const LabelSwapSheet({super.key, required this.flavour});
 
   @override
   State<LabelSwapSheet> createState() => _LabelSwapSheetState();
@@ -535,7 +537,7 @@ class _LabelSwapSheetState extends State<LabelSwapSheet> {
     final qty = _qty;
 
     return _SheetScaffold(
-      title: l10n.labelSwapSheetTitle(widget.label.labelTitle),
+      title: l10n.labelSwapSheetTitle(widget.flavour),
       subtitle: l10n.labelSwapSheetBody,
       fields: [
         TextField(

@@ -16,6 +16,12 @@ final labelStorageLocationsProvider =
   return ref.watch(labelsRepositoryProvider).getStorageLocations();
 });
 
+/// The "Label swaps" screen's list: customer labels kept at the user's branch.
+final branchSwapLabelsProvider =
+    FutureProvider.autoDispose<BranchSwapLabels>((ref) async {
+  return ref.watch(labelsRepositoryProvider).getBranchSwapLabels();
+});
+
 /// HTTP repository for `jarz_pos.api.labels.*`. Every call is gated server-side
 /// on B2B or manager access and throws otherwise; billing a batch additionally
 /// requires the manager tier.
@@ -375,6 +381,16 @@ class LabelsRepository {
       'client_request_id': clientRequestId,
     });
     return LabelSwapResult.fromJson(_asMap(_unwrap(response)));
+  }
+
+  /// Branch staff: the customer labels kept at their branch. The server throws
+  /// "Not permitted" for a user with no branch.
+  Future<BranchSwapLabels> getBranchSwapLabels() async {
+    final response =
+        await _dio.post(ApiEndpoints.getBranchSwapLabels, data: const {});
+    final payload = _unwrap(response);
+    return BranchSwapLabels.fromJson(
+        payload is Map ? Map<String, dynamic>.from(payload) : const {});
   }
 
   /// Removes one swap record. Manager-only server-side.

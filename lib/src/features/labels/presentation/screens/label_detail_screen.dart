@@ -319,7 +319,7 @@ class _LabelDetailScreenState extends ConsumerState<LabelDetailScreen> {
   Future<void> _swap(CustomerLabel label) async {
     if (_busy) return;
     final l10n = context.l10n;
-    final qty = await showLabelSwapSheet(context, label);
+    final qty = await showLabelSwapSheet(context, label.labelTitle);
     if (qty == null || qty <= 0 || !mounted) return;
     final requestId = _swapIds.idFor(label.name, qty);
     setState(() => _busy = true);

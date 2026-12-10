@@ -63,7 +63,12 @@ const _allGated = {
   'Chats',
 };
 
-Future<Set<String>> _menuFor(WidgetTester tester, List<String> roles) async {
+Future<Set<String>> _menuFor(
+  WidgetTester tester,
+  List<String> roles, {
+  List<Map<String, dynamic>> posProfiles = const [],
+  Set<String> extra = const {},
+}) async {
   tester.view.physicalSize = const Size(420, 2400);
   tester.view.devicePixelRatio = 1.0;
   addTearDown(tester.view.resetPhysicalSize);
@@ -71,7 +76,7 @@ Future<Set<String>> _menuFor(WidgetTester tester, List<String> roles) async {
   final key = GlobalKey<ScaffoldState>();
   await tester.pumpWidget(
     ProviderScope(
-      overrides: roleDrawerOverrides(roles),
+      overrides: roleDrawerOverrides(roles, posProfiles: posProfiles),
       child: MaterialApp(
         locale: const Locale('en'),
         localizationsDelegates: const [
@@ -95,7 +100,7 @@ Future<Set<String>> _menuFor(WidgetTester tester, List<String> roles) async {
   final labels = await collectDrawerLabels(tester);
   // Only the gated entries and the base tools matter; headers, About and the
   // language switch are the same for everyone.
-  return labels.intersection({..._base, ..._allGated});
+  return labels.intersection({..._base, ..._allGated, ...extra});
 }
 
 void main() {
@@ -145,5 +150,42 @@ void main() {
       await _menuFor(tester, RoleProfiles.manager),
       {..._base, ..._allGated},
     );
+  });
+
+  // "Label swaps": branch staff only. Reps and managers record swaps on the
+  // Labels screen, so their drawer is unchanged.
+  group('Label swaps', () {
+    const branch = [
+      {'name': 'Nasr city', 'title': 'Nasr city'},
+    ];
+
+    test('rule: a branch and no label access', () {
+      expect(showBranchLabelSwaps(canAccessLabels: false, hasBranch: true),
+          isTrue);
+      expect(showBranchLabelSwaps(canAccessLabels: true, hasBranch: true),
+          isFalse);
+      expect(showBranchLabelSwaps(canAccessLabels: false, hasBranch: false),
+          isFalse);
+    });
+
+    testWidgets('branch staff see it', (tester) async {
+      final menu = await _menuFor(tester, RoleProfiles.staff,
+          posProfiles: branch, extra: {'Label swaps'});
+      expect(menu, contains('Label swaps'));
+    });
+
+    testWidgets('staff with no branch do not', (tester) async {
+      final menu = await _menuFor(tester, RoleProfiles.staff,
+          extra: {'Label swaps'});
+      expect(menu, isNot(contains('Label swaps')));
+    });
+
+    testWidgets('a manager at a branch keeps Customer Labels only',
+        (tester) async {
+      final menu = await _menuFor(tester, RoleProfiles.manager,
+          posProfiles: branch, extra: {'Label swaps'});
+      expect(menu, isNot(contains('Label swaps')));
+      expect(menu, contains('Customer Labels'));
+    });
   });
 }

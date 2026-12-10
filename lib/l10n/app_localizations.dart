@@ -39705,6 +39705,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Swap deleted'**
   String get labelSwapDeleted;
+
+  /// No description provided for @labelSwapsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Label swaps'**
+  String get labelSwapsTitle;
+
+  /// No description provided for @labelSwapsEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No customer labels are kept at your branch.'**
+  String get labelSwapsEmpty;
 }
 
 class _AppLocalizationsDelegate

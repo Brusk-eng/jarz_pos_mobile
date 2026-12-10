@@ -8644,5 +8644,7 @@
   "labelDetailSwapsEmpty": "مفيش ليبلات اتغيرت لسه.",
   "labelSwapDeleteTitle": "تمسح التغيير ده؟",
   "labelSwapDeleteBody": "{count, plural, =1{هيتمسح تسجيل ليبل واحد اتغير.} other{هيتمسح تسجيل {count} ليبل اتغيروا.}}",
-  "labelSwapDeleted": "اتمسح التغيير"
+  "labelSwapDeleted": "اتمسح التغيير",
+  "labelSwapsTitle": "تغيير الليبلات",
+  "labelSwapsEmpty": "مفيش ليبلات عملاء موجودة في فرعك."
 }
