@@ -565,6 +565,7 @@ class StudioStringsAr extends StudioStrings {
     'Scheduled' => 'مجدولة',
     'Posted' => 'اتنشرت',
     'Read' => 'اتقرت نتايجها',
+    'Rejected' => 'مرفوضة',
     _ => apiName,
   };
 

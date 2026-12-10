@@ -37,6 +37,70 @@ class PiecesStrings {
     'جاهز للاستخدام: $ready · مستنيك: $waiting',
   );
   String get parkedShelf => tr('Parked', 'مؤجّلة');
+
+  // Rejected (contract 1.13).
+  String get rejectedLabel => tr('Rejected', 'مرفوضة');
+  String rejectedFold(int n) => tr('Rejected · $n', 'مرفوضة · $n');
+  String get reject => tr('Reject', 'ارفضها');
+  String get rejectTitle => tr('Reject this piece', 'ارفض القطعة دي');
+  String get rejectExplain => tr(
+    'It is stopped for good: nothing can be added to it, its unpublished posts are cancelled and its Library files are retired. Only the founder can bring it back. Say why.',
+    'هتتوقف نهائي: مفيش حاجة تتضاف عليها، والبوستات اللي ما اتنشرتش بتتلغي، وملفاتها في الـ Library بتتشال. المؤسس بس يقدر يرجّعها. اكتب السبب.',
+  );
+  String get rejectedDone => tr('Rejected.', 'اترفضت.');
+  String get unreject => tr('Un-reject', 'رجّعها من الرفض');
+  String get unrejectTitle =>
+      tr('Un-reject this piece', 'رجّع القطعة دي من الرفض');
+  String get unrejectExplain => tr(
+    'It goes back to Idea, or to In review when it has a version. Cancelled posts and retired files stay as they are. Say why.',
+    'هترجع لفكرة، أو للريفيو لو ليها نسخة. البوستات الملغية والملفات المشالة بتفضل زي ما هي. اكتب السبب.',
+  );
+  String get unrejectedDone => tr('Back from rejected.', 'رجعت من الرفض.');
+  String get rejectedBanner => tr('Rejected', 'مرفوضة');
+  String rejectedWhy(String r) => tr('Rejected: $r', 'مرفوضة: $r');
+  String rejectedBy(String who, String when) {
+    if (who.isEmpty) return when;
+    return when.isEmpty
+        ? tr('By $who', 'من $who')
+        : tr('By $who · $when', 'من $who · $when');
+  }
+
+  String get rejectedTerminal => tr(
+    'Nothing can be added to or changed on a rejected piece.',
+    'مفيش حاجة تتضاف أو تتغيّر في القطعة المرفوضة.',
+  );
+
+  // Organic / Paid (contract 1.13).
+  String get paidReady => tr('Ready for ads', 'جاهزة للإعلانات');
+  String get paidInAds => tr('In ads now', 'في الإعلانات دلوقتي');
+  String get paidRanBefore => tr('Ran before', 'اشتغلت قبل كده');
+  String get paidNeedsFix =>
+      tr('Needs a fix for ads', 'محتاجة تصليح للإعلانات');
+  String get paidGroupEmpty =>
+      tr('Nothing here right now.', 'مفيش حاجة هنا دلوقتي.');
+  String get paidOpenResults => tr('Paid results', 'نتايج الـ Paid');
+  String paidWeekFigures(String spend, int purchases, String? cpa) => [
+    tr('Last 7 days: $spend', 'آخر 7 أيام: $spend'),
+    tr('$purchases purchases', '$purchases مشتريات'),
+    if (cpa != null) tr('$cpa each', '$cpa للشراء'),
+  ].join(' · ');
+  String paidTotalFigures(String spend, int purchases, String? cpa) => [
+    tr('Since 1 Nov: $spend', 'من 1 نوفمبر: $spend'),
+    tr('$purchases purchases', '$purchases مشتريات'),
+    if (cpa != null) tr('$cpa each', '$cpa للشراء'),
+  ].join(' · ');
+  String paidOutcome(String? o) => switch (o) {
+    'scaled' => tr('Scaled', 'اتوسّع'),
+    'stopped' => tr('Stopped', 'متوقف'),
+    _ => '',
+  };
+  String paidVerdict(String code) => code.toUpperCase();
+  String get paidEmptyAll => tr(
+    'No creative is ready, in ads or waiting for a fix yet.',
+    'مفيش كريتيف جاهز أو في الإعلانات أو مستني تصليح لسه.',
+  );
+  String paidMore(int shown, int total) =>
+      tr('Showing $shown of $total.', 'معروض $shown من $total.');
   String get newPiece => tr('New piece', 'قطعة جديدة');
   String get emptyColumn =>
       tr('No piece in this stage yet.', 'مفيش قطعة في المرحلة دي لسه.');
@@ -151,6 +215,10 @@ class PiecesStrings {
       PieceStage.read => tr(
         'Results are in. The founder decides whether it goes to paid.',
         'النتايج جاهزة. المؤسس بيقرّر لو هتروح للإعلانات.',
+      ),
+      PieceStage.rejected => tr(
+        'Rejected. It is stopped for good: nothing can be added to it or changed on it. Only the founder can bring it back.',
+        'مرفوضة. اتوقفت نهائي: مفيش حاجة تتضاف عليها ولا تتغيّر فيها. المؤسس بس يقدر يرجّعها.',
       ),
       PieceStage.unknown => '',
     };
@@ -399,6 +467,7 @@ class PiecesStrings {
     PieceStage.scheduled => tr('Scheduled', 'مجدولة'),
     PieceStage.posted => tr('Posted', 'اتنشرت'),
     PieceStage.read => tr('Read', 'اتقرت نتايجها'),
+    PieceStage.rejected => tr('Rejected', 'مرفوضة'),
     PieceStage.unknown => '',
   };
 

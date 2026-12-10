@@ -189,10 +189,14 @@ def gen_models():
             if f == "answer_kind":
                 # A row that never stored the kind reads as an option decision (contract v1.2).
                 req = "@Default(DecisionKind.option) "
+            if f == "rejected_count":
+                # An older server (before contract 1.13) omits the count: read it as 0.
+                req = "@Default(0) "
             doc = ("    /// %s\n" % note) if note else ""
             params.append("%s    %s%s%s %s," % (doc, a, req, ty, fn))
-        body.append("/// Contract shape `%s`.\n@freezed\nabstract class %s with _$%s {\n  @JsonSerializable(explicitToJson: true)\n  const factory %s({\n%s\n  }) = _%s;\n\n  factory %s.fromJson(Map<String, dynamic> json) =>\n      _$%sFromJson(json);\n}\n"
-                    % (name, d, d, d, "\n".join(params), d, d, d))
+        impl = " implements PageLike<PieceSummary>" if name == "PieceListPage" else ""
+        body.append("/// Contract shape `%s`.\n@freezed\nabstract class %s with _$%s%s {\n  @JsonSerializable(explicitToJson: true)\n  const factory %s({\n%s\n  }) = _%s;\n\n  factory %s.fromJson(Map<String, dynamic> json) =>\n      _$%sFromJson(json);\n}\n"
+                    % (name, d, d, impl, d, "\n".join(params), d, d, d))
     # Page / Sync classes (collect after shapes so every use is registered)
     scan = list(ENDPOINTS.values()) + [t for n in SHAPES for _, t, _ in cf.parse_shape(n)]
     for t in scan:

@@ -455,9 +455,9 @@ class _PiecePicker extends ConsumerStatefulWidget {
 
 class _PiecePickerState extends ConsumerState<_PiecePicker> {
   final _q = TextEditingController();
-  late Future<PieceSummaryPage> _results = _search('');
+  late Future<PieceListPage> _results = _search('');
 
-  Future<PieceSummaryPage> _search(String q) => ref
+  Future<PieceListPage> _search(String q) => ref
       .read(piecesRepositoryProvider)
       .list(
         stage: q.isEmpty ? PieceStage.approved.wire : null,
@@ -506,7 +506,7 @@ class _PiecePickerState extends ConsumerState<_PiecePicker> {
                 ),
               ),
               Expanded(
-                child: FutureBuilder<PieceSummaryPage>(
+                child: FutureBuilder<PieceListPage>(
                   future: _results,
                   builder: (context, snap) {
                     if (snap.connectionState != ConnectionState.done) {

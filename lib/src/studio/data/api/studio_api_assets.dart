@@ -23,6 +23,8 @@ mixin StudioApiAssets on StudioApiCore {
     String? excludeKind,
     String? excludeStatus,
     bool? used,
+    String? mode,
+    bool? notInPiece,
   }) async {
     final d = await call(
       'jarz_social.api.studio.assets.list',
@@ -41,6 +43,8 @@ mixin StudioApiAssets on StudioApiCore {
         if (excludeKind != null) 'exclude_kind': excludeKind,
         if (excludeStatus != null) 'exclude_status': excludeStatus,
         if (used != null) 'used': used,
+        if (mode != null) 'mode': mode,
+        if (notInPiece != null) 'not_in_piece': notInPiece,
       },
       get: true,
     );

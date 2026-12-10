@@ -1,5 +1,6 @@
 import 'package:jarz_pos/src/studio/core/roles/studio_role.dart';
 import 'package:jarz_pos/src/studio/shared/hide_stories.dart';
+import 'package:jarz_pos/src/studio/shared/studio_mode.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -69,9 +70,13 @@ class AssetsTestApi extends UploadTestApi {
     String? excludeKind,
     String? excludeStatus,
     bool? used,
+    String? mode,
+    bool? notInPiece,
   }) async {
     if (offline) throw const StudioNetworkError('No connection.');
     listCalls.add({
+      'mode': mode,
+      'not_in_piece': notInPiece?.toString(),
       'exclude_format': excludeFormat,
       'exclude_kind': excludeKind,
       'exclude_status': excludeStatus,
@@ -291,6 +296,9 @@ Future<ProviderContainer> pumpAssets(
         hideStoriesProvider.overrideWith(
           (ref) => HideStoriesNotifier('test', StudioRole.founder),
         ),
+        // The founder may use the Organic / Paid switch, fixed from the first
+        // frame for the same reason.
+        canUseModeProvider.overrideWithValue(true),
         studioApiProvider.overrideWithValue(h.api),
         studioS3ClientProvider.overrideWithValue(h.s3),
         studioKvStoreProvider.overrideWithValue(h.kv),

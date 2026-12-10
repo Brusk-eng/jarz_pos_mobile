@@ -3,7 +3,8 @@ import 'package:flutter/material.dart';
 import '../../data/models/studio_enums.dart';
 import 'studio_tokens.dart';
 
-/// The nine stages a piece moves through (SYSTEM_DESIGN section 3).
+/// The nine stages a piece moves through (SYSTEM_DESIGN section 3), plus the
+/// terminal Rejected (never a board column, outside the path).
 enum PieceStage {
   idea,
   script,
@@ -13,7 +14,8 @@ enum PieceStage {
   approved,
   scheduled,
   posted,
-  read;
+  read,
+  rejected;
 
   /// The server's stage name.
   String get apiName => switch (this) {
@@ -26,6 +28,7 @@ enum PieceStage {
     PieceStage.scheduled => 'Scheduled',
     PieceStage.posted => 'Posted',
     PieceStage.read => 'Read',
+    PieceStage.rejected => 'Rejected',
   };
 }
 
@@ -55,6 +58,7 @@ const Map<PieceStage, StatusColors> stageColors = {
   PieceStage.scheduled: StatusColors(Color(0xFF1F5C7A), Color(0xFFD9ECF5)),
   PieceStage.posted: StatusColors(Colors.white, StudioColors.success),
   PieceStage.read: StatusColors(Colors.white, StudioColors.deepPlum),
+  PieceStage.rejected: StatusColors(Color(0xFF6E6B7A), Color(0xFFE9E6EC)),
 };
 
 const Map<Verdict, StatusColors> verdictColors = {

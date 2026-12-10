@@ -14,6 +14,7 @@ import '../../../core/upload/upload_engine.dart';
 import '../../../data/models/studio_enums.dart';
 import '../../../data/models/studio_models.dart';
 import '../../../shared/hide_stories.dart';
+import '../../../shared/studio_mode.dart';
 import '../../../shared/media/studio_media_widgets.dart';
 import '../../../shared/studio_async_view.dart';
 import '../../../shared/view_edit_scaffold.dart';
@@ -25,7 +26,10 @@ import 'asset_widgets.dart';
 /// `/assets`: the Library. A grid of raw clips, photos, templates and
 /// customer content, with the filters the contract gives and cursor paging.
 class LibraryScreen extends ConsumerStatefulWidget {
-  const LibraryScreen({super.key});
+  const LibraryScreen({super.key, this.notInPiece = false});
+
+  /// Opened from the lead's "Not in a piece" line (`/library?not_in_piece=1`).
+  final bool notInPiece;
 
   @override
   ConsumerState<LibraryScreen> createState() => _LibraryScreenState();
@@ -44,6 +48,12 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
       container.read(studioUploadEngineProvider.notifier).restore();
     });
     _search.text = ref.read(assetFiltersProvider).q;
+    if (widget.notInPiece) {
+      Future(() {
+        if (!mounted) return;
+        _set((f) => f.copyWith(notInPiece: true));
+      });
+    }
   }
 
   @override
@@ -82,6 +92,11 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
             ),
             masterBuilder: (context, selected, open) => Column(
               children: [
+                const ContentModeSwitch(),
+                if (filters.notInPiece)
+                  _NotInPieceBanner(
+                    onShowAll: () => _set((f) => f.copyWith(notInPiece: false)),
+                  ),
                 _FilterBar(search: _search, filters: filters, onChange: _set),
                 Expanded(
                   child: StudioAsyncView<PagedAssets>(
@@ -127,6 +142,55 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
             ),
           ),
       ],
+    );
+  }
+}
+
+/// "These finished creatives belong in a piece": shown while the Library is
+/// opened on the files no piece holds.
+class _NotInPieceBanner extends StatelessWidget {
+  const _NotInPieceBanner({required this.onShowAll});
+  final VoidCallback onShowAll;
+
+  @override
+  Widget build(BuildContext context) {
+    final textTheme = Theme.of(context).textTheme;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(
+        StudioSpacing.gutter,
+        StudioSpacing.sm,
+        StudioSpacing.gutter,
+        0,
+      ),
+      child: Container(
+        key: const ValueKey('not-in-piece-banner'),
+        padding: const EdgeInsets.all(StudioSpacing.md),
+        decoration: BoxDecoration(
+          color: StudioColors.blushPale,
+          borderRadius: BorderRadius.circular(StudioRadii.md),
+          border: Border.all(color: StudioColors.border),
+        ),
+        child: Row(
+          children: [
+            const Icon(Icons.inventory_2_outlined),
+            const SizedBox(width: StudioSpacing.sm),
+            Expanded(
+              child: Text(
+                context.tr(
+                  'These finished creatives are not in a piece yet. Each one belongs in a piece.',
+                  'الكريتيف الجاهز ده مش جوّه قطعة لسه. كل واحد مكانه جوّه قطعة.',
+                ),
+                style: textTheme.bodyMedium,
+              ),
+            ),
+            TextButton(
+              key: const ValueKey('not-in-piece-show-all'),
+              onPressed: onShowAll,
+              child: Text(context.tr('Show all', 'اعرض الكل')),
+            ),
+          ],
+        ),
+      ),
     );
   }
 }

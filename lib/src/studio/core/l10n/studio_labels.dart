@@ -51,6 +51,8 @@ class StudioLabels {
     'move': ('Move', 'انقل'),
     'park': ('Park', 'أجّل'),
     'unpark': ('Bring back', 'رجّعه للشغل'),
+    'reject': ('Reject', 'ارفضها'),
+    'unreject': ('Un-reject', 'رجّعها من الرفض'),
     'add_version': ('Add a version', 'ضيف نسخة'),
     'keep': ('Keep', 'احتفظ'),
     'drop': ('Drop', 'سيب'),
@@ -223,6 +225,7 @@ class StudioLabels {
     PieceStage.scheduled => tr('Scheduled', 'مجدولة'),
     PieceStage.posted => tr('Posted', 'اتنشرت'),
     PieceStage.read => tr('Read', 'اتقرت نتايجها'),
+    PieceStage.rejected => tr('Rejected', 'مرفوضة'),
     PieceStage.unknown => '',
   };
 

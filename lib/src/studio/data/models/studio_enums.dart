@@ -1392,6 +1392,8 @@ enum PieceStage {
   posted,
   @JsonValue('Read')
   read,
+  @JsonValue('Rejected')
+  rejected,
   @JsonValue('__unknown__')
   unknown;
 
@@ -1406,6 +1408,7 @@ enum PieceStage {
     PieceStage.scheduled => 'Scheduled',
     PieceStage.posted => 'Posted',
     PieceStage.read => 'Read',
+    PieceStage.rejected => 'Rejected',
     PieceStage.unknown => '__unknown__',
   };
 

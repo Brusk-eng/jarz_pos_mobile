@@ -271,12 +271,15 @@ fixtureCodecs = {
     toJson: (v) => (v as dynamic).toJson(),
   ),
   'pieces.list': (
-    parse: (d) =>
-        PieceSummaryPage.fromJson(Map<String, dynamic>.from(d as Map)),
+    parse: (d) => PieceListPage.fromJson(Map<String, dynamic>.from(d as Map)),
     toJson: (v) => (v as dynamic).toJson(),
   ),
   'pieces.move': (
     parse: (d) => StudioPiece.fromJson(Map<String, dynamic>.from(d as Map)),
+    toJson: (v) => (v as dynamic).toJson(),
+  ),
+  'pieces.paid_view': (
+    parse: (d) => PaidView.fromJson(Map<String, dynamic>.from(d as Map)),
     toJson: (v) => (v as dynamic).toJson(),
   ),
   'pieces.park': (
@@ -287,11 +290,19 @@ fixtureCodecs = {
     parse: (d) => ReadyView.fromJson(Map<String, dynamic>.from(d as Map)),
     toJson: (v) => (v as dynamic).toJson(),
   ),
+  'pieces.reject': (
+    parse: (d) => StudioPiece.fromJson(Map<String, dynamic>.from(d as Map)),
+    toJson: (v) => (v as dynamic).toJson(),
+  ),
   'pieces.this_week': (
     parse: (d) => ThisWeek.fromJson(Map<String, dynamic>.from(d as Map)),
     toJson: (v) => (v as dynamic).toJson(),
   ),
   'pieces.unpark': (
+    parse: (d) => StudioPiece.fromJson(Map<String, dynamic>.from(d as Map)),
+    toJson: (v) => (v as dynamic).toJson(),
+  ),
+  'pieces.unreject': (
     parse: (d) => StudioPiece.fromJson(Map<String, dynamic>.from(d as Map)),
     toJson: (v) => (v as dynamic).toJson(),
   ),

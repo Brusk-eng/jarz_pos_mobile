@@ -307,6 +307,9 @@ abstract class PieceSummary with _$PieceSummary {
 
     /// reason; null = not parked
     String? parked,
+
+    /// additive 1.13: why it was rejected; set exactly when stage is Rejected (terminal)
+    String? rejected,
     @JsonKey(unknownEnumValue: Persona.unknown) Persona? persona,
     @JsonKey(unknownEnumValue: Situation.unknown) Situation? situation,
     @JsonKey(unknownEnumValue: ContentLayer.unknown) ContentLayer? layer,
@@ -330,7 +333,7 @@ abstract class PieceSummary with _$PieceSummary {
     Blocked? blocked,
     required String modified,
 
-    /// edit assign move park unpark add_version
+    /// edit assign move park unpark add_version reject unreject
     required List<String> actions,
   }) = _PieceSummary;
 
@@ -724,6 +727,9 @@ abstract class StudioPiece with _$StudioPiece {
 
     /// reason; null = not parked
     String? parked,
+
+    /// additive 1.13: why it was rejected; set exactly when stage is Rejected (terminal)
+    String? rejected,
     @JsonKey(unknownEnumValue: Persona.unknown) Persona? persona,
     @JsonKey(unknownEnumValue: Situation.unknown) Situation? situation,
     @JsonKey(unknownEnumValue: ContentLayer.unknown) ContentLayer? layer,
@@ -747,7 +753,7 @@ abstract class StudioPiece with _$StudioPiece {
     Blocked? blocked,
     required String modified,
 
-    /// edit assign move park unpark add_version
+    /// edit assign move park unpark add_version reject unreject
     required List<String> actions,
     @JsonKey(unknownEnumValue: ProdRoute.unknown) ProdRoute? route,
     String? lane,
@@ -763,6 +769,12 @@ abstract class StudioPiece with _$StudioPiece {
     MomentRef? launch,
     @JsonKey(name: 'parked_by') PersonRef? parkedBy,
     @JsonKey(name: 'parked_at') String? parkedAt,
+
+    /// additive 1.13: login or person key of who rejected it
+    @JsonKey(name: 'rejected_by') String? rejectedBy,
+
+    /// additive 1.13
+    @JsonKey(name: 'rejected_at') String? rejectedAt,
     required String created,
     required List<PieceVersion> versions,
     required List<PostSummary> posts,
@@ -891,6 +903,9 @@ abstract class PieceBoard with _$PieceBoard {
     required List<BoardColumn> columns,
     required int total,
     @JsonKey(name: 'parked_count') required int parkedCount,
+
+    /// additive 1.13: the folded "Rejected · N" group; its pieces come from pieces.list(stage=Rejected)
+    @JsonKey(name: 'rejected_count') @Default(0) int rejectedCount,
   }) = _PieceBoard;
 
   factory PieceBoard.fromJson(Map<String, dynamic> json) =>
@@ -913,6 +928,99 @@ abstract class WeekGroup with _$WeekGroup {
 
   factory WeekGroup.fromJson(Map<String, dynamic> json) =>
       _$WeekGroupFromJson(json);
+}
+
+/// Contract shape `PieceListPage`.
+@freezed
+abstract class PieceListPage
+    with _$PieceListPage
+    implements PageLike<PieceSummary> {
+  @JsonSerializable(explicitToJson: true)
+  const factory PieceListPage({
+    required List<PieceSummary> items,
+    String? next,
+
+    /// additive 1.13: rejected pieces the same filters would show (0 when the list is the Rejected one)
+    @JsonKey(name: 'rejected_count') @Default(0) int rejectedCount,
+  }) = _PieceListPage;
+
+  factory PieceListPage.fromJson(Map<String, dynamic> json) =>
+      _$PieceListPageFromJson(json);
+}
+
+/// Contract shape `PaidViewItem`.
+@freezed
+abstract class PaidViewItem with _$PaidViewItem {
+  @JsonSerializable(explicitToJson: true)
+  const factory PaidViewItem({
+    required PieceSummary piece,
+
+    /// the newest FINAL sell verdict of the current version
+    @JsonKey(unknownEnumValue: VerdictLabel.unknown) VerdictLabel? verdict,
+
+    /// linked ads that spent (0 in ready and needs_fix)
+    required int ads,
+
+    /// in_ads: the last 7 days; ran_before: the period since 1 Nov; else null
+    PaidFigures? figures,
+
+    /// ran_before only: scaled | stopped
+    String? outcome,
+
+    /// in_ads and ran_before: the newest day with spend
+    @JsonKey(name: 'last_spend') String? lastSpend,
+  }) = _PaidViewItem;
+
+  factory PaidViewItem.fromJson(Map<String, dynamic> json) =>
+      _$PaidViewItemFromJson(json);
+}
+
+/// Contract shape `PaidViewGroup`.
+@freezed
+abstract class PaidViewGroup with _$PaidViewGroup {
+  @JsonSerializable(explicitToJson: true)
+  const factory PaidViewGroup({
+    /// the full number, whatever the items list holds (at most 200)
+    required int count,
+    required List<PaidViewItem> items,
+  }) = _PaidViewGroup;
+
+  factory PaidViewGroup.fromJson(Map<String, dynamic> json) =>
+      _$PaidViewGroupFromJson(json);
+}
+
+/// Contract shape `PaidView`.
+@freezed
+abstract class PaidView with _$PaidView {
+  @JsonSerializable(explicitToJson: true)
+  const factory PaidView({
+    /// 1 Nov
+    required String since,
+
+    /// the last 7 days start here (today and the 6 days before)
+    @JsonKey(name: 'week_start') required String weekStart,
+
+    /// today, Cairo
+    required String until,
+
+    /// the formats left out (what was asked)
+    @JsonKey(name: 'exclude_format') required List<String> excludeFormat,
+
+    /// Approved or later, newest final verdict RUN, used for paid, not in ads, not rejected
+    required PaidViewGroup ready,
+
+    /// a linked ad spent in the last 7 days: 7-day spend, purchases, cost per purchase
+    @JsonKey(name: 'in_ads') required PaidViewGroup inAds,
+
+    /// spent since 1 Nov but not in the last 7 days: totals and outcome
+    @JsonKey(name: 'ran_before') required PaidViewGroup ranBefore,
+
+    /// newest final verdict FIX, used for paid
+    @JsonKey(name: 'needs_fix') required PaidViewGroup needsFix,
+  }) = _PaidView;
+
+  factory PaidView.fromJson(Map<String, dynamic> json) =>
+      _$PaidViewFromJson(json);
 }
 
 /// Contract shape `ReadyPieces`.
@@ -3335,21 +3443,6 @@ abstract class PieceResultPage
 
   factory PieceResultPage.fromJson(Map<String, dynamic> json) =>
       _$PieceResultPageFromJson(json);
-}
-
-/// `Page<PieceSummary>` from the contract (cursor paging).
-@freezed
-abstract class PieceSummaryPage
-    with _$PieceSummaryPage
-    implements PageLike<PieceSummary> {
-  @JsonSerializable(explicitToJson: true, fieldRename: FieldRename.snake)
-  const factory PieceSummaryPage({
-    required List<PieceSummary> items,
-    String? next,
-  }) = _PieceSummaryPage;
-
-  factory PieceSummaryPage.fromJson(Map<String, dynamic> json) =>
-      _$PieceSummaryPageFromJson(json);
 }
 
 /// `Page<RateCard>` from the contract (cursor paging).

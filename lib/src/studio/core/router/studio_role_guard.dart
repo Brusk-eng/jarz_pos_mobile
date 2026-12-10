@@ -10,7 +10,9 @@ String? _navKeyOf(String path) {
   ).firstMatch(path);
   if (m != null) return m.group(1);
   // Shoots and the Library sit at the contract's own paths, above the shell.
-  return RegExp(r'^/(shoots|assets)(?=$|/)').firstMatch(path)?.group(1);
+  final m2 = RegExp(r'^/(shoots|assets|library)(?=$|/)').firstMatch(path);
+  // `/library` is the Library at the address the Today line carries.
+  return m2?.group(1) == 'library' ? 'assets' : m2?.group(1);
 }
 
 /// The path a person may not open, or null when the address is fine.

@@ -28,7 +28,9 @@ void main(List<String> args) {
     if (outputFile.existsSync()) {
       outputFile.deleteSync();
     }
-    stdout.writeln('[web_push_config] WEB_PUSH_ENABLED is false; skipping config generation.');
+    stdout.writeln(
+      '[web_push_config] WEB_PUSH_ENABLED is false; skipping config generation.',
+    );
     return;
   }
 
@@ -38,7 +40,9 @@ void main(List<String> args) {
     'FIREBASE_WEB_MESSAGING_SENDER_ID',
     'FIREBASE_WEB_APP_ID',
   ];
-  final missingKeys = requiredKeys.where((key) => (environment[key] ?? '').trim().isEmpty).toList(growable: false);
+  final missingKeys = requiredKeys
+      .where((key) => (environment[key] ?? '').trim().isEmpty)
+      .toList(growable: false);
   if (missingKeys.isNotEmpty) {
     stderr.writeln(
       'WEB_PUSH_ENABLED is true but the following keys are missing: ${missingKeys.join(', ')}',
@@ -50,7 +54,8 @@ void main(List<String> args) {
   final config = <String, String>{
     'apiKey': environment['FIREBASE_WEB_API_KEY']!.trim(),
     'projectId': environment['FIREBASE_WEB_PROJECT_ID']!.trim(),
-    'messagingSenderId': environment['FIREBASE_WEB_MESSAGING_SENDER_ID']!.trim(),
+    'messagingSenderId': environment['FIREBASE_WEB_MESSAGING_SENDER_ID']!
+        .trim(),
     'appId': environment['FIREBASE_WEB_APP_ID']!.trim(),
   };
 
@@ -68,7 +73,9 @@ void main(List<String> args) {
   outputFile.parent.createSync(recursive: true);
   final content = StringBuffer()
     ..writeln('// Generated from ${envFile.path}. Do not edit manually.')
-    ..writeln('self.JARZ_FIREBASE_WEB_CONFIG = ${const JsonEncoder.withIndent('  ').convert(config)};');
+    ..writeln(
+      'self.JARZ_FIREBASE_WEB_CONFIG = ${const JsonEncoder.withIndent('  ').convert(config)};',
+    );
   outputFile.writeAsStringSync(content.toString());
   stdout.writeln('[web_push_config] Wrote ${outputFile.path}');
 }
