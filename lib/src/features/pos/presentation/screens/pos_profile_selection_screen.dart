@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../../../core/constants/app_routes.dart';
 import '../../state/pos_notifier.dart';
+import '../widgets/factory_desk_badge.dart';
 import '../../../../core/localization/localization_extensions.dart';
 
 class PosProfileSelectionScreen extends ConsumerWidget {
@@ -140,6 +141,7 @@ class PosProfileSelectionScreen extends ConsumerWidget {
     final l10n = context.l10n;
     final displayTitle = (profile['title'] ?? profile['name'])?.toString();
     final warehouse = profile['warehouse']?.toString();
+    final deskBadge = factoryDeskBadgeFor(profile, dense: true);
     return Card(
       elevation: 2,
       child: InkWell(
@@ -157,7 +159,7 @@ class PosProfileSelectionScreen extends ConsumerWidget {
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
               Icon(
-                Icons.store,
+                deskBadge == null ? Icons.store : Icons.factory_outlined,
                 size: 28,
                 color: Theme.of(context).colorScheme.primary,
               ),
@@ -172,6 +174,7 @@ class PosProfileSelectionScreen extends ConsumerWidget {
                 overflow: TextOverflow.ellipsis,
               ),
               const SizedBox(height: 4),
+              if (deskBadge != null) deskBadge,
               if (warehouse != null)
                 Text(
                   l10n.posProfileSelectionWarehouseLabel(warehouse),

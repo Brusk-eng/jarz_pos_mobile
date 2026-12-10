@@ -35,6 +35,11 @@ class DailyPlanItem with _$DailyPlanItem {
     /// Null when the flavour uses no mix at all.
     @JsonKey(name: 'jars_per_batch') double? jarsPerBatch,
     @JsonKey(name: 'uses_mix') @Default(false) bool usesMix,
+
+    /// Jars booked by B2B orders on the factory store and not yet dispatched
+    /// (Factory Desk and factory-shipped orders): confirmed demand. An older
+    /// server sends nothing: 0.
+    @JsonKey(name: 'b2b_committed_qty') @Default(0.0) double b2bCommittedQty,
   }) = _DailyPlanItem;
 
   factory DailyPlanItem.fromJson(Map<String, dynamic> json) =>

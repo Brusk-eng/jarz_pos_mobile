@@ -148,7 +148,9 @@ class BranchAccessChip extends StatelessWidget {
                   ? theme.colorScheme.outline
                   : theme.colorScheme.primary),
       ),
-      label: Text(label),
+      label: Text(
+        branch.isFactoryDesk ? '$label · ${l10n.factoryDeskBadge}' : label,
+      ),
       onSelected: locked ? null : (_) => onTap(),
     );
 

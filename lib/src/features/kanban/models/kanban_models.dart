@@ -1193,10 +1193,14 @@ class InvoiceCard {
   /// to send. Pickup orders, return documents and cancelled invoices are never
   /// flagged. The slot start is the deadline, so changing the delivery slot
   /// re-judges the card against the new time.
-  DeliveryUrgency deliveryUrgencyAt(DateTime now) {
+  ///
+  /// A card booked on the Factory Desk ([factoryDesk]) is judged against the
+  /// END of its window instead: the desk books a day (stored 10:00 for 12
+  /// hours) or a customer's window, not a slot, so its start is not a promise.
+  DeliveryUrgency deliveryUrgencyAt(DateTime now, {bool factoryDesk = false}) {
     if (isPickup || isReturn || docstatusValue == 2) return DeliveryUrgency.none;
     if (_isPostReadyActionBlocked) return DeliveryUrgency.none;
-    final start = deliveryStartDateTime;
+    final start = deliveryDeadline(factoryDesk: factoryDesk);
     if (start == null) return DeliveryUrgency.none;
     if (!now.isBefore(start)) {
       return now.difference(start) >= deliveryStaleAfter
@@ -1207,6 +1211,25 @@ class InvoiceCard {
       return DeliveryUrgency.dueSoon;
     }
     return DeliveryUrgency.none;
+  }
+
+  /// The time [deliveryUrgencyAt] measures against: the slot start for a
+  /// branch card, and the window end (start + [deliveryDurationParsed]) for a
+  /// Factory Desk card. A desk card without a usable duration falls back to
+  /// its start.
+  DateTime? deliveryDeadline({bool factoryDesk = false}) {
+    final start = deliveryStartDateTime;
+    if (start == null || !factoryDesk) return start;
+    final duration = deliveryDurationParsed;
+    if (duration == null || duration <= Duration.zero) return start;
+    return start.add(duration);
+  }
+
+  /// Whether this card was booked on one of [factoryDeskProfiles] (the
+  /// Factory Desk POS profile names the app knows).
+  bool isOnFactoryDesk(Set<String> factoryDeskProfiles) {
+    final profile = posProfile?.trim() ?? '';
+    return profile.isNotEmpty && factoryDeskProfiles.contains(profile);
   }
 
   /// Orders due within this window are shown as "due soon".

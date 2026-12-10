@@ -9,9 +9,11 @@ import '../data/models/draft_cart.dart';
 import '../data/models/factory_fulfilment_config.dart';
 import '../data/models/pos_cart_item.dart';
 import '../data/models/pos_models.dart';
+import '../data/models/pos_profile_type.dart';
 import '../data/repositories/draft_cart_repository.dart';
 import '../data/repositories/pos_repository.dart';
 import '../domain/models/delivery_slot.dart';
+import '../domain/models/desk_delivery.dart';
 import '../../chat_inbox/data/models/chat_models.dart';
 import 'chat_order_apply.dart';
 import '../../../core/constants/business_constants.dart';
@@ -104,6 +106,11 @@ class PosState {
   /// shows it. Null when the card did not say (an older server).
   final bool? amendmentSourceFromFactory;
 
+  /// The Factory Desk profile this B2B order is booked on ("Book from
+  /// factory"), or null for an order on a branch. Only ever set on a B2B order:
+  /// [copyWith] drops it when the order leaves B2B mode.
+  final String? deskProfileName;
+
   // ── Promo codes ────────────────────────────────────────────────────
   /// Codes the user has applied (includes rejected ones so the UI can show
   /// the reason). Mirror with [promoResults] for per-code outcome.
@@ -161,6 +168,7 @@ class PosState {
     this.factoryFulfilment = FactoryFulfilmentConfig.unavailable,
     this.fulfilFromFactory = false,
     this.amendmentSourceFromFactory,
+    this.deskProfileName,
     this.appliedPromoCodes = const [],
     this.promoDiscount = 0,
     this.promoFreeDelivery = false,
@@ -225,6 +233,8 @@ class PosState {
     bool? fulfilFromFactory,
     bool? amendmentSourceFromFactory,
     bool clearAmendmentSourceFromFactory = false,
+    String? deskProfileName,
+    bool clearDeskProfileName = false,
     // Promo fields
     List<String>? appliedPromoCodes,
     double? promoDiscount,
@@ -257,6 +267,11 @@ class PosState {
     final nextFulfilFromFactory =
         isB2bSupplyPolicy(nextPolicy) &&
         (fulfilFromFactory ?? this.fulfilFromFactory);
+    // A desk booking is a B2B order; leaving B2B mode (a fresh order, a retail
+    // draft) leaves the desk with it.
+    final nextDeskProfileName = (clearDeskProfileName || !nextIsB2bOrder)
+        ? null
+        : (deskProfileName ?? this.deskProfileName);
     return PosState(
       profiles: profiles ?? this.profiles,
       selectedProfile: clearSelectedProfile
@@ -339,6 +354,7 @@ class PosState {
           (clearAmendmentSourceInvoiceId || clearAmendmentSourceFromFactory)
           ? null
           : (amendmentSourceFromFactory ?? this.amendmentSourceFromFactory),
+      deskProfileName: nextDeskProfileName,
       appliedPromoCodes: clearPromos
           ? const []
           : (appliedPromoCodes ?? this.appliedPromoCodes),
@@ -439,8 +455,26 @@ class PosState {
   /// The "Ship from factory" switch is offered: the server enabled the factory
   /// store, this user's role may use it, and the order is a new B2B Supply
   /// order. An amendment carries its source's value instead of a switch.
+  ///
+  /// Retired once the Factory Desk is on (factory orders are booked there),
+  /// and never offered on the desk itself, whose stock is the factory's.
   bool get canShipFromFactory =>
-      factoryFulfilment.isAvailable && isB2bSupplyPurpose && !isAmendmentDraft;
+      factoryFulfilment.isAvailable &&
+      !factoryFulfilment.shipFromFactorySwitchRetired &&
+      isB2bSupplyPurpose &&
+      !isAmendmentDraft &&
+      !usesDeskDelivery;
+
+  // ── Factory Desk ───────────────────────────────────────────────────
+  /// This B2B order is booked on the Factory Desk ("Book from factory").
+  bool get isDeskBooking =>
+      isB2bOrder && (deskProfileName?.trim().isNotEmpty ?? false);
+
+  /// The cart sits on the Factory Desk: a desk booking, or the desk profile
+  /// itself selected (an amended desk order, a desk-only user). It then takes
+  /// a delivery date and an optional time window instead of a slot.
+  bool get usesDeskDelivery =>
+      isDeskBooking || isFactoryDeskProfile(selectedProfile);
 
   /// Checkout sends `fulfil_from_factory=1`.
   bool get shipsFromFactory => fulfilFromFactory && canShipFromFactory;
@@ -596,6 +630,12 @@ class PosNotifier extends StateNotifier<PosState> {
   final PosRepository _repository;
   final DraftCartRepository _draftRepo;
   bool _isPrefetchingSlots = false; // Guard against concurrent prefetch
+
+  /// A desk booking moved the POS onto the Factory Desk, from this profile
+  /// (null when none was selected). When the booking ends the POS goes back,
+  /// so the next ordinary order is never taken on the desk.
+  bool _deskSwitchedProfile = false;
+  Map<String, dynamic>? _profileBeforeDesk;
   // Monotonic token for the customer-group-driven price-list resolution.
   // Incremented on every customer/policy change so a stale async resolution
   // (slow network + rapid re-selection) can detect it is outdated and bail.
@@ -774,6 +814,7 @@ class PosNotifier extends StateNotifier<PosState> {
       customDeliveryIncome: state.customDeliveryIncome,
       fulfilFromFactory: state.fulfilFromFactory,
       amendmentSourceFromFactory: state.amendmentSourceFromFactory,
+      deskProfileName: state.deskProfileName,
     );
 
     try {
@@ -833,9 +874,7 @@ class PosNotifier extends StateNotifier<PosState> {
     );
     // Invalidate any in-flight tier resolution from the previous cart.
     _priceListResolutionToken++;
-    if (state.selectedProfile != null) {
-      unawaited(refreshCatalog());
-    }
+    unawaited(_reloadAfterOrderReset());
   }
 
   /// Load a saved draft by [id] into the active cart.
@@ -1008,6 +1047,9 @@ class PosNotifier extends StateNotifier<PosState> {
         amendmentSourceFromFactory: target.amendmentSourceFromFactory,
         clearAmendmentSourceFromFactory:
             target.amendmentSourceFromFactory == null,
+        // A desk booking reopens on the desk (only while it is a B2B order).
+        deskProfileName: target.deskProfileName,
+        clearDeskProfileName: target.deskProfileName == null,
         // Drafts do not persist promo codes: the previous cart's must not be
         // submitted with this one.
         clearPromos: true,
@@ -1095,9 +1137,7 @@ class PosNotifier extends StateNotifier<PosState> {
           clearPromos: true,
         );
         _promoCodesLoadedFor = null;
-        if (state.selectedProfile != null) {
-          unawaited(refreshCatalog());
-        }
+        unawaited(_reloadAfterOrderReset());
       }
     } catch (e) {
       if (kDebugMode) {
@@ -1161,6 +1201,25 @@ class PosNotifier extends StateNotifier<PosState> {
   Map<String, dynamic>? _accessibleB2bBranchProfile(
     Map<String, dynamic> customer,
   ) {
+    // A desk booking is booked on the desk whatever branch the address
+    // belongs to. The server answers for membership; a desk missing from the
+    // list (a manager's view) is still the desk.
+    final desk = state.isDeskBooking ? state.deskProfileName!.trim() : null;
+    if (desk != null) {
+      for (final profile in state.profiles) {
+        if (profile['name']?.toString().trim() == desk) {
+          return {
+            ...Map<String, dynamic>.from(profile),
+            PosProfileType.key: PosProfileType.factoryDesk,
+          };
+        }
+      }
+      return {
+        'name': desk,
+        'title': desk,
+        PosProfileType.key: PosProfileType.factoryDesk,
+      };
+    }
     final requiredProfile =
         customer['selected_shipping_address_territory_pos_profile']
             ?.toString()
@@ -1176,10 +1235,12 @@ class PosNotifier extends StateNotifier<PosState> {
   }
 
   String _requiredB2bBranchProfileName(Map<String, dynamic> customer) =>
-      customer['selected_shipping_address_territory_pos_profile']
-          ?.toString()
-          .trim() ??
-      '';
+      state.isDeskBooking
+      ? state.deskProfileName!.trim()
+      : customer['selected_shipping_address_territory_pos_profile']
+                ?.toString()
+                .trim() ??
+            '';
 
   Future<void> refreshCatalog({bool showLoading = false}) async {
     final isB2bCatalog =
@@ -1390,9 +1451,11 @@ class PosNotifier extends StateNotifier<PosState> {
     try {
       final profiles = await _repository.getPosProfiles();
 
-      // If there's only one profile, automatically select it
-      if (profiles.length == 1 && !deferSingleProfileCatalog) {
-        final profile = profiles.first;
+      // If there's only one branch, automatically select it. The Factory Desk
+      // never counts: it is not a branch, and a cashier must never land on it.
+      final branches = branchProfilesOf(profiles);
+      if (branches.length == 1 && !deferSingleProfileCatalog) {
+        final profile = branches.first;
         final profileName = profile['name'] as String;
 
         final catalogData = await _loadCatalogData(profileName);
@@ -1464,13 +1527,18 @@ class PosNotifier extends StateNotifier<PosState> {
       if (!mounted) return;
       state = state.copyWith(profiles: profiles);
       final selectedName = state.selectedProfile?['name']?.toString().trim();
+      // A desk booking may sit on a desk profile the list does not carry (a
+      // manager booking for the factory): it is bound to the desk, like an
+      // amendment to its branch.
       final selectionGone =
           selectedName != null &&
           !state.isAmendmentDraft &&
+          !state.isDeskBooking &&
           !profiles.any((p) => p['name']?.toString().trim() == selectedName);
+      final branches = branchProfilesOf(profiles);
       if (selectionGone) {
-        if (profiles.length == 1 && !state.isLoading) {
-          await selectProfile(profiles.first);
+        if (branches.length == 1 && !state.isLoading) {
+          await selectProfile(branches.first);
         } else {
           state = state.copyWith(
             clearSelectedProfile: true,
@@ -1486,9 +1554,9 @@ class PosNotifier extends StateNotifier<PosState> {
           );
         }
       } else if (state.selectedProfile == null &&
-          profiles.length == 1 &&
+          branches.length == 1 &&
           !state.isLoading) {
-        await selectProfile(profiles.first);
+        await selectProfile(branches.first);
       }
     } catch (_) {
       // Background refresh: the next event or resume tries again.
@@ -1504,6 +1572,10 @@ class PosNotifier extends StateNotifier<PosState> {
       await refreshCatalog(showLoading: true);
       return;
     }
+    // A profile picked by hand (the desk included) is where the user means to
+    // be: nothing to go back from.
+    _deskSwitchedProfile = false;
+    _profileBeforeDesk = null;
     // Optimistically set selected profile to prevent redirect loop
     state = state.copyWith(
       selectedProfile: profile,
@@ -2178,7 +2250,86 @@ class PosNotifier extends StateNotifier<PosState> {
   /// cart is persisted first, then the B2B customer becomes a clean order
   /// context. The selected shipping Address lives inside [customer] and is
   /// therefore saved with the draft and sent with the invoice.
-  Future<bool> startB2bOrder(Map<String, dynamic> customer) async {
+  void _noteDeskSwitch({
+    required Map<String, dynamic>? from,
+    required Map<String, dynamic>? to,
+  }) {
+    if (isFactoryDeskProfile(to)) {
+      if (!isFactoryDeskProfile(from)) {
+        _deskSwitchedProfile = true;
+        _profileBeforeDesk = from == null
+            ? null
+            : Map<String, dynamic>.from(from);
+      }
+      return;
+    }
+    _deskSwitchedProfile = false;
+    _profileBeforeDesk = null;
+  }
+
+  /// Reloads the catalog after the cart was reset to a fresh ordinary order.
+  /// When a desk booking had moved the POS onto the Factory Desk, it goes back
+  /// to the branch it came from (or the only branch, or the chooser) instead:
+  /// the desk takes B2B Supply only, so an ordinary order must not start there.
+  Future<void> _reloadAfterOrderReset() async {
+    final switched = _deskSwitchedProfile;
+    final previous = _profileBeforeDesk;
+    if (!switched ||
+        state.isDeskBooking ||
+        !isFactoryDeskProfile(state.selectedProfile)) {
+      if (state.selectedProfile != null) await refreshCatalog();
+      return;
+    }
+    _deskSwitchedProfile = false;
+    _profileBeforeDesk = null;
+    final branches = branchProfilesOf(state.profiles);
+    final previousName = previous?['name']?.toString().trim() ?? '';
+    Map<String, dynamic>? target;
+    for (final profile in branches) {
+      if (previousName.isNotEmpty &&
+          profile['name']?.toString().trim() == previousName) {
+        target = profile;
+        break;
+      }
+    }
+    target ??= branches.length == 1 ? branches.first : null;
+    if (target != null) {
+      await selectProfile(target);
+      return;
+    }
+    state = state.copyWith(
+      clearSelectedProfile: true,
+      items: const [],
+      bundles: const [],
+      clearDeliverySlots: true,
+      clearSelectedDeliverySlot: true,
+      clearSelectedPriceList: true,
+      availablePriceLists: const [],
+      availableCommercialPolicies: const [],
+      clearSelectedCommercialPolicy: true,
+      clearPolicyReason: true,
+    );
+  }
+
+  /// The delivery date (and optional window) of an order on the Factory
+  /// Desk, which has no slot grid. Null clears it.
+  void setDeskDelivery(DeskDelivery? delivery) {
+    if (!state.usesDeskDelivery) return;
+    state = state.copyWith(
+      selectedDeliverySlot: delivery?.toSlot(),
+      clearSelectedDeliverySlot: delivery == null,
+    );
+  }
+
+  /// Starts a B2B-mode order for [customer]. With [deskProfile] the order is
+  /// booked on that Factory Desk ("Book from factory"): its stock is the
+  /// factory store's, its purpose can only be B2B Supply, and it takes a
+  /// delivery date instead of a slot.
+  Future<bool> startB2bOrder(
+    Map<String, dynamic> customer, {
+    String? deskProfile,
+  }) async {
+    final desk = deskProfile?.trim() ?? '';
     final contextToken = ++_orderContextToken;
     if (state.draftDirty) {
       _autoSaveTimer?.cancel();
@@ -2210,6 +2361,8 @@ class PosNotifier extends StateNotifier<PosState> {
       clearAmendmentSourceInvoiceId: true,
       clearCustomDeliveryIncome: true,
       clearPromos: true,
+      deskProfileName: desk.isEmpty ? null : desk,
+      clearDeskProfileName: desk.isEmpty,
     );
     // B2B mode opened: re-read the factory switch's config (role may differ
     // from when the POS started, and the setting may have changed since).
@@ -2234,7 +2387,11 @@ class PosNotifier extends StateNotifier<PosState> {
     final previous = state.factoryFulfilment;
     if (previous.enabled == config.enabled &&
         previous.allowed == config.allowed &&
-        previous.warehouse == config.warehouse) {
+        previous.warehouse == config.warehouse &&
+        previous.deskSupported == config.deskSupported &&
+        previous.deskEnabled == config.deskEnabled &&
+        previous.deskProfile == config.deskProfile &&
+        previous.deskMember == config.deskMember) {
       return;
     }
     final wasFactoryCatalog = state.catalogFromFactory;
@@ -2422,7 +2579,13 @@ class PosNotifier extends StateNotifier<PosState> {
   Future<bool> setCommercialPolicyByOrderPurpose(String orderPurpose) async {
     final normalizedPurpose = orderPurpose.trim();
     if (!_supportedB2bOrderPurposes.contains(normalizedPurpose) ||
-        !state.isB2bOrder) {
+        !state.isB2bOrder ||
+        // The desk books B2B Supply only; the server refuses anything else.
+        (state.isDeskBooking &&
+            !_sameOrderPurpose(
+              normalizedPurpose,
+              PosState.b2bSupplyOrderPurpose,
+            ))) {
       state = state.copyWith(b2bSetupComplete: false);
       return false;
     }
@@ -2516,6 +2679,7 @@ class PosNotifier extends StateNotifier<PosState> {
     final profileChanged =
         state.selectedProfile?['name']?.toString().trim() !=
         requiredProfileName;
+    _noteDeskSwitch(from: state.selectedProfile, to: branchProfile);
 
     state = state.copyWith(
       selectedCustomer: customer,
@@ -2885,6 +3049,8 @@ class PosNotifier extends StateNotifier<PosState> {
 
   Future<void> _prefetchDeliverySlots() async {
     if (_isPrefetchingSlots) return; // avoid duplicate concurrent calls
+    // The desk has no slot grid: its date is picked by hand.
+    if (state.usesDeskDelivery) return;
     final profile = state.selectedProfile;
     if (profile == null) return;
     final profileName = profile['name']?.toString();
@@ -2923,6 +3089,8 @@ class PosNotifier extends StateNotifier<PosState> {
   /// slot that has ended, is replaced.
   Future<void> _refreshStaleDeliverySlot() async {
     if (state.isPickup) return;
+    // A desk date is the operator's own pick, never an aged slot default.
+    if (state.usesDeskDelivery) return;
     final selected = state.selectedDeliverySlot;
     if (selected == null) return;
 
@@ -4776,6 +4944,7 @@ class PosNotifier extends StateNotifier<PosState> {
     }
 
     if (state.isB2bOrder &&
+        !state.isDeskBooking &&
         (state.selectedCustomer?['selected_shipping_address_territory_pos_profile']
                 ?.toString()
                 .trim()
@@ -5077,9 +5246,7 @@ class PosNotifier extends StateNotifier<PosState> {
         // customer, address and territory included.
         clearCustomDeliveryIncome: true,
       );
-      if (state.selectedProfile != null) {
-        unawaited(refreshCatalog());
-      }
+      unawaited(_reloadAfterOrderReset());
 
       // TODO (Wallet/InstaPay Reference Capture):
       // When adding a payment step (wallet / instapay) after invoice creation,
@@ -5165,9 +5332,7 @@ class PosNotifier extends StateNotifier<PosState> {
       // Same reason as the post-checkout reset: the override is per-order.
       clearCustomDeliveryIncome: true,
     );
-    if (state.selectedProfile != null) {
-      unawaited(refreshCatalog());
-    }
+    unawaited(_reloadAfterOrderReset());
   }
 
   void addCartPosItem(PosCartItem item) {

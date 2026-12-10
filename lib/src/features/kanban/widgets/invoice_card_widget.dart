@@ -56,6 +56,7 @@ import '../../../core/widgets/customer_shipping_address_dialog.dart';
 import '../../../core/repositories/customer_address_repository.dart';
 import '../../../core/utils/territory_label.dart';
 import 'from_factory_chip.dart';
+import '../../pos/state/factory_fulfilment_providers.dart';
 // Invoice card widget displaying a Sales Invoice within the Kanban board.
 
 class InvoiceCardWidget extends ConsumerStatefulWidget {
@@ -1116,8 +1117,15 @@ class _InvoiceCardWidgetState extends ConsumerState<InvoiceCardWidget>
     // Late (red) / due within two hours (yellow). Selecting the urgency off the
     // minute clock rebuilds this card only when its colour changes.
     final invoiceForUrgency = widget.invoice;
+    // A Factory Desk card is judged against the end of its window.
+    final urgencyOnDesk = invoiceForUrgency.isOnFactoryDesk(
+      ref.watch(factoryDeskProfileNamesProvider),
+    );
     final urgency = ref.watch(kanbanClockProvider.select(
-      (clock) => invoiceForUrgency.deliveryUrgencyAt(kanbanNow(clock)),
+      (clock) => invoiceForUrgency.deliveryUrgencyAt(
+        kanbanNow(clock),
+        factoryDesk: urgencyOnDesk,
+      ),
     ));
     final urgencyPalette = deliveryUrgencyPalette(urgency);
 

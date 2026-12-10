@@ -5,6 +5,8 @@
 /// so a backend that adds or omits a key does not take the screen down.
 library;
 
+import '../../pos/data/models/pos_profile_type.dart';
+
 /// The shift currently open on a branch. While one exists the server refuses
 /// every membership change on that branch.
 class BranchOpenShift {
@@ -43,9 +45,15 @@ class BranchAccessBranch {
     this.shiftLocation,
     this.manageable = false,
     this.openShift,
+    this.isFactoryDesk = false,
   });
 
   final String posProfile;
+
+  /// The Factory Desk (`profile_type: Factory Desk`), listed with its badge.
+  /// Its members are the people who may book on it. An older server sends no
+  /// type, and every profile reads as a branch.
+  final bool isFactoryDesk;
   final String? shiftLocation;
 
   /// Whether the caller may change membership on this branch at all.
@@ -63,6 +71,10 @@ class BranchAccessBranch {
       posProfile: (json['pos_profile'] ?? '').toString(),
       shiftLocation: _nullIfBlank(json['shift_location']),
       manageable: _toBool(json['manageable']),
+      isFactoryDesk:
+          PosProfileType.parse(json['profile_type']) ==
+              PosProfileType.factoryDesk ||
+          _toBool(json['is_factory_desk']),
       openShift: open is Map
           ? BranchOpenShift.fromJson(Map<String, dynamic>.from(open))
           : null,

@@ -23970,4 +23970,160 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get factoryStoreSaveFailed => 'مقدرناش نغير مخزن المصنع.';
+
+  @override
+  String get factoryDeskBadge => 'مكتب المصنع';
+
+  @override
+  String get b2bBookFromFactory => 'احجز من المصنع';
+
+  @override
+  String get deskDeliveryTitle => 'تاريخ التوصيل';
+
+  @override
+  String get deskDeliveryHint =>
+      'مكتب المصنع مالوش مواعيد ثابتة: اختار اليوم، ومعاه فترة لو العميل طلب.';
+
+  @override
+  String get deskDeliveryPickDate => 'اختار تاريخ التوصيل';
+
+  @override
+  String get deskDeliveryAddWindow => 'ضيف فترة توصيل (اختياري)';
+
+  @override
+  String get deskDeliveryClearWindow => 'شيل فترة التوصيل';
+
+  @override
+  String get deskDeliveryWindowFrom => 'من';
+
+  @override
+  String get deskDeliveryWindowTo => 'لحد';
+
+  @override
+  String deskDeliveryWindowValue(String from, String to) {
+    return '$from - $to';
+  }
+
+  @override
+  String get deskDeliveryWindowInvalid =>
+      'الفترة لازم تخلص بعد ما تبدأ، في نفس اليوم.';
+
+  @override
+  String get deskDeliveryDateRequired =>
+      'اختار تاريخ التوصيل قبل ما تكمل الأوردر.';
+
+  @override
+  String get factoryDeskSwitchTitle => 'مكتب المصنع';
+
+  @override
+  String factoryDeskSwitchOnHint(String profile) {
+    return 'شغال: أوردرات B2B من بضاعة المصنع بتتسجل على $profile.';
+  }
+
+  @override
+  String get factoryDeskSwitchOffHint =>
+      'مقفول: أوردرات المصنع بتتشحن من أوردر فرع بـ \"الشحن من المصنع\".';
+
+  @override
+  String get factoryDeskEnableConfirm =>
+      'تشغّل مكتب المصنع؟ أوردرات B2B من بضاعة المصنع هتتسجل على المكتب، و\"الشحن من المصنع\" في أوردرات الفروع هيقف.';
+
+  @override
+  String get factoryDeskDisableConfirm =>
+      'تقفل مكتب المصنع؟ مش هينفع تتسجل أوردرات جديدة على المكتب.';
+
+  @override
+  String get factoryDeskEnabled => 'مكتب المصنع اشتغل';
+
+  @override
+  String get factoryDeskDisabled => 'مكتب المصنع اتقفل';
+
+  @override
+  String get factoryDeskSaveFailed => 'مقدرناش نغير مكتب المصنع.';
+
+  @override
+  String get deskTillTitle => 'خزنة مكتب المصنع';
+
+  @override
+  String get deskTillBalance => 'الكاش في الخزنة (حسب الدفاتر)';
+
+  @override
+  String get deskTillNeverCounted => 'الخزنة دي عمرها ما اتعدت.';
+
+  @override
+  String deskTillLastCount(String date, String amount, String by) {
+    return 'آخر جرد $date: $amount بواسطة $by';
+  }
+
+  @override
+  String deskTillDaysSince(int days) {
+    String _temp0 = intl.Intl.pluralLogic(
+      days,
+      locale: localeName,
+      other: '$days يوم من آخر جرد',
+      one: 'يوم واحد من آخر جرد',
+      zero: 'اتعدت النهارده',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get deskTillCountTitle => 'اعد الخزنة';
+
+  @override
+  String get deskTillExpected => 'المتوقع';
+
+  @override
+  String deskTillExpectedValue(String amount) {
+    return 'المتوقع $amount';
+  }
+
+  @override
+  String get deskTillCounted => 'اللي اتعد';
+
+  @override
+  String get deskTillRemarks => 'ملاحظات (اختياري)';
+
+  @override
+  String get deskTillRecord => 'سجّل الجرد';
+
+  @override
+  String get deskTillConfirmTitle => 'تسجل الجرد ده؟';
+
+  @override
+  String deskTillOver(String amount) {
+    return 'زيادة $amount';
+  }
+
+  @override
+  String deskTillShort(String amount) {
+    return 'عجز $amount';
+  }
+
+  @override
+  String get deskTillExact => 'مطابق للدفاتر';
+
+  @override
+  String get deskTillEnterAmount => 'اكتب المبلغ اللي عديته.';
+
+  @override
+  String get deskTillCountSaved => 'الجرد اتسجل';
+
+  @override
+  String get deskTillCountFailed => 'مقدرناش نسجل الجرد.';
+
+  @override
+  String get deskTillCannotCount =>
+      'الجرد ده للمدير أو مدير الخط اللي على المكتب بس.';
+
+  @override
+  String get deskTillHistory => 'الجرد اللي فات';
+
+  @override
+  String get deskTillNoCounts => 'لسه مفيش جرد.';
+
+  @override
+  String productionB2bOrders(int jars) {
+    return 'أوردرات B2B: $jars';
+  }
 }

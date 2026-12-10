@@ -22,6 +22,8 @@ import '../../../credit/state/credit_providers.dart';
 // Merged system status: connectivity, realtime, sync, couriers, partner chip
 // Removed unused system status imports (connectivity, sync, websocket) to satisfy analyzer.
 import '../../state/pos_notifier.dart';
+import '../../data/models/pos_profile_type.dart';
+import '../widgets/factory_desk_badge.dart';
 import '../../state/chat_order_apply.dart';
 import '../../../chat_inbox/data/models/chat_models.dart';
 import '../../../../core/repositories/customer_address_repository.dart';
@@ -132,7 +134,12 @@ class _PosScreenState extends ConsumerState<PosScreen>
     if (launchData?['mode']?.toString() != 'b2b_order') return false;
 
     final customer = launchData?['customer']?.toString().trim() ?? '';
-    final orderPurpose = launchData?['order_purpose']?.toString().trim() ?? '';
+    final deskProfile = _launchDeskProfile;
+    // "Book from factory" books B2B Supply on the desk, whatever the binding
+    // said: the desk takes nothing else.
+    final orderPurpose = deskProfile != null
+        ? PosState.b2bSupplyOrderPurpose
+        : launchData?['order_purpose']?.toString().trim() ?? '';
     if (customer.isEmpty) return false;
 
     final notifier = ref.read(posNotifierProvider.notifier);
@@ -170,9 +177,13 @@ class _PosScreenState extends ConsumerState<PosScreen>
               'selected_shipping_address_territory_pos_profile',
             ) &&
         ((current.boundB2bOrderPurpose?.trim().isEmpty ?? true) ||
-            current.boundB2bOrderPurpose?.trim() == orderPurpose);
+            current.boundB2bOrderPurpose?.trim() == orderPurpose) &&
+        (current.deskProfileName?.trim() ?? '') == (deskProfile ?? '');
     if (!samePendingContext &&
-        !await notifier.startB2bOrder(selectedCustomer)) {
+        !await notifier.startB2bOrder(
+          selectedCustomer,
+          deskProfile: deskProfile,
+        )) {
       return false;
     }
 
@@ -185,7 +196,15 @@ class _PosScreenState extends ConsumerState<PosScreen>
     return ref.read(posNotifierProvider).b2bSetupComplete;
   }
 
+  /// The Factory Desk a "Book from factory" launch books on, or null.
+  String? get _launchDeskProfile {
+    final desk = widget.launchData?['desk_profile']?.toString().trim() ?? '';
+    return desk.isEmpty ? null : desk;
+  }
+
   bool _hasLaunchBranchProfile() {
+    // A desk booking always knows its profile: the desk.
+    if (_launchDeskProfile != null) return true;
     final selectedCustomer = widget.launchData?['selected_customer'];
     if (selectedCustomer is! Map) return false;
     final requiredProfile =
@@ -677,13 +696,15 @@ class _PosScreenState extends ConsumerState<PosScreen>
           const Scaffold(body: Center(child: CircularProgressIndicator())),
         );
       }
-      // Auto-select if only one profile available
-      if (state.profiles.length == 1) {
+      // Auto-select if only one branch is available. The Factory Desk never
+      // counts as that branch: a cashier must never land on it unasked.
+      final branches = branchProfilesOf(state.profiles);
+      if (branches.length == 1) {
         WidgetsBinding.instance.addPostFrameCallback((_) {
           if (!mounted) return;
           ref
               .read(posNotifierProvider.notifier)
-              .selectProfile(state.profiles.first);
+              .selectProfile(branches.first);
         });
         return _wrapWithAmendmentCleanupGuard(
           const Scaffold(body: Center(child: CircularProgressIndicator())),
@@ -719,10 +740,23 @@ class _PosScreenState extends ConsumerState<PosScreen>
                         final title =
                             (profile['title'] ?? profile['name'] ?? '')
                                 .toString();
+                        final deskBadge = factoryDeskBadgeFor(
+                          profile,
+                          dense: true,
+                        );
                         return ListTile(
-                          leading: const Icon(Icons.store),
+                          leading: Icon(
+                            deskBadge == null
+                                ? Icons.store
+                                : Icons.factory_outlined,
+                          ),
                           title: Text(title.isNotEmpty ? title : name),
-                          subtitle: name.isNotEmpty ? Text(name) : null,
+                          subtitle: deskBadge != null
+                              ? Align(
+                                  alignment: AlignmentDirectional.centerStart,
+                                  child: deskBadge,
+                                )
+                              : (name.isNotEmpty ? Text(name) : null),
                           onTap: () => Navigator.of(dialogContext).pop(profile),
                         );
                       },
@@ -763,7 +797,10 @@ class _PosScreenState extends ConsumerState<PosScreen>
         shiftForThisProfile != null &&
         shiftForThisProfile.posProfile == selectedProfileName &&
         shiftForThisProfile.isCurrentUser;
-    if (requirePosShift && !hasShiftForProfile) {
+    // The Factory Desk has no shift (a weekly till count replaces it).
+    if (requirePosShift &&
+        !hasShiftForProfile &&
+        !isFactoryDeskProfile(state.selectedProfile)) {
       return _wrapWithAmendmentCleanupGuard(
         const Scaffold(body: Center(child: CircularProgressIndicator())),
       );

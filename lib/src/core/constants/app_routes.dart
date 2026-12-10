@@ -77,6 +77,9 @@ abstract final class AppRoutes {
 
   /// Money the owner lent the company (قروض المالك); recorders only.
   static const ownerLoans = '/owner-loans';
+
+  /// The Factory Desk till: balance, weekly count and its history.
+  static const deskTill = '/desk-till';
   static const inventoryCount = '/inventory-count';
 
   /// Branch weekly stock count (Saturday to Friday): the count flow, the

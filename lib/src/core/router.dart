@@ -10,6 +10,8 @@ import '../features/auth/presentation/login_screen.dart';
 import '../features/auth/data/auth_repository.dart';
 import '../features/pos/presentation/screens/pos_screen.dart';
 import '../features/pos/presentation/screens/pos_profile_selection_screen.dart';
+import '../features/pos/data/models/pos_profile_type.dart';
+import '../features/factory_desk/presentation/desk_till_screen.dart';
 import '../features/kanban/screens/kanban_board_screen.dart';
 import 'session/session_manager.dart';
 import '../features/printing/printer_selection_screen.dart'
@@ -219,6 +221,13 @@ String? resolveRouterRedirect({
       return AppRoutes.selectProfile;
     }
     return null;
+  }
+
+  // The Factory Desk has no shift (a weekly till count replaces it), and the
+  // server refuses to open one there: never gate the desk, never send it to
+  // Start Shift.
+  if (hasSelectedProfile && isFactoryDeskProfile(selectedProfile)) {
+    return isOnShiftStart ? AppRoutes.pos : null;
   }
 
   // Global shift gating: only after POS profile is selected.
@@ -628,6 +637,13 @@ final routerProvider = Provider<GoRouter>((ref) {
       ),
       // Open to anyone signed in: the screen asks the server whether the caller
       // is an owner-loan recorder and says so if not.
+      // Open to anyone signed in: the screen reads `get_desk_till_status` and
+      // shows the count form only on the server's `can_count`.
+      GoRoute(
+        path: AppRoutes.deskTill,
+        name: 'desk-till',
+        builder: (context, state) => const DeskTillScreen(),
+      ),
       GoRoute(
         path: AppRoutes.ownerLoans,
         name: 'owner-loans',

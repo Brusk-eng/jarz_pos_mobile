@@ -47,6 +47,7 @@ import '../../data/models/b2b_models.dart';
 import '../../state/b2b_pipeline_notifier.dart';
 import '../../state/b2b_today_notifier.dart';
 import '../b2b_order_launch.dart';
+import '../../../pos/state/factory_fulfilment_providers.dart';
 import '../widgets/b2b_merge_branch_flow.dart';
 import '../widgets/b2b_stage_chip.dart';
 import 'b2b_branch_invoices_screen.dart';
@@ -146,6 +147,8 @@ class _B2bAccountScreenState extends ConsumerState<B2bAccountScreen> {
 
   @override
   Widget build(BuildContext context) {
+    // The Factory Desk this user may book on; null hides "Book from factory".
+    final deskProfile = ref.watch(factoryDeskBookingProfileProvider);
     return Scaffold(
       appBar: AppBar(
         title: Text(context.l10n.b2bAccountTitle),
@@ -214,6 +217,15 @@ class _B2bAccountScreenState extends ConsumerState<B2bAccountScreen> {
                 setState(() => _todosExpanded = !_todosExpanded),
             onSendSample: () => _bindAndOrder(account, isSample: true),
             onPlaceOrder: () => _bindAndOrder(account, isSample: false),
+            // "Book from factory": only while the server says the Factory
+            // Desk is on and this user may book on it.
+            onBookFromFactory: deskProfile == null
+                ? null
+                : () => _bindAndOrder(
+                    account,
+                    isSample: false,
+                    deskProfile: deskProfile,
+                  ),
             onMakeCustomer:
                 (customer == null || customer.isEmpty) && !isCustomerAccount
                 ? () => _makeCustomer(account)
@@ -555,6 +567,7 @@ class _B2bAccountScreenState extends ConsumerState<B2bAccountScreen> {
   Future<void> _bindAndOrder(
     B2bAccount account, {
     required bool isSample,
+    String? deskProfile,
   }) async {
     _LeadCustomerSetup? setup;
     if (account.customer == null || account.customer!.isEmpty) {
@@ -630,6 +643,7 @@ class _B2bAccountScreenState extends ConsumerState<B2bAccountScreen> {
         selectedCustomer: selectedCustomer,
         customerName: customer['customer_name']?.toString(),
         mobileNo: customer['mobile_no']?.toString(),
+        deskProfile: deskProfile,
       );
       if (mounted) _reload();
     } catch (e) {
@@ -1276,6 +1290,10 @@ class _AccountBody extends StatelessWidget {
   final VoidCallback onSendSample;
   final VoidCallback onPlaceOrder;
 
+  /// "Book from factory": the order is booked on the Factory Desk, as B2B
+  /// Supply. Null when the desk is off or this user may not book on it.
+  final VoidCallback? onBookFromFactory;
+
   /// Turns a Lead/Opportunity into a Customer without opening the POS. Null
   /// once a Customer is linked (and on a Customer account).
   final VoidCallback? onMakeCustomer;
@@ -1314,6 +1332,7 @@ class _AccountBody extends StatelessWidget {
     required this.onToggleTodos,
     required this.onSendSample,
     required this.onPlaceOrder,
+    this.onBookFromFactory,
     this.onMakeCustomer,
     this.onLogCall,
     this.onMarkLost,
@@ -1570,6 +1589,13 @@ class _AccountBody extends StatelessWidget {
                       icon: const Icon(Icons.shopping_cart_outlined),
                       label: Text(context.l10n.b2bPlaceOrder),
                     ),
+                    if (onBookFromFactory != null)
+                      FilledButton.tonalIcon(
+                        key: const ValueKey('b2b-book-from-factory'),
+                        onPressed: busy ? null : onBookFromFactory,
+                        icon: const Icon(Icons.factory_outlined),
+                        label: Text(context.l10n.b2bBookFromFactory),
+                      ),
                     if (onMakeCustomer != null)
                       OutlinedButton.icon(
                         key: const ValueKey('b2b-make-customer'),

@@ -17,6 +17,8 @@ import '../utils/amendment_refusal_message.dart';
 import 'bundle_selection_widget.dart';
 import 'delivery_pin_card.dart';
 import 'delivery_slot_selection.dart';
+import 'desk_delivery_picker.dart';
+import 'factory_desk_badge.dart';
 import 'ship_from_factory_switch.dart';
 import 'staff_member_picker.dart';
 import '../../../../core/constants/business_constants.dart';
@@ -31,6 +33,10 @@ import '../../../../core/utils/territory_label.dart';
   PosState state,
 ) {
   if (!state.isB2bOrder) return null;
+  // A desk booking is booked on the desk, whatever branch the address is in.
+  if (state.isDeskBooking) {
+    return (profileName: state.deskProfileName!.trim(), override: false);
+  }
   final branchProfile =
       state.selectedCustomer?['selected_shipping_address_territory_pos_profile']
           ?.toString()
@@ -335,6 +341,15 @@ class CartWidget extends ConsumerWidget {
                                           fontWeight: FontWeight.bold,
                                         ),
                                   ),
+                                  // Booked on the factory's stock, not a
+                                  // branch's: say so on the order itself.
+                                  if (state.isDeskBooking)
+                                    const Padding(
+                                      padding: EdgeInsets.symmetric(
+                                        vertical: 2,
+                                      ),
+                                      child: FactoryDeskBadge(dense: true),
+                                    ),
                                   if (state.isB2bOrder &&
                                       (state.selectedCustomer!['selected_shipping_branch_name'] ??
                                               '')
@@ -499,7 +514,21 @@ class CartWidget extends ConsumerWidget {
                             .trim(),
                       ),
 
-                    if (!state.isPickup)
+                    // The Factory Desk has no slot grid: a date and an
+                    // optional time window instead.
+                    if (!state.isPickup && state.usesDeskDelivery)
+                      Container(
+                        margin: const EdgeInsets.only(bottom: 16),
+                        child: DeskDeliveryPicker(
+                          selectedSlot: state.selectedDeliverySlot,
+                          enabled: !state.isLoading,
+                          onChanged: (delivery) => ref
+                              .read(posNotifierProvider.notifier)
+                              .setDeskDelivery(delivery),
+                        ),
+                      ),
+
+                    if (!state.isPickup && !state.usesDeskDelivery)
                       Container(
                         margin: const EdgeInsets.only(bottom: 16),
                         child: DeliverySlotSelection(
@@ -1920,7 +1949,11 @@ class CartWidget extends ConsumerWidget {
     if (!state.collectsAtBranch && state.selectedDeliverySlot == null) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text(l10n.posDeliverySelectSlot),
+          content: Text(
+            state.usesDeskDelivery
+                ? l10n.deskDeliveryDateRequired
+                : l10n.posDeliverySelectSlot,
+          ),
           backgroundColor: Theme.of(context).colorScheme.error,
         ),
       );

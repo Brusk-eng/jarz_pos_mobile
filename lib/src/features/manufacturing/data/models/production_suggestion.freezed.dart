@@ -1200,6 +1200,12 @@ mixin _$ProductionSuggestion {
   LimitingComponent? get limitingComponent =>
       throw _privateConstructorUsedError;
 
+  /// Jars already sold to B2B accounts and not yet dispatched: Factory Desk
+  /// orders and factory-shipped branch orders. Confirmed demand, on top of
+  /// the velocity forecast. An older server sends nothing: 0.
+  @JsonKey(name: 'b2b_committed_qty')
+  double get b2bCommittedQty => throw _privateConstructorUsedError;
+
   /// Serializes this ProductionSuggestion to a JSON map.
   Map<String, dynamic> toJson() => throw _privateConstructorUsedError;
 
@@ -1240,6 +1246,7 @@ abstract class $ProductionSuggestionCopyWith<$Res> {
     @JsonKey(name: 'suggested_units') double suggestedUnits,
     @JsonKey(name: 'can_make_now_batches') int? canMakeNowBatches,
     @JsonKey(name: 'limiting_component') LimitingComponent? limitingComponent,
+    @JsonKey(name: 'b2b_committed_qty') double b2bCommittedQty,
   });
 
   $LimitingComponentCopyWith<$Res>? get limitingComponent;
@@ -1285,6 +1292,7 @@ class _$ProductionSuggestionCopyWithImpl<
     Object? suggestedUnits = null,
     Object? canMakeNowBatches = freezed,
     Object? limitingComponent = freezed,
+    Object? b2bCommittedQty = null,
   }) {
     return _then(
       _value.copyWith(
@@ -1376,6 +1384,10 @@ class _$ProductionSuggestionCopyWithImpl<
                 ? _value.limitingComponent
                 : limitingComponent // ignore: cast_nullable_to_non_nullable
                       as LimitingComponent?,
+            b2bCommittedQty: null == b2bCommittedQty
+                ? _value.b2bCommittedQty
+                : b2bCommittedQty // ignore: cast_nullable_to_non_nullable
+                      as double,
           )
           as $Val,
     );
@@ -1428,6 +1440,7 @@ abstract class _$$ProductionSuggestionImplCopyWith<$Res>
     @JsonKey(name: 'suggested_units') double suggestedUnits,
     @JsonKey(name: 'can_make_now_batches') int? canMakeNowBatches,
     @JsonKey(name: 'limiting_component') LimitingComponent? limitingComponent,
+    @JsonKey(name: 'b2b_committed_qty') double b2bCommittedQty,
   });
 
   @override
@@ -1470,6 +1483,7 @@ class __$$ProductionSuggestionImplCopyWithImpl<$Res>
     Object? suggestedUnits = null,
     Object? canMakeNowBatches = freezed,
     Object? limitingComponent = freezed,
+    Object? b2bCommittedQty = null,
   }) {
     return _then(
       _$ProductionSuggestionImpl(
@@ -1561,6 +1575,10 @@ class __$$ProductionSuggestionImplCopyWithImpl<$Res>
             ? _value.limitingComponent
             : limitingComponent // ignore: cast_nullable_to_non_nullable
                   as LimitingComponent?,
+        b2bCommittedQty: null == b2bCommittedQty
+            ? _value.b2bCommittedQty
+            : b2bCommittedQty // ignore: cast_nullable_to_non_nullable
+                  as double,
       ),
     );
   }
@@ -1592,6 +1610,7 @@ class _$ProductionSuggestionImpl extends _ProductionSuggestion {
     @JsonKey(name: 'suggested_units') this.suggestedUnits = 0.0,
     @JsonKey(name: 'can_make_now_batches') this.canMakeNowBatches,
     @JsonKey(name: 'limiting_component') this.limitingComponent,
+    @JsonKey(name: 'b2b_committed_qty') this.b2bCommittedQty = 0.0,
   }) : super._();
 
   factory _$ProductionSuggestionImpl.fromJson(Map<String, dynamic> json) =>
@@ -1673,9 +1692,16 @@ class _$ProductionSuggestionImpl extends _ProductionSuggestion {
   @JsonKey(name: 'limiting_component')
   final LimitingComponent? limitingComponent;
 
+  /// Jars already sold to B2B accounts and not yet dispatched: Factory Desk
+  /// orders and factory-shipped branch orders. Confirmed demand, on top of
+  /// the velocity forecast. An older server sends nothing: 0.
+  @override
+  @JsonKey(name: 'b2b_committed_qty')
+  final double b2bCommittedQty;
+
   @override
   String toString() {
-    return 'ProductionSuggestion(itemCode: $itemCode, itemName: $itemName, itemGroup: $itemGroup, stockUom: $stockUom, defaultBom: $defaultBom, bomQty: $bomQty, company: $company, onHand: $onHand, velocity30d: $velocity30d, velocity60d: $velocity60d, velocityTrend: $velocityTrend, seasonMultiplier: $seasonMultiplier, effectiveVelocity: $effectiveVelocity, targetDays: $targetDays, targetDaysSource: $targetDaysSource, daysOfCover: $daysOfCover, status: $status, stockIsNegative: $stockIsNegative, suggestedBatches: $suggestedBatches, suggestedUnits: $suggestedUnits, canMakeNowBatches: $canMakeNowBatches, limitingComponent: $limitingComponent)';
+    return 'ProductionSuggestion(itemCode: $itemCode, itemName: $itemName, itemGroup: $itemGroup, stockUom: $stockUom, defaultBom: $defaultBom, bomQty: $bomQty, company: $company, onHand: $onHand, velocity30d: $velocity30d, velocity60d: $velocity60d, velocityTrend: $velocityTrend, seasonMultiplier: $seasonMultiplier, effectiveVelocity: $effectiveVelocity, targetDays: $targetDays, targetDaysSource: $targetDaysSource, daysOfCover: $daysOfCover, status: $status, stockIsNegative: $stockIsNegative, suggestedBatches: $suggestedBatches, suggestedUnits: $suggestedUnits, canMakeNowBatches: $canMakeNowBatches, limitingComponent: $limitingComponent, b2bCommittedQty: $b2bCommittedQty)';
   }
 
   @override
@@ -1722,7 +1748,9 @@ class _$ProductionSuggestionImpl extends _ProductionSuggestion {
             (identical(other.canMakeNowBatches, canMakeNowBatches) ||
                 other.canMakeNowBatches == canMakeNowBatches) &&
             (identical(other.limitingComponent, limitingComponent) ||
-                other.limitingComponent == limitingComponent));
+                other.limitingComponent == limitingComponent) &&
+            (identical(other.b2bCommittedQty, b2bCommittedQty) ||
+                other.b2bCommittedQty == b2bCommittedQty));
   }
 
   @JsonKey(includeFromJson: false, includeToJson: false)
@@ -1751,6 +1779,7 @@ class _$ProductionSuggestionImpl extends _ProductionSuggestion {
     suggestedUnits,
     canMakeNowBatches,
     limitingComponent,
+    b2bCommittedQty,
   ]);
 
   /// Create a copy of ProductionSuggestion
@@ -1796,6 +1825,7 @@ abstract class _ProductionSuggestion extends ProductionSuggestion {
     @JsonKey(name: 'can_make_now_batches') final int? canMakeNowBatches,
     @JsonKey(name: 'limiting_component')
     final LimitingComponent? limitingComponent,
+    @JsonKey(name: 'b2b_committed_qty') final double b2bCommittedQty,
   }) = _$ProductionSuggestionImpl;
   const _ProductionSuggestion._() : super._();
 
@@ -1876,6 +1906,13 @@ abstract class _ProductionSuggestion extends ProductionSuggestion {
   @override
   @JsonKey(name: 'limiting_component')
   LimitingComponent? get limitingComponent;
+
+  /// Jars already sold to B2B accounts and not yet dispatched: Factory Desk
+  /// orders and factory-shipped branch orders. Confirmed demand, on top of
+  /// the velocity forecast. An older server sends nothing: 0.
+  @override
+  @JsonKey(name: 'b2b_committed_qty')
+  double get b2bCommittedQty;
 
   /// Create a copy of ProductionSuggestion
   /// with the given fields replaced by the non-null parameter values.

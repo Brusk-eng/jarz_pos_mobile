@@ -39799,6 +39799,258 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Could not change the factory store.'**
   String get factoryStoreSaveFailed;
+
+  /// No description provided for @factoryDeskBadge.
+  ///
+  /// In en, this message translates to:
+  /// **'Factory desk'**
+  String get factoryDeskBadge;
+
+  /// No description provided for @b2bBookFromFactory.
+  ///
+  /// In en, this message translates to:
+  /// **'Book from factory'**
+  String get b2bBookFromFactory;
+
+  /// No description provided for @deskDeliveryTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Delivery date'**
+  String get deskDeliveryTitle;
+
+  /// No description provided for @deskDeliveryHint.
+  ///
+  /// In en, this message translates to:
+  /// **'The factory desk has no slots: pick the day, and a time window if the customer asked for one.'**
+  String get deskDeliveryHint;
+
+  /// No description provided for @deskDeliveryPickDate.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick a delivery date'**
+  String get deskDeliveryPickDate;
+
+  /// No description provided for @deskDeliveryAddWindow.
+  ///
+  /// In en, this message translates to:
+  /// **'Add a time window (optional)'**
+  String get deskDeliveryAddWindow;
+
+  /// No description provided for @deskDeliveryClearWindow.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove the time window'**
+  String get deskDeliveryClearWindow;
+
+  /// No description provided for @deskDeliveryWindowFrom.
+  ///
+  /// In en, this message translates to:
+  /// **'From'**
+  String get deskDeliveryWindowFrom;
+
+  /// No description provided for @deskDeliveryWindowTo.
+  ///
+  /// In en, this message translates to:
+  /// **'To'**
+  String get deskDeliveryWindowTo;
+
+  /// No description provided for @deskDeliveryWindowValue.
+  ///
+  /// In en, this message translates to:
+  /// **'{from} - {to}'**
+  String deskDeliveryWindowValue(String from, String to);
+
+  /// No description provided for @deskDeliveryWindowInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'The window must end after it starts, on the same day.'**
+  String get deskDeliveryWindowInvalid;
+
+  /// No description provided for @deskDeliveryDateRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick a delivery date before checkout.'**
+  String get deskDeliveryDateRequired;
+
+  /// No description provided for @factoryDeskSwitchTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Factory Desk'**
+  String get factoryDeskSwitchTitle;
+
+  /// No description provided for @factoryDeskSwitchOnHint.
+  ///
+  /// In en, this message translates to:
+  /// **'On: B2B orders from factory stock are booked on {profile}.'**
+  String factoryDeskSwitchOnHint(String profile);
+
+  /// No description provided for @factoryDeskSwitchOffHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Off: factory orders are shipped from a branch order with \"Ship from factory\".'**
+  String get factoryDeskSwitchOffHint;
+
+  /// No description provided for @factoryDeskEnableConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn the Factory Desk on? B2B orders from factory stock will then be booked on the desk, and \"Ship from factory\" on branch orders stops.'**
+  String get factoryDeskEnableConfirm;
+
+  /// No description provided for @factoryDeskDisableConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn the Factory Desk off? No new orders can be booked on the desk.'**
+  String get factoryDeskDisableConfirm;
+
+  /// No description provided for @factoryDeskEnabled.
+  ///
+  /// In en, this message translates to:
+  /// **'Factory Desk is on'**
+  String get factoryDeskEnabled;
+
+  /// No description provided for @factoryDeskDisabled.
+  ///
+  /// In en, this message translates to:
+  /// **'Factory Desk is off'**
+  String get factoryDeskDisabled;
+
+  /// No description provided for @factoryDeskSaveFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not change the Factory Desk.'**
+  String get factoryDeskSaveFailed;
+
+  /// No description provided for @deskTillTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Factory Desk till'**
+  String get deskTillTitle;
+
+  /// No description provided for @deskTillBalance.
+  ///
+  /// In en, this message translates to:
+  /// **'Cash in the till (per the books)'**
+  String get deskTillBalance;
+
+  /// No description provided for @deskTillNeverCounted.
+  ///
+  /// In en, this message translates to:
+  /// **'This till has never been counted.'**
+  String get deskTillNeverCounted;
+
+  /// No description provided for @deskTillLastCount.
+  ///
+  /// In en, this message translates to:
+  /// **'Last count {date}: {amount} by {by}'**
+  String deskTillLastCount(String date, String amount, String by);
+
+  /// No description provided for @deskTillDaysSince.
+  ///
+  /// In en, this message translates to:
+  /// **'{days, plural, =0{Counted today} =1{1 day since the last count} other{{days} days since the last count}}'**
+  String deskTillDaysSince(int days);
+
+  /// No description provided for @deskTillCountTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Count the till'**
+  String get deskTillCountTitle;
+
+  /// No description provided for @deskTillExpected.
+  ///
+  /// In en, this message translates to:
+  /// **'Expected'**
+  String get deskTillExpected;
+
+  /// No description provided for @deskTillExpectedValue.
+  ///
+  /// In en, this message translates to:
+  /// **'Expected {amount}'**
+  String deskTillExpectedValue(String amount);
+
+  /// No description provided for @deskTillCounted.
+  ///
+  /// In en, this message translates to:
+  /// **'Counted'**
+  String get deskTillCounted;
+
+  /// No description provided for @deskTillRemarks.
+  ///
+  /// In en, this message translates to:
+  /// **'Remarks (optional)'**
+  String get deskTillRemarks;
+
+  /// No description provided for @deskTillRecord.
+  ///
+  /// In en, this message translates to:
+  /// **'Record count'**
+  String get deskTillRecord;
+
+  /// No description provided for @deskTillConfirmTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Record this count?'**
+  String get deskTillConfirmTitle;
+
+  /// No description provided for @deskTillOver.
+  ///
+  /// In en, this message translates to:
+  /// **'Over by {amount}'**
+  String deskTillOver(String amount);
+
+  /// No description provided for @deskTillShort.
+  ///
+  /// In en, this message translates to:
+  /// **'Short by {amount}'**
+  String deskTillShort(String amount);
+
+  /// No description provided for @deskTillExact.
+  ///
+  /// In en, this message translates to:
+  /// **'Matches the books'**
+  String get deskTillExact;
+
+  /// No description provided for @deskTillEnterAmount.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter the amount you counted.'**
+  String get deskTillEnterAmount;
+
+  /// No description provided for @deskTillCountSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Till count recorded'**
+  String get deskTillCountSaved;
+
+  /// No description provided for @deskTillCountFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not record the till count.'**
+  String get deskTillCountFailed;
+
+  /// No description provided for @deskTillCannotCount.
+  ///
+  /// In en, this message translates to:
+  /// **'Only a manager or a desk line manager can count this till.'**
+  String get deskTillCannotCount;
+
+  /// No description provided for @deskTillHistory.
+  ///
+  /// In en, this message translates to:
+  /// **'Past counts'**
+  String get deskTillHistory;
+
+  /// No description provided for @deskTillNoCounts.
+  ///
+  /// In en, this message translates to:
+  /// **'No counts yet.'**
+  String get deskTillNoCounts;
+
+  /// No description provided for @productionB2bOrders.
+  ///
+  /// In en, this message translates to:
+  /// **'B2B orders: {jars}'**
+  String productionB2bOrders(int jars);
 }
 
 class _AppLocalizationsDelegate

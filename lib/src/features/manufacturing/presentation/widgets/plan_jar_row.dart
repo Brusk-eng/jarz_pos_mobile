@@ -223,6 +223,13 @@ class _PlanJarRowState extends State<PlanJarRow> {
                         ],
                       ),
                     ],
+                    // Confirmed demand: jars already sold to B2B accounts from
+                    // the factory store, not yet dispatched. The forecast
+                    // cannot see them, so the row says so itself.
+                    if (row.b2bCommittedJars > 0) ...[
+                      const SizedBox(height: 2),
+                      PlanB2bDemandLine(jars: row.b2bCommittedJars),
+                    ],
                     // Kept on the closed row on purpose: it is the roll-up's
                     // verdict, it is why Start batches will refuse, and only the
                     // consolidated check can see it.
@@ -405,6 +412,38 @@ class _StockLine extends StatelessWidget {
           const SizedBox(width: 4),
           Icon(Icons.error_outline, size: 14, color: scheme.error),
         ],
+      ],
+    );
+  }
+}
+
+/// "B2B orders: 24": jars booked by B2B orders on the factory store (Factory
+/// Desk and factory-shipped orders) that are not dispatched yet.
+class PlanB2bDemandLine extends StatelessWidget {
+  const PlanB2bDemandLine({super.key, required this.jars});
+
+  final int jars;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colour = theme.colorScheme.tertiary;
+    return Row(
+      key: const ValueKey('plan-b2b-demand'),
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Icon(Icons.business_outlined, size: 14, color: colour),
+        const SizedBox(width: 4),
+        Flexible(
+          child: Text(
+            context.l10n.productionB2bOrders(jars),
+            overflow: TextOverflow.ellipsis,
+            style: theme.textTheme.bodySmall?.copyWith(
+              color: colour,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+        ),
       ],
     );
   }

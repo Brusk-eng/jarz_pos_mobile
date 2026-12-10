@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../models/kanban_models.dart';
 import '../providers/kanban_clock_provider.dart';
+import '../../pos/state/factory_fulfilment_providers.dart';
 
 /// Colours for the delivery-time cue on a Kanban card.
 ///
@@ -116,8 +117,12 @@ class DeliveryUrgencyStrip extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final now = kanbanNow(ref.watch(kanbanClockProvider));
-    final urgency = invoice.deliveryUrgencyAt(now);
-    final start = invoice.deliveryStartDateTime;
+    // A Factory Desk card is judged against the end of its window.
+    final factoryDesk = invoice.isOnFactoryDesk(
+      ref.watch(factoryDeskProfileNamesProvider),
+    );
+    final urgency = invoice.deliveryUrgencyAt(now, factoryDesk: factoryDesk);
+    final start = invoice.deliveryDeadline(factoryDesk: factoryDesk);
     final palette = deliveryUrgencyPalette(urgency);
     if (palette == null || start == null) {
       return const SizedBox.shrink();

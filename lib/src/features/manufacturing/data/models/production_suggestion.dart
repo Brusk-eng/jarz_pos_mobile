@@ -118,6 +118,11 @@ class ProductionSuggestion with _$ProductionSuggestion {
     /// Null when capacity was not computed (`include_capacity=0`).
     @JsonKey(name: 'can_make_now_batches') int? canMakeNowBatches,
     @JsonKey(name: 'limiting_component') LimitingComponent? limitingComponent,
+
+    /// Jars already sold to B2B accounts and not yet dispatched: Factory Desk
+    /// orders and factory-shipped branch orders. Confirmed demand, on top of
+    /// the velocity forecast. An older server sends nothing: 0.
+    @JsonKey(name: 'b2b_committed_qty') @Default(0.0) double b2bCommittedQty,
   }) = _ProductionSuggestion;
 
   factory ProductionSuggestion.fromJson(Map<String, dynamic> json) =>

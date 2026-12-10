@@ -32,6 +32,15 @@ abstract final class ApiEndpoints {
       '/api/method/jarz_pos.api.factory_fulfilment.get_factory_fulfilment_config';
   static const setFactoryFulfilmentWarehouse =
       '/api/method/jarz_pos.api.factory_fulfilment.set_factory_fulfilment_warehouse';
+  static const setFactoryDeskEnabled =
+      '/api/method/jarz_pos.api.factory_fulfilment.set_factory_desk_enabled';
+  // Factory Desk till: no shift on the desk, a weekly count instead.
+  static const getDeskTillStatus =
+      '/api/method/jarz_pos.api.factory_desk.get_desk_till_status';
+  static const recordDeskTillCount =
+      '/api/method/jarz_pos.api.factory_desk.record_desk_till_count';
+  static const getDeskTillCounts =
+      '/api/method/jarz_pos.api.factory_desk.get_desk_till_counts';
   static const getSalesPartners =
       '/api/method/jarz_pos.api.pos.get_sales_partners';
   static const isPosProfileOpen =

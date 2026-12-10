@@ -24,12 +24,22 @@ class FactoryWarehouseOption {
 /// the signed-in user's role may use it. The "Ship from factory" switch is
 /// shown only when both hold ([isAvailable]). [canConfigure] means this user
 /// may change the store itself, picking from [warehouseOptions].
+///
+/// The Factory Desk (topic factory-desk) rides on the same answer:
+/// [deskEnabled] means the desk POS profile [deskProfile] is switched on, and
+/// [deskMember] that this user may book on it (a member or a manager). A server
+/// that predates the desk sends none of the three keys: [deskSupported] is then
+/// false and every desk control stays hidden.
 class FactoryFulfilmentConfig {
   final bool enabled;
   final String? warehouse;
   final bool allowed;
   final bool canConfigure;
   final List<FactoryWarehouseOption> warehouseOptions;
+  final bool deskSupported;
+  final bool deskEnabled;
+  final String? deskProfile;
+  final bool deskMember;
 
   const FactoryFulfilmentConfig({
     this.enabled = false,
@@ -37,12 +47,28 @@ class FactoryFulfilmentConfig {
     this.allowed = false,
     this.canConfigure = false,
     this.warehouseOptions = const [],
+    this.deskSupported = false,
+    this.deskEnabled = false,
+    this.deskProfile,
+    this.deskMember = false,
   });
 
   /// Nothing configured, or a server that predates the feature.
   static const unavailable = FactoryFulfilmentConfig();
 
   bool get isAvailable => enabled && allowed;
+
+  /// B2B mode offers "Book from factory": the desk is on and named, and this
+  /// user's role may use the factory store and book on the desk.
+  bool get canBookOnDesk =>
+      deskEnabled &&
+      allowed &&
+      deskMember &&
+      (deskProfile?.trim().isNotEmpty ?? false);
+
+  /// The phase-1 "Ship from factory" switch on a branch order is retired once
+  /// the desk is on: factory orders are booked on the desk instead.
+  bool get shipFromFactorySwitchRetired => deskEnabled;
 
   /// The display label of the current store, or null when none is set.
   String? get warehouseLabel {
@@ -57,6 +83,7 @@ class FactoryFulfilmentConfig {
   factory FactoryFulfilmentConfig.fromJson(Map<String, dynamic> json) {
     final warehouse = json['warehouse']?.toString().trim() ?? '';
     final rawOptions = json['warehouse_options'];
+    final deskProfile = json['desk_profile']?.toString().trim() ?? '';
     return FactoryFulfilmentConfig(
       enabled: parseFlag(json['enabled']),
       warehouse: warehouse.isEmpty ? null : warehouse,
@@ -68,6 +95,10 @@ class FactoryFulfilmentConfig {
                 FactoryWarehouseOption.fromJson(Map<String, dynamic>.from(raw)),
             ].where((option) => option.name.isNotEmpty).toList()
           : const [],
+      deskSupported: json.containsKey('desk_enabled'),
+      deskEnabled: parseFlag(json['desk_enabled']),
+      deskProfile: deskProfile.isEmpty ? null : deskProfile,
+      deskMember: parseFlag(json['desk_member']),
     );
   }
 
@@ -80,6 +111,11 @@ class FactoryFulfilmentConfig {
       for (final option in warehouseOptions)
         {'name': option.name, 'warehouse_name': option.warehouseName},
     ],
+    if (deskSupported) ...{
+      'desk_enabled': deskEnabled,
+      'desk_profile': deskProfile,
+      'desk_member': deskMember,
+    },
   };
 
   /// Frappe sends booleans as `true`, `1` or `"1"` depending on the path.

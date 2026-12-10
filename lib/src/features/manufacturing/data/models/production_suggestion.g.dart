@@ -130,6 +130,7 @@ _$ProductionSuggestionImpl _$$ProductionSuggestionImplFromJson(
       : LimitingComponent.fromJson(
           json['limiting_component'] as Map<String, dynamic>,
         ),
+  b2bCommittedQty: (json['b2b_committed_qty'] as num?)?.toDouble() ?? 0.0,
 );
 
 Map<String, dynamic> _$$ProductionSuggestionImplToJson(
@@ -157,6 +158,7 @@ Map<String, dynamic> _$$ProductionSuggestionImplToJson(
   'suggested_units': instance.suggestedUnits,
   'can_make_now_batches': instance.canMakeNowBatches,
   'limiting_component': instance.limitingComponent,
+  'b2b_committed_qty': instance.b2bCommittedQty,
 };
 
 _$LimitingComponentImpl _$$LimitingComponentImplFromJson(

@@ -24012,4 +24012,160 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get factoryStoreSaveFailed => 'Could not change the factory store.';
+
+  @override
+  String get factoryDeskBadge => 'Factory desk';
+
+  @override
+  String get b2bBookFromFactory => 'Book from factory';
+
+  @override
+  String get deskDeliveryTitle => 'Delivery date';
+
+  @override
+  String get deskDeliveryHint =>
+      'The factory desk has no slots: pick the day, and a time window if the customer asked for one.';
+
+  @override
+  String get deskDeliveryPickDate => 'Pick a delivery date';
+
+  @override
+  String get deskDeliveryAddWindow => 'Add a time window (optional)';
+
+  @override
+  String get deskDeliveryClearWindow => 'Remove the time window';
+
+  @override
+  String get deskDeliveryWindowFrom => 'From';
+
+  @override
+  String get deskDeliveryWindowTo => 'To';
+
+  @override
+  String deskDeliveryWindowValue(String from, String to) {
+    return '$from - $to';
+  }
+
+  @override
+  String get deskDeliveryWindowInvalid =>
+      'The window must end after it starts, on the same day.';
+
+  @override
+  String get deskDeliveryDateRequired =>
+      'Pick a delivery date before checkout.';
+
+  @override
+  String get factoryDeskSwitchTitle => 'Factory Desk';
+
+  @override
+  String factoryDeskSwitchOnHint(String profile) {
+    return 'On: B2B orders from factory stock are booked on $profile.';
+  }
+
+  @override
+  String get factoryDeskSwitchOffHint =>
+      'Off: factory orders are shipped from a branch order with \"Ship from factory\".';
+
+  @override
+  String get factoryDeskEnableConfirm =>
+      'Turn the Factory Desk on? B2B orders from factory stock will then be booked on the desk, and \"Ship from factory\" on branch orders stops.';
+
+  @override
+  String get factoryDeskDisableConfirm =>
+      'Turn the Factory Desk off? No new orders can be booked on the desk.';
+
+  @override
+  String get factoryDeskEnabled => 'Factory Desk is on';
+
+  @override
+  String get factoryDeskDisabled => 'Factory Desk is off';
+
+  @override
+  String get factoryDeskSaveFailed => 'Could not change the Factory Desk.';
+
+  @override
+  String get deskTillTitle => 'Factory Desk till';
+
+  @override
+  String get deskTillBalance => 'Cash in the till (per the books)';
+
+  @override
+  String get deskTillNeverCounted => 'This till has never been counted.';
+
+  @override
+  String deskTillLastCount(String date, String amount, String by) {
+    return 'Last count $date: $amount by $by';
+  }
+
+  @override
+  String deskTillDaysSince(int days) {
+    String _temp0 = intl.Intl.pluralLogic(
+      days,
+      locale: localeName,
+      other: '$days days since the last count',
+      one: '1 day since the last count',
+      zero: 'Counted today',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get deskTillCountTitle => 'Count the till';
+
+  @override
+  String get deskTillExpected => 'Expected';
+
+  @override
+  String deskTillExpectedValue(String amount) {
+    return 'Expected $amount';
+  }
+
+  @override
+  String get deskTillCounted => 'Counted';
+
+  @override
+  String get deskTillRemarks => 'Remarks (optional)';
+
+  @override
+  String get deskTillRecord => 'Record count';
+
+  @override
+  String get deskTillConfirmTitle => 'Record this count?';
+
+  @override
+  String deskTillOver(String amount) {
+    return 'Over by $amount';
+  }
+
+  @override
+  String deskTillShort(String amount) {
+    return 'Short by $amount';
+  }
+
+  @override
+  String get deskTillExact => 'Matches the books';
+
+  @override
+  String get deskTillEnterAmount => 'Enter the amount you counted.';
+
+  @override
+  String get deskTillCountSaved => 'Till count recorded';
+
+  @override
+  String get deskTillCountFailed => 'Could not record the till count.';
+
+  @override
+  String get deskTillCannotCount =>
+      'Only a manager or a desk line manager can count this till.';
+
+  @override
+  String get deskTillHistory => 'Past counts';
+
+  @override
+  String get deskTillNoCounts => 'No counts yet.';
+
+  @override
+  String productionB2bOrders(int jars) {
+    return 'B2B orders: $jars';
+  }
 }

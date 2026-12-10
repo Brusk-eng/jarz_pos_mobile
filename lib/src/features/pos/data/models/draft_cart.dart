@@ -47,6 +47,10 @@ class DraftCart {
   /// source card did not say.
   final bool? amendmentSourceFromFactory;
 
+  /// The Factory Desk profile this B2B order is booked on, or null for an
+  /// order on a branch. Absent on drafts saved before the desk existed.
+  final String? deskProfileName;
+
   const DraftCart({
     required this.id,
     required this.label,
@@ -71,6 +75,7 @@ class DraftCart {
     this.customDeliveryIncome,
     this.fulfilFromFactory = false,
     this.amendmentSourceFromFactory,
+    this.deskProfileName,
   });
 
   DraftCart copyWith({
@@ -104,6 +109,7 @@ class DraftCart {
     bool clearCustomDeliveryIncome = false,
     bool? fulfilFromFactory,
     bool? amendmentSourceFromFactory,
+    String? deskProfileName,
   }) {
     return DraftCart(
       id: id,
@@ -153,6 +159,7 @@ class DraftCart {
       amendmentSourceFromFactory: clearAmendmentContext
           ? null
           : (amendmentSourceFromFactory ?? this.amendmentSourceFromFactory),
+      deskProfileName: deskProfileName ?? this.deskProfileName,
     );
   }
 
@@ -186,6 +193,7 @@ class DraftCart {
       'custom_delivery_income': customDeliveryIncome,
       'fulfil_from_factory': fulfilFromFactory,
       'amendment_source_from_factory': amendmentSourceFromFactory,
+      'desk_profile_name': deskProfileName,
     };
   }
 
@@ -265,6 +273,7 @@ class DraftCart {
       amendmentSourceFromFactory: map['amendment_source_from_factory'] is bool
           ? map['amendment_source_from_factory'] as bool
           : null,
+      deskProfileName: optionalString(map['desk_profile_name']),
     );
   }
 

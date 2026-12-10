@@ -11,6 +11,7 @@ import '../models/branch_access_models.dart';
 import '../state/branch_access_providers.dart';
 import 'server_error_text.dart';
 import 'widgets/branch_access_chip.dart';
+import '../../pos/presentation/widgets/factory_desk_badge.dart';
 
 /// Branch access: who may open which branch's POS.
 ///
@@ -447,7 +448,11 @@ class BranchStatusChip extends StatelessWidget {
         : theme.colorScheme.tertiary;
     return Chip(
       avatar: Icon(
-        open == null ? Icons.storefront_outlined : Icons.lock,
+        open != null
+            ? Icons.lock
+            : (branch.isFactoryDesk
+                  ? Icons.factory_outlined
+                  : Icons.storefront_outlined),
         size: 18,
         color: color,
       ),
@@ -458,6 +463,15 @@ class BranchStatusChip extends StatelessWidget {
               text: branch.posProfile,
               style: const TextStyle(fontWeight: FontWeight.w700),
             ),
+            // The desk is not a branch: badge it (it has no shift either).
+            if (branch.isFactoryDesk)
+              const WidgetSpan(
+                alignment: PlaceholderAlignment.middle,
+                child: Padding(
+                  padding: EdgeInsetsDirectional.only(start: 6),
+                  child: FactoryDeskBadge(dense: true),
+                ),
+              ),
             TextSpan(
               text: '\n$status',
               style: TextStyle(color: color),

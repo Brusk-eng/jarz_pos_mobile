@@ -12,6 +12,7 @@ import '../network/user_service.dart';
 import '../../features/pos/state/pos_notifier.dart';
 import '../../features/pos/state/factory_fulfilment_providers.dart';
 import '../../features/pos/presentation/widgets/factory_store_dialog.dart';
+import '../../features/factory_desk/state/desk_till_providers.dart';
 import '../../features/shift/state/shift_notifier.dart';
 import '../../features/labels/state/labels_notifier.dart';
 import '../../features/courier_alerts/state/courier_alerts_providers.dart';
@@ -105,6 +106,9 @@ class AppDrawer extends ConsumerWidget {
     // Factory store: only on the server's own `can_configure`, like Owner
     // loans; a failed or false answer simply hides the entry.
     final canConfigureFactoryStore = ref.watch(factoryStoreMenuVisibleProvider);
+    // Factory Desk till: only when the desk is on and the server says this
+    // user may count it (`can_count`).
+    final canCountDeskTill = ref.watch(deskTillMenuVisibleProvider);
     final canAccessTaskBoard = ref.watch(canAccessTaskBoardProvider);
     // Menu hint only: the checklist manager screens trust the server's
     // `can_manage`, this just decides whether to offer them.
@@ -360,6 +364,14 @@ class AppDrawer extends ConsumerWidget {
           icon: Icons.wallet,
           title: l10n.menuCashCustody,
           onTap: () => navigate(AppRoutes.cashCustody),
+        ),
+      // Courier cash for Factory Desk orders lands in this till; the desk has
+      // no shift, so it is counted weekly here instead.
+      if (canCountDeskTill)
+        navTile(
+          icon: Icons.point_of_sale,
+          title: l10n.deskTillTitle,
+          onTap: () => navigate(AppRoutes.deskTill),
         ),
       if (canAccessOwnerLoans)
         navTile(
@@ -660,6 +672,7 @@ class AppDrawer extends ConsumerWidget {
           AppRoutes.monthlyExpenses,
           AppRoutes.cashTransfer,
           AppRoutes.cashCustody,
+          AppRoutes.deskTill,
           AppRoutes.ownerLoans,
           AppRoutes.partnerSettlements,
           AppRoutes.instapayReconciliation,

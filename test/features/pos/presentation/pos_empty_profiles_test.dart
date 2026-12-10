@@ -77,7 +77,10 @@ class _RecordingPosNotifier extends PosNotifier {
   }
 
   @override
-  Future<bool> startB2bOrder(Map<String, dynamic> customer) async {
+  Future<bool> startB2bOrder(
+    Map<String, dynamic> customer, {
+    String? deskProfile,
+  }) async {
     startB2bOrderCalls++;
     state = state.copyWith(
       isB2bOrder: true,

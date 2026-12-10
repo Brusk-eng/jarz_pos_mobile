@@ -15,6 +15,7 @@ _$DailyPlanItemImpl _$$DailyPlanItemImplFromJson(Map<String, dynamic> json) =>
       mixQtyPerUnit: (json['mix_qty_per_unit'] as num?)?.toDouble() ?? 0.0,
       jarsPerBatch: (json['jars_per_batch'] as num?)?.toDouble(),
       usesMix: json['uses_mix'] as bool? ?? false,
+      b2bCommittedQty: (json['b2b_committed_qty'] as num?)?.toDouble() ?? 0.0,
     );
 
 Map<String, dynamic> _$$DailyPlanItemImplToJson(_$DailyPlanItemImpl instance) =>
@@ -26,6 +27,7 @@ Map<String, dynamic> _$$DailyPlanItemImplToJson(_$DailyPlanItemImpl instance) =>
       'mix_qty_per_unit': instance.mixQtyPerUnit,
       'jars_per_batch': instance.jarsPerBatch,
       'uses_mix': instance.usesMix,
+      'b2b_committed_qty': instance.b2bCommittedQty,
     };
 
 _$DailyPlanMixImpl _$$DailyPlanMixImplFromJson(Map<String, dynamic> json) =>

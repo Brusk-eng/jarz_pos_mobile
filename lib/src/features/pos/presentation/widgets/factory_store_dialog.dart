@@ -6,6 +6,7 @@ import '../../data/models/factory_fulfilment_config.dart';
 import '../../data/repositories/pos_repository.dart';
 import '../../state/factory_fulfilment_providers.dart';
 import '../../state/pos_notifier.dart';
+import '../../../factory_desk/state/desk_till_providers.dart';
 
 /// Opens the "Factory store" setting: which warehouse B2B Supply orders
 /// shipped from the factory draw their stock from. Managers only (the side
@@ -28,6 +29,112 @@ class _FactoryStoreDialogState extends ConsumerState<FactoryStoreDialog> {
   String? _picked;
   bool _saving = false;
   String? _error;
+  bool _deskSaving = false;
+  String? _deskError;
+
+  /// Turns the Factory Desk on or off after a confirm. A refusal (for
+  /// instance undispatched desk orders while turning it off) is the server's
+  /// own sentence, shown under the switch.
+  Future<void> _setDeskEnabled(bool enabled) async {
+    final l10n = context.l10n;
+    final confirmed =
+        await showDialog<bool>(
+          context: context,
+          builder: (dialogContext) => AlertDialog(
+            title: Text(l10n.factoryDeskSwitchTitle),
+            content: Text(
+              enabled
+                  ? l10n.factoryDeskEnableConfirm
+                  : l10n.factoryDeskDisableConfirm,
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.of(dialogContext).pop(false),
+                child: Text(l10n.commonCancel),
+              ),
+              FilledButton(
+                key: const ValueKey('factory-desk-confirm'),
+                onPressed: () => Navigator.of(dialogContext).pop(true),
+                child: Text(l10n.commonConfirm),
+              ),
+            ],
+          ),
+        ) ??
+        false;
+    if (!confirmed || !mounted) return;
+
+    setState(() {
+      _deskSaving = true;
+      _deskError = null;
+    });
+    try {
+      await ref.read(posRepositoryProvider).setFactoryDeskEnabled(enabled);
+      if (!mounted) return;
+      ref.invalidate(factoryFulfilmentConfigProvider);
+      ref.invalidate(deskTillStatusProvider);
+      // The POS reads the same config: "Book from factory", and the branch
+      // "Ship from factory" switch the desk retires.
+      await ref.read(posNotifierProvider.notifier).loadFactoryFulfilmentConfig();
+      if (!mounted) return;
+      setState(() => _deskSaving = false);
+      ScaffoldMessenger.maybeOf(context)?.showSnackBar(
+        SnackBar(
+          content: Text(
+            enabled ? l10n.factoryDeskEnabled : l10n.factoryDeskDisabled,
+          ),
+        ),
+      );
+    } catch (e) {
+      if (!mounted) return;
+      final text = e.toString().replaceFirst(RegExp(r'^Exception:\s*'), '');
+      setState(() {
+        _deskSaving = false;
+        _deskError = text.isEmpty ? l10n.factoryDeskSaveFailed : text;
+      });
+    }
+  }
+
+  Widget _buildDeskSwitch(FactoryFulfilmentConfig config) {
+    final l10n = context.l10n;
+    final theme = Theme.of(context);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        const Divider(height: 24),
+        SwitchListTile.adaptive(
+          key: const ValueKey('factory-desk-switch'),
+          contentPadding: EdgeInsets.zero,
+          secondary: const Icon(Icons.factory_outlined),
+          value: config.deskEnabled,
+          onChanged: (_saving || _deskSaving)
+              ? null
+              : (value) => _setDeskEnabled(value),
+          title: Text(
+            l10n.factoryDeskSwitchTitle,
+            style: theme.textTheme.titleSmall?.copyWith(
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+          subtitle: Text(
+            config.deskEnabled
+                ? l10n.factoryDeskSwitchOnHint(
+                    config.deskProfile ?? l10n.factoryDeskBadge,
+                  )
+                : l10n.factoryDeskSwitchOffHint,
+          ),
+        ),
+        if (_deskSaving) const LinearProgressIndicator(),
+        if (_deskError != null) ...[
+          const SizedBox(height: 4),
+          Text(
+            _deskError!,
+            key: const ValueKey('factory-desk-error'),
+            style: TextStyle(color: theme.colorScheme.error),
+          ),
+        ],
+      ],
+    );
+  }
 
   Future<void> _save(FactoryFulfilmentConfig config) async {
     final l10n = context.l10n;
@@ -155,6 +262,9 @@ class _FactoryStoreDialogState extends ConsumerState<FactoryStoreDialog> {
               style: TextStyle(color: theme.colorScheme.error),
             ),
           ],
+          // A server that predates the desk sends no desk keys: no switch.
+          if (config.deskSupported && config.canConfigure)
+            _buildDeskSwitch(config),
         ],
       );
     }

@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -31,6 +32,7 @@ class PlanRow {
     this.usesMix = false,
     this.inTemplate = false,
     this.suggestion,
+    this.b2bCommittedQty = 0,
   });
 
   final String itemCode;
@@ -64,6 +66,14 @@ class PlanRow {
   /// no suggestion. The row is then plan-entry only, which is exactly what the
   /// old Daily tab was.
   final ProductionSuggestion? suggestion;
+
+  /// "B2B orders": jars already sold to B2B accounts from the factory store
+  /// and not dispatched yet. Confirmed demand, shown beside the forecast.
+  final double b2bCommittedQty;
+
+  /// The B2B demand as whole jars, or 0 when there is none.
+  int get b2bCommittedJars =>
+      b2bCommittedQty > 0 ? b2bCommittedQty.ceil() : 0;
 
   String get displayName => itemName.isEmpty ? itemCode : itemName;
 
@@ -217,6 +227,12 @@ final planBoardProvider = Provider<PlanBoard>((ref) {
             usesMix: item.usesMix,
             inTemplate: true,
             suggestion: suggestion,
+            // Either endpoint may carry it; take the larger, never the sum:
+            // both count the same undispatched orders.
+            b2bCommittedQty: math.max(
+              item.b2bCommittedQty,
+              suggestion?.b2bCommittedQty ?? 0,
+            ),
           ),
         );
   }

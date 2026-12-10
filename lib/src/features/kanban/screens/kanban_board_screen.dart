@@ -14,6 +14,7 @@ import '../widgets/payment_receipt_list_dialog.dart';
 import '../../pos/state/pos_notifier.dart';
 import '../../../core/router.dart';
 import '../../pos/presentation/widgets/courier_balances_dialog.dart';
+import '../../pos/presentation/widgets/factory_desk_badge.dart';
 import '../../../core/network/courier_service.dart';
 import '../../instapay_reconciliation/data/instapay_reconciliation_service.dart';
 import '../../../core/utils/responsive_utils.dart';
@@ -2033,12 +2034,15 @@ class _KanbanBoardScreenState extends ConsumerState<KanbanBoardScreen> with Rout
                           final profile = profiles[index];
                           final title = (profile['title'] ?? profile['name'] ?? '').toString();
                           final warehouse = (profile['warehouse'] ?? '').toString();
+                          final deskBadge = factoryDeskBadgeFor(profile, dense: true);
                           return Card(
                             elevation: 1,
                             child: ListTile(
-                              leading: const Icon(Icons.store),
+                              leading: Icon(deskBadge == null ? Icons.store : Icons.factory_outlined),
                               title: Text(title, maxLines: 2, overflow: TextOverflow.ellipsis),
-                              subtitle: warehouse.isNotEmpty ? Text(context.l10n.kanbanWarehouse(warehouse)) : null,
+                              subtitle: deskBadge != null
+                                  ? Align(alignment: AlignmentDirectional.centerStart, child: deskBadge)
+                                  : (warehouse.isNotEmpty ? Text(context.l10n.kanbanWarehouse(warehouse)) : null),
                               onTap: () => Navigator.of(ctx).pop(profile),
                             ),
                           );

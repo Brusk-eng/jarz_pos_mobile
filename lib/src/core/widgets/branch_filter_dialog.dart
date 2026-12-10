@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../localization/localization_extensions.dart';
 import '../utils/responsive_utils.dart';
+import '../../features/pos/data/models/pos_profile_type.dart';
 
 /// Shared dialog for filtering by POS branches (profiles).
 /// - profiles: List of maps each containing at least 'name' and optionally 'title'
@@ -86,6 +87,7 @@ class _BranchFilterDialogState extends State<BranchFilterDialog> {
                       _BranchChip(
                         label: (p['title'] ?? p['name'] ?? '').toString(),
                         name: (p['name'] ?? '').toString(),
+                        isFactoryDesk: isFactoryDeskProfile(p),
                         selected: !_all && _selected.contains((p['name'] ?? '').toString()),
                         onToggle: (name, isSelected) {
                           setState(() {
@@ -122,20 +124,27 @@ class _BranchChip extends StatelessWidget {
   final bool selected;
   final void Function(String name, bool isSelected) onToggle;
 
+  /// The Factory Desk: badged so nobody takes it for a branch.
+  final bool isFactoryDesk;
+
   const _BranchChip({
     required this.label,
     required this.name,
     required this.selected,
     required this.onToggle,
+    this.isFactoryDesk = false,
   });
 
   @override
   Widget build(BuildContext context) {
     return FilterChip(
+      avatar: isFactoryDesk
+          ? const Icon(Icons.factory_outlined, size: 16)
+          : null,
       label: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 2.0, vertical: 4.0),
         child: Text(
-          label,
+          isFactoryDesk ? '$label · ${context.l10n.factoryDeskBadge}' : label,
           style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
         ),
       ),

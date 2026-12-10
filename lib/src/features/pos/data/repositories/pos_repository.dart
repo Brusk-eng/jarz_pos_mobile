@@ -12,6 +12,7 @@ import '../../domain/models/delivery_slot.dart';
 import '../models/customer_duplicate_models.dart';
 import '../models/factory_fulfilment_config.dart';
 import '../models/pos_models.dart';
+import '../models/pos_profile_type.dart';
 
 /// Set on an amendment cart line built from a draft whose server reply carried
 /// `amendment_line_rates`: that line already holds the source's custom price, or
@@ -385,7 +386,11 @@ class PosRepository {
         for (final item in profilesData) {
           if (item is String) {
             // Legacy format: just a name string
-            profiles.add({'name': item, 'title': item});
+            profiles.add({
+              'name': item,
+              'title': item,
+              PosProfileType.key: PosProfileType.branch,
+            });
           } else if (item is Map) {
             // New format: {name, allow_delivery_partner, ...}
             final name = (item['name'] ?? '').toString();
@@ -395,6 +400,9 @@ class PosRepository {
               'allow_delivery_partner': item['allow_delivery_partner'] == true,
               'default_delivery_partner':
                   _normalizedOptionalString(item['default_delivery_partner']),
+              // Branch or Factory Desk; an older server sends nothing, and
+              // every profile then reads as the branch it always was.
+              PosProfileType.key: PosProfileType.parse(item['profile_type']),
             });
           }
         }
@@ -638,6 +646,28 @@ class PosRepository {
       throw Exception(
         extractFrappeErrorMessage(e, fallback: 'Failed to set the factory store'),
       );
+    }
+  }
+
+  /// Turns the Factory Desk on or off (configurers only) and returns the
+  /// config again. A refusal (not permitted, undispatched desk orders still
+  /// open) is thrown with the server's own message, shown as-is.
+  Future<FactoryFulfilmentConfig> setFactoryDeskEnabled(bool enabled) async {
+    const fallback = 'Failed to change the Factory Desk';
+    try {
+      final response = await _dio.post(
+        ApiEndpoints.setFactoryDeskEnabled,
+        data: {'enabled': enabled ? 1 : 0},
+      );
+      final message = response.data is Map ? response.data['message'] : null;
+      if (response.statusCode == 200 && message is Map) {
+        return FactoryFulfilmentConfig.fromJson(
+          Map<String, dynamic>.from(message),
+        );
+      }
+      throw Exception(fallback);
+    } catch (e) {
+      throw Exception(extractFrappeErrorMessage(e, fallback: fallback));
     }
   }
 

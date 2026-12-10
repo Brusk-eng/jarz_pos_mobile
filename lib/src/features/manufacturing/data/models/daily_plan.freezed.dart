@@ -41,6 +41,12 @@ mixin _$DailyPlanItem {
   @JsonKey(name: 'uses_mix')
   bool get usesMix => throw _privateConstructorUsedError;
 
+  /// Jars booked by B2B orders on the factory store and not yet dispatched
+  /// (Factory Desk and factory-shipped orders): confirmed demand. An older
+  /// server sends nothing: 0.
+  @JsonKey(name: 'b2b_committed_qty')
+  double get b2bCommittedQty => throw _privateConstructorUsedError;
+
   /// Serializes this DailyPlanItem to a JSON map.
   Map<String, dynamic> toJson() => throw _privateConstructorUsedError;
 
@@ -66,6 +72,7 @@ abstract class $DailyPlanItemCopyWith<$Res> {
     @JsonKey(name: 'mix_qty_per_unit') double mixQtyPerUnit,
     @JsonKey(name: 'jars_per_batch') double? jarsPerBatch,
     @JsonKey(name: 'uses_mix') bool usesMix,
+    @JsonKey(name: 'b2b_committed_qty') double b2bCommittedQty,
   });
 }
 
@@ -91,6 +98,7 @@ class _$DailyPlanItemCopyWithImpl<$Res, $Val extends DailyPlanItem>
     Object? mixQtyPerUnit = null,
     Object? jarsPerBatch = freezed,
     Object? usesMix = null,
+    Object? b2bCommittedQty = null,
   }) {
     return _then(
       _value.copyWith(
@@ -122,6 +130,10 @@ class _$DailyPlanItemCopyWithImpl<$Res, $Val extends DailyPlanItem>
                 ? _value.usesMix
                 : usesMix // ignore: cast_nullable_to_non_nullable
                       as bool,
+            b2bCommittedQty: null == b2bCommittedQty
+                ? _value.b2bCommittedQty
+                : b2bCommittedQty // ignore: cast_nullable_to_non_nullable
+                      as double,
           )
           as $Val,
     );
@@ -145,6 +157,7 @@ abstract class _$$DailyPlanItemImplCopyWith<$Res>
     @JsonKey(name: 'mix_qty_per_unit') double mixQtyPerUnit,
     @JsonKey(name: 'jars_per_batch') double? jarsPerBatch,
     @JsonKey(name: 'uses_mix') bool usesMix,
+    @JsonKey(name: 'b2b_committed_qty') double b2bCommittedQty,
   });
 }
 
@@ -169,6 +182,7 @@ class __$$DailyPlanItemImplCopyWithImpl<$Res>
     Object? mixQtyPerUnit = null,
     Object? jarsPerBatch = freezed,
     Object? usesMix = null,
+    Object? b2bCommittedQty = null,
   }) {
     return _then(
       _$DailyPlanItemImpl(
@@ -200,6 +214,10 @@ class __$$DailyPlanItemImplCopyWithImpl<$Res>
             ? _value.usesMix
             : usesMix // ignore: cast_nullable_to_non_nullable
                   as bool,
+        b2bCommittedQty: null == b2bCommittedQty
+            ? _value.b2bCommittedQty
+            : b2bCommittedQty // ignore: cast_nullable_to_non_nullable
+                  as double,
       ),
     );
   }
@@ -216,6 +234,7 @@ class _$DailyPlanItemImpl implements _DailyPlanItem {
     @JsonKey(name: 'mix_qty_per_unit') this.mixQtyPerUnit = 0.0,
     @JsonKey(name: 'jars_per_batch') this.jarsPerBatch,
     @JsonKey(name: 'uses_mix') this.usesMix = false,
+    @JsonKey(name: 'b2b_committed_qty') this.b2bCommittedQty = 0.0,
   });
 
   factory _$DailyPlanItemImpl.fromJson(Map<String, dynamic> json) =>
@@ -248,9 +267,16 @@ class _$DailyPlanItemImpl implements _DailyPlanItem {
   @JsonKey(name: 'uses_mix')
   final bool usesMix;
 
+  /// Jars booked by B2B orders on the factory store and not yet dispatched
+  /// (Factory Desk and factory-shipped orders): confirmed demand. An older
+  /// server sends nothing: 0.
+  @override
+  @JsonKey(name: 'b2b_committed_qty')
+  final double b2bCommittedQty;
+
   @override
   String toString() {
-    return 'DailyPlanItem(itemCode: $itemCode, itemName: $itemName, itemGroup: $itemGroup, defaultBom: $defaultBom, mixQtyPerUnit: $mixQtyPerUnit, jarsPerBatch: $jarsPerBatch, usesMix: $usesMix)';
+    return 'DailyPlanItem(itemCode: $itemCode, itemName: $itemName, itemGroup: $itemGroup, defaultBom: $defaultBom, mixQtyPerUnit: $mixQtyPerUnit, jarsPerBatch: $jarsPerBatch, usesMix: $usesMix, b2bCommittedQty: $b2bCommittedQty)';
   }
 
   @override
@@ -270,7 +296,9 @@ class _$DailyPlanItemImpl implements _DailyPlanItem {
                 other.mixQtyPerUnit == mixQtyPerUnit) &&
             (identical(other.jarsPerBatch, jarsPerBatch) ||
                 other.jarsPerBatch == jarsPerBatch) &&
-            (identical(other.usesMix, usesMix) || other.usesMix == usesMix));
+            (identical(other.usesMix, usesMix) || other.usesMix == usesMix) &&
+            (identical(other.b2bCommittedQty, b2bCommittedQty) ||
+                other.b2bCommittedQty == b2bCommittedQty));
   }
 
   @JsonKey(includeFromJson: false, includeToJson: false)
@@ -284,6 +312,7 @@ class _$DailyPlanItemImpl implements _DailyPlanItem {
     mixQtyPerUnit,
     jarsPerBatch,
     usesMix,
+    b2bCommittedQty,
   );
 
   /// Create a copy of DailyPlanItem
@@ -309,6 +338,7 @@ abstract class _DailyPlanItem implements DailyPlanItem {
     @JsonKey(name: 'mix_qty_per_unit') final double mixQtyPerUnit,
     @JsonKey(name: 'jars_per_batch') final double? jarsPerBatch,
     @JsonKey(name: 'uses_mix') final bool usesMix,
+    @JsonKey(name: 'b2b_committed_qty') final double b2bCommittedQty,
   }) = _$DailyPlanItemImpl;
 
   factory _DailyPlanItem.fromJson(Map<String, dynamic> json) =
@@ -340,6 +370,13 @@ abstract class _DailyPlanItem implements DailyPlanItem {
   @override
   @JsonKey(name: 'uses_mix')
   bool get usesMix;
+
+  /// Jars booked by B2B orders on the factory store and not yet dispatched
+  /// (Factory Desk and factory-shipped orders): confirmed demand. An older
+  /// server sends nothing: 0.
+  @override
+  @JsonKey(name: 'b2b_committed_qty')
+  double get b2bCommittedQty;
 
   /// Create a copy of DailyPlanItem
   /// with the given fields replaced by the non-null parameter values.
