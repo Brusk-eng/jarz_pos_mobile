@@ -252,6 +252,8 @@ class _AdResult extends StatelessWidget {
     final theme = Theme.of(context);
     final f = ad.figures;
     final piece = ad.creative.piece;
+    // no piece: the Library file the ad was made from, when we know it
+    final asset = piece == null ? ad.creative.asset : null;
     final colors = _outcomeColors(ad.outcome);
     final dates = [
       if (ad.firstSpend != null) m.date(ad.firstSpend),
@@ -264,7 +266,11 @@ class _AdResult extends StatelessWidget {
         context.tr('hold ${ad.hold}%', 'الـ hold ${ad.hold}%'),
     ].join(' · ');
     return MoreCard(
-      onTap: piece == null ? null : () => context.push('/pieces/${piece.id}'),
+      onTap: piece != null
+          ? () => context.push('/pieces/${piece.id}')
+          : asset == null
+          ? null
+          : () => context.push('/assets/${asset.id}'),
       padding: const EdgeInsets.all(StudioSpacing.md),
       child: Row(
         key: ValueKey('paid-ad-${ad.id}'),
@@ -288,11 +294,16 @@ class _AdResult extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  piece?.title ?? ad.name,
+                  piece?.title ?? asset?.title ?? ad.name,
                   style: theme.textTheme.titleSmall,
                 ),
-                if (piece != null)
-                  Text(ad.name, style: theme.textTheme.bodySmall),
+                // the ad code, so the founder can match it to Meta
+                if (piece != null || asset != null)
+                  Text(
+                    ad.name,
+                    key: ValueKey('paid-ad-code-${ad.id}'),
+                    style: theme.textTheme.bodySmall,
+                  ),
                 const SizedBox(height: StudioSpacing.xs),
                 Wrap(
                   spacing: StudioSpacing.sm,
@@ -428,7 +439,11 @@ class _PaidWeekCardState extends ConsumerState<PaidWeekCard> {
                 ListTile(
                   key: ValueKey('paid-week-ad-${a.id}'),
                   dense: true,
-                  title: Text(a.creative.piece?.title ?? a.name),
+                  title: Text(
+                    a.creative.piece?.title ??
+                        a.creative.asset?.title ??
+                        a.name,
+                  ),
                   subtitle: Text(
                     [
                       PaidStrings.of(context).adOutcome(a.outcome),

@@ -36922,6 +36922,246 @@ abstract class _PaidFigures implements PaidFigures {
       throw _privateConstructorUsedError;
 }
 
+PaidAssetRef _$PaidAssetRefFromJson(Map<String, dynamic> json) {
+  return _PaidAssetRef.fromJson(json);
+}
+
+/// @nodoc
+mixin _$PaidAssetRef {
+  /// Studio Asset id (the Library opens it by this id)
+  String get id => throw _privateConstructorUsedError;
+  String get title => throw _privateConstructorUsedError;
+  @JsonKey(unknownEnumValue: AssetKind.unknown)
+  AssetKind get kind => throw _privateConstructorUsedError;
+
+  /// the file's picture, null when it has none
+  @JsonKey(name: 'thumb_url')
+  String? get thumbUrl => throw _privateConstructorUsedError;
+
+  /// Serializes this PaidAssetRef to a JSON map.
+  Map<String, dynamic> toJson() => throw _privateConstructorUsedError;
+
+  /// Create a copy of PaidAssetRef
+  /// with the given fields replaced by the non-null parameter values.
+  @JsonKey(includeFromJson: false, includeToJson: false)
+  $PaidAssetRefCopyWith<PaidAssetRef> get copyWith =>
+      throw _privateConstructorUsedError;
+}
+
+/// @nodoc
+abstract class $PaidAssetRefCopyWith<$Res> {
+  factory $PaidAssetRefCopyWith(
+    PaidAssetRef value,
+    $Res Function(PaidAssetRef) then,
+  ) = _$PaidAssetRefCopyWithImpl<$Res, PaidAssetRef>;
+  @useResult
+  $Res call({
+    String id,
+    String title,
+    @JsonKey(unknownEnumValue: AssetKind.unknown) AssetKind kind,
+    @JsonKey(name: 'thumb_url') String? thumbUrl,
+  });
+}
+
+/// @nodoc
+class _$PaidAssetRefCopyWithImpl<$Res, $Val extends PaidAssetRef>
+    implements $PaidAssetRefCopyWith<$Res> {
+  _$PaidAssetRefCopyWithImpl(this._value, this._then);
+
+  // ignore: unused_field
+  final $Val _value;
+  // ignore: unused_field
+  final $Res Function($Val) _then;
+
+  /// Create a copy of PaidAssetRef
+  /// with the given fields replaced by the non-null parameter values.
+  @pragma('vm:prefer-inline')
+  @override
+  $Res call({
+    Object? id = null,
+    Object? title = null,
+    Object? kind = null,
+    Object? thumbUrl = freezed,
+  }) {
+    return _then(
+      _value.copyWith(
+            id: null == id
+                ? _value.id
+                : id // ignore: cast_nullable_to_non_nullable
+                      as String,
+            title: null == title
+                ? _value.title
+                : title // ignore: cast_nullable_to_non_nullable
+                      as String,
+            kind: null == kind
+                ? _value.kind
+                : kind // ignore: cast_nullable_to_non_nullable
+                      as AssetKind,
+            thumbUrl: freezed == thumbUrl
+                ? _value.thumbUrl
+                : thumbUrl // ignore: cast_nullable_to_non_nullable
+                      as String?,
+          )
+          as $Val,
+    );
+  }
+}
+
+/// @nodoc
+abstract class _$$PaidAssetRefImplCopyWith<$Res>
+    implements $PaidAssetRefCopyWith<$Res> {
+  factory _$$PaidAssetRefImplCopyWith(
+    _$PaidAssetRefImpl value,
+    $Res Function(_$PaidAssetRefImpl) then,
+  ) = __$$PaidAssetRefImplCopyWithImpl<$Res>;
+  @override
+  @useResult
+  $Res call({
+    String id,
+    String title,
+    @JsonKey(unknownEnumValue: AssetKind.unknown) AssetKind kind,
+    @JsonKey(name: 'thumb_url') String? thumbUrl,
+  });
+}
+
+/// @nodoc
+class __$$PaidAssetRefImplCopyWithImpl<$Res>
+    extends _$PaidAssetRefCopyWithImpl<$Res, _$PaidAssetRefImpl>
+    implements _$$PaidAssetRefImplCopyWith<$Res> {
+  __$$PaidAssetRefImplCopyWithImpl(
+    _$PaidAssetRefImpl _value,
+    $Res Function(_$PaidAssetRefImpl) _then,
+  ) : super(_value, _then);
+
+  /// Create a copy of PaidAssetRef
+  /// with the given fields replaced by the non-null parameter values.
+  @pragma('vm:prefer-inline')
+  @override
+  $Res call({
+    Object? id = null,
+    Object? title = null,
+    Object? kind = null,
+    Object? thumbUrl = freezed,
+  }) {
+    return _then(
+      _$PaidAssetRefImpl(
+        id: null == id
+            ? _value.id
+            : id // ignore: cast_nullable_to_non_nullable
+                  as String,
+        title: null == title
+            ? _value.title
+            : title // ignore: cast_nullable_to_non_nullable
+                  as String,
+        kind: null == kind
+            ? _value.kind
+            : kind // ignore: cast_nullable_to_non_nullable
+                  as AssetKind,
+        thumbUrl: freezed == thumbUrl
+            ? _value.thumbUrl
+            : thumbUrl // ignore: cast_nullable_to_non_nullable
+                  as String?,
+      ),
+    );
+  }
+}
+
+/// @nodoc
+
+@JsonSerializable(explicitToJson: true)
+class _$PaidAssetRefImpl implements _PaidAssetRef {
+  const _$PaidAssetRefImpl({
+    required this.id,
+    required this.title,
+    @JsonKey(unknownEnumValue: AssetKind.unknown) required this.kind,
+    @JsonKey(name: 'thumb_url') this.thumbUrl,
+  });
+
+  factory _$PaidAssetRefImpl.fromJson(Map<String, dynamic> json) =>
+      _$$PaidAssetRefImplFromJson(json);
+
+  /// Studio Asset id (the Library opens it by this id)
+  @override
+  final String id;
+  @override
+  final String title;
+  @override
+  @JsonKey(unknownEnumValue: AssetKind.unknown)
+  final AssetKind kind;
+
+  /// the file's picture, null when it has none
+  @override
+  @JsonKey(name: 'thumb_url')
+  final String? thumbUrl;
+
+  @override
+  String toString() {
+    return 'PaidAssetRef(id: $id, title: $title, kind: $kind, thumbUrl: $thumbUrl)';
+  }
+
+  @override
+  bool operator ==(Object other) {
+    return identical(this, other) ||
+        (other.runtimeType == runtimeType &&
+            other is _$PaidAssetRefImpl &&
+            (identical(other.id, id) || other.id == id) &&
+            (identical(other.title, title) || other.title == title) &&
+            (identical(other.kind, kind) || other.kind == kind) &&
+            (identical(other.thumbUrl, thumbUrl) ||
+                other.thumbUrl == thumbUrl));
+  }
+
+  @JsonKey(includeFromJson: false, includeToJson: false)
+  @override
+  int get hashCode => Object.hash(runtimeType, id, title, kind, thumbUrl);
+
+  /// Create a copy of PaidAssetRef
+  /// with the given fields replaced by the non-null parameter values.
+  @JsonKey(includeFromJson: false, includeToJson: false)
+  @override
+  @pragma('vm:prefer-inline')
+  _$$PaidAssetRefImplCopyWith<_$PaidAssetRefImpl> get copyWith =>
+      __$$PaidAssetRefImplCopyWithImpl<_$PaidAssetRefImpl>(this, _$identity);
+
+  @override
+  Map<String, dynamic> toJson() {
+    return _$$PaidAssetRefImplToJson(this);
+  }
+}
+
+abstract class _PaidAssetRef implements PaidAssetRef {
+  const factory _PaidAssetRef({
+    required final String id,
+    required final String title,
+    @JsonKey(unknownEnumValue: AssetKind.unknown) required final AssetKind kind,
+    @JsonKey(name: 'thumb_url') final String? thumbUrl,
+  }) = _$PaidAssetRefImpl;
+
+  factory _PaidAssetRef.fromJson(Map<String, dynamic> json) =
+      _$PaidAssetRefImpl.fromJson;
+
+  /// Studio Asset id (the Library opens it by this id)
+  @override
+  String get id;
+  @override
+  String get title;
+  @override
+  @JsonKey(unknownEnumValue: AssetKind.unknown)
+  AssetKind get kind;
+
+  /// the file's picture, null when it has none
+  @override
+  @JsonKey(name: 'thumb_url')
+  String? get thumbUrl;
+
+  /// Create a copy of PaidAssetRef
+  /// with the given fields replaced by the non-null parameter values.
+  @override
+  @JsonKey(includeFromJson: false, includeToJson: false)
+  _$$PaidAssetRefImplCopyWith<_$PaidAssetRefImpl> get copyWith =>
+      throw _privateConstructorUsedError;
+}
+
 PaidCreative _$PaidCreativeFromJson(Map<String, dynamic> json) {
   return _PaidCreative.fromJson(json);
 }
@@ -36931,11 +37171,14 @@ mixin _$PaidCreative {
   /// the Studio piece this ad is; null when none matched
   PieceRef? get piece => throw _privateConstructorUsedError;
 
-  /// post = Social Post link, plan = Studio Ad link, media = same Instagram media, none
+  /// post = Social Post link, plan = Studio Ad link, media = same Instagram media, map = the reviewed evidence map, name = cx-/PC- id in the ad name, creative = same Meta creative as a linked ad, none
   @JsonKey(name: 'matched_by', unknownEnumValue: PieceMatch.unknown)
   PieceMatch get matchedBy => throw _privateConstructorUsedError;
 
-  /// the piece's picture, else the Meta ad's thumbnail, else null
+  /// the Library file this ad is, only when the ad has no piece; null otherwise
+  PaidAssetRef? get asset => throw _privateConstructorUsedError;
+
+  /// the piece's picture, else the Library file's picture (thumb_source asset), else the Meta ad's thumbnail, else null
   @JsonKey(name: 'thumb_url')
   String? get thumbUrl => throw _privateConstructorUsedError;
   @JsonKey(name: 'thumb_source', unknownEnumValue: ThumbSource.unknown)
@@ -36962,12 +37205,14 @@ abstract class $PaidCreativeCopyWith<$Res> {
     PieceRef? piece,
     @JsonKey(name: 'matched_by', unknownEnumValue: PieceMatch.unknown)
     PieceMatch matchedBy,
+    PaidAssetRef? asset,
     @JsonKey(name: 'thumb_url') String? thumbUrl,
     @JsonKey(name: 'thumb_source', unknownEnumValue: ThumbSource.unknown)
     ThumbSource thumbSource,
   });
 
   $PieceRefCopyWith<$Res>? get piece;
+  $PaidAssetRefCopyWith<$Res>? get asset;
 }
 
 /// @nodoc
@@ -36987,6 +37232,7 @@ class _$PaidCreativeCopyWithImpl<$Res, $Val extends PaidCreative>
   $Res call({
     Object? piece = freezed,
     Object? matchedBy = null,
+    Object? asset = freezed,
     Object? thumbUrl = freezed,
     Object? thumbSource = null,
   }) {
@@ -37000,6 +37246,10 @@ class _$PaidCreativeCopyWithImpl<$Res, $Val extends PaidCreative>
                 ? _value.matchedBy
                 : matchedBy // ignore: cast_nullable_to_non_nullable
                       as PieceMatch,
+            asset: freezed == asset
+                ? _value.asset
+                : asset // ignore: cast_nullable_to_non_nullable
+                      as PaidAssetRef?,
             thumbUrl: freezed == thumbUrl
                 ? _value.thumbUrl
                 : thumbUrl // ignore: cast_nullable_to_non_nullable
@@ -37026,6 +37276,20 @@ class _$PaidCreativeCopyWithImpl<$Res, $Val extends PaidCreative>
       return _then(_value.copyWith(piece: value) as $Val);
     });
   }
+
+  /// Create a copy of PaidCreative
+  /// with the given fields replaced by the non-null parameter values.
+  @override
+  @pragma('vm:prefer-inline')
+  $PaidAssetRefCopyWith<$Res>? get asset {
+    if (_value.asset == null) {
+      return null;
+    }
+
+    return $PaidAssetRefCopyWith<$Res>(_value.asset!, (value) {
+      return _then(_value.copyWith(asset: value) as $Val);
+    });
+  }
 }
 
 /// @nodoc
@@ -37041,6 +37305,7 @@ abstract class _$$PaidCreativeImplCopyWith<$Res>
     PieceRef? piece,
     @JsonKey(name: 'matched_by', unknownEnumValue: PieceMatch.unknown)
     PieceMatch matchedBy,
+    PaidAssetRef? asset,
     @JsonKey(name: 'thumb_url') String? thumbUrl,
     @JsonKey(name: 'thumb_source', unknownEnumValue: ThumbSource.unknown)
     ThumbSource thumbSource,
@@ -37048,6 +37313,8 @@ abstract class _$$PaidCreativeImplCopyWith<$Res>
 
   @override
   $PieceRefCopyWith<$Res>? get piece;
+  @override
+  $PaidAssetRefCopyWith<$Res>? get asset;
 }
 
 /// @nodoc
@@ -37066,6 +37333,7 @@ class __$$PaidCreativeImplCopyWithImpl<$Res>
   $Res call({
     Object? piece = freezed,
     Object? matchedBy = null,
+    Object? asset = freezed,
     Object? thumbUrl = freezed,
     Object? thumbSource = null,
   }) {
@@ -37079,6 +37347,10 @@ class __$$PaidCreativeImplCopyWithImpl<$Res>
             ? _value.matchedBy
             : matchedBy // ignore: cast_nullable_to_non_nullable
                   as PieceMatch,
+        asset: freezed == asset
+            ? _value.asset
+            : asset // ignore: cast_nullable_to_non_nullable
+                  as PaidAssetRef?,
         thumbUrl: freezed == thumbUrl
             ? _value.thumbUrl
             : thumbUrl // ignore: cast_nullable_to_non_nullable
@@ -37100,6 +37372,7 @@ class _$PaidCreativeImpl implements _PaidCreative {
     this.piece,
     @JsonKey(name: 'matched_by', unknownEnumValue: PieceMatch.unknown)
     required this.matchedBy,
+    this.asset,
     @JsonKey(name: 'thumb_url') this.thumbUrl,
     @JsonKey(name: 'thumb_source', unknownEnumValue: ThumbSource.unknown)
     required this.thumbSource,
@@ -37112,12 +37385,16 @@ class _$PaidCreativeImpl implements _PaidCreative {
   @override
   final PieceRef? piece;
 
-  /// post = Social Post link, plan = Studio Ad link, media = same Instagram media, none
+  /// post = Social Post link, plan = Studio Ad link, media = same Instagram media, map = the reviewed evidence map, name = cx-/PC- id in the ad name, creative = same Meta creative as a linked ad, none
   @override
   @JsonKey(name: 'matched_by', unknownEnumValue: PieceMatch.unknown)
   final PieceMatch matchedBy;
 
-  /// the piece's picture, else the Meta ad's thumbnail, else null
+  /// the Library file this ad is, only when the ad has no piece; null otherwise
+  @override
+  final PaidAssetRef? asset;
+
+  /// the piece's picture, else the Library file's picture (thumb_source asset), else the Meta ad's thumbnail, else null
   @override
   @JsonKey(name: 'thumb_url')
   final String? thumbUrl;
@@ -37127,7 +37404,7 @@ class _$PaidCreativeImpl implements _PaidCreative {
 
   @override
   String toString() {
-    return 'PaidCreative(piece: $piece, matchedBy: $matchedBy, thumbUrl: $thumbUrl, thumbSource: $thumbSource)';
+    return 'PaidCreative(piece: $piece, matchedBy: $matchedBy, asset: $asset, thumbUrl: $thumbUrl, thumbSource: $thumbSource)';
   }
 
   @override
@@ -37138,6 +37415,7 @@ class _$PaidCreativeImpl implements _PaidCreative {
             (identical(other.piece, piece) || other.piece == piece) &&
             (identical(other.matchedBy, matchedBy) ||
                 other.matchedBy == matchedBy) &&
+            (identical(other.asset, asset) || other.asset == asset) &&
             (identical(other.thumbUrl, thumbUrl) ||
                 other.thumbUrl == thumbUrl) &&
             (identical(other.thumbSource, thumbSource) ||
@@ -37147,7 +37425,7 @@ class _$PaidCreativeImpl implements _PaidCreative {
   @JsonKey(includeFromJson: false, includeToJson: false)
   @override
   int get hashCode =>
-      Object.hash(runtimeType, piece, matchedBy, thumbUrl, thumbSource);
+      Object.hash(runtimeType, piece, matchedBy, asset, thumbUrl, thumbSource);
 
   /// Create a copy of PaidCreative
   /// with the given fields replaced by the non-null parameter values.
@@ -37168,6 +37446,7 @@ abstract class _PaidCreative implements PaidCreative {
     final PieceRef? piece,
     @JsonKey(name: 'matched_by', unknownEnumValue: PieceMatch.unknown)
     required final PieceMatch matchedBy,
+    final PaidAssetRef? asset,
     @JsonKey(name: 'thumb_url') final String? thumbUrl,
     @JsonKey(name: 'thumb_source', unknownEnumValue: ThumbSource.unknown)
     required final ThumbSource thumbSource,
@@ -37180,12 +37459,16 @@ abstract class _PaidCreative implements PaidCreative {
   @override
   PieceRef? get piece;
 
-  /// post = Social Post link, plan = Studio Ad link, media = same Instagram media, none
+  /// post = Social Post link, plan = Studio Ad link, media = same Instagram media, map = the reviewed evidence map, name = cx-/PC- id in the ad name, creative = same Meta creative as a linked ad, none
   @override
   @JsonKey(name: 'matched_by', unknownEnumValue: PieceMatch.unknown)
   PieceMatch get matchedBy;
 
-  /// the piece's picture, else the Meta ad's thumbnail, else null
+  /// the Library file this ad is, only when the ad has no piece; null otherwise
+  @override
+  PaidAssetRef? get asset;
+
+  /// the piece's picture, else the Library file's picture (thumb_source asset), else the Meta ad's thumbnail, else null
   @override
   @JsonKey(name: 'thumb_url')
   String? get thumbUrl;

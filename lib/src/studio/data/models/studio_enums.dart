@@ -1339,6 +1339,14 @@ enum PieceMatch {
   plan,
   @JsonValue('media')
   media,
+  @JsonValue('map')
+  map,
+  @JsonValue('name')
+  name,
+  @JsonValue('creative')
+  creative,
+  @JsonValue('asset')
+  asset,
   @JsonValue('none')
   none,
   @JsonValue('__unknown__')
@@ -1349,6 +1357,10 @@ enum PieceMatch {
     PieceMatch.post => 'post',
     PieceMatch.plan => 'plan',
     PieceMatch.media => 'media',
+    PieceMatch.map => 'map',
+    PieceMatch.name => 'name',
+    PieceMatch.creative => 'creative',
+    PieceMatch.asset => 'asset',
     PieceMatch.none => 'none',
     PieceMatch.unknown => '__unknown__',
   };
@@ -2326,6 +2338,8 @@ enum TaskKind {
 enum ThumbSource {
   @JsonValue('studio')
   studio,
+  @JsonValue('asset')
+  asset,
   @JsonValue('meta')
   meta,
   @JsonValue('none')
@@ -2336,6 +2350,7 @@ enum ThumbSource {
   /// The exact string on the wire.
   String get wire => switch (this) {
     ThumbSource.studio => 'studio',
+    ThumbSource.asset => 'asset',
     ThumbSource.meta => 'meta',
     ThumbSource.none => 'none',
     ThumbSource.unknown => '__unknown__',

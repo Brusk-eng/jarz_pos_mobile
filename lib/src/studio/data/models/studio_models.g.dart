@@ -3698,6 +3698,26 @@ Map<String, dynamic> _$$PaidFiguresImplToJson(_$PaidFiguresImpl instance) =>
       'roas': instance.roas,
     };
 
+_$PaidAssetRefImpl _$$PaidAssetRefImplFromJson(Map<String, dynamic> json) =>
+    _$PaidAssetRefImpl(
+      id: json['id'] as String,
+      title: json['title'] as String,
+      kind: $enumDecode(
+        _$AssetKindEnumMap,
+        json['kind'],
+        unknownValue: AssetKind.unknown,
+      ),
+      thumbUrl: json['thumb_url'] as String?,
+    );
+
+Map<String, dynamic> _$$PaidAssetRefImplToJson(_$PaidAssetRefImpl instance) =>
+    <String, dynamic>{
+      'id': instance.id,
+      'title': instance.title,
+      'kind': _$AssetKindEnumMap[instance.kind]!,
+      'thumb_url': instance.thumbUrl,
+    };
+
 _$PaidCreativeImpl _$$PaidCreativeImplFromJson(Map<String, dynamic> json) =>
     _$PaidCreativeImpl(
       piece: json['piece'] == null
@@ -3708,6 +3728,9 @@ _$PaidCreativeImpl _$$PaidCreativeImplFromJson(Map<String, dynamic> json) =>
         json['matched_by'],
         unknownValue: PieceMatch.unknown,
       ),
+      asset: json['asset'] == null
+          ? null
+          : PaidAssetRef.fromJson(json['asset'] as Map<String, dynamic>),
       thumbUrl: json['thumb_url'] as String?,
       thumbSource: $enumDecode(
         _$ThumbSourceEnumMap,
@@ -3720,6 +3743,7 @@ Map<String, dynamic> _$$PaidCreativeImplToJson(_$PaidCreativeImpl instance) =>
     <String, dynamic>{
       'piece': instance.piece?.toJson(),
       'matched_by': _$PieceMatchEnumMap[instance.matchedBy]!,
+      'asset': instance.asset?.toJson(),
       'thumb_url': instance.thumbUrl,
       'thumb_source': _$ThumbSourceEnumMap[instance.thumbSource]!,
     };
@@ -3728,12 +3752,17 @@ const _$PieceMatchEnumMap = {
   PieceMatch.post: 'post',
   PieceMatch.plan: 'plan',
   PieceMatch.media: 'media',
+  PieceMatch.map: 'map',
+  PieceMatch.name: 'name',
+  PieceMatch.creative: 'creative',
+  PieceMatch.asset: 'asset',
   PieceMatch.none: 'none',
   PieceMatch.unknown: '__unknown__',
 };
 
 const _$ThumbSourceEnumMap = {
   ThumbSource.studio: 'studio',
+  ThumbSource.asset: 'asset',
   ThumbSource.meta: 'meta',
   ThumbSource.none: 'none',
   ThumbSource.unknown: '__unknown__',

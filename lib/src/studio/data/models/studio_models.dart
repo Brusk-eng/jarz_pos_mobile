@@ -2289,6 +2289,24 @@ abstract class PaidFigures with _$PaidFigures {
       _$PaidFiguresFromJson(json);
 }
 
+/// Contract shape `PaidAssetRef`.
+@freezed
+abstract class PaidAssetRef with _$PaidAssetRef {
+  @JsonSerializable(explicitToJson: true)
+  const factory PaidAssetRef({
+    /// Studio Asset id (the Library opens it by this id)
+    required String id,
+    required String title,
+    @JsonKey(unknownEnumValue: AssetKind.unknown) required AssetKind kind,
+
+    /// the file's picture, null when it has none
+    @JsonKey(name: 'thumb_url') String? thumbUrl,
+  }) = _PaidAssetRef;
+
+  factory PaidAssetRef.fromJson(Map<String, dynamic> json) =>
+      _$PaidAssetRefFromJson(json);
+}
+
 /// Contract shape `PaidCreative`.
 @freezed
 abstract class PaidCreative with _$PaidCreative {
@@ -2297,11 +2315,14 @@ abstract class PaidCreative with _$PaidCreative {
     /// the Studio piece this ad is; null when none matched
     PieceRef? piece,
 
-    /// post = Social Post link, plan = Studio Ad link, media = same Instagram media, none
+    /// post = Social Post link, plan = Studio Ad link, media = same Instagram media, map = the reviewed evidence map, name = cx-/PC- id in the ad name, creative = same Meta creative as a linked ad, none
     @JsonKey(name: 'matched_by', unknownEnumValue: PieceMatch.unknown)
     required PieceMatch matchedBy,
 
-    /// the piece's picture, else the Meta ad's thumbnail, else null
+    /// the Library file this ad is, only when the ad has no piece; null otherwise
+    PaidAssetRef? asset,
+
+    /// the piece's picture, else the Library file's picture (thumb_source asset), else the Meta ad's thumbnail, else null
     @JsonKey(name: 'thumb_url') String? thumbUrl,
     @JsonKey(name: 'thumb_source', unknownEnumValue: ThumbSource.unknown)
     required ThumbSource thumbSource,

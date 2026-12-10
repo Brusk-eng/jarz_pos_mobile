@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:jarz_pos/src/studio/data/fake/studio_fixtures.g.dart';
 import 'package:jarz_pos/src/studio/data/models/studio_enums.dart';
 import 'package:jarz_pos/src/studio/data/models/studio_models.dart';
+import 'package:jarz_pos/src/studio/features/assets/presentation/asset_screen.dart';
 import 'package:jarz_pos/src/studio/features/paid/state/paid_results_state.dart';
 
 import '../helpers.dart';
@@ -78,6 +79,39 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.byKey(const ValueKey('paid-results')), findsNothing);
     });
+
+    testWidgets(
+      'an ad with no piece but a Library file shows the file and opens it',
+      (tester) async {
+        usePhone(tester, height: 3200);
+        final c = await pumpStudio(tester, role: 'founder');
+        await goTo(tester, c, '/more/paid');
+        final card = find.byKey(const ValueKey('paid-ad-L1'));
+        await tester.ensureVisible(card);
+        // The file's title leads; the ad code stays as the small second line.
+        expect(
+          find.text('T08A · v4 · Message: taste and layers'),
+          findsOneWidget,
+        );
+        expect(find.byKey(const ValueKey('paid-ad-code-L1')), findsOneWidget);
+        expect(find.text('lifetime-only'), findsOneWidget);
+        await tester.tap(card);
+        await tester.pumpAndSettle();
+        final screen = tester.widget<AssetScreen>(find.byType(AssetScreen));
+        expect(screen.assetId, 'AST-0002103');
+      },
+    );
+
+    testWidgets(
+      'an ad with a piece keeps its code as a second line, one with neither has none',
+      (tester) async {
+        usePhone(tester, height: 3200);
+        final c = await pumpStudio(tester, role: 'founder');
+        await goTo(tester, c, '/more/paid');
+        expect(find.byKey(const ValueKey('paid-ad-code-W1')), findsOneWidget);
+        expect(find.byKey(const ValueKey('paid-ad-code-O1')), findsNothing);
+      },
+    );
 
     testWidgets('in Arabic the screen speaks Arabic', (tester) async {
       usePhone(tester, height: 3200);
