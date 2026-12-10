@@ -37,8 +37,8 @@ AppRequirement requirementFromPayload(Map<dynamic, dynamic> p) =>
 
 /// Asks the server whether [buildNumber] of [app] may still run. Never throws:
 /// any non-200, non-map answer, `ok:false` or network error is
-/// [AppRequirement.none] (an old backend that does not know `app` answers an
-/// error, which means "let the user in").
+/// [AppRequirement.none], and so is an answer whose `app` is not [app] (an old
+/// backend ignores `app` and answers with the POS floor: "let the user in").
 Future<AppRequirement> fetchAppRequirement(
   Dio dio, {
   required String app,
@@ -60,6 +60,12 @@ Future<AppRequirement> fetchAppRequirement(
     final payload = body['message'];
     if (payload is! Map) return AppRequirement.none;
     if (payload['ok'] == false) return AppRequirement.none;
+    // Only an answer about THIS app counts. A backend that predates per-app
+    // floors drops the unknown `app` argument and answers with the POS floor
+    // (no `app` key), which would block every Staff/Studio build.
+    if ('${payload['app'] ?? ''}'.trim().toLowerCase() != app) {
+      return AppRequirement.none;
+    }
     return requirementFromPayload(payload);
   } catch (_) {
     return AppRequirement.none;
