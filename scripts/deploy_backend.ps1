@@ -1081,10 +1081,13 @@ foreach ($gitTarget in $gitTargets) {
     # second later. Deliberately not `git clean` — this is a live volume and a broad
     # clean could take out anything else living here. --exclude-standard is correct:
     # ignored files are overwritten by merge without complaint and never block a pull.
+    # --no-renames is required: with rename detection, a release that deletes one empty
+    # __init__.py and adds another (7bee5be: jarz_till_count out, jarz_mobile_app_release
+    # in) pairs them as R100, the added path never shows as A, and the pull aborts on it.
     Invoke-Remote "sudo GIT_SSH_COMMAND='$(Get-GitSshCommand $gitTarget.AppName)' git -c safe.directory=$($gitTarget.AppPath) -C $($gitTarget.AppPath) fetch --quiet $($gitTarget.RemoteName) $($gitTarget.BranchName)" | Out-Null
 
     $splitLines = { param($text) ($text -split "`r?`n") | ForEach-Object { $_.Trim() } | Where-Object { $_ } }
-    $addedPaths = & $splitLines (Invoke-Remote "sudo git -c safe.directory=$($gitTarget.AppPath) -C $($gitTarget.AppPath) diff --diff-filter=A --name-only HEAD $($gitTarget.RemoteHead)" -IgnoreExitCode)
+    $addedPaths = & $splitLines (Invoke-Remote "sudo git -c safe.directory=$($gitTarget.AppPath) -C $($gitTarget.AppPath) diff --no-renames --diff-filter=A --name-only HEAD $($gitTarget.RemoteHead)" -IgnoreExitCode)
     $untrackedPaths = & $splitLines (Invoke-Remote "sudo git -c safe.directory=$($gitTarget.AppPath) -C $($gitTarget.AppPath) ls-files --others --exclude-standard" -IgnoreExitCode)
 
     $collisions = @($addedPaths | Where-Object { $untrackedPaths -contains $_ })
