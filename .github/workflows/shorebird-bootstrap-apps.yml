@@ -23,6 +23,12 @@ on:
         description: Type CREATE to create the Shorebird apps
         required: true
         type: string
+      target:
+        description: Which apps to create (courier ids already exist since run 48611584140)
+        required: true
+        default: staff-studio
+        type: choice
+        options: [staff-studio, courier]
 
 permissions:
   contents: read
@@ -36,7 +42,7 @@ env:
 
 jobs:
   staff-studio:
-    if: inputs.confirm == 'CREATE'
+    if: inputs.confirm == 'CREATE' && inputs.target == 'staff-studio'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     env:
@@ -65,8 +71,16 @@ jobs:
           for f in studioStaging studioProduction; do mkdir -p "android/app/src/$f"; echo "$STUDIO_CFG" | base64 -d > "android/app/src/$f/google-services.json"; done
           for f in staffStaging staffProduction; do mkdir -p "android/app/src/$f"; echo "$STAFF_CFG" | base64 -d > "android/app/src/$f/google-services.json"; done
 
-      - name: Organisations
-        run: shorebird account orgs || true
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+
+      # android/gradlew is not committed; shorebird init needs it to list flavors.
+      - name: Generate the Gradle wrapper
+        run: |
+          flutter pub get
+          flutter build apk --config-only
+          test -x android/gradlew
 
       - name: Add the Studio and Staff flavors to shorebird.yaml
         shell: bash
@@ -89,7 +103,7 @@ jobs:
           path: shorebird.yaml
 
   courier:
-    if: inputs.confirm == 'CREATE'
+    if: inputs.confirm == 'CREATE' && inputs.target == 'courier'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     env:
