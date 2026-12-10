@@ -112,6 +112,11 @@ while read -r run_id run_sha; do
       base_sha="$run_sha"
       base_engine=$(jq -r '.release_engine // ""' "$f")
       base_release_version=$(jq -r '.shorebird_release_version // ""' "$f")
+      # Staging flavors carry versionNameSuffix "-staging" (android/app/build.gradle.kts), so
+      # Shorebird names the release 1.0.0-staging+N while the metadata records 1.0.0+N.
+      if [ "$TARGET_ENV" = staging ] && [ -n "$base_release_version" ] && [[ "$base_release_version" != *-staging+* ]]; then
+        base_release_version="${base_release_version/+/-staging+}"
+      fi
       note "Last released full APK for $TARGET_ENV: run $run_id at ${run_sha:0:8} (engine: ${base_engine:-unknown})."
       break
     fi
