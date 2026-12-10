@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../data/models/studio_models.dart';
 import '../../../data/paging.dart';
 import '../../../shared/hide_stories.dart';
+import '../../../shared/studio_mode.dart';
 import '../data/pieces_repository.dart';
 
 /// The filters of the List view. Stage, owner, format and text go to the
@@ -161,15 +162,20 @@ final pieceListProvider =
 class PieceListNotifier extends PagedNotifier<PieceSummary> {
   PieceFilters _filters = const PieceFilters();
 
+  /// Rejected pieces the same filters would show (from the first page): the
+  /// "Rejected · N" fold under the list.
+  int rejectedCount = 0;
+
   @override
   Future<PagedState<PieceSummary>> build() {
     _filters = ref.watch(pieceFiltersProvider);
     ref.watch(excludeFormatProvider); // read again when Hide stories moves
+    ref.watch(modeParamProvider); // and when Organic / Paid moves
     return super.build();
   }
 
   @override
-  Future<PieceSummaryPage> fetchPage(String? after) async {
+  Future<PieceListPage> fetchPage(String? after) async {
     final f = _filters;
     final page = await ref
         .read(piecesRepositoryProvider)
@@ -194,7 +200,12 @@ class PieceListNotifier extends PagedNotifier<PieceSummary> {
             (f.flavourId == null || p.flavours.any((x) => x.id == f.flavourId)))
           p,
     ];
-    return PieceSummaryPage(items: items, next: page.next);
+    if (after == null) rejectedCount = page.rejectedCount;
+    return PieceListPage(
+      items: items,
+      next: page.next,
+      rejectedCount: page.rejectedCount,
+    );
   }
 }
 

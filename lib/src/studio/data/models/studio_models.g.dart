@@ -373,6 +373,7 @@ const _$PieceStageEnumMap = {
   PieceStage.scheduled: 'Scheduled',
   PieceStage.posted: 'Posted',
   PieceStage.read: 'Read',
+  PieceStage.rejected: 'Rejected',
   PieceStage.unknown: '__unknown__',
 };
 
@@ -449,6 +450,7 @@ _$PieceSummaryImpl _$$PieceSummaryImplFromJson(
     unknownValue: PieceStage.unknown,
   ),
   parked: json['parked'] as String?,
+  rejected: json['rejected'] as String?,
   persona: $enumDecodeNullable(
     _$PersonaEnumMap,
     json['persona'],
@@ -509,6 +511,7 @@ Map<String, dynamic> _$$PieceSummaryImplToJson(_$PieceSummaryImpl instance) =>
       'use': _$PieceUseEnumMap[instance.use],
       'stage': _$PieceStageEnumMap[instance.stage]!,
       'parked': instance.parked,
+      'rejected': instance.rejected,
       'persona': _$PersonaEnumMap[instance.persona],
       'situation': _$SituationEnumMap[instance.situation],
       'layer': _$ContentLayerEnumMap[instance.layer],
@@ -1152,6 +1155,7 @@ _$StudioPieceImpl _$$StudioPieceImplFromJson(
     unknownValue: PieceStage.unknown,
   ),
   parked: json['parked'] as String?,
+  rejected: json['rejected'] as String?,
   persona: $enumDecodeNullable(
     _$PersonaEnumMap,
     json['persona'],
@@ -1222,6 +1226,8 @@ _$StudioPieceImpl _$$StudioPieceImplFromJson(
       ? null
       : PersonRef.fromJson(json['parked_by'] as Map<String, dynamic>),
   parkedAt: json['parked_at'] as String?,
+  rejectedBy: json['rejected_by'] as String?,
+  rejectedAt: json['rejected_at'] as String?,
   created: json['created'] as String,
   versions: (json['versions'] as List<dynamic>)
       .map((e) => PieceVersion.fromJson(e as Map<String, dynamic>))
@@ -1263,6 +1269,7 @@ Map<String, dynamic> _$$StudioPieceImplToJson(_$StudioPieceImpl instance) =>
       'use': _$PieceUseEnumMap[instance.use],
       'stage': _$PieceStageEnumMap[instance.stage]!,
       'parked': instance.parked,
+      'rejected': instance.rejected,
       'persona': _$PersonaEnumMap[instance.persona],
       'situation': _$SituationEnumMap[instance.situation],
       'layer': _$ContentLayerEnumMap[instance.layer],
@@ -1295,6 +1302,8 @@ Map<String, dynamic> _$$StudioPieceImplToJson(_$StudioPieceImpl instance) =>
       'launch': instance.launch?.toJson(),
       'parked_by': instance.parkedBy?.toJson(),
       'parked_at': instance.parkedAt,
+      'rejected_by': instance.rejectedBy,
+      'rejected_at': instance.rejectedAt,
       'created': instance.created,
       'versions': instance.versions.map((e) => e.toJson()).toList(),
       'posts': instance.posts.map((e) => e.toJson()).toList(),
@@ -1449,6 +1458,7 @@ _$PieceBoardImpl _$$PieceBoardImplFromJson(Map<String, dynamic> json) =>
           .toList(),
       total: (json['total'] as num).toInt(),
       parkedCount: (json['parked_count'] as num).toInt(),
+      rejectedCount: (json['rejected_count'] as num?)?.toInt() ?? 0,
     );
 
 Map<String, dynamic> _$$PieceBoardImplToJson(_$PieceBoardImpl instance) =>
@@ -1456,6 +1466,7 @@ Map<String, dynamic> _$$PieceBoardImplToJson(_$PieceBoardImpl instance) =>
       'columns': instance.columns.map((e) => e.toJson()).toList(),
       'total': instance.total,
       'parked_count': instance.parkedCount,
+      'rejected_count': instance.rejectedCount,
     };
 
 _$WeekGroupImpl _$$WeekGroupImplFromJson(Map<String, dynamic> json) =>
@@ -1490,6 +1501,89 @@ Map<String, dynamic> _$$WeekGroupImplToJson(_$WeekGroupImpl instance) =>
       'posts': instance.posts.map((e) => e.toJson()).toList(),
       'tasks': instance.tasks.map((e) => e.toJson()).toList(),
       'shots': instance.shots.map((e) => e.toJson()).toList(),
+    };
+
+_$PieceListPageImpl _$$PieceListPageImplFromJson(Map<String, dynamic> json) =>
+    _$PieceListPageImpl(
+      items: (json['items'] as List<dynamic>)
+          .map((e) => PieceSummary.fromJson(e as Map<String, dynamic>))
+          .toList(),
+      next: json['next'] as String?,
+      rejectedCount: (json['rejected_count'] as num?)?.toInt() ?? 0,
+    );
+
+Map<String, dynamic> _$$PieceListPageImplToJson(_$PieceListPageImpl instance) =>
+    <String, dynamic>{
+      'items': instance.items.map((e) => e.toJson()).toList(),
+      'next': instance.next,
+      'rejected_count': instance.rejectedCount,
+    };
+
+_$PaidViewItemImpl _$$PaidViewItemImplFromJson(Map<String, dynamic> json) =>
+    _$PaidViewItemImpl(
+      piece: PieceSummary.fromJson(json['piece'] as Map<String, dynamic>),
+      verdict: $enumDecodeNullable(
+        _$VerdictLabelEnumMap,
+        json['verdict'],
+        unknownValue: VerdictLabel.unknown,
+      ),
+      ads: (json['ads'] as num).toInt(),
+      figures: json['figures'] == null
+          ? null
+          : PaidFigures.fromJson(json['figures'] as Map<String, dynamic>),
+      outcome: json['outcome'] as String?,
+      lastSpend: json['last_spend'] as String?,
+    );
+
+Map<String, dynamic> _$$PaidViewItemImplToJson(_$PaidViewItemImpl instance) =>
+    <String, dynamic>{
+      'piece': instance.piece.toJson(),
+      'verdict': _$VerdictLabelEnumMap[instance.verdict],
+      'ads': instance.ads,
+      'figures': instance.figures?.toJson(),
+      'outcome': instance.outcome,
+      'last_spend': instance.lastSpend,
+    };
+
+_$PaidViewGroupImpl _$$PaidViewGroupImplFromJson(Map<String, dynamic> json) =>
+    _$PaidViewGroupImpl(
+      count: (json['count'] as num).toInt(),
+      items: (json['items'] as List<dynamic>)
+          .map((e) => PaidViewItem.fromJson(e as Map<String, dynamic>))
+          .toList(),
+    );
+
+Map<String, dynamic> _$$PaidViewGroupImplToJson(_$PaidViewGroupImpl instance) =>
+    <String, dynamic>{
+      'count': instance.count,
+      'items': instance.items.map((e) => e.toJson()).toList(),
+    };
+
+_$PaidViewImpl _$$PaidViewImplFromJson(
+  Map<String, dynamic> json,
+) => _$PaidViewImpl(
+  since: json['since'] as String,
+  weekStart: json['week_start'] as String,
+  until: json['until'] as String,
+  excludeFormat: (json['exclude_format'] as List<dynamic>)
+      .map((e) => e as String)
+      .toList(),
+  ready: PaidViewGroup.fromJson(json['ready'] as Map<String, dynamic>),
+  inAds: PaidViewGroup.fromJson(json['in_ads'] as Map<String, dynamic>),
+  ranBefore: PaidViewGroup.fromJson(json['ran_before'] as Map<String, dynamic>),
+  needsFix: PaidViewGroup.fromJson(json['needs_fix'] as Map<String, dynamic>),
+);
+
+Map<String, dynamic> _$$PaidViewImplToJson(_$PaidViewImpl instance) =>
+    <String, dynamic>{
+      'since': instance.since,
+      'week_start': instance.weekStart,
+      'until': instance.until,
+      'exclude_format': instance.excludeFormat,
+      'ready': instance.ready.toJson(),
+      'in_ads': instance.inAds.toJson(),
+      'ran_before': instance.ranBefore.toJson(),
+      'needs_fix': instance.needsFix.toJson(),
     };
 
 _$ReadyPiecesImpl _$$ReadyPiecesImplFromJson(Map<String, dynamic> json) =>
@@ -5299,22 +5393,6 @@ _$PieceResultPageImpl _$$PieceResultPageImplFromJson(
 
 Map<String, dynamic> _$$PieceResultPageImplToJson(
   _$PieceResultPageImpl instance,
-) => <String, dynamic>{
-  'items': instance.items.map((e) => e.toJson()).toList(),
-  'next': instance.next,
-};
-
-_$PieceSummaryPageImpl _$$PieceSummaryPageImplFromJson(
-  Map<String, dynamic> json,
-) => _$PieceSummaryPageImpl(
-  items: (json['items'] as List<dynamic>)
-      .map((e) => PieceSummary.fromJson(e as Map<String, dynamic>))
-      .toList(),
-  next: json['next'] as String?,
-);
-
-Map<String, dynamic> _$$PieceSummaryPageImplToJson(
-  _$PieceSummaryPageImpl instance,
 ) => <String, dynamic>{
   'items': instance.items.map((e) => e.toJson()).toList(),
   'next': instance.next,

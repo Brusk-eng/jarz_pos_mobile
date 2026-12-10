@@ -8,6 +8,7 @@ import '../../../data/models/studio_models.dart';
 import '../../../shared/layout/studio_layout.dart';
 import '../../../shared/media/studio_network_image.dart';
 import '../../../shared/studio_async_view.dart';
+import '../../../shared/studio_mode.dart';
 import '../../../shared/studio_tr.dart';
 import '../../../shared/view_edit_scaffold.dart';
 import '../../shell/more_common.dart';
@@ -78,6 +79,7 @@ class PaidResultsScreen extends ConsumerWidget {
               key: const ValueKey('paid-results'),
               padding: const EdgeInsets.only(bottom: StudioSpacing.xxl),
               children: [
+                const _OpenPaidPieces(),
                 const _PeriodSwitch(),
                 _Totals(r: r),
                 if (r.campaigns.isEmpty)
@@ -96,6 +98,40 @@ class PaidResultsScreen extends ConsumerWidget {
               ],
             ),
           ),
+        ),
+      ),
+    );
+  }
+}
+
+/// "Creatives for ads": switches this device to the Paid mode and opens the
+/// Pieces tab on its paid view (the other half of the link the paid view has
+/// back to these results). Only the founder and the lead have the mode.
+class _OpenPaidPieces extends ConsumerWidget {
+  const _OpenPaidPieces();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    if (!ref.watch(canUseModeProvider)) return const SizedBox.shrink();
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(
+        StudioSpacing.gutter,
+        StudioSpacing.sm,
+        StudioSpacing.gutter,
+        0,
+      ),
+      child: Align(
+        alignment: AlignmentDirectional.centerStart,
+        child: TextButton.icon(
+          key: const ValueKey('paid-open-pieces-view'),
+          icon: const Icon(Icons.view_carousel_outlined, size: 18),
+          label: Text(context.tr('Creatives for ads', 'الكريتيف للإعلانات')),
+          onPressed: () async {
+            await ref
+                .read(studioModeChoiceProvider.notifier)
+                .set(ContentMode.paid);
+            if (context.mounted) context.go('/pieces');
+          },
         ),
       ),
     );

@@ -42,6 +42,11 @@ extension MeProfileX on MeProfile {
   /// A new link for the public prep page is the founder's.
   bool get canRegeneratePrep => isFounder;
 
+  /// The Organic / Paid switch (contract 1.13: `pieces.paid_view` is for the
+  /// founder and the lead; creators and the story lead never see it).
+  bool get canSwitchMode =>
+      primaryRole == StudioRole.founder || primaryRole == StudioRole.lead;
+
   /// `assets.create`: every Studio role.
   bool get canAddAssets => hasStudioAccess;
 }

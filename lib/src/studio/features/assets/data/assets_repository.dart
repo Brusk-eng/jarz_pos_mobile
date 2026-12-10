@@ -4,11 +4,15 @@ import '../../../core/network/studio_api.dart';
 import '../../../data/models/studio_models.dart';
 import '../../../data/paging.dart';
 import '../../../shared/hide_stories.dart';
+import '../../../shared/studio_mode.dart';
 
 /// Raw material and consent (group `assets`), plus uploads (group `media`).
 class AssetsRepository {
-  AssetsRepository(this._api, {this.excludeFormat});
+  AssetsRepository(this._api, {this.excludeFormat, this.mode});
   final StudioApi _api;
+
+  /// `paid` while the Paid mode is on (founder and lead); otherwise null.
+  final String? mode;
 
   /// `story` while Hide stories is on: the Library leaves Story frame and
   /// Story photo files out.
@@ -25,8 +29,11 @@ class AssetsRepository {
     String? excludeKind,
     String? excludeStatus,
     bool? used,
+    bool? notInPiece,
   }) => _api.assetsList(
     excludeFormat: excludeFormat,
+    mode: mode,
+    notInPiece: notInPiece,
     excludeKind: excludeKind,
     excludeStatus: excludeStatus,
     used: used,
@@ -155,6 +162,8 @@ final assetsRepositoryProvider = Provider<AssetsRepository>(
   (ref) => AssetsRepository(
     ref.watch(studioApiProvider),
     excludeFormat: ref.watch(excludeFormatProvider),
+    // Only Paid changes what the Library lists; Organic sends nothing.
+    mode: ref.watch(assetsModeProvider),
   ),
 );
 

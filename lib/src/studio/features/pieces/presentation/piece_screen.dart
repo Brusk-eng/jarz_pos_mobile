@@ -23,6 +23,7 @@ import '../../calendar/state/cairo_format.dart';
 import '../../calendar/state/cairo_time.dart';
 import '../data/pieces_repository.dart';
 import '../pieces_strings.dart';
+import '../state/piece_filters.dart';
 import 'add_version_screen.dart';
 import 'piece_edit_screen.dart';
 import 'piece_widgets.dart';
@@ -160,6 +161,56 @@ class _PieceScreenState extends ConsumerState<PieceScreen> {
     );
   }
 
+  /// Rejecting or bringing a piece back moves it between the lists and the
+  /// Rejected fold: every list reads again.
+  void _refreshLists() {
+    ref.invalidate(pieceBoardProvider);
+    ref.invalidate(parkedPiecesProvider);
+    ref.invalidate(rejectedPiecesProvider);
+    ref.invalidate(pieceListProvider);
+    ref.invalidate(readyViewProvider);
+    ref.invalidate(thisWeekProvider);
+  }
+
+  Future<void> _reject(StudioPiece piece) async {
+    final s = PiecesStrings.of(context);
+    final reason = await askText(
+      context,
+      title: s.rejectTitle,
+      explain: s.rejectExplain,
+      label: s.reasonLabel,
+      requiredMessage: s.reasonNeeded,
+      confirmLabel: s.reject,
+      cancelLabel: s.cancel,
+    );
+    if (reason == null) return;
+    await _run(
+      () => _notifier.reject(reason, requestId: const Uuid().v4()),
+      done: s.rejectedDone,
+    );
+    // The board, the list and the folds read again without it.
+    _refreshLists();
+  }
+
+  Future<void> _unreject(StudioPiece piece) async {
+    final s = PiecesStrings.of(context);
+    final reason = await askText(
+      context,
+      title: s.unrejectTitle,
+      explain: s.unrejectExplain,
+      label: s.reasonLabel,
+      requiredMessage: s.reasonNeeded,
+      confirmLabel: s.unreject,
+      cancelLabel: s.cancel,
+    );
+    if (reason == null) return;
+    await _run(
+      () => _notifier.unreject(reason, requestId: const Uuid().v4()),
+      done: s.unrejectedDone,
+    );
+    _refreshLists();
+  }
+
   @override
   Widget build(BuildContext context) {
     final t = StudioStrings.of(context);
@@ -198,6 +249,8 @@ class _PieceScreenState extends ConsumerState<PieceScreen> {
                 onMove: (m) => _move(p, m),
                 onPark: () => _park(p),
                 onUnpark: _unpark,
+                onReject: () => _reject(p),
+                onUnreject: () => _unreject(p),
               ),
               _Labels(piece: p),
               _ScriptBlock(piece: p),
@@ -279,6 +332,11 @@ class _Header extends StatelessWidget {
             ),
           ],
         ),
+        if (piece.stage == PieceStage.rejected)
+          Padding(
+            padding: const EdgeInsets.only(top: StudioSpacing.md),
+            child: _RejectedBanner(piece: piece),
+          ),
         if (piece.parked != null)
           Padding(
             padding: const EdgeInsets.only(top: StudioSpacing.md),
@@ -304,6 +362,57 @@ class _Header extends StatelessWidget {
   }
 }
 
+/// The terminal "Rejected" banner: the reason, who and when. Nothing on the
+/// piece can be changed from here; only the founder's Un-reject (in the next
+/// card) brings it back.
+class _RejectedBanner extends StatelessWidget {
+  const _RejectedBanner({required this.piece});
+  final StudioPiece piece;
+
+  @override
+  Widget build(BuildContext context) {
+    final s = PiecesStrings.of(context);
+    final ar = isArabic(context);
+    final textTheme = Theme.of(context).textTheme;
+    final who = piece.rejectedBy;
+    final when = CairoFormat.stamp(piece.rejectedAt, ar);
+    return Container(
+      key: const ValueKey('rejected-banner'),
+      padding: const EdgeInsets.all(StudioSpacing.md),
+      decoration: BoxDecoration(
+        color: const Color(0xFFF3F1F4),
+        borderRadius: BorderRadius.circular(StudioRadii.md),
+        border: Border.all(color: StudioColors.border),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Icon(Icons.block, color: StudioColors.plumMuted),
+          const SizedBox(width: StudioSpacing.sm),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(s.rejectedBanner, style: textTheme.titleSmall),
+                if (piece.rejected != null && piece.rejected!.isNotEmpty)
+                  Text(piece.rejected!, key: const ValueKey('rejected-reason')),
+                if (who != null || when.isNotEmpty)
+                  Text(
+                    s.rejectedBy(who ?? '', when),
+                    key: const ValueKey('rejected-by'),
+                    style: textTheme.bodySmall,
+                  ),
+                const SizedBox(height: StudioSpacing.xs),
+                Text(s.rejectedTerminal, style: textTheme.bodySmall),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
 String? _slotDay(String? iso, bool ar) {
   final day = CairoTime.parse(iso);
   return day == null ? null : CairoFormat.dayMonth(day, ar);
@@ -316,6 +425,8 @@ class _NextCard extends StatelessWidget {
     required this.onMove,
     required this.onPark,
     required this.onUnpark,
+    required this.onReject,
+    required this.onUnreject,
   });
 
   final StudioPiece piece;
@@ -323,6 +434,8 @@ class _NextCard extends StatelessWidget {
   final ValueChanged<Move> onMove;
   final VoidCallback onPark;
   final VoidCallback onUnpark;
+  final VoidCallback onReject;
+  final VoidCallback onUnreject;
 
   @override
   Widget build(BuildContext context) {
@@ -433,6 +546,30 @@ class _NextCard extends StatelessWidget {
                           ],
                         ],
                       ),
+              ),
+            if (piece.actions.contains('reject') ||
+                piece.actions.contains('unreject'))
+              Padding(
+                padding: const EdgeInsets.only(top: StudioSpacing.md),
+                child: Wrap(
+                  spacing: StudioSpacing.sm,
+                  children: [
+                    if (piece.actions.contains('reject'))
+                      OutlinedButton.icon(
+                        key: const ValueKey('reject'),
+                        icon: const Icon(Icons.block),
+                        onPressed: busy ? null : onReject,
+                        label: Text(s.reject),
+                      ),
+                    if (piece.actions.contains('unreject'))
+                      OutlinedButton.icon(
+                        key: const ValueKey('unreject'),
+                        icon: const Icon(Icons.undo),
+                        onPressed: busy ? null : onUnreject,
+                        label: Text(s.unreject),
+                      ),
+                  ],
+                ),
               ),
             if (piece.actions.contains('park') ||
                 piece.actions.contains('unpark'))

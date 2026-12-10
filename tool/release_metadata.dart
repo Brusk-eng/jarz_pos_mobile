@@ -12,23 +12,39 @@ void main(List<String> args) {
   final repoRoot = _repoRoot();
   final channel = _normalizeChannel(_requiredOption(options, 'channel'));
   final versionInfo = _readPubspecVersion(repoRoot);
-  final sourceSha = _optionOrGit(
-    options,
-    'sha',
-    repoRoot,
-    ['rev-parse', 'HEAD'],
-  );
+  final sourceSha = _optionOrGit(options, 'sha', repoRoot, [
+    'rev-parse',
+    'HEAD',
+  ]);
   final sourceBranch = _resolveBranch(options, repoRoot);
-  final actor = _optionOrEnv(options, 'actor', 'GITHUB_ACTOR', fallback: 'local');
-  final event = _optionOrEnv(options, 'event', 'GITHUB_EVENT_NAME', fallback: 'local');
+  final actor = _optionOrEnv(
+    options,
+    'actor',
+    'GITHUB_ACTOR',
+    fallback: 'local',
+  );
+  final event = _optionOrEnv(
+    options,
+    'event',
+    'GITHUB_EVENT_NAME',
+    fallback: 'local',
+  );
   final runId = _optionOrEnv(options, 'run-id', 'GITHUB_RUN_ID');
   final runNumber = _optionOrEnv(options, 'run-number', 'GITHUB_RUN_NUMBER');
   final runAttempt = _optionOrEnv(options, 'run-attempt', 'GITHUB_RUN_ATTEMPT');
   final releaseNotesInput = options['release-notes'];
   final generatedAtUtc = DateTime.now().toUtc().toIso8601String();
   final shortSha = sourceSha.substring(0, 7);
-  final buildNumber = _resolveBuildNumber(repoRoot, sourceSha, versionInfo.buildNumber);
-  final buildNumberSource = _resolveBuildNumberSource(repoRoot, sourceSha, versionInfo.buildNumber);
+  final buildNumber = _resolveBuildNumber(
+    repoRoot,
+    sourceSha,
+    versionInfo.buildNumber,
+  );
+  final buildNumberSource = _resolveBuildNumberSource(
+    repoRoot,
+    sourceSha,
+    versionInfo.buildNumber,
+  );
   final environment = channel == 'staging' ? 'staging' : 'prod';
   final version = '${versionInfo.buildName}+$buildNumber';
   final artifactName = 'jarz-pos-$channel-v$version-$shortSha.apk';
@@ -83,7 +99,9 @@ void main(List<String> args) {
   if (manifestFile != null && manifestFile.isNotEmpty) {
     File(manifestFile)
       ..createSync(recursive: true)
-      ..writeAsStringSync('${const JsonEncoder.withIndent('  ').convert(metadata)}\n');
+      ..writeAsStringSync(
+        '${const JsonEncoder.withIndent('  ').convert(metadata)}\n',
+      );
   }
 
   final format = options['format'] ?? 'env';
@@ -109,7 +127,8 @@ void main(List<String> args) {
   }
 }
 
-const _usage = '''Usage: dart run tool/release_metadata.dart --channel <staging|production> [options]
+const _usage =
+    '''Usage: dart run tool/release_metadata.dart --channel <staging|production> [options]
 
 Options:
   --channel <value>             Required release channel.
@@ -174,8 +193,10 @@ String _normalizeChannel(String input) {
 
 _PubspecVersion _readPubspecVersion(Directory repoRoot) {
   final pubspec = File('${repoRoot.path}${Platform.pathSeparator}pubspec.yaml');
-  final match = RegExp(r'^version:\s*([^\s+]+)(?:\+(\d+))?\s*$', multiLine: true)
-      .firstMatch(pubspec.readAsStringSync());
+  final match = RegExp(
+    r'^version:\s*([^\s+]+)(?:\+(\d+))?\s*$',
+    multiLine: true,
+  ).firstMatch(pubspec.readAsStringSync());
   if (match == null) {
     throw StateError('Unable to read version from pubspec.yaml');
   }
@@ -191,11 +212,10 @@ String _resolveBranch(Map<String, String> options, Directory repoRoot) {
     return branch;
   }
 
-  final currentBranch = _runGit(
-    repoRoot,
-    ['branch', '--show-current'],
-    allowFailure: true,
-  );
+  final currentBranch = _runGit(repoRoot, [
+    'branch',
+    '--show-current',
+  ], allowFailure: true);
   if (currentBranch.isNotEmpty) {
     return currentBranch;
   }
@@ -234,12 +254,17 @@ String? _optionOrEnv(
   return fallback;
 }
 
-String _resolveBuildNumber(Directory repoRoot, String sourceSha, String? fallback) {
-  final gitCount = _runGit(
-    repoRoot,
-    ['rev-list', '--count', '--first-parent', sourceSha],
-    allowFailure: true,
-  );
+String _resolveBuildNumber(
+  Directory repoRoot,
+  String sourceSha,
+  String? fallback,
+) {
+  final gitCount = _runGit(repoRoot, [
+    'rev-list',
+    '--count',
+    '--first-parent',
+    sourceSha,
+  ], allowFailure: true);
   if (_isPositiveInteger(gitCount)) {
     return gitCount;
   }
@@ -249,12 +274,17 @@ String _resolveBuildNumber(Directory repoRoot, String sourceSha, String? fallbac
   throw StateError('Unable to resolve a numeric build number.');
 }
 
-String _resolveBuildNumberSource(Directory repoRoot, String sourceSha, String? fallback) {
-  final gitCount = _runGit(
-    repoRoot,
-    ['rev-list', '--count', '--first-parent', sourceSha],
-    allowFailure: true,
-  );
+String _resolveBuildNumberSource(
+  Directory repoRoot,
+  String sourceSha,
+  String? fallback,
+) {
+  final gitCount = _runGit(repoRoot, [
+    'rev-list',
+    '--count',
+    '--first-parent',
+    sourceSha,
+  ], allowFailure: true);
   if (_isPositiveInteger(gitCount)) {
     return 'git rev-list --count --first-parent $sourceSha';
   }
@@ -290,7 +320,12 @@ String _runGit(
     if (allowFailure) {
       return '';
     }
-    throw ProcessException('git', args, result.stderr.toString(), result.exitCode);
+    throw ProcessException(
+      'git',
+      args,
+      result.stderr.toString(),
+      result.exitCode,
+    );
   }
   return result.stdout.toString().trim();
 }

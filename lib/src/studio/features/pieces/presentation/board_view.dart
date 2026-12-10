@@ -27,7 +27,7 @@ const double _foldedColumnWidth = 64;
 /// The fold key of a board column: Posted and Read fold on their own.
 String _foldKey(_BoardPage p) => 'board.${p.keyName}';
 
-bool _foldable(_BoardPage p) => isPostedStage(p.stage);
+bool _foldable(_BoardPage p) => isPostedStage(p.stage) || p.isRejected;
 
 /// One entry of the board: a stage, or the Parked shelf at the end.
 class _BoardPage {
@@ -38,6 +38,7 @@ class _BoardPage {
     required this.items,
     this.stage,
     this.next,
+    this.loading = false,
   });
 
   final String keyName;
@@ -46,6 +47,11 @@ class _BoardPage {
   final List<PieceSummary> items;
   final PieceStage? stage;
   final String? next;
+
+  /// The page's pieces are still being read (the Rejected fold, once open).
+  final bool loading;
+
+  bool get isRejected => stage == PieceStage.rejected;
 }
 
 /// The Board view: one column per stage with its count, then a Parked shelf.
@@ -77,11 +83,19 @@ class _PiecesBoardViewState extends ConsumerState<PiecesBoardView> {
     final expanded = ref.watch(expandedGroupsProvider);
     bool folded(_BoardPage p) =>
         _foldable(p) && !expanded.contains(_foldKey(p));
+    // The Rejected fold loads its pieces only once it is open.
+    final rejectedOpen = expanded.contains('board.rejected');
+    final rejectedPage = rejectedOpen
+        ? ref.watch(rejectedPiecesProvider)
+        : null;
 
     return StudioAsyncView<PieceBoard>(
       value: board,
       onRetry: () => ref.invalidate(pieceBoardProvider),
-      isEmpty: (b) => b.total == 0 && (parked.valueOrNull?.isEmpty ?? true),
+      isEmpty: (b) =>
+          b.total == 0 &&
+          b.rejectedCount == 0 &&
+          (parked.valueOrNull?.isEmpty ?? true),
       empty: StudioEmptyConfig(
         purpose: copy.purpose,
         firstStep: copy.firstStep,
@@ -104,6 +118,18 @@ class _PiecesBoardViewState extends ConsumerState<PiecesBoardView> {
             count: parkedItems.length,
             items: parkedItems,
           ),
+          // Rejected pieces are not a stage column: a folded group at the end,
+          // hidden when there is none.
+          if (b.rejectedCount > 0)
+            _BoardPage(
+              keyName: 'rejected',
+              label: s.rejectedLabel,
+              count: b.rejectedCount,
+              items: rejectedPage?.valueOrNull?.items ?? const [],
+              stage: PieceStage.rejected,
+              next: rejectedPage?.valueOrNull?.next,
+              loading: rejectedPage?.isLoading ?? false,
+            ),
         ];
         return LayoutBuilder(
           builder: (context, box) {
@@ -368,7 +394,9 @@ class _BoardColumnState extends ConsumerState<_BoardColumn> {
                   ),
           ),
         Expanded(
-          child: shown.isEmpty
+          child: shown.isEmpty && p.loading
+              ? const Center(child: CircularProgressIndicator())
+              : shown.isEmpty
               ? Center(
                   child: Text(
                     s.emptyColumn,
@@ -397,6 +425,7 @@ class _BoardColumnState extends ConsumerState<_BoardColumn> {
                     for (final piece in shown)
                       PieceCard(
                         piece: piece,
+                        dimmed: p.isRejected,
                         onTap: () => context.push('/pieces/${piece.id}'),
                       ),
                     if (_cursor != null)

@@ -26,6 +26,7 @@ mixin StudioApiPieces on StudioApiCore {
     bool? needsVerdict,
     String? sort,
     String? excludeFormat,
+    String? mode,
   }) async {
     final d = await call(
       'jarz_social.api.studio.pieces.board',
@@ -47,6 +48,7 @@ mixin StudioApiPieces on StudioApiCore {
         if (needsVerdict != null) 'needs_verdict': needsVerdict,
         if (sort != null) 'sort': sort,
         if (excludeFormat != null) 'exclude_format': excludeFormat,
+        if (mode != null) 'mode': mode,
       },
       get: true,
     );
@@ -54,7 +56,7 @@ mixin StudioApiPieces on StudioApiCore {
   }
 
   /// `pieces.list` (GET).
-  Future<PieceSummaryPage> piecesList({
+  Future<PieceListPage> piecesList({
     String? stage,
     String? assignee,
     String? format,
@@ -72,6 +74,7 @@ mixin StudioApiPieces on StudioApiCore {
     int? limit,
     String? after,
     String? excludeFormat,
+    String? mode,
   }) async {
     final d = await call(
       'jarz_social.api.studio.pieces.list',
@@ -93,22 +96,25 @@ mixin StudioApiPieces on StudioApiCore {
         if (limit != null) 'limit': limit,
         if (after != null) 'after': after,
         if (excludeFormat != null) 'exclude_format': excludeFormat,
+        if (mode != null) 'mode': mode,
       },
       get: true,
     );
-    return PieceSummaryPage.fromJson(Map<String, dynamic>.from(d as Map));
+    return PieceListPage.fromJson(Map<String, dynamic>.from(d as Map));
   }
 
   /// `pieces.this_week` (GET).
   Future<ThisWeek> piecesThisWeek({
     String? weekStart,
     String? excludeFormat,
+    String? mode,
   }) async {
     final d = await call(
       'jarz_social.api.studio.pieces.this_week',
       params: {
         if (weekStart != null) 'week_start': weekStart,
         if (excludeFormat != null) 'exclude_format': excludeFormat,
+        if (mode != null) 'mode': mode,
       },
       get: true,
     );
@@ -119,12 +125,14 @@ mixin StudioApiPieces on StudioApiCore {
   Future<ReadyView> piecesReady({
     String? excludeFormat,
     bool? countsOnly,
+    String? mode,
   }) async {
     final d = await call(
       'jarz_social.api.studio.pieces.ready',
       params: {
         if (excludeFormat != null) 'exclude_format': excludeFormat,
         if (countsOnly != null) 'counts_only': countsOnly,
+        if (mode != null) 'mode': mode,
       },
       get: true,
     );
@@ -253,6 +261,50 @@ mixin StudioApiPieces on StudioApiCore {
       params: {'piece_id': pieceId, 'request_id': requestId ?? newRequestId()},
     );
     return StudioPiece.fromJson(Map<String, dynamic>.from(d as Map));
+  }
+
+  /// `pieces.reject` (POST).
+  Future<StudioPiece> piecesReject({
+    required String pieceId,
+    required String reason,
+    String? requestId,
+  }) async {
+    final d = await call(
+      'jarz_social.api.studio.pieces.reject',
+      params: {
+        'piece_id': pieceId,
+        'reason': reason,
+        'request_id': requestId ?? newRequestId(),
+      },
+    );
+    return StudioPiece.fromJson(Map<String, dynamic>.from(d as Map));
+  }
+
+  /// `pieces.unreject` (POST).
+  Future<StudioPiece> piecesUnreject({
+    required String pieceId,
+    required String reason,
+    String? requestId,
+  }) async {
+    final d = await call(
+      'jarz_social.api.studio.pieces.unreject',
+      params: {
+        'piece_id': pieceId,
+        'reason': reason,
+        'request_id': requestId ?? newRequestId(),
+      },
+    );
+    return StudioPiece.fromJson(Map<String, dynamic>.from(d as Map));
+  }
+
+  /// `pieces.paid_view` (GET).
+  Future<PaidView> piecesPaidView({String? excludeFormat}) async {
+    final d = await call(
+      'jarz_social.api.studio.pieces.paid_view',
+      params: {if (excludeFormat != null) 'exclude_format': excludeFormat},
+      get: true,
+    );
+    return PaidView.fromJson(Map<String, dynamic>.from(d as Map));
   }
 
   /// `pieces.move` (POST).
