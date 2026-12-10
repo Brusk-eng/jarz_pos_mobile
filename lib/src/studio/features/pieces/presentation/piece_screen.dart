@@ -21,6 +21,7 @@ import '../../../shared/view_edit_scaffold.dart';
 import '../../calendar/presentation/calendar_widgets.dart';
 import '../../calendar/state/cairo_format.dart';
 import '../../calendar/state/cairo_time.dart';
+import '../../review/presentation/review_helpers.dart' show versionMedia;
 import '../data/pieces_repository.dart';
 import '../pieces_strings.dart';
 import '../state/piece_filters.dart';
@@ -243,6 +244,7 @@ class _PieceScreenState extends ConsumerState<PieceScreen> {
             padding: const EdgeInsets.all(StudioSpacing.gutter),
             children: [
               _Header(piece: p),
+              if (p.stage == PieceStage.inReview) _ReviewStrip(piece: p),
               _NextCard(
                 piece: p,
                 busy: _busy,
@@ -294,12 +296,7 @@ class _Header extends StatelessWidget {
         Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            StudioThumb(
-              media: piece.picture ?? piece.currentVersion?.thumb,
-              width: 72,
-              height: 90,
-              radius: BorderRadius.circular(StudioRadii.sm),
-            ),
+            _HeaderThumb(piece: piece),
             const SizedBox(width: StudioSpacing.md),
             Expanded(
               child: Column(
@@ -358,6 +355,141 @@ class _Header extends StatelessWidget {
             ),
           ),
       ],
+    );
+  }
+}
+
+/// The version whose media the piece shows: the current one, else the newest.
+PieceVersion? _shownVersion(StudioPiece piece) {
+  if (piece.versions.isEmpty) return null;
+  for (final v in piece.versions) {
+    if (v.isCurrent) return v;
+  }
+  return piece.versions.reduce((a, b) => a.versionNo >= b.versionNo ? a : b);
+}
+
+/// Everything to open full screen from the piece: the shown version's files
+/// or frames in order, else the piece's own picture.
+List<StudioMedia> _pieceMedia(StudioPiece piece) {
+  final v = _shownVersion(piece);
+  final media = v == null ? const <StudioMedia>[] : versionMedia(v);
+  if (media.isNotEmpty) return media;
+  final own = piece.picture ?? piece.currentVersion?.thumb;
+  return own == null ? const [] : [own];
+}
+
+/// The header picture. Tapping it opens every file of the shown version in the
+/// full-screen viewer, so a carousel is one tap away.
+class _HeaderThumb extends StatelessWidget {
+  const _HeaderThumb({required this.piece});
+  final StudioPiece piece;
+
+  @override
+  Widget build(BuildContext context) {
+    final s = PiecesStrings.of(context);
+    final all = _pieceMedia(piece);
+    final canOpen = all.isNotEmpty;
+    final radius = BorderRadius.circular(StudioRadii.sm);
+    return Semantics(
+      button: canOpen,
+      label: canOpen ? s.openMedia : null,
+      child: InkWell(
+        key: const ValueKey('piece-thumb'),
+        borderRadius: radius,
+        onTap: canOpen
+            ? () => openStudioMediaViewer(context, items: all)
+            : null,
+        child: Stack(
+          children: [
+            StudioThumb(
+              media: piece.picture ?? piece.currentVersion?.thumb,
+              width: 72,
+              height: 90,
+              radius: radius,
+            ),
+            if (all.length > 1)
+              PositionedDirectional(
+                top: 4,
+                end: 4,
+                child: Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 5,
+                    vertical: 1,
+                  ),
+                  decoration: BoxDecoration(
+                    color: const Color(0xB3000000),
+                    borderRadius: BorderRadius.circular(StudioRadii.pill),
+                  ),
+                  child: Text(
+                    '${all.length}',
+                    semanticsLabel: s.mediaCount(all.length),
+                    style: const TextStyle(color: Colors.white, fontSize: 11),
+                  ),
+                ),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// While a piece is In review: the files being reviewed, in order, right under
+/// the header. Each opens the full-screen viewer at that file.
+class _ReviewStrip extends StatelessWidget {
+  const _ReviewStrip({required this.piece});
+  final StudioPiece piece;
+
+  @override
+  Widget build(BuildContext context) {
+    final v = _shownVersion(piece);
+    final media = v == null ? const <StudioMedia>[] : versionMedia(v);
+    if (media.isEmpty) return const SizedBox.shrink();
+    final s = PiecesStrings.of(context);
+    return Padding(
+      padding: const EdgeInsets.only(top: StudioSpacing.md),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            s.reviewMediaTitle,
+            style: Theme.of(context).textTheme.titleSmall,
+          ),
+          const SizedBox(height: StudioSpacing.sm),
+          SizedBox(
+            height: 150,
+            child: ListView.separated(
+              key: const ValueKey('review-strip'),
+              scrollDirection: Axis.horizontal,
+              itemCount: media.length,
+              separatorBuilder: (_, _) =>
+                  const SizedBox(width: StudioSpacing.sm),
+              itemBuilder: (context, i) {
+                final radius = BorderRadius.circular(StudioRadii.sm);
+                return Semantics(
+                  button: true,
+                  label: s.openSlide(i + 1),
+                  child: InkWell(
+                    key: ValueKey('review-slide-$i'),
+                    borderRadius: radius,
+                    onTap: () => openStudioMediaViewer(
+                      context,
+                      items: media,
+                      initialIndex: i,
+                    ),
+                    child: StudioThumb(
+                      media: media[i],
+                      width: 120,
+                      height: 150,
+                      radius: radius,
+                    ),
+                  ),
+                );
+              },
+            ),
+          ),
+        ],
+      ),
     );
   }
 }

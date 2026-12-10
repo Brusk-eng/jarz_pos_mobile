@@ -250,6 +250,10 @@ class PiecesStrings {
   String get noHistory => tr('No changes yet.', 'مفيش تغييرات لسه.');
   String versionNo(int n) => tr('Version $n', 'نسخة $n');
   String get currentVersion => tr('Current', 'الحالية');
+  String get openMedia => tr('Open full screen', 'افتح على الشاشة كلها');
+  String get reviewMediaTitle => tr('What you are reviewing', 'اللي هتراجعه');
+  String mediaCount(int n) => tr('$n files', '$n ملفات');
+  String openSlide(int n) => tr('Open slide $n', 'افتح الصورة $n');
   String get openShoot => tr('Open the shoot', 'افتح التصوير');
   String get arabicLine => tr('Arabic', 'عربي');
   String get englishLine => tr('English', 'إنجليزي');

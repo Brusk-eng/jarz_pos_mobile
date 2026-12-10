@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:jarz_pos/src/studio/data/fake/fake_studio_api.dart';
 import 'package:jarz_pos/src/studio/data/fake/studio_fixtures.g.dart';
+import 'package:jarz_pos/src/studio/shared/media/studio_media_viewer.dart';
 
 import 'harness.dart';
 
@@ -163,6 +164,59 @@ void main() {
       await tester.tap(find.byKey(const ValueKey('post-tile-SP-2026-00218')));
       await tester.pumpAndSettle();
       expect(locationOf(h), '/calendar/post/SP-2026-00218');
+    });
+
+    testWidgets('the header picture opens every file of the current version', (
+      tester,
+    ) async {
+      final current = (_pieceJson()['versions'] as List).cast<Map>().firstWhere(
+        (v) => v['is_current'] == true,
+      );
+      final count = (current['files'] as List).length;
+      expect(count, greaterThanOrEqualTo(2));
+      await pumpFeature(tester, location: _id, height: 3500);
+      final thumb = find.byKey(const ValueKey('piece-thumb'));
+      final sem = tester.widget<Semantics>(
+        find.ancestor(of: thumb, matching: find.byType(Semantics)).first,
+      );
+      expect(sem.properties.label, 'Open full screen');
+      expect(sem.properties.button, isTrue);
+      await tester.tap(thumb);
+      await tester.pumpAndSettle();
+      final viewer = tester.widget<StudioMediaViewer>(
+        find.byType(StudioMediaViewer),
+      );
+      expect(viewer.items, hasLength(count));
+      expect(viewer.initialIndex, 0);
+    });
+
+    testWidgets('in review: the strip shows the files and opens at the one '
+        'tapped', (tester) async {
+      await pumpFeature(tester, location: _id, height: 3500);
+      expect(find.byKey(const ValueKey('review-strip')), findsOneWidget);
+      // Above the next-step card, so no scrolling is needed.
+      final strip = tester.getTopLeft(
+        find.byKey(const ValueKey('review-strip')),
+      );
+      final next = tester.getTopLeft(find.byKey(const ValueKey('next-card')));
+      expect(strip.dy, lessThan(next.dy));
+      await tester.tap(find.byKey(const ValueKey('review-slide-1')));
+      await tester.pumpAndSettle();
+      final viewer = tester.widget<StudioMediaViewer>(
+        find.byType(StudioMediaViewer),
+      );
+      expect(viewer.initialIndex, 1);
+    });
+
+    testWidgets('no review strip outside In review', (tester) async {
+      await pumpFeature(
+        tester,
+        location: _id,
+        height: 3500,
+        fixtures: patchedFixtures(_piece((j) => j['stage'] = 'Approved')),
+      );
+      expect(find.byKey(const ValueKey('review-strip')), findsNothing);
+      expect(find.byKey(const ValueKey('piece-thumb')), findsOneWidget);
     });
 
     testWidgets('full history loads on tap', (tester) async {
