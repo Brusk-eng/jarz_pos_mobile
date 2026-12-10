@@ -14,6 +14,7 @@ import '../../../data/models/studio_models.dart';
 import '../../../core/network/studio_api.dart';
 import '../../../shared/how_this_works_sheet.dart';
 import '../../../shared/media/studio_media_widgets.dart';
+import '../../../shared/share/studio_share.dart';
 import '../../../shared/studio_async_view.dart';
 import '../../../shared/view_edit_scaffold.dart';
 import '../../pieces/pieces_strings.dart';
@@ -1024,16 +1025,9 @@ class _HandPostState extends ConsumerState<_HandPost> {
       ? widget.post.files
       : [for (final f in widget.post.frames) ?f.asset.media];
 
-  Future<bool> _save(StudioMedia m) async {
-    try {
-      final link = await ref
-          .read(studioApiProvider)
-          .mediaDownloadLink(mediaId: m.id);
-      return await ref.read(studioLinkOpenerProvider)(Uri.parse(link.url));
-    } catch (_) {
-      return false;
-    }
-  }
+  late final StudioFileCache _cache = StudioFileCache(ref);
+
+  Future<bool> _save(StudioMedia m) => saveStudioFile(ref, m, cache: _cache);
 
   Future<void> _saveOne(StudioMedia m) async {
     final c = CalendarStrings.of(context);
@@ -1084,6 +1078,11 @@ class _HandPostState extends ConsumerState<_HandPost> {
           spacing: StudioSpacing.sm,
           runSpacing: StudioSpacing.sm,
           children: [
+            if (files.isNotEmpty)
+              StudioShareButton(
+                items: [for (final m in files) ShareItem(m)],
+                caption: withoutBidiIsolates(widget.post.caption ?? ''),
+              ),
             for (final (i, m) in files.indexed)
               OutlinedButton.icon(
                 key: ValueKey('save-file-$i'),
