@@ -349,7 +349,9 @@ void main() {
       await tester.tap(find.byKey(const ValueKey('state-Winner')));
       await tester.pumpAndSettle();
       expect(
-        find.textContaining('does not meet the rule for Winner: the rule asks for 7 purchases and it has 6'),
+        find.textContaining(
+          'does not meet the rule for Winner: the rule asks for 7 purchases and it has 6',
+        ),
         findsOneWidget,
       );
       await tester.tap(find.byKey(const ValueKey('state-save')));

@@ -241,6 +241,20 @@ abstract class PostBrief with _$PostBrief {
 
     /// additive: per platform, posted | by hand | failed | planned
     @JsonKey(name: 'platform_status') Map<String, String>? platformStatus,
+
+    /// additive 1.12: the one status people read, derived on the server (never Draft or Checked); absent from an older server
+    @JsonKey(name: 'post_state', unknownEnumValue: PostState.unknown)
+    PostState? postState,
+
+    /// additive 1.12: one short line under the chip, in the reader's language; absent from an older server
+    @JsonKey(name: 'post_reason') String? postReason,
+
+    /// additive 1.12: the piece stage while the post is being made, else null
+    @JsonKey(name: 'post_stage', unknownEnumValue: PieceStage.unknown)
+    PieceStage? postStage,
+
+    /// additive 1.12: Feed = Instagram and TikTok; Trial reel; Story; TikTok only; null with no channel
+    @JsonKey(unknownEnumValue: PostWhere.unknown) PostWhere? where,
   }) = _PostBrief;
 
   factory PostBrief.fromJson(Map<String, dynamic> json) =>
@@ -1031,6 +1045,20 @@ abstract class PostSummary with _$PostSummary {
 
     /// additive: per platform, posted | by hand | failed | planned
     @JsonKey(name: 'platform_status') Map<String, String>? platformStatus,
+
+    /// additive 1.12: the one status people read, derived on the server (never Draft or Checked); absent from an older server
+    @JsonKey(name: 'post_state', unknownEnumValue: PostState.unknown)
+    PostState? postState,
+
+    /// additive 1.12: one short line under the chip, in the reader's language; absent from an older server
+    @JsonKey(name: 'post_reason') String? postReason,
+
+    /// additive 1.12: the piece stage while the post is being made, else null
+    @JsonKey(name: 'post_stage', unknownEnumValue: PieceStage.unknown)
+    PieceStage? postStage,
+
+    /// additive 1.12: Feed = Instagram and TikTok; Trial reel; Story; TikTok only; null with no channel
+    @JsonKey(unknownEnumValue: PostWhere.unknown) PostWhere? where,
     PersonRef? assignee,
     @JsonKey(name: 'assignee_team', unknownEnumValue: OwnerTeam.unknown)
     OwnerTeam? assigneeTeam,
@@ -1090,6 +1118,20 @@ abstract class SocialPost with _$SocialPost {
 
     /// additive: per platform, posted | by hand | failed | planned
     @JsonKey(name: 'platform_status') Map<String, String>? platformStatus,
+
+    /// additive 1.12: the one status people read, derived on the server (never Draft or Checked); absent from an older server
+    @JsonKey(name: 'post_state', unknownEnumValue: PostState.unknown)
+    PostState? postState,
+
+    /// additive 1.12: one short line under the chip, in the reader's language; absent from an older server
+    @JsonKey(name: 'post_reason') String? postReason,
+
+    /// additive 1.12: the piece stage while the post is being made, else null
+    @JsonKey(name: 'post_stage', unknownEnumValue: PieceStage.unknown)
+    PieceStage? postStage,
+
+    /// additive 1.12: Feed = Instagram and TikTok; Trial reel; Story; TikTok only; null with no channel
+    @JsonKey(unknownEnumValue: PostWhere.unknown) PostWhere? where,
     PersonRef? assignee,
     @JsonKey(name: 'assignee_team', unknownEnumValue: OwnerTeam.unknown)
     OwnerTeam? assigneeTeam,
@@ -2315,7 +2357,7 @@ abstract class PaidCreative with _$PaidCreative {
     /// the Studio piece this ad is; null when none matched
     PieceRef? piece,
 
-    /// post = Social Post link, plan = Studio Ad link, media = same Instagram media, map = the reviewed evidence map, name = cx-/PC- id in the ad name, creative = same Meta creative as a linked ad, none
+    /// post = Social Post link, plan = Studio Ad link, media = same Instagram media, map = the reviewed evidence map, name = cx-/PC- id in the ad name, creative = same Meta creative as a linked ad, asset = the Library file (no piece), none
     @JsonKey(name: 'matched_by', unknownEnumValue: PieceMatch.unknown)
     required PieceMatch matchedBy,
 
@@ -2830,6 +2872,20 @@ abstract class TodayLine with _$TodayLine {
 
     /// inline actions: tick posted approve fix open
     required List<String> actions,
+
+    /// additive 1.12: set on the lines of a post, null on every other line
+    @JsonKey(name: 'post_state', unknownEnumValue: PostState.unknown)
+    PostState? postState,
+
+    /// additive 1.12
+    @JsonKey(name: 'post_reason') String? postReason,
+
+    /// additive 1.12
+    @JsonKey(name: 'post_stage', unknownEnumValue: PieceStage.unknown)
+    PieceStage? postStage,
+
+    /// additive 1.12
+    @JsonKey(unknownEnumValue: PostWhere.unknown) PostWhere? where,
   }) = _TodayLine;
 
   factory TodayLine.fromJson(Map<String, dynamic> json) =>

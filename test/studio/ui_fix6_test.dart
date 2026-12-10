@@ -51,9 +51,7 @@ void main() {
       usePhone(tester, height: 1800);
       final c = await pumpStudio(tester);
       await goTo(tester, c, '/inbox');
-      final card = find.byKey(
-        const ValueKey('approve-details-PC-00188-v1'),
-      );
+      final card = find.byKey(const ValueKey('approve-details-PC-00188-v1'));
       await reveal(tester, card);
       await tester.tap(card);
       await tester.pumpAndSettle();
@@ -74,8 +72,10 @@ void main() {
       expect(line, findsOneWidget);
       await tester.tap(line);
       await tester.pumpAndSettle();
-      expect(find.byKey(const ValueKey('line-PC-00163-v2-approve')),
-          findsNothing);
+      expect(
+        find.byKey(const ValueKey('line-PC-00163-v2-approve')),
+        findsNothing,
+      );
       await goTo(tester, c, '/versions/PC-00163-v2');
       expect(find.byKey(const ValueKey('action-approve')), findsNothing);
     });

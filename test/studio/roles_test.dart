@@ -78,20 +78,23 @@ void main() {
       }
     });
 
-    test('paid: set state and edit are open to the founder and the lead', () async {
-      // The real server gives the founder none (contract 1.8) and the app
-      // hides them for him anyway; the fake cuts by the endpoint roles only.
-      for (final role in ['founder', 'lead', 'creator']) {
-        final api = FakeStudioApi(role: role, delay: Duration.zero);
-        final round = await _call(api, 'paid.round_get');
-        final actions = [
-          for (final m in _withActions(round)) ...(m['actions'] as List),
-        ];
-        final may = role != 'creator';
-        expect(actions.contains('set_state'), may, reason: role);
-        expect(actions.contains('edit'), may, reason: role);
-      }
-    });
+    test(
+      'paid: set state and edit are open to the founder and the lead',
+      () async {
+        // The real server gives the founder none (contract 1.8) and the app
+        // hides them for him anyway; the fake cuts by the endpoint roles only.
+        for (final role in ['founder', 'lead', 'creator']) {
+          final api = FakeStudioApi(role: role, delay: Duration.zero);
+          final round = await _call(api, 'paid.round_get');
+          final actions = [
+            for (final m in _withActions(round)) ...(m['actions'] as List),
+          ];
+          final may = role != 'creator';
+          expect(actions.contains('set_state'), may, reason: role);
+          expect(actions.contains('edit'), may, reason: role);
+        }
+      },
+    );
 
     test('decisions: only the founder may answer', () async {
       for (final role in ['founder', 'lead', 'creator']) {

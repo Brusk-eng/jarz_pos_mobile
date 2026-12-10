@@ -65,6 +65,10 @@ fixtureCodecs = {
     parse: (d) => SocialPost.fromJson(Map<String, dynamic>.from(d as Map)),
     toJson: (v) => (v as dynamic).toJson(),
   ),
+  'calendar.post_approve_all': (
+    parse: (d) => SocialPost.fromJson(Map<String, dynamic>.from(d as Map)),
+    toJson: (v) => (v as dynamic).toJson(),
+  ),
   'calendar.post_get': (
     parse: (d) => SocialPost.fromJson(Map<String, dynamic>.from(d as Map)),
     toJson: (v) => (v as dynamic).toJson(),

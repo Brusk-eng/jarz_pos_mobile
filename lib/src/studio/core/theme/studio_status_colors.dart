@@ -63,17 +63,19 @@ const Map<Verdict, StatusColors> verdictColors = {
   Verdict.drop: StatusColors(Colors.white, StudioColors.danger),
 };
 
-/// One colour per post status, none of them a stage colour: grey while a
-/// draft, teal once checked, indigo when scheduled, amber while publishing,
-/// green once out, red when it failed, faded grey when cancelled. All pairs
-/// read on the light theme (text contrast 4.5:1 or better).
-const Map<PostStatus, StatusColors> postStatusColors = {
-  PostStatus.draft: StatusColors(Color(0xFF55526A), Color(0xFFECEAF0)),
-  PostStatus.checked: StatusColors(Color(0xFF14625F), Color(0xFFD3EEEB)),
-  PostStatus.scheduled: StatusColors(Color(0xFF2B479A), Color(0xFFDDE6FB)),
-  PostStatus.publishing: StatusColors(Color(0xFF8F4509), Color(0xFFFCE2C8)),
-  PostStatus.published: StatusColors(Colors.white, Color(0xFF2B7A55)),
-  PostStatus.failed: StatusColors(Colors.white, StudioColors.danger),
-  PostStatus.cancelled: StatusColors(Color(0xFF6E6B7A), Color(0xFFF3F1F4)),
-  PostStatus.unknown: StatusColors(Color(0xFF6E6B7A), Color(0xFFF3F1F4)),
+/// One colour per post state (`post_state`), none of them a stage colour:
+/// green once posted, blue while scheduled, amber when it waits for an
+/// Approve, neutral grey while it is being made, orange while it goes out,
+/// red when it was missed or failed, faded grey when it will not post. All
+/// pairs read on the light theme (text contrast 4.5:1 or better).
+const Map<PostState, StatusColors> postStateColors = {
+  PostState.posted: StatusColors(Colors.white, Color(0xFF2B7A55)),
+  PostState.scheduled: StatusColors(Color(0xFF2B479A), Color(0xFFDDE6FB)),
+  PostState.needsApproval: StatusColors(Color(0xFF7A4B00), Color(0xFFFFE6B0)),
+  PostState.beingMade: StatusColors(Color(0xFF55526A), Color(0xFFECEAF0)),
+  PostState.sending: StatusColors(Color(0xFF8F4509), Color(0xFFFCE2C8)),
+  PostState.missed: StatusColors(Colors.white, StudioColors.danger),
+  PostState.failed: StatusColors(Colors.white, StudioColors.danger),
+  PostState.wontPost: StatusColors(Color(0xFF6E6B7A), Color(0xFFF3F1F4)),
+  PostState.unknown: StatusColors(Color(0xFF6E6B7A), Color(0xFFF3F1F4)),
 };

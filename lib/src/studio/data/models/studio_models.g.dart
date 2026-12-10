@@ -290,6 +290,22 @@ _$PostBriefImpl _$$PostBriefImplFromJson(Map<String, dynamic> json) =>
       platformStatus: (json['platform_status'] as Map<String, dynamic>?)?.map(
         (k, e) => MapEntry(k, e as String),
       ),
+      postState: $enumDecodeNullable(
+        _$PostStateEnumMap,
+        json['post_state'],
+        unknownValue: PostState.unknown,
+      ),
+      postReason: json['post_reason'] as String?,
+      postStage: $enumDecodeNullable(
+        _$PieceStageEnumMap,
+        json['post_stage'],
+        unknownValue: PieceStage.unknown,
+      ),
+      where: $enumDecodeNullable(
+        _$PostWhereEnumMap,
+        json['where'],
+        unknownValue: PostWhere.unknown,
+      ),
     );
 
 Map<String, dynamic> _$$PostBriefImplToJson(_$PostBriefImpl instance) =>
@@ -301,6 +317,10 @@ Map<String, dynamic> _$$PostBriefImplToJson(_$PostBriefImpl instance) =>
       'posting_mode': _$PostingModeEnumMap[instance.postingMode],
       'platforms': instance.platforms,
       'platform_status': instance.platformStatus,
+      'post_state': _$PostStateEnumMap[instance.postState],
+      'post_reason': instance.postReason,
+      'post_stage': _$PieceStageEnumMap[instance.postStage],
+      'where': _$PostWhereEnumMap[instance.where],
     };
 
 const _$PostChannelEnumMap = {
@@ -329,6 +349,39 @@ const _$PostingModeEnumMap = {
   PostingMode.bySystem: 'By system',
   PostingMode.byHand: 'By hand',
   PostingMode.unknown: '__unknown__',
+};
+
+const _$PostStateEnumMap = {
+  PostState.posted: 'posted',
+  PostState.scheduled: 'scheduled',
+  PostState.needsApproval: 'needs_approval',
+  PostState.beingMade: 'being_made',
+  PostState.sending: 'sending',
+  PostState.missed: 'missed',
+  PostState.failed: 'failed',
+  PostState.wontPost: 'wont_post',
+  PostState.unknown: '__unknown__',
+};
+
+const _$PieceStageEnumMap = {
+  PieceStage.idea: 'Idea',
+  PieceStage.script: 'Script',
+  PieceStage.toShoot: 'To shoot',
+  PieceStage.toEdit: 'To edit',
+  PieceStage.inReview: 'In review',
+  PieceStage.approved: 'Approved',
+  PieceStage.scheduled: 'Scheduled',
+  PieceStage.posted: 'Posted',
+  PieceStage.read: 'Read',
+  PieceStage.unknown: '__unknown__',
+};
+
+const _$PostWhereEnumMap = {
+  PostWhere.feed: 'Feed',
+  PostWhere.trialReel: 'Trial reel',
+  PostWhere.story: 'Story',
+  PostWhere.tikTokOnly: 'TikTok only',
+  PostWhere.unknown: '__unknown__',
 };
 
 _$PieceRefImpl _$$PieceRefImplFromJson(Map<String, dynamic> json) =>
@@ -362,19 +415,6 @@ const _$PieceFormatEnumMap = {
   PieceFormat.carousel: 'carousel',
   PieceFormat.story: 'story',
   PieceFormat.unknown: '__unknown__',
-};
-
-const _$PieceStageEnumMap = {
-  PieceStage.idea: 'Idea',
-  PieceStage.script: 'Script',
-  PieceStage.toShoot: 'To shoot',
-  PieceStage.toEdit: 'To edit',
-  PieceStage.inReview: 'In review',
-  PieceStage.approved: 'Approved',
-  PieceStage.scheduled: 'Scheduled',
-  PieceStage.posted: 'Posted',
-  PieceStage.read: 'Read',
-  PieceStage.unknown: '__unknown__',
 };
 
 _$BlockedImpl _$$BlockedImplFromJson(Map<String, dynamic> json) =>
@@ -1642,6 +1682,22 @@ _$PostSummaryImpl _$$PostSummaryImplFromJson(Map<String, dynamic> json) =>
       platformStatus: (json['platform_status'] as Map<String, dynamic>?)?.map(
         (k, e) => MapEntry(k, e as String),
       ),
+      postState: $enumDecodeNullable(
+        _$PostStateEnumMap,
+        json['post_state'],
+        unknownValue: PostState.unknown,
+      ),
+      postReason: json['post_reason'] as String?,
+      postStage: $enumDecodeNullable(
+        _$PieceStageEnumMap,
+        json['post_stage'],
+        unknownValue: PieceStage.unknown,
+      ),
+      where: $enumDecodeNullable(
+        _$PostWhereEnumMap,
+        json['where'],
+        unknownValue: PostWhere.unknown,
+      ),
       assignee: json['assignee'] == null
           ? null
           : PersonRef.fromJson(json['assignee'] as Map<String, dynamic>),
@@ -1680,6 +1736,10 @@ Map<String, dynamic> _$$PostSummaryImplToJson(_$PostSummaryImpl instance) =>
       'posting_mode': _$PostingModeEnumMap[instance.postingMode],
       'platforms': instance.platforms,
       'platform_status': instance.platformStatus,
+      'post_state': _$PostStateEnumMap[instance.postState],
+      'post_reason': instance.postReason,
+      'post_stage': _$PieceStageEnumMap[instance.postStage],
+      'where': _$PostWhereEnumMap[instance.where],
       'assignee': instance.assignee?.toJson(),
       'assignee_team': _$OwnerTeamEnumMap[instance.assigneeTeam],
       'thumb': instance.thumb?.toJson(),
@@ -1753,6 +1813,22 @@ _$SocialPostImpl _$$SocialPostImplFromJson(Map<String, dynamic> json) =>
       platformStatus: (json['platform_status'] as Map<String, dynamic>?)?.map(
         (k, e) => MapEntry(k, e as String),
       ),
+      postState: $enumDecodeNullable(
+        _$PostStateEnumMap,
+        json['post_state'],
+        unknownValue: PostState.unknown,
+      ),
+      postReason: json['post_reason'] as String?,
+      postStage: $enumDecodeNullable(
+        _$PieceStageEnumMap,
+        json['post_stage'],
+        unknownValue: PieceStage.unknown,
+      ),
+      where: $enumDecodeNullable(
+        _$PostWhereEnumMap,
+        json['where'],
+        unknownValue: PostWhere.unknown,
+      ),
       assignee: json['assignee'] == null
           ? null
           : PersonRef.fromJson(json['assignee'] as Map<String, dynamic>),
@@ -1825,6 +1901,10 @@ Map<String, dynamic> _$$SocialPostImplToJson(
   'posting_mode': _$PostingModeEnumMap[instance.postingMode],
   'platforms': instance.platforms,
   'platform_status': instance.platformStatus,
+  'post_state': _$PostStateEnumMap[instance.postState],
+  'post_reason': instance.postReason,
+  'post_stage': _$PieceStageEnumMap[instance.postStage],
+  'where': _$PostWhereEnumMap[instance.where],
   'assignee': instance.assignee?.toJson(),
   'assignee_team': _$OwnerTeamEnumMap[instance.assigneeTeam],
   'thumb': instance.thumb?.toJson(),
@@ -4554,6 +4634,22 @@ _$TodayLineImpl _$$TodayLineImplFromJson(Map<String, dynamic> json) =>
       actions: (json['actions'] as List<dynamic>)
           .map((e) => e as String)
           .toList(),
+      postState: $enumDecodeNullable(
+        _$PostStateEnumMap,
+        json['post_state'],
+        unknownValue: PostState.unknown,
+      ),
+      postReason: json['post_reason'] as String?,
+      postStage: $enumDecodeNullable(
+        _$PieceStageEnumMap,
+        json['post_stage'],
+        unknownValue: PieceStage.unknown,
+      ),
+      where: $enumDecodeNullable(
+        _$PostWhereEnumMap,
+        json['where'],
+        unknownValue: PostWhere.unknown,
+      ),
     );
 
 Map<String, dynamic> _$$TodayLineImplToJson(_$TodayLineImpl instance) =>
@@ -4569,6 +4665,10 @@ Map<String, dynamic> _$$TodayLineImplToJson(_$TodayLineImpl instance) =>
       'ref': instance.ref?.toJson(),
       'badge': instance.badge,
       'actions': instance.actions,
+      'post_state': _$PostStateEnumMap[instance.postState],
+      'post_reason': instance.postReason,
+      'post_stage': _$PieceStageEnumMap[instance.postStage],
+      'where': _$PostWhereEnumMap[instance.where],
     };
 
 const _$LineKindEnumMap = {

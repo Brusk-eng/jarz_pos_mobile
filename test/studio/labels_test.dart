@@ -29,9 +29,13 @@ final _shown = <String, ({List<Enum> values, _Label label})>{
     values: PieceStage.values,
     label: (c, e) => StudioLabels.of(c).pieceStage(e as PieceStage),
   ),
-  'PostStatus': (
-    values: PostStatus.values,
-    label: (c, e) => PiecesStrings.of(c).postStatus(e as PostStatus),
+  'PostState': (
+    values: PostState.values,
+    label: (c, e) => PiecesStrings.of(c).postState(e as PostState),
+  ),
+  'PostWhere': (
+    values: PostWhere.values,
+    label: (c, e) => PiecesStrings.of(c).postWhere(e as PostWhere),
   ),
   'ReviewOutcome': (
     values: ReviewOutcome.values,
@@ -272,6 +276,7 @@ const _notShownAsWords = {
   'DecisionKind', // option or text: picks the answer box, never shown
   'ErrorCode', // errors have their own sentences
   'MoveNeeds', // what a piece move needs; the move's own label says it
+  'PostStatus', // the raw status (Draft, Checked ...) is never shown: the derived PostState is
   'PieceMatch', // how an ad was matched to a piece: a technical note, shown by the piece
   'ReadSource', // api / hand / legacy, a technical note
   'RefGrade', // strong / weak, shown by the reference screen's own chips

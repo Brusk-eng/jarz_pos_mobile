@@ -62,16 +62,15 @@ class ChannelFilter extends ConsumerWidget {
 
 /// The status chips, as a wrapped block inside the filter sheet. Posts are
 /// filtered by their status (the wire names, worded by
-/// [StudioLabels.postStatus]).
+/// [PiecesStrings.postState]).
 class StatusFilter extends ConsumerWidget {
   const StatusFilter({super.key, required this.selected});
 
-  final PostStatus? selected;
+  final PostState? selected;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final labels = StudioLabels.of(context);
-    void set(PostStatus? v) =>
+    void set(PostState? v) =>
         ref.read(calendarStatusFilterProvider.notifier).state = v;
     return Wrap(
       key: const ValueKey('status-filter'),
@@ -84,11 +83,11 @@ class StatusFilter extends ConsumerWidget {
           selected: selected == null,
           onSelected: (_) => set(null),
         ),
-        for (final s in PostStatus.values)
-          if (s != PostStatus.unknown)
+        for (final s in PostState.values)
+          if (s != PostState.unknown)
             StudioChoiceChip(
               key: ValueKey('status-${s.wire}'),
-              label: Text(labels.postStatus(s)),
+              label: Text(PiecesStrings.of(context).postState(s)),
               selected: selected == s,
               onSelected: (_) => set(selected == s ? null : s),
             ),
@@ -171,13 +170,12 @@ class ActiveFilterPills extends ConsumerWidget {
   });
 
   final PostChannel? channel;
-  final PostStatus? status;
+  final PostState? status;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     if (channel == null && status == null) return const SizedBox.shrink();
     final names = PiecesStrings.of(context);
-    final labels = StudioLabels.of(context);
     return SizedBox(
       height: 40,
       child: ListView(
@@ -195,7 +193,7 @@ class ActiveFilterPills extends ConsumerWidget {
           if (status != null)
             _Pill(
               key: const ValueKey('pill-status'),
-              label: labels.postStatus(status!),
+              label: PiecesStrings.of(context).postState(status!),
               onDeleted: () =>
                   ref.read(calendarStatusFilterProvider.notifier).state = null,
             ),

@@ -371,16 +371,49 @@ class PiecesStrings {
     PostChannel.story => tr('Story', 'Story'),
     PostChannel.unknown => '',
   };
-  String postStatus(PostStatus s) => switch (s) {
-    PostStatus.draft => tr('Draft', 'مسودة'),
-    PostStatus.checked => tr('Checked', 'اتراجع'),
-    PostStatus.scheduled => tr('Scheduled', 'مجدول'),
-    PostStatus.publishing => tr('Going out now', 'بينزل دلوقتي'),
-    PostStatus.published => tr('Posted', 'اتنشر'),
-    PostStatus.failed => tr('Did not go out', 'ما نزلش'),
-    PostStatus.cancelled => tr("Won't post", 'مش هيتنشر'),
-    PostStatus.unknown => '',
+
+  /// The one status a post shows (`post_state`): never the raw Draft or
+  /// Checked. A post being made also says at which stage.
+  String postState(PostState s, {PieceStage? stage}) => switch (s) {
+    PostState.posted => tr('Posted', 'اتنشر'),
+    PostState.scheduled => tr('Scheduled', 'مجدول'),
+    PostState.needsApproval => tr('Needs approval', 'محتاج موافقة'),
+    PostState.beingMade =>
+      stage == null || stage == PieceStage.unknown
+          ? tr('Being made', 'بيتعمل')
+          : '${tr('Being made', 'بيتعمل')} · ${_stageWord(stage)}',
+    PostState.sending => tr('Going out now', 'بينزل دلوقتي'),
+    PostState.missed => tr('Missed', 'فات ميعاده'),
+    PostState.failed => tr('Did not go out', 'ما نزلش'),
+    PostState.wontPost => tr("Won't post", 'مش هيتنشر'),
+    PostState.unknown => '',
   };
+
+  String _stageWord(PieceStage s) => switch (s) {
+    PieceStage.idea => tr('Idea', 'فكرة'),
+    PieceStage.script => tr('Script', 'سكريبت'),
+    PieceStage.toShoot => tr('To shoot', 'للتصوير'),
+    PieceStage.toEdit => tr('To edit', 'للمونتاج'),
+    PieceStage.inReview => tr('In review', 'في الريفيو'),
+    PieceStage.approved => tr('Approved', 'معتمدة'),
+    PieceStage.scheduled => tr('Scheduled', 'مجدولة'),
+    PieceStage.posted => tr('Posted', 'اتنشرت'),
+    PieceStage.read => tr('Read', 'اتقرت نتايجها'),
+    PieceStage.unknown => '',
+  };
+
+  /// Where a post goes (`where`): a Feed post goes to Instagram and TikTok.
+  String postWhere(PostWhere w) => switch (w) {
+    PostWhere.feed => tr('Feed', 'Feed'),
+    PostWhere.trialReel => tr('Trial reel', 'Reel تجريبي'),
+    PostWhere.story => tr('Story', 'Story'),
+    PostWhere.tikTokOnly => tr('TikTok only', 'TikTok بس'),
+    PostWhere.unknown => '',
+  };
+
+  String get approvePost => tr('Approve', 'وافق');
+  String get approvedPost => tr('Approved', 'اتوافق عليه');
+  String get pickNewTime => tr('Pick a new time', 'اختار ميعاد جديد');
   String postingMode(PostingMode m) => switch (m) {
     PostingMode.bySystem => tr('The system posts it', 'بينزل أوتوماتيك'),
     PostingMode.byHand => tr('Posted by hand', 'بيتنشر يدوي'),

@@ -48,7 +48,9 @@ void main() {
       // What already went out is folded into one "N posted" chip a day.
       expect(_tiles(), unposted.length);
       expect(find.byKey(const ValueKey('posted-group-calendar')), findsWidgets);
-      await tester.tap(find.byKey(const ValueKey('posted-group-calendar')).first);
+      await tester.tap(
+        find.byKey(const ValueKey('posted-group-calendar')).first,
+      );
       await tester.pumpAndSettle();
       expect(_tiles(), inWeek.length);
       final first = inWeek.first;

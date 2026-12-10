@@ -1,4 +1,3 @@
-
 import 'package:flutter/material.dart';
 import 'package:flutter/semantics.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -29,12 +28,13 @@ void main() {
         await tester.tap(find.byKey(const ValueKey('moment-date')));
         await tester.pumpAndSettle();
         final labels = [
-          for (final b in find
-              .descendant(
-                of: find.byType(DatePickerDialog),
-                matching: find.byType(TextButton),
-              )
-              .evaluate())
+          for (final b
+              in find
+                  .descendant(
+                    of: find.byType(DatePickerDialog),
+                    matching: find.byType(TextButton),
+                  )
+                  .evaluate())
             tester.getSemantics(find.byWidget(b.widget)).label,
         ];
         expect(labels, containsAll([ok, cancel]));
@@ -78,7 +78,12 @@ void main() {
       final api = fakeApi(
         edits: {'references.get': (j) => (j as Map)['status'] = 'Shortlisted'},
       );
-      final r = await api.call('${studioMethodPrefix}references.get', params: {'id': 'x'}) as Map;
+      final r =
+          await api.call(
+                '${studioMethodPrefix}references.get',
+                params: {'id': 'x'},
+              )
+              as Map;
       expect(r['actions'], isNot(contains('shortlist')));
     });
   });
@@ -220,7 +225,9 @@ void main() {
         delay: Duration.zero,
         serverLang: 'ar',
       );
-      final today = await api.call('${studioMethodPrefix}today.get').then((v) => '$v');
+      final today = await api
+          .call('${studioMethodPrefix}today.get')
+          .then((v) => '$v');
       expect(today, isNot(contains('من 7 يوم')));
       expect(today, isNot(contains('من 2 يوم')));
     });

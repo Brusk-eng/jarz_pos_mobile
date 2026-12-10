@@ -40,8 +40,12 @@ Future<ProviderContainer> _app(
   return ProviderScope.containerOf(tester.element(find.byType(StudioApp)));
 }
 
-FakeStudioApi _api(String role) =>
-    FakeStudioApi(role: role, delay: Duration.zero, textDecisions: true, storyFrames: true);
+FakeStudioApi _api(String role) => FakeStudioApi(
+  role: role,
+  delay: Duration.zero,
+  textDecisions: true,
+  storyFrames: true,
+);
 
 Future<void> _tapKey(WidgetTester tester, String key) async {
   final f = find.byKey(ValueKey(key));
@@ -53,63 +57,70 @@ Future<void> _tapKey(WidgetTester tester, String key) async {
 
 void main() {
   group('9. Story lead: post the frames', () {
-    testWidgets('open from Today, see the frames in order, post, skip, finish', (
-      tester,
-    ) async {
-      final api = _api('story');
-      final c = await _app(tester, api);
-      // Today: the Stories line, with its button.
-      expect(find.byKey(const ValueKey('today-block-stories')), findsOne);
-      await _tapKey(tester, 'today-line-SP-2026-00310');
-      expect(find.byKey(const ValueKey('frames-progress')), findsOneWidget);
+    testWidgets(
+      'open from Today, see the frames in order, post, skip, finish',
+      (tester) async {
+        final api = _api('story');
+        final c = await _app(tester, api);
+        // Today: the Stories line, with its button.
+        expect(find.byKey(const ValueKey('today-block-stories')), findsOne);
+        await _tapKey(tester, 'today-line-SP-2026-00310');
+        expect(find.byKey(const ValueKey('frames-progress')), findsOneWidget);
 
-      // Four frames, in order, photos and a clip.
-      for (var i = 1; i <= 4; i++) {
-        expect(find.byKey(ValueKey('frame-$i')), findsOneWidget);
-      }
-      final ys = [
-        for (var i = 1; i <= 4; i++)
-          tester.getTopLeft(find.byKey(ValueKey('frame-$i'))).dy,
-      ];
-      expect([...ys]..sort(), ys);
-      expect(find.byKey(const ValueKey('frames-progress')), findsOneWidget);
+        // Four frames, in order, photos and a clip.
+        for (var i = 1; i <= 4; i++) {
+          expect(find.byKey(ValueKey('frame-$i')), findsOneWidget);
+        }
+        final ys = [
+          for (var i = 1; i <= 4; i++)
+            tester.getTopLeft(find.byKey(ValueKey('frame-$i'))).dy,
+        ];
+        expect([...ys]..sort(), ys);
+        expect(find.byKey(const ValueKey('frames-progress')), findsOneWidget);
 
-      // Mark frame 1 posted.
-      await _tapKey(tester, 'frame-posted-1');
-      expect(
-        api.callLog.lastWhere((x) => x.key == 'calendar.frame_set').params,
-        containsPair('status', 'posted'),
-      );
-      expect(find.text('Posted'), findsWidgets);
+        // Mark frame 1 posted.
+        await _tapKey(tester, 'frame-posted-1');
+        expect(
+          api.callLog.lastWhere((x) => x.key == 'calendar.frame_set').params,
+          containsPair('status', 'posted'),
+        );
+        expect(find.text('Posted'), findsWidgets);
 
-      // Skip frame 2: a reason is needed.
-      await _tapKey(tester, 'frame-skip-2');
-      await tester.tap(find.byKey(const ValueKey('ask-confirm')));
-      await tester.pumpAndSettle();
-      expect(
-        api.callLog.where((x) => x.key == 'calendar.frame_set').length,
-        1,
-        reason: 'no reason, no write',
-      );
-      await tester.enterText(
-        find.byKey(const ValueKey('ask-text')),
-        'Same picture as yesterday',
-      );
-      await tester.tap(find.byKey(const ValueKey('ask-confirm')));
-      await tester.pumpAndSettle();
-      expect(find.textContaining('Same picture as yesterday'), findsOneWidget);
+        // Skip frame 2: a reason is needed.
+        await _tapKey(tester, 'frame-skip-2');
+        await tester.tap(find.byKey(const ValueKey('ask-confirm')));
+        await tester.pumpAndSettle();
+        expect(
+          api.callLog.where((x) => x.key == 'calendar.frame_set').length,
+          1,
+          reason: 'no reason, no write',
+        );
+        await tester.enterText(
+          find.byKey(const ValueKey('ask-text')),
+          'Same picture as yesterday',
+        );
+        await tester.tap(find.byKey(const ValueKey('ask-confirm')));
+        await tester.pumpAndSettle();
+        expect(
+          find.textContaining('Same picture as yesterday'),
+          findsOneWidget,
+        );
 
-      // The story is not posted until every frame is decided.
-      expect(find.byKey(const ValueKey('frames-all-decided')), findsNothing);
-      await _tapKey(tester, 'frame-posted-3');
-      await _tapKey(tester, 'frame-posted-4');
+        // The story is not posted until every frame is decided.
+        expect(find.byKey(const ValueKey('frames-all-decided')), findsNothing);
+        await _tapKey(tester, 'frame-posted-3');
+        await _tapKey(tester, 'frame-posted-4');
 
-      // Every frame decided and one posted: the story is posted, by itself.
-      expect(find.byKey(const ValueKey('frames-all-decided')), findsOneWidget);
-      expect(find.byKey(const ValueKey('frame-posted-4')), findsNothing);
-      await goTo(tester, c, '/today');
-      expect(find.byKey(const ValueKey('today-block-stories')), findsNothing);
-    });
+        // Every frame decided and one posted: the story is posted, by itself.
+        expect(
+          find.byKey(const ValueKey('frames-all-decided')),
+          findsOneWidget,
+        );
+        expect(find.byKey(const ValueKey('frame-posted-4')), findsNothing);
+        await goTo(tester, c, '/today');
+        expect(find.byKey(const ValueKey('today-block-stories')), findsNothing);
+      },
+    );
   });
 
   group('6. On set: a note and a true heading', () {
@@ -130,7 +141,9 @@ void main() {
       await tester.pumpAndSettle();
       expect(api.calls, contains('shoots.shot_note'));
       expect(
-        api.callLog.lastWhere((x) => x.key == 'shoots.shot_note').params['note'],
+        api.callLog
+            .lastWhere((x) => x.key == 'shoots.shot_note')
+            .params['note'],
         'Take 3 has the door sound',
       );
     });

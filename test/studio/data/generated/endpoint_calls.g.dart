@@ -58,6 +58,7 @@ final Map<String, Future<Object?> Function(StudioApi)> endpointCalls = {
       api.calendarPostWontPost(postId: 'x', reason: 'x'),
   'calendar.post_mark_posted': (api) => api.calendarPostMarkPosted(postId: 'x'),
   'calendar.post_retry': (api) => api.calendarPostRetry(postId: 'x'),
+  'calendar.post_approve_all': (api) => api.calendarPostApproveAll(postId: 'x'),
   'calendar.frame_set': (api) =>
       api.calendarFrameSet(postId: 'x', position: 1, status: 'x'),
   'calendar.ready_to_post': (api) => api.calendarReadyToPost(),

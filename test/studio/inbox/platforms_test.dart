@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:jarz_pos/src/studio/core/l10n/studio_strings.dart';
@@ -11,7 +12,6 @@ import 'package:jarz_pos/src/studio/data/models/studio_models.dart';
 import 'package:jarz_pos/src/studio/features/calendar/presentation/calendar_widgets.dart';
 import 'package:jarz_pos/src/studio/features/inbox/presentation/approval_card.dart';
 import 'package:jarz_pos/src/studio/shared/person_text.dart';
-import 'package:jarz_pos/src/studio/shared/post_platforms.dart';
 
 /// One post, two platforms: the approvals card words, the marks on a calendar
 /// tile, and an older server that sends neither field.
@@ -43,24 +43,26 @@ Future<void> _pump(WidgetTester tester, Widget child, {String locale = 'en'}) {
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.reset);
   return tester.pumpWidget(
-    MaterialApp.router(
-      locale: Locale(locale),
-      theme: buildStudioTheme(locale: Locale(locale)),
-      supportedLocales: StudioStrings.supportedLocales,
-      localizationsDelegates: const [
-        StudioStrings.delegate,
-        GlobalMaterialLocalizations.delegate,
-        GlobalWidgetsLocalizations.delegate,
-        GlobalCupertinoLocalizations.delegate,
-      ],
-      routerConfig: GoRouter(
-        routes: [
-          GoRoute(
-            path: '/',
-            builder: (_, _) =>
-                Scaffold(body: SingleChildScrollView(child: child)),
-          ),
+    ProviderScope(
+      child: MaterialApp.router(
+        locale: Locale(locale),
+        theme: buildStudioTheme(locale: Locale(locale)),
+        supportedLocales: StudioStrings.supportedLocales,
+        localizationsDelegates: const [
+          StudioStrings.delegate,
+          GlobalMaterialLocalizations.delegate,
+          GlobalWidgetsLocalizations.delegate,
+          GlobalCupertinoLocalizations.delegate,
         ],
+        routerConfig: GoRouter(
+          routes: [
+            GoRoute(
+              path: '/',
+              builder: (_, _) =>
+                  Scaffold(body: SingleChildScrollView(child: child)),
+            ),
+          ],
+        ),
       ),
     ),
   );
@@ -201,20 +203,29 @@ void main() {
     });
   });
 
-  group('calendar tile marks', () {
-    PostSummary post(List<String>? platforms, Map<String, String>? status) =>
-        PostSummary.fromJson({
-          'id': 'SP-1',
-          'title': 'A reel',
-          'status': 'Draft',
-          'caption_ready': true,
-          'modified': '2026-11-27T09:00:00+02:00',
-          'channel': 'Feed reel',
-          'platforms': ?platforms,
-          'platform_status': ?status,
-        });
+  group('calendar tile: one status and where, no platform chips', () {
+    PostSummary post(
+      List<String>? platforms,
+      Map<String, String>? status, {
+      String? state = 'needs_approval',
+      String? where = 'Feed',
+    }) => PostSummary.fromJson({
+      'id': 'SP-1',
+      'title': 'A reel',
+      'status': 'Draft',
+      'caption_ready': true,
+      'modified': '2026-11-27T09:00:00+02:00',
+      'channel': 'Feed reel',
+      'platforms': ?platforms,
+      'platform_status': ?status,
+      'post_state': ?state,
+      'post_reason': ?(state == null
+          ? null
+          : 'Waiting for Approve on the piece'),
+      'where': ?where,
+    });
 
-    testWidgets('one item, two marks coloured by state, tap shows words', (
+    testWidgets('a Feed post says Feed and wears no IG or TikTok chip', (
       tester,
     ) async {
       await _pump(
@@ -224,45 +235,39 @@ void main() {
         ),
       );
       expect(find.byType(PostTile), findsOneWidget);
-      expect(
-        find.byKey(const ValueKey('mark-Instagram-posted')),
-        findsOneWidget,
-      );
-      expect(find.byKey(const ValueKey('mark-TikTok-failed')), findsOneWidget);
-      expect(find.text('IG'), findsOneWidget);
-      await tester.tap(find.byKey(const ValueKey('platform-marks')));
-      await tester.pump();
-      expect(
-        _t(tester, 'platform-marks-words'),
-        'Instagram: posted\nTikTok: failed',
-      );
+      expect(find.byKey(const ValueKey('post-state-needs_approval')), findsOne);
+      expect(find.byKey(const ValueKey('post-where-Feed')), findsOneWidget);
+      expect(find.text('Feed'), findsOneWidget);
+      expect(find.byKey(const ValueKey('platform-marks')), findsNothing);
+      expect(find.byKey(const ValueKey('mark-Instagram-posted')), findsNothing);
+      expect(find.byKey(const ValueKey('mark-TikTok-failed')), findsNothing);
+      expect(find.text('IG'), findsNothing);
+      expect(find.text('TikTok'), findsNothing);
+      expect(find.text('Draft'), findsNothing);
     });
 
-    testWidgets('planned grey, by hand amber; Arabic words', (tester) async {
-      expect(platformStateColor('planned'), const Color(0xFF6E6B80));
-      expect(platformStateColor('by hand'), const Color(0xFFB7791F));
-      expect(platformStateColor('posted'), const Color(0xFF3F8F6B));
-      expect(platformStateColor('failed'), const Color(0xFFC0392B));
+    testWidgets('Arabic words for the state and the label', (tester) async {
       await _pump(
         tester,
-        PostTile(
-          post: post(_both, {'Instagram': 'planned', 'TikTok': 'by hand'}),
-        ),
+        PostTile(post: post(_both, null, where: 'Trial reel')),
         locale: 'ar',
       );
-      await tester.tap(find.byKey(const ValueKey('platform-marks')));
-      await tester.pump();
-      expect(
-        _t(tester, 'platform-marks-words'),
-        'Instagram: متجدول\nTikTok: هتتنشر بإيد حد من الفريق',
-      );
+      expect(find.text('محتاج موافقة'), findsOneWidget);
+      expect(find.text('Reel تجريبي'), findsOneWidget);
+      expect(find.byKey(const ValueKey('platform-marks')), findsNothing);
     });
 
-    testWidgets('empty platforms: no marks, as before', (tester) async {
-      await _pump(tester, PostTile(post: post(const [], const {})));
-      expect(find.byKey(const ValueKey('platform-marks')), findsNothing);
-      await _pump(tester, PostTile(post: post(null, null)));
-      expect(find.byKey(const ValueKey('platform-marks')), findsNothing);
+    testWidgets('an older server (no state, no where) draws neither', (
+      tester,
+    ) async {
+      await _pump(
+        tester,
+        PostTile(post: post(null, null, state: null, where: null)),
+      );
+      expect(find.byType(PostTile), findsOneWidget);
+      expect(find.textContaining('post-state'), findsNothing);
+      expect(find.byKey(const ValueKey('post-where-Feed')), findsNothing);
+      expect(find.text('Draft'), findsNothing);
     });
   });
 }

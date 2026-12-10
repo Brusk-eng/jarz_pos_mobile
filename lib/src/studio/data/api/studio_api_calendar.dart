@@ -159,6 +159,23 @@ mixin StudioApiCalendar on StudioApiCore {
     return SocialPost.fromJson(Map<String, dynamic>.from(d as Map));
   }
 
+  /// `calendar.post_approve_all` (POST).
+  Future<SocialPost> calendarPostApproveAll({
+    required String postId,
+    String? baseModified,
+    String? requestId,
+  }) async {
+    final d = await call(
+      'jarz_social.api.studio.calendar.post_approve_all',
+      params: {
+        'post_id': postId,
+        if (baseModified != null) 'base_modified': baseModified,
+        'request_id': requestId ?? newRequestId(),
+      },
+    );
+    return SocialPost.fromJson(Map<String, dynamic>.from(d as Map));
+  }
+
   /// `calendar.frame_set` (POST).
   Future<SocialPost> calendarFrameSet({
     required String postId,
