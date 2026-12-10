@@ -318,12 +318,14 @@ class _RegenerateDialogState extends State<_RegenerateDialog> {
 /// The linked customer at a glance, or a prompt to link one.
 ///
 /// A linked customer also gets an Unlink action ([onUnlink]), confirmed here
-/// before it is called.
+/// before it is called, and a "Past orders" button ([onPastOrders]), called
+/// after the sheet closes.
 Future<void> showChatCustomerCardSheet(
   BuildContext context, {
   required ChatCustomerCard? customer,
   required VoidCallback onLink,
   VoidCallback? onUnlink,
+  VoidCallback? onPastOrders,
 }) {
   return showModalBottomSheet<void>(
     context: context,
@@ -430,6 +432,20 @@ Future<void> showChatCustomerCardSheet(
                 ),
               ],
               const SizedBox(height: 12),
+              if (onPastOrders != null) ...[
+                FilledButton.tonalIcon(
+                  key: const ValueKey('chat-customer-past-orders'),
+                  onPressed: () {
+                    Navigator.of(sheetContext).pop();
+                    onPastOrders();
+                  },
+                  icon: const Icon(Icons.receipt_long),
+                  label: Text(
+                    chatBi(sheetContext, 'Past orders', 'الطلبات السابقة'),
+                  ),
+                ),
+                const SizedBox(height: 8),
+              ],
               OutlinedButton.icon(
                 onPressed: () {
                   Navigator.of(sheetContext).pop();

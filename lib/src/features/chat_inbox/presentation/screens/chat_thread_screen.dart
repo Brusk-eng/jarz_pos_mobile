@@ -23,6 +23,7 @@ import '../../data/chat_media_limits.dart';
 import '../widgets/chat_image_gallery.dart' show chatIsGalleryImage;
 import '../widgets/chat_message_bubble.dart';
 import '../widgets/chat_notes_strip.dart';
+import '../widgets/chat_past_orders_sheet.dart';
 
 enum _ThreadAction {
   assignToMe,
@@ -31,6 +32,7 @@ enum _ThreadAction {
   customerCard,
   linkCustomer,
   startOrder,
+  pastOrders,
   contactType,
   addNote,
 }
@@ -552,12 +554,64 @@ class _ChatThreadScreenState extends ConsumerState<ChatThreadScreen> {
           'لم يُعثر على طلب في المحادثة؛ أضف الأصناف يدويًا.',
         ));
       }
-      unawaited(context.push(AppRoutes.pos, extra: <String, dynamic>{
-        'mode': 'chat_order',
-        'conversation': _name,
-        'customer': customer,
-        if (order != null && !order.isEmpty) 'chat_order': order.toJson(),
-      }));
+      _openChatOrder(customer, order);
+    });
+  }
+
+  /// Opens the POS on [customer] in chat-order mode; [order] (when it has
+  /// anything) fills the cart and the notes / warnings panel.
+  void _openChatOrder(Map<String, dynamic> customer, ChatPrefillOrder? order) {
+    if (!mounted) return;
+    unawaited(context.push(AppRoutes.pos, extra: <String, dynamic>{
+      'mode': 'chat_order',
+      'conversation': _name,
+      'customer': customer,
+      if (order != null && !order.isEmpty) 'chat_order': order.toJson(),
+    }));
+  }
+
+  /// The linked customer's past orders; "Order again" on one of them starts
+  /// the same order in the POS.
+  Future<void> _showPastOrders(ChatThreadState state) async {
+    final invoice = await showChatPastOrdersSheet(
+      context,
+      conversation: _name,
+      customerName:
+          state.customer?.customerName ?? state.conversation.customerName,
+    );
+    if (invoice == null || !mounted) return;
+    await _orderAgain(state.conversation, invoice);
+  }
+
+  /// "Order again": the server copies past invoice [invoice] into the same
+  /// prefill "Start order" uses (no AI), and the POS opens on it.
+  Future<void> _orderAgain(
+    ChatConversationSummary conversation,
+    String invoice,
+  ) async {
+    final l10n = context.l10n;
+    await _runAction(() async {
+      final prefill = await _notifier.reorderPrefill(invoice);
+      if (!mounted) return;
+      final customer = prefill.customer;
+      if (customer == null) {
+        _snack(
+          l10n.chatStartOrderNeedsCustomer,
+          action: SnackBarAction(
+            label: l10n.chatActionLinkCustomer,
+            onPressed: () => _linkCustomer(conversation),
+          ),
+        );
+        return;
+      }
+      final orderError = prefill.orderError;
+      if (orderError != null) {
+        _snack(_bi(
+          'Could not copy the order: $orderError',
+          'تعذّر نسخ الطلب: $orderError',
+        ));
+      }
+      _openChatOrder(customer, prefill.order);
     });
   }
 
@@ -585,17 +639,24 @@ class _ChatThreadScreenState extends ConsumerState<ChatThreadScreen> {
           customer: state.customer,
           onLink: () => _linkCustomer(state.conversation),
           onUnlink: state.customer == null ? null : _unlink,
+          onPastOrders: _hasCustomer(state) ? () => _showPastOrders(state) : null,
         );
       case _ThreadAction.linkCustomer:
         _linkCustomer(state.conversation);
       case _ThreadAction.startOrder:
         _startOrder(state.conversation);
+      case _ThreadAction.pastOrders:
+        _showPastOrders(state);
       case _ThreadAction.contactType:
         _pickContactType(state.conversation);
       case _ThreadAction.addNote:
         _addNote();
     }
   }
+
+  /// The chat has a linked customer (the card, or the summary's link).
+  bool _hasCustomer(ChatThreadState state) =>
+      state.customer != null || state.conversation.customer != null;
 
   @override
   Widget build(BuildContext context) {
@@ -653,6 +714,15 @@ class _ChatThreadScreenState extends ConsumerState<ChatThreadScreen> {
                       ),
                     ),
                   ),
+                if (_hasCustomer(state))
+                  IconButton(
+                    key: const ValueKey('chat-past-orders'),
+                    tooltip: _bi('Past orders', 'الطلبات السابقة'),
+                    icon: const Icon(Icons.receipt_long),
+                    onPressed: _actionBusy
+                        ? null
+                        : () => _onAction(_ThreadAction.pastOrders, state),
+                  ),
                 IconButton(
                   key: const ValueKey('chat-start-order'),
                   tooltip: l10n.chatActionStartOrder,
@@ -694,6 +764,14 @@ class _ChatThreadScreenState extends ConsumerState<ChatThreadScreen> {
                       value: _ThreadAction.startOrder,
                       child: Text(l10n.chatActionStartOrder),
                     ),
+                    if (_hasCustomer(state))
+                      PopupMenuItem(
+                        key: const ValueKey('chat-menu-past-orders'),
+                        value: _ThreadAction.pastOrders,
+                        child: Text(
+                          chatBi(context, 'Past orders', 'الطلبات السابقة'),
+                        ),
+                      ),
                     PopupMenuItem(
                       key: const ValueKey('chat-menu-contact-type'),
                       value: _ThreadAction.contactType,

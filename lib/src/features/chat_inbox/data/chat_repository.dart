@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/constants/api_endpoints.dart';
 import '../../../core/network/dio_provider.dart';
 import 'models/chat_models.dart';
+import 'models/chat_past_orders.dart';
 
 final chatRepositoryProvider = Provider<ChatRepository>((ref) {
   final dio = ref.watch(dioProvider);
@@ -417,6 +418,40 @@ class ChatRepository {
       },
       options:
           withOrder ? Options(receiveTimeout: orderPrefillTimeout) : null,
+    );
+    return ChatOrderPrefill.fromJson(_payload(response));
+  }
+
+  // ── Past orders / order again ─────────────────────────────────────────
+
+  /// Feature-local paths (kept out of `ApiEndpoints`, so a Dart-only patch).
+  static const getCustomerOrdersPath =
+      '/api/method/jarz_pos.api.chat.get_customer_orders';
+  static const getReorderPrefillPath =
+      '/api/method/jarz_pos.api.chat.get_reorder_prefill';
+
+  /// `get_customer_orders`: the linked customer's last [limit] orders,
+  /// newest first, with their lines.
+  Future<ChatCustomerOrders> fetchCustomerOrders(
+    String conversation, {
+    int limit = 20,
+  }) async {
+    final response = await _dio.get(
+      getCustomerOrdersPath,
+      queryParameters: {'conversation': conversation, 'limit': limit},
+    );
+    return ChatCustomerOrders.fromJson(_payload(response));
+  }
+
+  /// `get_reorder_prefill`: the same answer as [fetchOrderPrefill] with
+  /// `with_order`, built from past invoice [invoice] (no model call).
+  Future<ChatOrderPrefill> fetchReorderPrefill(
+    String conversation,
+    String invoice,
+  ) async {
+    final response = await _dio.get(
+      getReorderPrefillPath,
+      queryParameters: {'conversation': conversation, 'invoice': invoice},
     );
     return ChatOrderPrefill.fromJson(_payload(response));
   }

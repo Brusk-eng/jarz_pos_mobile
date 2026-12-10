@@ -378,6 +378,35 @@ void main() {
       expect(json['items'][0]['item_code'], 'ITEM-001');
     });
 
+    // ── Courier phone ───────────────────────────────────────────────────
+    test('fromJson reads courier_phone and round-trips it', () {
+      final card = buildCard(overrides: {
+        'status': 'Out for Delivery',
+        'courier': 'Ahmed Hassan',
+        'courier_party_type': 'Employee',
+        'courier_party': 'HR-EMP-0007',
+        'courier_phone': '01012345678',
+      });
+
+      expect(card.courierPhone, '01012345678');
+      expect(card.courierPartyType, 'Employee');
+      expect(card.courierParty, 'HR-EMP-0007');
+      expect(card.toJson()['courier_phone'], '01012345678');
+      expect(InvoiceCard.fromJson(card.toJson()).courierPhone, '01012345678');
+    });
+
+    test('courier_phone absent, null or blank parses to null', () {
+      expect(buildCard().courierPhone, isNull);
+      expect(buildCard(overrides: {'courier_phone': null}).courierPhone, isNull);
+      expect(buildCard(overrides: {'courier_phone': '  '}).courierPhone, isNull);
+    });
+
+    test('copyWith replaces courierPhone and keeps it otherwise', () {
+      final card = buildCard(overrides: {'courier_phone': '01011111111'});
+      expect(card.copyWith(courierPhone: '01022222222').courierPhone, '01022222222');
+      expect(card.copyWith(status: 'Delivered').courierPhone, '01011111111');
+    });
+
     // ── Cancellation reason ─────────────────────────────────────────────
     test('fromJson reads cancellation_reason and round-trips it', () {
       final card = buildCard(overrides: {

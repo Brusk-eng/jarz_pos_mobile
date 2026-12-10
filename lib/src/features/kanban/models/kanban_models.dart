@@ -130,6 +130,7 @@ class InvoiceCard {
   final String? settlementMode; // legacy compatibility (now: pay_now only)
   final String? courierPartyType; // Employee/Supplier
   final String? courierParty; // party id
+  final String? courierPhone; // rider's mobile (null when unknown)
   final bool hasUnsettledCourierTxn; // new flag from backend
   // Whether the CUSTOMER still owes money on this order: the customer leg of an
   // unsettled Courier Transaction for a COD order, or the invoice's outstanding amount
@@ -309,6 +310,7 @@ class InvoiceCard {
     this.settlementMode,
   this.courierPartyType,
   this.courierParty,
+  this.courierPhone,
   this.hasUnsettledCourierTxn = false,
   this.hasUnsettledCustomerAmount = false,
   this.salesPartner,
@@ -492,6 +494,7 @@ class InvoiceCard {
       settlementMode: json['settlement_mode'] ?? json['settlement'],
   courierPartyType: json['party_type'] ?? json['courier_party_type'],
   courierParty: json['party'] ?? json['courier_party'],
+  courierPhone: _nonEmpty(json['courier_phone']),
   // Backend may return 0/1 int, bool, or string variants; normalize to bool
   hasUnsettledCourierTxn: [1, true, '1', 'true', 'True']
       .contains(json['has_unsettled_courier_txn']),
@@ -658,6 +661,7 @@ class InvoiceCard {
       'settlement_mode': settlementMode,
   'party_type': courierPartyType,
   'party': courierParty,
+  'courier_phone': courierPhone,
   'has_unsettled_courier_txn': hasUnsettledCourierTxn,
   'has_unsettled_customer_amount': hasUnsettledCustomerAmount,
   'sales_partner': salesPartner,
@@ -757,6 +761,7 @@ class InvoiceCard {
     String? settlementMode,
   String? courierPartyType,
   String? courierParty,
+  String? courierPhone,
   bool? hasUnsettledCourierTxn,
   bool? hasUnsettledCustomerAmount,
   String? salesPartner,
@@ -854,6 +859,7 @@ class InvoiceCard {
       settlementMode: settlementMode ?? this.settlementMode,
   courierPartyType: courierPartyType ?? this.courierPartyType,
   courierParty: courierParty ?? this.courierParty,
+  courierPhone: courierPhone ?? this.courierPhone,
   hasUnsettledCourierTxn: hasUnsettledCourierTxn ?? this.hasUnsettledCourierTxn,
   hasUnsettledCustomerAmount:
       hasUnsettledCustomerAmount ?? this.hasUnsettledCustomerAmount,

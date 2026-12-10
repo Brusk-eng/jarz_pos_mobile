@@ -14,6 +14,7 @@ import '../providers/courier_run_progress_provider.dart';
 import '../providers/kanban_provider.dart';
 import '../providers/kanban_clock_provider.dart';
 import 'delivery_urgency_strip.dart';
+import 'courier_contact_sheet.dart';
 import '../../pos/state/pos_notifier.dart';
 import '../../pos/domain/models/delivery_slot.dart';
 import '../../pos/presentation/utils/amendment_refusal_message.dart';
@@ -611,6 +612,9 @@ class _InvoiceCardWidgetState extends ConsumerState<InvoiceCardWidget>
         ? ref.watch(courierRunProgressProvider).forInvoice(widget.invoice)
         : null;
     final showMissedBadge = widget.invoice.hasOpenDeliveryFailure;
+    // Who is delivering this order. Shown beside the run badge so "who has it"
+    // and "how far along" read together.
+    final showCourierChip = hasAssignedCourier(widget.invoice);
 
     // Show settlement only when backend indicates there is an unsettled courier transaction
     final hasUnsettled = widget.invoice.hasUnsettledCourierTxn;
@@ -1547,18 +1551,43 @@ class _InvoiceCardWidgetState extends ConsumerState<InvoiceCardWidget>
                     // below the pin because the two together are the whole
                     // "where is this delivery?" story: can the courier find it,
                     // and how far through the run are they.
-                    if (runProgress != null || showMissedBadge) ...[
+                    if (runProgress != null || showMissedBadge || showCourierChip) ...[
                       const SizedBox(height: 4),
                       Align(
                         alignment: AlignmentDirectional.centerStart,
-                        child: Wrap(
-                          spacing: 4,
-                          runSpacing: 4,
-                          children: [
-                            if (runProgress != null)
-                              _buildCourierRunBadge(runProgress),
-                            if (showMissedBadge) _buildDeliveryMissedBadge(),
-                          ],
+                        child: LayoutBuilder(
+                          builder: (context, constraints) {
+                            // Cap the courier chip so a long name ellipsizes
+                            // instead of pushing the run badge onto a new line.
+                            final maxWidth = constraints.maxWidth.isFinite
+                                ? constraints.maxWidth
+                                : 400.0;
+                            final chipMax = runProgress != null || showMissedBadge
+                                ? maxWidth * 0.5
+                                : maxWidth;
+                            return Wrap(
+                              spacing: 4,
+                              runSpacing: 4,
+                              crossAxisAlignment: WrapCrossAlignment.center,
+                              children: [
+                                if (showCourierChip)
+                                  ConstrainedBox(
+                                    constraints: BoxConstraints(maxWidth: chipMax),
+                                    child: CourierChip(
+                                      invoice: widget.invoice,
+                                      onTap: () => showCourierContactSheet(
+                                        context,
+                                        invoice: widget.invoice,
+                                        runProgress: runProgress,
+                                      ),
+                                    ),
+                                  ),
+                                if (runProgress != null)
+                                  _buildCourierRunBadge(runProgress),
+                                if (showMissedBadge) _buildDeliveryMissedBadge(),
+                              ],
+                            );
+                          },
                         ),
                       ),
                     ],
@@ -1645,6 +1674,8 @@ class _InvoiceCardWidgetState extends ConsumerState<InvoiceCardWidget>
                     // delivery timeline (role-gated, fetched only once the
                     // card is open).
                     if (_isExpanded && !widget.invoice.isPickup) ...[
+                      if (showCourierChip)
+                        CourierContactSection(invoice: widget.invoice),
                       _buildDeliveryActionsRow(),
                       if (ref.watch(canViewLiveCourierMapProvider))
                         OrderTimelineSection(invoiceId: widget.invoice.name),

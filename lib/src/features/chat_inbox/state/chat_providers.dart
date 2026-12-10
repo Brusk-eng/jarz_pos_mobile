@@ -8,6 +8,7 @@ import '../../../core/network/user_service.dart';
 import '../../../core/websocket/websocket_service.dart';
 import '../data/chat_repository.dart';
 import '../data/models/chat_models.dart';
+import '../data/models/chat_past_orders.dart';
 
 /// The clock the inbox's "waiting N min" labels read. Overridden in tests.
 final chatClockProvider = Provider<DateTime Function()>((ref) => DateTime.now);
@@ -1238,6 +1239,10 @@ class ChatThreadNotifier
   Future<ChatOrderPrefill> orderPrefill({bool withOrder = false}) =>
       _repo.fetchOrderPrefill(arg, withOrder: withOrder);
 
+  /// "Order again": the prefill built from past invoice [invoice] (no AI).
+  Future<ChatOrderPrefill> reorderPrefill(String invoice) =>
+      _repo.fetchReorderPrefill(arg, invoice);
+
   void _onChatUpdate(ChatUpdateEvent event) {
     if (event.conversation != arg) return;
     final current = state.valueOrNull;
@@ -1339,6 +1344,13 @@ final chatMediaBytesProvider =
   ref.onResume(() => release?.cancel());
   ref.onDispose(() => release?.cancel());
   return bytes;
+});
+
+/// `get_customer_orders` for one chat: the linked customer's past orders,
+/// newest first. Read each time the past-orders sheet opens.
+final chatCustomerOrdersProvider = FutureProvider.autoDispose
+    .family<ChatCustomerOrders, String>((ref, conversation) {
+  return ref.read(chatRepositoryProvider).fetchCustomerOrders(conversation);
 });
 
 /// The company WhatsApp numbers (main first). A failure reads as an empty
