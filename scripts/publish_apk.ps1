@@ -564,9 +564,11 @@ else {
         # fail a Studio/Staff release (the page is already published and verified): those apps
         # are simply ungated until the backend is deployed. POS never passes `app`, so it never
         # lands here, and any other failure is still fatal.
-        if ($App -ne 'pos' -and $_.Exception.Message -match "unexpected keyword argument 'app'") {
+        # Any failure counts here, not only the TypeError: on staging the CI run can leave newer
+        # code on the app volume before migrate, so the DocType may simply not exist yet.
+        if ($App -ne 'pos') {
             $backendKnowsApps = $false
-            Write-Warn "The backend on $($config.EnvLabel) predates per-app update floors (publish_android_release has no 'app' argument). The $($appConfig.Name) floor was NOT raised; deploy the backend and re-run this script."
+            Write-Warn "The backend on $($config.EnvLabel) could not raise the $($appConfig.Name) floor (not deployed/migrated with per-app floors yet?). The floor was NOT raised; deploy the backend and re-run this script. Remote said: $(($_.Exception.Message -split "`n" | Select-Object -Last 3) -join ' | ')"
         }
         else {
             throw
