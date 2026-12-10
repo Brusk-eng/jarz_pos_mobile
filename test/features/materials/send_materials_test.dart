@@ -18,6 +18,7 @@
 library;
 
 import 'package:dio/dio.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:jarz_pos/src/features/materials/data/materials_repository.dart';
 import 'package:jarz_pos/src/features/materials/data/models/sales_material.dart';
@@ -168,6 +169,55 @@ void main() {
       expect(const MaterialShareSummary(viewCount: 3, seconds: 12).hasEngagement,
           isTrue);
       expect(const MaterialShareSummary(downloaded: true).hasEngagement, isTrue);
+    });
+  });
+
+  group('MaterialsRepository.getLibrary', () {
+    const body =
+        '{"materials": [{"name": "MAT-1", "lead": "CRM-LEAD-1"}, {"name": "MAT-2"}]}';
+
+    test('sends the record it is opened for, so its own pack is included',
+        () async {
+      final adapter = _RecordingAdapter(body);
+      final repository = MaterialsRepository(_dio(adapter));
+
+      final library = await repository.getLibrary(
+        referenceDoctype: 'Opportunity',
+        referenceName: 'CRM-OPP-1',
+      );
+
+      final data = adapter.lastData as Map;
+      expect(data['reference_doctype'], 'Opportunity');
+      expect(data['reference_name'], 'CRM-OPP-1');
+      expect(library.materials.first.lead, 'CRM-LEAD-1');
+      expect(library.materials.last.lead, isNull);
+    });
+
+    test('without a record it asks for the shared library only', () async {
+      final adapter = _RecordingAdapter(body);
+      final repository = MaterialsRepository(_dio(adapter));
+
+      await repository.getLibrary();
+
+      expect(adapter.lastData as Map, isEmpty);
+    });
+
+    test('the provider key carries doctype and name through', () async {
+      final adapter = _RecordingAdapter(body);
+      final container = ProviderContainer(overrides: [
+        materialsRepositoryProvider
+            .overrideWithValue(MaterialsRepository(_dio(adapter))),
+      ]);
+      addTearDown(container.dispose);
+
+      await container.read(
+        materialLibraryProvider(materialSharesKey('Customer', 'CUST-1'))
+            .future,
+      );
+
+      final data = adapter.lastData as Map;
+      expect(data['reference_doctype'], 'Customer');
+      expect(data['reference_name'], 'CUST-1');
     });
   });
 

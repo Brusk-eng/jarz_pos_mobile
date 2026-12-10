@@ -571,7 +571,11 @@ class _FakeRepository extends MaterialsRepository {
   }
 
   @override
-  Future<MaterialLibrary> getLibrary() async => library;
+  Future<MaterialLibrary> getLibrary({
+    String? referenceDoctype,
+    String? referenceName,
+  }) async =>
+      library;
 }
 
 Widget _app(MaterialsRepository repository, {Widget? home}) {

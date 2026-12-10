@@ -38,6 +38,10 @@ class SalesMaterial with _$SalesMaterial {
     /// for the customer it goes to, so the sheet offers a preview instead of a
     /// file. Absent on an older server, hence the default.
     @Default(false) bool generated,
+
+    /// The lead this material belongs to, or null for the shared library.
+    /// Only a bespoke white-label pack carries one.
+    String? lead,
   }) = _SalesMaterial;
 
   factory SalesMaterial.fromJson(Map<String, dynamic> json) =>

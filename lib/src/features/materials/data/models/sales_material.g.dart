@@ -19,6 +19,7 @@ _$SalesMaterialImpl _$$SalesMaterialImplFromJson(Map<String, dynamic> json) =>
       ready: json['ready'] as bool? ?? false,
       sourceType: json['source_type'] as String? ?? 'Uploaded File',
       generated: json['generated'] as bool? ?? false,
+      lead: json['lead'] as String?,
     );
 
 Map<String, dynamic> _$$SalesMaterialImplToJson(_$SalesMaterialImpl instance) =>
@@ -34,6 +35,7 @@ Map<String, dynamic> _$$SalesMaterialImplToJson(_$SalesMaterialImpl instance) =>
       'ready': instance.ready,
       'source_type': instance.sourceType,
       'generated': instance.generated,
+      'lead': instance.lead,
     };
 
 _$MaterialLibraryImpl _$$MaterialLibraryImplFromJson(

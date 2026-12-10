@@ -34,8 +34,24 @@ class MaterialsRepository {
       Map<String, dynamic>.from(value as Map);
 
   /// The library plus the message template, in one round trip.
-  Future<MaterialLibrary> getLibrary() async {
-    final response = await _dio.post(ApiEndpoints.getSalesMaterials, data: {});
+  ///
+  /// With a reference the server adds the materials owned by that record's
+  /// lead (a bespoke pack) to the shared library; without one it returns the
+  /// shared library only.
+  Future<MaterialLibrary> getLibrary({
+    String? referenceDoctype,
+    String? referenceName,
+  }) async {
+    final name = referenceName?.trim() ?? '';
+    final response = await _dio.post(
+      ApiEndpoints.getSalesMaterials,
+      data: {
+        if (name.isNotEmpty) ...{
+          'reference_doctype': referenceDoctype ?? 'Lead',
+          'reference_name': name,
+        },
+      },
+    );
     return MaterialLibrary.fromJson(_asMap(_unwrap(response)));
   }
 

@@ -4,14 +4,25 @@ import '../data/materials_repository.dart';
 import '../data/models/price_sheet.dart';
 import '../data/models/sales_material.dart';
 
-/// The shareable library, fetched once per session.
+/// The shareable library for one record, fetched once per session per record.
+///
+/// Keyed `"<doctype>|<name>"` ([materialSharesKey]): the server adds the
+/// record's own lead materials (a bespoke pack) to the shared library, so the
+/// list differs per lead.
 ///
 /// Deliberately NOT auto-disposed: a rep opens the send sheet several times an
 /// afternoon and the library changes about once a quarter, so re-fetching it
 /// per sheet would spend the one thing they are short of on a pavement — the
 /// signal. Call `ref.invalidate` after a manager edits the library.
-final materialLibraryProvider = FutureProvider<MaterialLibrary>((ref) async {
-  return ref.read(materialsRepositoryProvider).getLibrary();
+final materialLibraryProvider =
+    FutureProvider.family<MaterialLibrary, String>((ref, key) async {
+  final parts = key.split('|');
+  final doctype = parts.length > 1 ? parts.first : 'Lead';
+  final name = parts.length > 1 ? parts.sublist(1).join('|') : key;
+  return ref.read(materialsRepositoryProvider).getLibrary(
+        referenceDoctype: doctype,
+        referenceName: name,
+      );
 });
 
 /// Links already sent to one record, keyed `"<doctype>|<name>"`.

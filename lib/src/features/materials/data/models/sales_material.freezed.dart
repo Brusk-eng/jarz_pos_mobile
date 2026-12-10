@@ -52,6 +52,10 @@ mixin _$SalesMaterial {
   /// file. Absent on an older server, hence the default.
   bool get generated => throw _privateConstructorUsedError;
 
+  /// The lead this material belongs to, or null for the shared library.
+  /// Only a bespoke white-label pack carries one.
+  String? get lead => throw _privateConstructorUsedError;
+
   /// Serializes this SalesMaterial to a JSON map.
   Map<String, dynamic> toJson() => throw _privateConstructorUsedError;
 
@@ -81,6 +85,7 @@ abstract class $SalesMaterialCopyWith<$Res> {
     bool ready,
     @JsonKey(name: 'source_type') String sourceType,
     bool generated,
+    String? lead,
   });
 }
 
@@ -110,6 +115,7 @@ class _$SalesMaterialCopyWithImpl<$Res, $Val extends SalesMaterial>
     Object? ready = null,
     Object? sourceType = null,
     Object? generated = null,
+    Object? lead = freezed,
   }) {
     return _then(
       _value.copyWith(
@@ -157,6 +163,10 @@ class _$SalesMaterialCopyWithImpl<$Res, $Val extends SalesMaterial>
                 ? _value.generated
                 : generated // ignore: cast_nullable_to_non_nullable
                       as bool,
+            lead: freezed == lead
+                ? _value.lead
+                : lead // ignore: cast_nullable_to_non_nullable
+                      as String?,
           )
           as $Val,
     );
@@ -184,6 +194,7 @@ abstract class _$$SalesMaterialImplCopyWith<$Res>
     bool ready,
     @JsonKey(name: 'source_type') String sourceType,
     bool generated,
+    String? lead,
   });
 }
 
@@ -212,6 +223,7 @@ class __$$SalesMaterialImplCopyWithImpl<$Res>
     Object? ready = null,
     Object? sourceType = null,
     Object? generated = null,
+    Object? lead = freezed,
   }) {
     return _then(
       _$SalesMaterialImpl(
@@ -259,6 +271,10 @@ class __$$SalesMaterialImplCopyWithImpl<$Res>
             ? _value.generated
             : generated // ignore: cast_nullable_to_non_nullable
                   as bool,
+        lead: freezed == lead
+            ? _value.lead
+            : lead // ignore: cast_nullable_to_non_nullable
+                  as String?,
       ),
     );
   }
@@ -279,6 +295,7 @@ class _$SalesMaterialImpl extends _SalesMaterial {
     this.ready = false,
     @JsonKey(name: 'source_type') this.sourceType = 'Uploaded File',
     this.generated = false,
+    this.lead,
   }) : super._();
 
   factory _$SalesMaterialImpl.fromJson(Map<String, dynamic> json) =>
@@ -329,9 +346,14 @@ class _$SalesMaterialImpl extends _SalesMaterial {
   @JsonKey()
   final bool generated;
 
+  /// The lead this material belongs to, or null for the shared library.
+  /// Only a bespoke white-label pack carries one.
+  @override
+  final String? lead;
+
   @override
   String toString() {
-    return 'SalesMaterial(name: $name, title: $title, titleAr: $titleAr, displayTitle: $displayTitle, materialType: $materialType, downloadUrl: $downloadUrl, isDefault: $isDefault, pageCount: $pageCount, ready: $ready, sourceType: $sourceType, generated: $generated)';
+    return 'SalesMaterial(name: $name, title: $title, titleAr: $titleAr, displayTitle: $displayTitle, materialType: $materialType, downloadUrl: $downloadUrl, isDefault: $isDefault, pageCount: $pageCount, ready: $ready, sourceType: $sourceType, generated: $generated, lead: $lead)';
   }
 
   @override
@@ -356,7 +378,8 @@ class _$SalesMaterialImpl extends _SalesMaterial {
             (identical(other.sourceType, sourceType) ||
                 other.sourceType == sourceType) &&
             (identical(other.generated, generated) ||
-                other.generated == generated));
+                other.generated == generated) &&
+            (identical(other.lead, lead) || other.lead == lead));
   }
 
   @JsonKey(includeFromJson: false, includeToJson: false)
@@ -374,6 +397,7 @@ class _$SalesMaterialImpl extends _SalesMaterial {
     ready,
     sourceType,
     generated,
+    lead,
   );
 
   /// Create a copy of SalesMaterial
@@ -403,6 +427,7 @@ abstract class _SalesMaterial extends SalesMaterial {
     final bool ready,
     @JsonKey(name: 'source_type') final String sourceType,
     final bool generated,
+    final String? lead,
   }) = _$SalesMaterialImpl;
   const _SalesMaterial._() : super._();
 
@@ -450,6 +475,11 @@ abstract class _SalesMaterial extends SalesMaterial {
   /// file. Absent on an older server, hence the default.
   @override
   bool get generated;
+
+  /// The lead this material belongs to, or null for the shared library.
+  /// Only a bespoke white-label pack carries one.
+  @override
+  String? get lead;
 
   /// Create a copy of SalesMaterial
   /// with the given fields replaced by the non-null parameter values.

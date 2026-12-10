@@ -348,7 +348,11 @@ class _FakeRepository extends MaterialsRepository {
   final List<_Call> shares = [];
 
   @override
-  Future<MaterialLibrary> getLibrary() async => library;
+  Future<MaterialLibrary> getLibrary({
+    String? referenceDoctype,
+    String? referenceName,
+  }) async =>
+      library;
 
   @override
   Future<MaterialSharePreview> previewMaterialShare({

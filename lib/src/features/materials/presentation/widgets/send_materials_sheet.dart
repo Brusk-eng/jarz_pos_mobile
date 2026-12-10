@@ -259,7 +259,9 @@ class _SendMaterialsSheetState extends ConsumerState<_SendMaterialsSheet> {
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
-    final library = ref.watch(materialLibraryProvider);
+    final libraryKey =
+        materialSharesKey(widget.referenceDoctype, widget.referenceName);
+    final library = ref.watch(materialLibraryProvider(libraryKey));
 
     return Padding(
       padding: EdgeInsets.only(
@@ -277,7 +279,7 @@ class _SendMaterialsSheetState extends ConsumerState<_SendMaterialsSheet> {
           ),
           error: (error, _) => _ErrorState(
             message: context.userErrorMessage(error),
-            onRetry: () => ref.invalidate(materialLibraryProvider),
+            onRetry: () => ref.invalidate(materialLibraryProvider(libraryKey)),
           ),
           data: (value) {
             _seed(value);
