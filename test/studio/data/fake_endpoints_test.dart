@@ -10,7 +10,7 @@ void main() {
       FakeStudioApi(role: role, delay: Duration.zero);
 
   test('120 app endpoints are wired (the service group is not)', () {
-    expect(endpointCalls, hasLength(120));
+    expect(endpointCalls, hasLength(121));
     expect(endpointCalls.keys.where((k) => k.startsWith('service.')), isEmpty);
   });
 

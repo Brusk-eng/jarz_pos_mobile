@@ -51,6 +51,7 @@ const Map<String, String> studioEndpointRoles = {
   'paid.queue_add': 'FL',
   'paid.queue_remove': 'FL',
   'paid.queue_reorder': 'FL',
+  'paid.results': 'FLV',
   'paid.round_get': 'FLV',
   'paid.round_set': 'FL',
   'pieces.assign': 'FL',

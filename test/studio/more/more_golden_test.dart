@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:jarz_pos/src/studio/data/fake/fake_studio_api.dart';
 import 'package:jarz_pos/src/studio/features/paid/presentation/paid_overview_screen.dart';
+import 'package:jarz_pos/src/studio/features/paid/presentation/paid_results_screen.dart';
 import 'package:jarz_pos/src/studio/features/results/presentation/scorecard_screen.dart';
 import 'package:jarz_pos/src/studio/features/settings/presentation/rules_screens.dart';
 import 'package:jarz_pos/src/studio/features/shell/presentation/more_screen.dart';
@@ -39,6 +40,20 @@ void main() {
       await expectLater(
         find.byType(MaterialApp),
         matchesGoldenFile('goldens/paid_overview_$locale.png'),
+      );
+    });
+
+    testWidgets('golden: paid results, $locale, 360 px', (tester) async {
+      await pumpMore(
+        tester,
+        const PaidResultsScreen(),
+        api: FakeStudioApi(role: 'founder', delay: Duration.zero),
+        locale: locale,
+        size: const Size(360, 2600),
+      );
+      await expectLater(
+        find.byType(MaterialApp),
+        matchesGoldenFile('goldens/paid_results_$locale.png'),
       );
     });
 

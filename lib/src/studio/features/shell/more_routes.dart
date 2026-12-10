@@ -2,6 +2,7 @@ import 'package:go_router/go_router.dart';
 
 import '../paid/presentation/paid_overview_screen.dart';
 import '../paid/presentation/paid_queue_screen.dart';
+import '../paid/presentation/paid_results_screen.dart';
 import '../paid/presentation/paid_round_screen.dart';
 import '../references/presentation/competitors_screens.dart';
 import '../references/presentation/reference_screen.dart';
@@ -61,6 +62,10 @@ List<RouteBase> moreRoutes() => [
     builder: (_, _) => const PaidOverviewScreen(),
     routes: [
       GoRoute(path: 'queue', builder: (_, _) => const PaidQueueScreen()),
+      GoRoute(
+        path: 'results',
+        builder: (_, _) => const PaidResultsScreen(parentRoute: '/more/paid'),
+      ),
       GoRoute(
         path: 'rounds/:code',
         builder: (_, state) =>

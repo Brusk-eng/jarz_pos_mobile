@@ -8,6 +8,7 @@ import '../../../core/theme/studio_tokens.dart';
 import '../../../data/models/studio_models.dart';
 import '../../../shared/media/studio_media_widgets.dart';
 import '../../../shared/studio_async_view.dart';
+import '../../../shared/studio_tr.dart';
 import '../../../shared/view_edit_scaffold.dart';
 import '../../shell/more_common.dart';
 import '../../shell/more_strings.dart';
@@ -98,10 +99,21 @@ class _OverviewBody extends StatelessWidget {
             StudioSpacing.gutter,
             0,
           ),
-          child: Text(
-            t.asOf(m.dateTime(o.asOf)),
-            key: const ValueKey('paid-as-of'),
-            style: theme.textTheme.bodySmall,
+          child: Row(
+            children: [
+              Expanded(
+                child: Text(
+                  t.asOf(m.dateTime(o.asOf)),
+                  key: const ValueKey('paid-as-of'),
+                  style: theme.textTheme.bodySmall,
+                ),
+              ),
+              TextButton(
+                key: const ValueKey('paid-open-results'),
+                onPressed: () => context.go('/more/paid/results'),
+                child: Text(context.tr('Results', 'النتايج')),
+              ),
+            ],
           ),
         ),
         // Four sections: one column on a phone, 2 to 3 on a wide window.

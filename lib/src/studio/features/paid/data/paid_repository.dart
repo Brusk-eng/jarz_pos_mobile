@@ -10,6 +10,10 @@ class PaidRepository {
 
   Future<PaidOverview> overview() => _api.paidOverview();
 
+  /// What ran in paid, from the Meta sync (`paid.results`, read-only).
+  Future<PaidResults> results({String? since, String? campaign}) =>
+      _api.paidResults(since: since, campaign: campaign);
+
   Future<PaidRound> round(String code) => _api.paidRoundGet(roundCode: code);
 
   Future<PaidRound> roundSet(
