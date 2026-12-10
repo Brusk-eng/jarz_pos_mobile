@@ -8646,5 +8646,18 @@
   "labelSwapDeleteBody": "{count, plural, =1{هيتمسح تسجيل ليبل واحد اتغير.} other{هيتمسح تسجيل {count} ليبل اتغيروا.}}",
   "labelSwapDeleted": "اتمسح التغيير",
   "labelSwapsTitle": "تغيير الليبلات",
-  "labelSwapsEmpty": "مفيش ليبلات عملاء موجودة في فرعك."
+  "labelSwapsEmpty": "مفيش ليبلات عملاء موجودة في فرعك.",
+  "posShipFromFactory": "الشحن من المصنع",
+  "posShipFromFactoryHint": "البضاعة هتطلع من مخزن المصنع، والأوردر يفضل على الفرع ده.",
+  "kanbanFromFactoryChip": "من المصنع",
+  "ofdFactoryShortageMessage": "مخزن المصنع ناقص، فالأوردر ده مينفعش يخرج دلوقتي:",
+  "ofdFactoryShortageItemLine": "{item}: في المصنع {available}، المطلوب {required}",
+  "factoryStoreTitle": "مخزن المصنع",
+  "factoryStoreDescription": "أوردرات توريد B2B اللي بتتشحن من المصنع بتاخد بضاعتها من المخزن ده.",
+  "factoryStoreCurrent": "المخزن الحالي: {store}",
+  "factoryStoreNotSet": "مش محدد",
+  "factoryStoreNoOptions": "مفيش مخازن متاحة للاختيار.",
+  "factoryStoreConfirm": "تستخدم {store} كمخزن المصنع؟",
+  "factoryStoreSaved": "مخزن المصنع بقى {store}",
+  "factoryStoreSaveFailed": "مقدرناش نغير مخزن المصنع."
 }

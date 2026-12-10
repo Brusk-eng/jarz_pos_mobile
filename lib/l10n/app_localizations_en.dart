@@ -23958,4 +23958,58 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get labelSwapsEmpty => 'No customer labels are kept at your branch.';
+
+  @override
+  String get posShipFromFactory => 'Ship from factory';
+
+  @override
+  String get posShipFromFactoryHint =>
+      'Stock comes from the factory store. The order stays on this branch.';
+
+  @override
+  String get kanbanFromFactoryChip => 'From factory';
+
+  @override
+  String get ofdFactoryShortageMessage =>
+      'The factory store is short, so this order can\'t go out yet:';
+
+  @override
+  String ofdFactoryShortageItemLine(
+    String item,
+    String available,
+    String required,
+  ) {
+    return '$item: at the factory $available, needed $required';
+  }
+
+  @override
+  String get factoryStoreTitle => 'Factory store';
+
+  @override
+  String get factoryStoreDescription =>
+      'B2B Supply orders shipped from the factory take their stock from this store.';
+
+  @override
+  String factoryStoreCurrent(String store) {
+    return 'Current store: $store';
+  }
+
+  @override
+  String get factoryStoreNotSet => 'Not set';
+
+  @override
+  String get factoryStoreNoOptions => 'No stores are available to choose.';
+
+  @override
+  String factoryStoreConfirm(String store) {
+    return 'Use $store as the factory store?';
+  }
+
+  @override
+  String factoryStoreSaved(String store) {
+    return 'Factory store set to $store';
+  }
+
+  @override
+  String get factoryStoreSaveFailed => 'Could not change the factory store.';
 }

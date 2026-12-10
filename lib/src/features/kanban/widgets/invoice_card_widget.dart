@@ -55,6 +55,7 @@ import '../../../core/localization/user_error_message.dart';
 import '../../../core/widgets/customer_shipping_address_dialog.dart';
 import '../../../core/repositories/customer_address_repository.dart';
 import '../../../core/utils/territory_label.dart';
+import 'from_factory_chip.dart';
 // Invoice card widget displaying a Sales Invoice within the Kanban board.
 
 class InvoiceCardWidget extends ConsumerStatefulWidget {
@@ -1522,6 +1523,15 @@ class _InvoiceCardWidgetState extends ConsumerState<InvoiceCardWidget>
                       Align(
                         alignment: AlignmentDirectional.centerStart,
                         child: _buildLocationPinBadge(transitioning),
+                      ),
+                    ],
+
+                    // Booked on this branch, stock shipped from the factory.
+                    if (widget.invoice.fromFactory) ...[
+                      const SizedBox(height: 4),
+                      const Align(
+                        alignment: AlignmentDirectional.centerStart,
+                        child: FromFactoryChip(),
                       ),
                     ],
 

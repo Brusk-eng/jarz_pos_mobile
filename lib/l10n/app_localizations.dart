@@ -39717,6 +39717,88 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'No customer labels are kept at your branch.'**
   String get labelSwapsEmpty;
+
+  /// No description provided for @posShipFromFactory.
+  ///
+  /// In en, this message translates to:
+  /// **'Ship from factory'**
+  String get posShipFromFactory;
+
+  /// No description provided for @posShipFromFactoryHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Stock comes from the factory store. The order stays on this branch.'**
+  String get posShipFromFactoryHint;
+
+  /// No description provided for @kanbanFromFactoryChip.
+  ///
+  /// In en, this message translates to:
+  /// **'From factory'**
+  String get kanbanFromFactoryChip;
+
+  /// No description provided for @ofdFactoryShortageMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'The factory store is short, so this order can\'\'t go out yet:'**
+  String get ofdFactoryShortageMessage;
+
+  /// No description provided for @ofdFactoryShortageItemLine.
+  ///
+  /// In en, this message translates to:
+  /// **'{item}: at the factory {available}, needed {required}'**
+  String ofdFactoryShortageItemLine(
+    String item,
+    String available,
+    String required,
+  );
+
+  /// No description provided for @factoryStoreTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Factory store'**
+  String get factoryStoreTitle;
+
+  /// No description provided for @factoryStoreDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'B2B Supply orders shipped from the factory take their stock from this store.'**
+  String get factoryStoreDescription;
+
+  /// No description provided for @factoryStoreCurrent.
+  ///
+  /// In en, this message translates to:
+  /// **'Current store: {store}'**
+  String factoryStoreCurrent(String store);
+
+  /// No description provided for @factoryStoreNotSet.
+  ///
+  /// In en, this message translates to:
+  /// **'Not set'**
+  String get factoryStoreNotSet;
+
+  /// No description provided for @factoryStoreNoOptions.
+  ///
+  /// In en, this message translates to:
+  /// **'No stores are available to choose.'**
+  String get factoryStoreNoOptions;
+
+  /// No description provided for @factoryStoreConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Use {store} as the factory store?'**
+  String factoryStoreConfirm(String store);
+
+  /// No description provided for @factoryStoreSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Factory store set to {store}'**
+  String factoryStoreSaved(String store);
+
+  /// No description provided for @factoryStoreSaveFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not change the factory store.'**
+  String get factoryStoreSaveFailed;
 }
 
 class _AppLocalizationsDelegate

@@ -139,8 +139,24 @@ class _KanbanBoardScreenState extends ConsumerState<KanbanBoardScreen> with Rout
       }
       return null;
     }
-    if (preview['requires_shortage_reason'] != true) {
-      return OfdDispatchClearance.none;
+    final fromFactory = _findInvoice(invoiceId)?.fromFactory ?? false;
+    switch (ofdPreviewOutcome(preview, fromFactory: fromFactory)) {
+      case OfdPreviewOutcome.clear:
+        return OfdDispatchClearance.none;
+      case OfdPreviewOutcome.factoryShort:
+        // A factory order's stock is the factory's: the branch cannot approve
+        // the shortage or edit around it here. Say what is short and stop.
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              duration: const Duration(seconds: 8),
+              content: Text(ofdFactoryShortageMessage(context.l10n, preview)),
+            ),
+          );
+        }
+        return null;
+      case OfdPreviewOutcome.askBranch:
+        break;
     }
     if (!mounted) return null;
     final decision = await showOfdShortageDialog(context, preview);

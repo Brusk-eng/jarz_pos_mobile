@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:jarz_pos/l10n/app_localizations.dart';
 
 import '../localization/localization_extensions.dart';
 
@@ -141,6 +142,52 @@ List<String> ofdShortageInvoices(Map<String, dynamic> previewResponse) {
     }
   }
   return names.toList(growable: false);
+}
+
+/// What a single order's Out For Delivery preview asks of the operator, once
+/// its blocking errors have been ruled out.
+enum OfdPreviewOutcome {
+  /// Nothing is short: dispatch goes ahead.
+  clear,
+
+  /// The branch is short: ask "I have it physically" / "I don't have it".
+  askBranch,
+
+  /// A factory-shipped order is short at the factory store. Nobody at the
+  /// branch can vouch for that stock and the server hard-refuses it, so the
+  /// branch dialog is never offered: [ofdFactoryShortageMessage] is shown.
+  factoryShort,
+}
+
+OfdPreviewOutcome ofdPreviewOutcome(
+  Map<String, dynamic> previewResponse, {
+  required bool fromFactory,
+}) {
+  if (previewResponse['requires_shortage_reason'] != true) {
+    return OfdPreviewOutcome.clear;
+  }
+  return fromFactory
+      ? OfdPreviewOutcome.factoryShort
+      : OfdPreviewOutcome.askBranch;
+}
+
+/// The refusal shown for [OfdPreviewOutcome.factoryShort]: a heading, then one
+/// line per short item with the factory's available and the needed quantity.
+String ofdFactoryShortageMessage(
+  AppLocalizations l10n,
+  Map<String, dynamic> previewResponse,
+) {
+  final lines = <String>[l10n.ofdFactoryShortageMessage];
+  for (final entry in ofdShortageEntries(previewResponse)) {
+    lines.add(
+      l10n.ofdFactoryShortageItemLine(
+        _itemLabel(entry),
+        _formatQty(entry['available_qty']),
+        _formatQty(entry['required_qty']),
+      ),
+    );
+  }
+  return lines.join('\n');
 }
 
 /// Asks what to do about a stock shortage at Out For Delivery.

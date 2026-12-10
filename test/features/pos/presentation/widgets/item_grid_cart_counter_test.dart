@@ -22,6 +22,7 @@ class _DummyPosRepository extends PosRepository {
     String? priceList,
     String? customer,
     String? orderPurpose,
+    bool fromFactory = false,
   }) async => const [];
 
   @override
@@ -30,6 +31,7 @@ class _DummyPosRepository extends PosRepository {
     String? priceList,
     String? customer,
     String? orderPurpose,
+    bool fromFactory = false,
   }) async => const [];
 
   @override

@@ -54,6 +54,7 @@ class _FakePosRepository extends PosRepository {
     String? priceList,
     String? customer,
     String? orderPurpose,
+    bool fromFactory = false,
   }) async {
     itemsCalls += 1;
     lastItemsProfile = posProfile;
@@ -67,6 +68,7 @@ class _FakePosRepository extends PosRepository {
     String? priceList,
     String? customer,
     String? orderPurpose,
+    bool fromFactory = false,
   }) async {
     bundlesCalls += 1;
     lastBundlesProfile = posProfile;
@@ -107,6 +109,7 @@ class _FakePosRepository extends PosRepository {
     String? policyReason,
     String? employeePayment,
     List<String> promoCodes = const [],
+    bool fulfilFromFactory = false,
   }) async {
     createInvoiceCalls += 1;
     createInvoiceDeliveryIncomes.add(customDeliveryIncome);
@@ -161,6 +164,7 @@ class _FakePosRepository extends PosRepository {
     String? employeePayment,
     List<String>? promoCodes,
     bool keepSourcePromoCodes = false,
+    bool? fulfilFromFactory,
   }) async {
     submitInvoiceAmendmentCalls += 1;
     lastAmendmentSourceInvoiceId = sourceInvoiceId;

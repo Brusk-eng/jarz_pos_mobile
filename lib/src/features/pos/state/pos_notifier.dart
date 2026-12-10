@@ -6,6 +6,7 @@ import 'package:sentry_flutter/sentry_flutter.dart';
 import 'package:uuid/uuid.dart';
 
 import '../data/models/draft_cart.dart';
+import '../data/models/factory_fulfilment_config.dart';
 import '../data/models/pos_cart_item.dart';
 import '../data/models/pos_models.dart';
 import '../data/repositories/draft_cart_repository.dart';
@@ -89,6 +90,20 @@ class PosState {
   /// Custom delivery income override. null = territory default; 0 = free; >0 = custom amount.
   final double? customDeliveryIncome;
 
+  // ── Factory fulfilment ─────────────────────────────────────────────
+  /// What the server says about shipping B2B Supply orders from the factory
+  /// store for this user. Loaded on POS start and when B2B mode opens.
+  final FactoryFulfilmentConfig factoryFulfilment;
+
+  /// The operator turned on "Ship from factory". Only ever true on a B2B
+  /// Supply order: [copyWith] drops it whenever the purpose leaves B2B Supply.
+  /// Read [shipsFromFactory], which also requires the config to allow it.
+  final bool fulfilFromFactory;
+
+  /// An amendment's source order ships from the factory, as its kanban card
+  /// shows it. Null when the card did not say (an older server).
+  final bool? amendmentSourceFromFactory;
+
   // ── Promo codes ────────────────────────────────────────────────────
   /// Codes the user has applied (includes rejected ones so the UI can show
   /// the reason). Mirror with [promoResults] for per-code outcome.
@@ -143,6 +158,9 @@ class PosState {
     this.currentDraftId,
     this.draftDirty = false,
     this.customDeliveryIncome,
+    this.factoryFulfilment = FactoryFulfilmentConfig.unavailable,
+    this.fulfilFromFactory = false,
+    this.amendmentSourceFromFactory,
     this.appliedPromoCodes = const [],
     this.promoDiscount = 0,
     this.promoFreeDelivery = false,
@@ -202,6 +220,11 @@ class PosState {
     bool? draftDirty,
     double? customDeliveryIncome,
     bool clearCustomDeliveryIncome = false,
+    // Factory fulfilment
+    FactoryFulfilmentConfig? factoryFulfilment,
+    bool? fulfilFromFactory,
+    bool? amendmentSourceFromFactory,
+    bool clearAmendmentSourceFromFactory = false,
     // Promo fields
     List<String>? appliedPromoCodes,
     double? promoDiscount,
@@ -228,6 +251,12 @@ class PosState {
         isEmployeeOrderFor(policy: nextPolicy, isB2bOrder: nextIsB2bOrder)
         ? normalizeEmployeePayment(employeePayment ?? this.employeePayment)
         : employeePaymentCredit;
+    // "Ship from factory" belongs to a B2B Supply order. Every path that moves
+    // the purpose anywhere else (cleared, replaced, a fresh order) turns it
+    // off here, so no reset site can forget it.
+    final nextFulfilFromFactory =
+        isB2bSupplyPolicy(nextPolicy) &&
+        (fulfilFromFactory ?? this.fulfilFromFactory);
     return PosState(
       profiles: profiles ?? this.profiles,
       selectedProfile: clearSelectedProfile
@@ -304,6 +333,12 @@ class PosState {
       customDeliveryIncome: clearCustomDeliveryIncome
           ? null
           : (customDeliveryIncome ?? this.customDeliveryIncome),
+      factoryFulfilment: factoryFulfilment ?? this.factoryFulfilment,
+      fulfilFromFactory: nextFulfilFromFactory,
+      amendmentSourceFromFactory:
+          (clearAmendmentSourceInvoiceId || clearAmendmentSourceFromFactory)
+          ? null
+          : (amendmentSourceFromFactory ?? this.amendmentSourceFromFactory),
       appliedPromoCodes: clearPromos
           ? const []
           : (appliedPromoCodes ?? this.appliedPromoCodes),
@@ -400,6 +435,21 @@ class PosState {
   static bool isB2bSupplyPolicy(CommercialPolicy? policy) =>
       (policy?.orderPurpose.trim().toLowerCase() ?? '') ==
       b2bSupplyOrderPurpose.toLowerCase();
+
+  /// The "Ship from factory" switch is offered: the server enabled the factory
+  /// store, this user's role may use it, and the order is a new B2B Supply
+  /// order. An amendment carries its source's value instead of a switch.
+  bool get canShipFromFactory =>
+      factoryFulfilment.isAvailable && isB2bSupplyPurpose && !isAmendmentDraft;
+
+  /// Checkout sends `fulfil_from_factory=1`.
+  bool get shipsFromFactory => fulfilFromFactory && canShipFromFactory;
+
+  /// Products and bundles are fetched with `from_factory=1`, so the stock
+  /// shown is the factory store's.
+  bool get catalogFromFactory => isAmendmentDraft
+      ? (amendmentSourceFromFactory ?? false)
+      : shipsFromFactory;
 
   /// True when the order purpose decides the price list, so the operator may
   /// not pick one: a policy with a fixed list, or B2B Supply.
@@ -722,6 +772,8 @@ class PosNotifier extends StateNotifier<PosState> {
       amendmentSourceWooOrderId: state.amendmentSourceWooOrderId,
       amendmentSourceGrandTotal: state.amendmentSourceGrandTotal,
       customDeliveryIncome: state.customDeliveryIncome,
+      fulfilFromFactory: state.fulfilFromFactory,
+      amendmentSourceFromFactory: state.amendmentSourceFromFactory,
     );
 
     try {
@@ -951,6 +1003,11 @@ class PosNotifier extends StateNotifier<PosState> {
             target.amendmentSourceInvoiceId != state.amendmentSourceInvoiceId,
         customDeliveryIncome: target.customDeliveryIncome,
         clearCustomDeliveryIncome: target.customDeliveryIncome == null,
+        // Kept only while the restored purpose is B2B Supply (see copyWith).
+        fulfilFromFactory: target.fulfilFromFactory,
+        amendmentSourceFromFactory: target.amendmentSourceFromFactory,
+        clearAmendmentSourceFromFactory:
+            target.amendmentSourceFromFactory == null,
         // Drafts do not persist promo codes: the previous cart's must not be
         // submitted with this one.
         clearPromos: true,
@@ -1379,6 +1436,8 @@ class PosNotifier extends StateNotifier<PosState> {
         clearError: false,
       );
     }
+    // App start: learn whether this user may ship B2B Supply from the factory.
+    unawaited(loadFactoryFulfilmentConfig());
   }
 
   bool _isRefreshingProfileList = false;
@@ -2152,7 +2211,68 @@ class PosNotifier extends StateNotifier<PosState> {
       clearCustomDeliveryIncome: true,
       clearPromos: true,
     );
+    // B2B mode opened: re-read the factory switch's config (role may differ
+    // from when the POS started, and the setting may have changed since).
+    unawaited(loadFactoryFulfilmentConfig());
     return true;
+  }
+
+  // ── Factory fulfilment ───────────────────────────────────────────────
+
+  /// Reads `get_factory_fulfilment_config`. A failure or an older server
+  /// leaves the switch hidden. When the answer changes whether a "Ship from
+  /// factory" cart really ships from the factory, the catalog is re-read so
+  /// the stock shown matches.
+  Future<void> loadFactoryFulfilmentConfig() async {
+    final FactoryFulfilmentConfig config;
+    try {
+      config = await _repository.getFactoryFulfilmentConfig();
+    } catch (_) {
+      return;
+    }
+    if (!mounted) return;
+    final previous = state.factoryFulfilment;
+    if (previous.enabled == config.enabled &&
+        previous.allowed == config.allowed &&
+        previous.warehouse == config.warehouse) {
+      return;
+    }
+    final wasFactoryCatalog = state.catalogFromFactory;
+    state = state.copyWith(factoryFulfilment: config);
+    if (wasFactoryCatalog != state.catalogFromFactory &&
+        state.selectedProfile != null) {
+      await refreshCatalog(showLoading: false);
+    }
+  }
+
+  /// Turns "Ship from factory" on or off for the current B2B Supply order.
+  /// Turning it on is refused unless [PosState.canShipFromFactory]. Either way
+  /// the catalog is re-read, so the stock shown is the factory's (on) or the
+  /// branch's (off).
+  Future<void> setFulfilFromFactory(bool value) async {
+    if (value && !state.canShipFromFactory) return;
+    if (state.fulfilFromFactory == value) return;
+    state = state.copyWith(fulfilFromFactory: value, draftDirty: true);
+    _autoSaveDebounced();
+    if (state.selectedProfile != null) {
+      await refreshCatalog(showLoading: false);
+    }
+  }
+
+  /// The factory flag an amendment source carries, read from the kanban
+  /// card's JSON: `from_factory` when sent, else whether
+  /// `custom_fulfilment_warehouse` is set. Null when neither key is present.
+  static bool? amendmentSourceFromFactoryOf(Map<String, dynamic> invoiceData) {
+    final explicit = invoiceData['from_factory'];
+    if (explicit != null) {
+      return FactoryFulfilmentConfig.parseFlag(explicit);
+    }
+    if (invoiceData.containsKey('custom_fulfilment_warehouse')) {
+      final warehouse =
+          invoiceData['custom_fulfilment_warehouse']?.toString().trim() ?? '';
+      return warehouse.isNotEmpty;
+    }
+    return null;
   }
 
   void markB2bSetupComplete() {
@@ -2229,6 +2349,18 @@ class PosNotifier extends StateNotifier<PosState> {
             !_sameOrderPurpose(policy.orderPurpose, boundPurpose))) {
       return;
     }
+    // Leaving B2B Supply turns "Ship from factory" off (PosState.copyWith);
+    // the catalog must then go back to the branch's stock.
+    final wasFactoryCatalog = state.catalogFromFactory;
+    await _setCommercialPolicy(policy);
+    if (wasFactoryCatalog &&
+        !state.catalogFromFactory &&
+        state.selectedProfile != null) {
+      await refreshCatalog(showLoading: false);
+    }
+  }
+
+  Future<void> _setCommercialPolicy(CommercialPolicy? policy) async {
     final restoreCompletedB2bSetup = state.b2bSetupComplete;
     if (state.isB2bOrder && restoreCompletedB2bSetup) {
       state = state.copyWith(b2bSetupComplete: false);
@@ -3184,7 +3316,11 @@ class PosNotifier extends StateNotifier<PosState> {
     Map<String, dynamic>? requestedPriceList,
     String? b2bCustomer,
     String? b2bOrderPurpose,
+    bool? fromFactory,
   }) async {
+    // A factory-shipped order shows the factory store's stock. Null reads the
+    // live cart, so every catalog refresh keeps the right store.
+    final factoryStock = fromFactory ?? state.catalogFromFactory;
     final normalizedB2bCustomer = b2bCustomer?.trim() ?? '';
     final normalizedB2bPurpose = b2bOrderPurpose?.trim() ?? '';
     final isB2bCatalog =
@@ -3212,12 +3348,14 @@ class PosNotifier extends StateNotifier<PosState> {
           priceList: derivedPriceListName,
           customer: pricingContext.customer,
           orderPurpose: pricingContext.orderPurpose,
+          fromFactory: factoryStock,
         ),
         _repository.getBundles(
           profileName,
           priceList: derivedPriceListName,
           customer: pricingContext.customer,
           orderPurpose: pricingContext.orderPurpose,
+          fromFactory: factoryStock,
         ),
       ]);
       return {
@@ -3238,12 +3376,14 @@ class PosNotifier extends StateNotifier<PosState> {
         priceList: requestedPriceListName.isEmpty
             ? null
             : requestedPriceListName,
+        fromFactory: factoryStock,
       ),
       _repository.getBundles(
         profileName,
         priceList: requestedPriceListName.isEmpty
             ? null
             : requestedPriceListName,
+        fromFactory: factoryStock,
       ),
       _repository.getPosPriceLists(profileName),
       _repository.getCommercialPolicies(profileName),
@@ -3269,8 +3409,16 @@ class PosNotifier extends StateNotifier<PosState> {
     if (selectedPriceListName.isNotEmpty &&
         selectedPriceListName != requestedPriceListName) {
       final repricedResults = await Future.wait<dynamic>([
-        _repository.getItems(profileName, priceList: selectedPriceListName),
-        _repository.getBundles(profileName, priceList: selectedPriceListName),
+        _repository.getItems(
+          profileName,
+          priceList: selectedPriceListName,
+          fromFactory: factoryStock,
+        ),
+        _repository.getBundles(
+          profileName,
+          priceList: selectedPriceListName,
+          fromFactory: factoryStock,
+        ),
       ]);
       items = List<Map<String, dynamic>>.from(repricedResults[0] as List);
       bundles = List<Map<String, dynamic>>.from(repricedResults[1] as List);
@@ -4190,11 +4338,13 @@ class PosNotifier extends StateNotifier<PosState> {
 
       final requestedPriceListName =
           invoiceData['selling_price_list']?.toString().trim() ?? '';
+      final sourceFromFactory = amendmentSourceFromFactoryOf(invoiceData);
       final catalogData = await _loadCatalogData(
         posProfileName,
         requestedPriceList: requestedPriceListName.isEmpty
             ? null
             : {'name': requestedPriceListName},
+        fromFactory: sourceFromFactory ?? false,
       );
       final catalogItems = List<Map<String, dynamic>>.from(
         catalogData['items'] as List,
@@ -4326,6 +4476,8 @@ class PosNotifier extends StateNotifier<PosState> {
         amendmentPaymentMethod: lockedPaymentMethod,
         amendmentPaidAmount: lockedPaymentMethod == null ? null : paidAmount,
         clearAmendmentPaymentMethod: lockedPaymentMethod == null,
+        amendmentSourceFromFactory: sourceFromFactory,
+        clearAmendmentSourceFromFactory: sourceFromFactory == null,
         clearCurrentDraftId: true,
         draftDirty: false,
         // The order's own codes open applied, so the operator can keep, remove
@@ -4822,6 +4974,8 @@ class PosNotifier extends StateNotifier<PosState> {
                   ? state.appliedPromoCodes
                   : null,
               keepSourcePromoCodes: !promoCodesAuthoritative,
+              // The card's current factory value, so the server keeps it.
+              fulfilFromFactory: state.amendmentSourceFromFactory,
             )
           : await _repository.createInvoice(
               posProfile: effectivePosProfile,
@@ -4848,6 +5002,7 @@ class PosNotifier extends StateNotifier<PosState> {
               employeePayment: requestedEmployeePayment,
               // Pass every applied code; the server re-validates authoritatively.
               promoCodes: state.appliedPromoCodes,
+              fulfilFromFactory: state.shipsFromFactory,
             );
 
       if (kDebugMode) {

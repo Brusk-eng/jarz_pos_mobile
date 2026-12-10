@@ -10,6 +10,7 @@ import '../../../../core/constants/api_endpoints.dart';
 import '../../../../core/utils/territory_label.dart';
 import '../../domain/models/delivery_slot.dart';
 import '../models/customer_duplicate_models.dart';
+import '../models/factory_fulfilment_config.dart';
 import '../models/pos_models.dart';
 
 /// Set on an amendment cart line built from a draft whose server reply carried
@@ -410,6 +411,9 @@ class PosRepository {
     String? priceList,
     String? customer,
     String? orderPurpose,
+    // True on a B2B Supply order shipped from the factory: the server then
+    // reports each item's stock at the factory store, not the branch.
+    bool fromFactory = false,
   }) async {
     final hasB2bContext = customer != null || orderPurpose != null;
     final normalizedCustomer = _normalizedOptionalString(customer);
@@ -429,6 +433,7 @@ class PosRepository {
             'price_list': value,
           if (hasB2bContext) 'customer': normalizedCustomer,
           if (hasB2bContext) 'order_purpose': normalizedPurpose,
+          if (fromFactory) 'from_factory': 1,
         },
       );
 
@@ -517,6 +522,9 @@ class PosRepository {
     String? priceList,
     String? customer,
     String? orderPurpose,
+    // True on a B2B Supply order shipped from the factory: the server then
+    // reports each item's stock at the factory store, not the branch.
+    bool fromFactory = false,
   }) async {
     final hasB2bContext = customer != null || orderPurpose != null;
     final normalizedCustomer = _normalizedOptionalString(customer);
@@ -536,6 +544,7 @@ class PosRepository {
             'price_list': value,
           if (hasB2bContext) 'customer': normalizedCustomer,
           if (hasB2bContext) 'order_purpose': normalizedPurpose,
+          if (fromFactory) 'from_factory': 1,
         },
       );
 
@@ -566,7 +575,11 @@ class PosRepository {
             'price_list':
                 _normalizedOptionalString(item['price_list']) ??
                 _normalizedOptionalString(priceList),
+            // With from_factory=1 this is the factory store's available
+            // stock: actual minus what undispatched factory orders hold.
             'actual_qty': item['qty'] ?? 0.0,
+            if (_asDouble(item['factory_committed_qty']) case final committed?)
+              'factory_committed_qty': committed,
             'allow_negative_stock': _asBool(item['allow_negative_stock']),
             'stock_uom': 'Unit', // Default UOM
           });
@@ -576,6 +589,55 @@ class PosRepository {
       return [];
     } catch (e) {
       throw Exception('Failed to fetch items: $e');
+    }
+  }
+
+  /// Whether this user may ship a B2B Supply order from the factory store.
+  /// A server that predates the endpoint (or any failure) reads as
+  /// [FactoryFulfilmentConfig.unavailable], which simply hides the switch.
+  Future<FactoryFulfilmentConfig> getFactoryFulfilmentConfig() async {
+    try {
+      final response = await _dio.post(
+        ApiEndpoints.getFactoryFulfilmentConfig,
+      );
+      final message = response.data is Map ? response.data['message'] : null;
+      if (response.statusCode == 200 && message is Map) {
+        return FactoryFulfilmentConfig.fromJson(
+          Map<String, dynamic>.from(message),
+        );
+      }
+      return FactoryFulfilmentConfig.unavailable;
+    } catch (e) {
+      if (kDebugMode) {
+        debugPrint('⚠️ getFactoryFulfilmentConfig failed: $e');
+      }
+      return FactoryFulfilmentConfig.unavailable;
+    }
+  }
+
+  /// Sets the factory finished-goods store (managers only) and returns the
+  /// config again. A refusal (not permitted, an invalid store, undispatched
+  /// factory orders still on the old store) is thrown with the server's own
+  /// message so the screen can show it as-is.
+  Future<FactoryFulfilmentConfig> setFactoryFulfilmentWarehouse(
+    String warehouse,
+  ) async {
+    try {
+      final response = await _dio.post(
+        ApiEndpoints.setFactoryFulfilmentWarehouse,
+        data: {'warehouse': warehouse},
+      );
+      final message = response.data is Map ? response.data['message'] : null;
+      if (response.statusCode == 200 && message is Map) {
+        return FactoryFulfilmentConfig.fromJson(
+          Map<String, dynamic>.from(message),
+        );
+      }
+      throw Exception('Failed to set the factory store');
+    } catch (e) {
+      throw Exception(
+        extractFrappeErrorMessage(e, fallback: 'Failed to set the factory store'),
+      );
     }
   }
 
@@ -1158,6 +1220,9 @@ class PosRepository {
     String? policyReason,
     String? employeePayment, // 'credit' | 'cash' — Employee orders only
     List<String> promoCodes = const [],
+    // B2B Supply only: book the order under its branch but draw its stock from
+    // the factory finished-goods store. The server re-checks role and purpose.
+    bool fulfilFromFactory = false,
   }) async {
     try {
       final requestData = _buildInvoiceRequestData(
@@ -1181,6 +1246,9 @@ class PosRepository {
         employeePayment: employeePayment,
         promoCodes: promoCodes,
       );
+      if (fulfilFromFactory) {
+        requestData['fulfil_from_factory'] = 1;
+      }
 
       if (kDebugMode) {
         debugPrint('🚀 SENDING REQUEST TO BACKEND:');
@@ -1257,6 +1325,10 @@ class PosRepository {
     // True when the cart never held the order's own codes (a restored draft):
     // [promoCodes] then only adds to them on the server.
     bool keepSourcePromoCodes = false,
+    // The source order's factory fulfilment as the kanban card shows it: sent
+    // as 1/0 so the server keeps it (or drops it) explicitly. Null leaves the
+    // key out and the server carries the source invoice's own value.
+    bool? fulfilFromFactory,
   }) async {
     try {
       final amendmentEmployeePayment =
@@ -1287,6 +1359,9 @@ class PosRepository {
       // mode", so a pickup order could never be edited back to delivery
       // (order 22088). Older servers read 0 the same as a missing key.
       requestData['pickup'] = isPickup ? 1 : 0;
+      if (fulfilFromFactory != null) {
+        requestData['fulfil_from_factory'] = fulfilFromFactory ? 1 : 0;
+      }
       if (promoCodes != null) {
         requestData['promo_codes'] = jsonEncode(promoCodes);
         if (keepSourcePromoCodes) requestData['keep_source_promo_codes'] = 1;

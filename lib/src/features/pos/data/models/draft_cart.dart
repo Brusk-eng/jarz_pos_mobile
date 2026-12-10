@@ -39,6 +39,14 @@ class DraftCart {
   /// Custom delivery income override. null = use territory default; 0 = free delivery; >0 = custom amount.
   final double? customDeliveryIncome;
 
+  /// "Ship from factory" was on for this B2B Supply order. Absent on drafts
+  /// saved before the switch existed, which read as off.
+  final bool fulfilFromFactory;
+
+  /// An amendment draft's source order ships from the factory. Null when the
+  /// source card did not say.
+  final bool? amendmentSourceFromFactory;
+
   const DraftCart({
     required this.id,
     required this.label,
@@ -61,6 +69,8 @@ class DraftCart {
     this.amendmentSourceWooOrderId,
     this.amendmentSourceGrandTotal,
     this.customDeliveryIncome,
+    this.fulfilFromFactory = false,
+    this.amendmentSourceFromFactory,
   });
 
   DraftCart copyWith({
@@ -92,6 +102,8 @@ class DraftCart {
     double? amendmentSourceGrandTotal,
     double? customDeliveryIncome,
     bool clearCustomDeliveryIncome = false,
+    bool? fulfilFromFactory,
+    bool? amendmentSourceFromFactory,
   }) {
     return DraftCart(
       id: id,
@@ -137,6 +149,10 @@ class DraftCart {
       customDeliveryIncome: clearCustomDeliveryIncome
           ? null
           : (customDeliveryIncome ?? this.customDeliveryIncome),
+      fulfilFromFactory: fulfilFromFactory ?? this.fulfilFromFactory,
+      amendmentSourceFromFactory: clearAmendmentContext
+          ? null
+          : (amendmentSourceFromFactory ?? this.amendmentSourceFromFactory),
     );
   }
 
@@ -168,6 +184,8 @@ class DraftCart {
       'amendment_source_woo_order_id': amendmentSourceWooOrderId,
       'amendment_source_grand_total': amendmentSourceGrandTotal,
       'custom_delivery_income': customDeliveryIncome,
+      'fulfil_from_factory': fulfilFromFactory,
+      'amendment_source_from_factory': amendmentSourceFromFactory,
     };
   }
 
@@ -242,6 +260,10 @@ class DraftCart {
           : null,
       customDeliveryIncome: map['custom_delivery_income'] != null
           ? double.tryParse(map['custom_delivery_income'].toString())
+          : null,
+      fulfilFromFactory: map['fulfil_from_factory'] == true,
+      amendmentSourceFromFactory: map['amendment_source_from_factory'] is bool
+          ? map['amendment_source_from_factory'] as bool
           : null,
     );
   }

@@ -28,6 +28,10 @@ abstract final class ApiEndpoints {
       '/api/method/jarz_pos.api.pos.get_b2b_pricing_context';
   static const resolveCustomerPriceList =
       '/api/method/jarz_pos.api.pos.resolve_customer_price_list';
+  static const getFactoryFulfilmentConfig =
+      '/api/method/jarz_pos.api.factory_fulfilment.get_factory_fulfilment_config';
+  static const setFactoryFulfilmentWarehouse =
+      '/api/method/jarz_pos.api.factory_fulfilment.set_factory_fulfilment_warehouse';
   static const getSalesPartners =
       '/api/method/jarz_pos.api.pos.get_sales_partners';
   static const isPosProfileOpen =

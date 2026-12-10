@@ -87,6 +87,7 @@ class _FakePosRepository extends PosRepository {
     String? priceList,
     String? customer,
     String? orderPurpose,
+    bool fromFactory = false,
   }) async {
     itemPriceLists.add(priceList);
     final rate = _rates[priceList] ?? 100;
@@ -101,6 +102,7 @@ class _FakePosRepository extends PosRepository {
     String? priceList,
     String? customer,
     String? orderPurpose,
+    bool fromFactory = false,
   }) async => const [];
 
   @override
@@ -145,6 +147,7 @@ class _FakePosRepository extends PosRepository {
     String? policyReason,
     String? employeePayment,
     List<String> promoCodes = const [],
+    bool fulfilFromFactory = false,
   }) async {
     invoices.add({
       'price_list': priceList,

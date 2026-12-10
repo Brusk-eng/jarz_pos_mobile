@@ -1548,6 +1548,10 @@ class KanbanService {
       // Always send the key: '' = clear override (revert to territory default); number = custom.
       'custom_delivery_income': customDeliveryIncome ?? '',
       'suppress_legacy_delivery_charges': 1,
+      // The card's factory fulfilment, stated explicitly so the rebuilt
+      // invoice keeps (or drops) it. Left out when the card does not know.
+      if (invoice.fromFactoryFlag != null)
+        'fulfil_from_factory': invoice.fromFactoryFlag! ? 1 : 0,
     };
 
     final resp = await _dio.post(

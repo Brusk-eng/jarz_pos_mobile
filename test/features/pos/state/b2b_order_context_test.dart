@@ -83,6 +83,7 @@ class _B2bPosRepository extends PosRepository {
     String? priceList,
     String? customer,
     String? orderPurpose,
+    bool fromFactory = false,
   }) async {
     calls.add('items:$posProfile:$customer:$orderPurpose:$priceList');
     final rate = posProfile == 'Dokki' ? 80.0 : 100.0;
@@ -102,6 +103,7 @@ class _B2bPosRepository extends PosRepository {
     String? priceList,
     String? customer,
     String? orderPurpose,
+    bool fromFactory = false,
   }) async {
     calls.add('bundles:$posProfile:$customer:$orderPurpose:$priceList');
     return const [];

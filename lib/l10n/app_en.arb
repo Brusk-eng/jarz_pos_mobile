@@ -13076,5 +13076,40 @@
   "@labelSwapDeleteBody": {"placeholders": {"count": {"type": "int"}}},
   "labelSwapDeleted": "Swap deleted",
   "labelSwapsTitle": "Label swaps",
-  "labelSwapsEmpty": "No customer labels are kept at your branch."
+  "labelSwapsEmpty": "No customer labels are kept at your branch.",
+  "posShipFromFactory": "Ship from factory",
+  "posShipFromFactoryHint": "Stock comes from the factory store. The order stays on this branch.",
+  "kanbanFromFactoryChip": "From factory",
+  "ofdFactoryShortageMessage": "The factory store is short, so this order can''t go out yet:",
+  "ofdFactoryShortageItemLine": "{item}: at the factory {available}, needed {required}",
+  "@ofdFactoryShortageItemLine": {
+    "placeholders": {
+      "item": {"type": "String"},
+      "available": {"type": "String"},
+      "required": {"type": "String"}
+    }
+  },
+  "factoryStoreTitle": "Factory store",
+  "factoryStoreDescription": "B2B Supply orders shipped from the factory take their stock from this store.",
+  "factoryStoreCurrent": "Current store: {store}",
+  "@factoryStoreCurrent": {
+    "placeholders": {
+      "store": {"type": "String"}
+    }
+  },
+  "factoryStoreNotSet": "Not set",
+  "factoryStoreNoOptions": "No stores are available to choose.",
+  "factoryStoreConfirm": "Use {store} as the factory store?",
+  "@factoryStoreConfirm": {
+    "placeholders": {
+      "store": {"type": "String"}
+    }
+  },
+  "factoryStoreSaved": "Factory store set to {store}",
+  "@factoryStoreSaved": {
+    "placeholders": {
+      "store": {"type": "String"}
+    }
+  },
+  "factoryStoreSaveFailed": "Could not change the factory store."
 }

@@ -10,6 +10,8 @@ import '../localization/locale_notifier.dart';
 import '../localization/localization_extensions.dart';
 import '../network/user_service.dart';
 import '../../features/pos/state/pos_notifier.dart';
+import '../../features/pos/state/factory_fulfilment_providers.dart';
+import '../../features/pos/presentation/widgets/factory_store_dialog.dart';
 import '../../features/shift/state/shift_notifier.dart';
 import '../../features/labels/state/labels_notifier.dart';
 import '../../features/courier_alerts/state/courier_alerts_providers.dart';
@@ -100,6 +102,9 @@ class AppDrawer extends ConsumerWidget {
     final canAccessPartnerSettlements =
         ref.watch(canAccessPartnerSettlementsProvider);
     final canAccessWooSync = ref.watch(canAccessWooSyncProvider);
+    // Factory store: only on the server's own `can_configure`, like Owner
+    // loans; a failed or false answer simply hides the entry.
+    final canConfigureFactoryStore = ref.watch(factoryStoreMenuVisibleProvider);
     final canAccessTaskBoard = ref.watch(canAccessTaskBoardProvider);
     // Menu hint only: the checklist manager screens trust the server's
     // `can_manage`, this just decides whether to offer them.
@@ -586,6 +591,16 @@ class AppDrawer extends ConsumerWidget {
           icon: Icons.manage_accounts_outlined,
           title: l10n.menuUsers,
           onTap: () => navigate(AppRoutes.users),
+        ),
+      // The store B2B Supply orders ship from when "Ship from factory" is on.
+      if (canConfigureFactoryStore)
+        navTile(
+          icon: Icons.factory_outlined,
+          title: l10n.factoryStoreTitle,
+          onTap: () {
+            Navigator.pop(context);
+            showFactoryStoreDialog(context);
+          },
         ),
     ];
 

@@ -17,6 +17,7 @@ import '../utils/amendment_refusal_message.dart';
 import 'bundle_selection_widget.dart';
 import 'delivery_pin_card.dart';
 import 'delivery_slot_selection.dart';
+import 'ship_from_factory_switch.dart';
 import 'staff_member_picker.dart';
 import '../../../../core/constants/business_constants.dart';
 import '../../../../core/network/frappe_error_message.dart';
@@ -1465,6 +1466,12 @@ class CartWidget extends ConsumerWidget {
                 ),
             ],
           ),
+        ],
+        // B2B Supply only, and only when the server enabled the factory store
+        // and this user may use it. Leaving B2B Supply turns it off.
+        if (state.canShipFromFactory) ...[
+          const SizedBox(height: 8),
+          const ShipFromFactorySwitch(),
         ],
         // An Employee order is deducted from payroll only through the staff
         // customer, so the person is chosen here instead of a customer.

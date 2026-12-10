@@ -23916,4 +23916,58 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get labelSwapsEmpty => 'مفيش ليبلات عملاء موجودة في فرعك.';
+
+  @override
+  String get posShipFromFactory => 'الشحن من المصنع';
+
+  @override
+  String get posShipFromFactoryHint =>
+      'البضاعة هتطلع من مخزن المصنع، والأوردر يفضل على الفرع ده.';
+
+  @override
+  String get kanbanFromFactoryChip => 'من المصنع';
+
+  @override
+  String get ofdFactoryShortageMessage =>
+      'مخزن المصنع ناقص، فالأوردر ده مينفعش يخرج دلوقتي:';
+
+  @override
+  String ofdFactoryShortageItemLine(
+    String item,
+    String available,
+    String required,
+  ) {
+    return '$item: في المصنع $available، المطلوب $required';
+  }
+
+  @override
+  String get factoryStoreTitle => 'مخزن المصنع';
+
+  @override
+  String get factoryStoreDescription =>
+      'أوردرات توريد B2B اللي بتتشحن من المصنع بتاخد بضاعتها من المخزن ده.';
+
+  @override
+  String factoryStoreCurrent(String store) {
+    return 'المخزن الحالي: $store';
+  }
+
+  @override
+  String get factoryStoreNotSet => 'مش محدد';
+
+  @override
+  String get factoryStoreNoOptions => 'مفيش مخازن متاحة للاختيار.';
+
+  @override
+  String factoryStoreConfirm(String store) {
+    return 'تستخدم $store كمخزن المصنع؟';
+  }
+
+  @override
+  String factoryStoreSaved(String store) {
+    return 'مخزن المصنع بقى $store';
+  }
+
+  @override
+  String get factoryStoreSaveFailed => 'مقدرناش نغير مخزن المصنع.';
 }

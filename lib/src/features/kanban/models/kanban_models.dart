@@ -264,6 +264,19 @@ class InvoiceCard {
   /// that means "don't send an explicit price list at all".
   final String? sellingPriceList;
 
+  // ── Factory fulfilment ──────────────────────────────────────
+  /// The factory finished-goods store this order's stock is drawn from, or
+  /// null for a normal branch order (and on an older backend).
+  final String? customFulfilmentWarehouse;
+
+  /// `from_factory`: the order is booked under its branch but shipped from
+  /// the factory store. Null when the payload carried neither key (an older
+  /// backend), so an amendment can tell "not a factory order" from "unknown".
+  final bool? fromFactoryFlag;
+
+  /// True when the kanban card should show the "From factory" chip.
+  bool get fromFactory => fromFactoryFlag ?? false;
+
   InvoiceCard({
     required this.id,
     required this.invoiceIdShort,
@@ -352,7 +365,21 @@ class InvoiceCard {
     this.deliveryAttemptNo,
     this.deliverySequence,
     this.sellingPriceList,
+    this.customFulfilmentWarehouse,
+    this.fromFactoryFlag,
   });
+
+  /// `from_factory` wins when sent; otherwise a set
+  /// `custom_fulfilment_warehouse` means a factory order. Null when neither
+  /// key is present.
+  static bool? _parseFromFactory(Map<String, dynamic> json) {
+    final explicit = _parseFlag(json['from_factory']);
+    if (explicit != null) return explicit;
+    if (json.containsKey('custom_fulfilment_warehouse')) {
+      return _nonEmpty(json['custom_fulfilment_warehouse']) != null;
+    }
+    return null;
+  }
 
   /// The identifier every user-facing surface shows for this order.
   String get displayId => orderDisplayId(name, wooOrderId: wooOrderId);
@@ -571,6 +598,8 @@ class InvoiceCard {
       // Absent (older backend), null, or blank all collapse to null via
       // _nonEmpty — never substitute a default here.
       sellingPriceList: _nonEmpty(json['selling_price_list']),
+      customFulfilmentWarehouse: _nonEmpty(json['custom_fulfilment_warehouse']),
+      fromFactoryFlag: _parseFromFactory(json),
     );
   }
 
@@ -691,6 +720,8 @@ class InvoiceCard {
       'delivery_attempt_no': deliveryAttemptNo,
       'delivery_sequence': deliverySequence,
       'selling_price_list': sellingPriceList,
+      'custom_fulfilment_warehouse': customFulfilmentWarehouse,
+      if (fromFactoryFlag != null) 'from_factory': fromFactoryFlag,
     };
   }
 
@@ -788,6 +819,8 @@ class InvoiceCard {
   /// `deliveryFailureReason: null` cannot express that through `??`.
   bool clearDeliveryFailureReason = false,
   String? sellingPriceList,
+  String? customFulfilmentWarehouse,
+  bool? fromFactoryFlag,
   }) {
     return InvoiceCard(
       id: id ?? this.id,
@@ -880,6 +913,9 @@ class InvoiceCard {
       deliveryAttemptNo: deliveryAttemptNo ?? this.deliveryAttemptNo,
       deliverySequence: deliverySequence ?? this.deliverySequence,
       sellingPriceList: sellingPriceList ?? this.sellingPriceList,
+      customFulfilmentWarehouse:
+          customFulfilmentWarehouse ?? this.customFulfilmentWarehouse,
+      fromFactoryFlag: fromFactoryFlag ?? this.fromFactoryFlag,
     );
   }
 

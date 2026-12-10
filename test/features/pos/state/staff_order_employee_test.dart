@@ -33,6 +33,7 @@ class _FakePosRepository extends PosRepository {
     String? priceList,
     String? customer,
     String? orderPurpose,
+    bool fromFactory = false,
   }) async => const [];
 
   @override
@@ -41,6 +42,7 @@ class _FakePosRepository extends PosRepository {
     String? priceList,
     String? customer,
     String? orderPurpose,
+    bool fromFactory = false,
   }) async => const [];
 
   @override
@@ -88,6 +90,7 @@ class _FakePosRepository extends PosRepository {
     String? policyReason,
     String? employeePayment,
     List<String> promoCodes = const [],
+    bool fulfilFromFactory = false,
   }) async {
     createInvoiceCalls += 1;
     lastOrderPurpose = orderPurpose;
@@ -127,6 +130,7 @@ class _FakePosRepository extends PosRepository {
     String? employeePayment,
     List<String>? promoCodes,
     bool keepSourcePromoCodes = false,
+    bool? fulfilFromFactory,
   }) async {
     submitInvoiceAmendmentCalls += 1;
     lastAmendmentEmployeePayment = employeePayment;
