@@ -1302,6 +1302,18 @@ class FakeStudioApi extends StudioApi {
         final base = _post(_fixture(key) as Map, {'post_id': id});
         _patches[id] = {...?_patches[id], 'retried': true, 'waits_on': null};
         return _overlay(base);
+      case 'calendar.post_approve_all':
+        final id = '${p['post_id']}';
+        final base = _post(_fixture(key) as Map, {'post_id': id});
+        _patches[id] = {
+          ...?_patches[id],
+          'status': 'Scheduled',
+          'post_state': 'scheduled',
+          'post_reason': 'Approved. It goes out at its slot.',
+          'post_stage': null,
+          'waits_on': null,
+        };
+        return _overlay(base);
       case 'shoots.shot_tick':
         final results = <Map<String, dynamic>>[];
         final shots = <Map<String, dynamic>>[];

@@ -270,7 +270,7 @@ Future<ProviderContainer> pumpShoot(
     ],
     child: location != null
         ? MaterialApp.router(
-        scaffoldMessengerKey: studioMessengerKey,
+            scaffoldMessengerKey: studioMessengerKey,
             debugShowCheckedModeBanner: false,
             theme: buildStudioTheme(locale: Locale(locale)),
             locale: Locale(locale),
@@ -285,7 +285,7 @@ Future<ProviderContainer> pumpShoot(
             ),
           )
         : MaterialApp(
-        scaffoldMessengerKey: studioMessengerKey,
+            scaffoldMessengerKey: studioMessengerKey,
             debugShowCheckedModeBanner: false,
             theme: buildStudioTheme(locale: Locale(locale)),
             locale: Locale(locale),

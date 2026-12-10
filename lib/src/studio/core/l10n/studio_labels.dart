@@ -226,17 +226,6 @@ class StudioLabels {
     PieceStage.unknown => '',
   };
 
-  String postStatus(PostStatus s) => switch (s) {
-    PostStatus.draft => tr('Planned', 'متخطط'),
-    PostStatus.checked => tr('Checked', 'اتفحص'),
-    PostStatus.scheduled => tr('Scheduled', 'مجدول'),
-    PostStatus.publishing => tr('Going out now', 'بينزل دلوقتي'),
-    PostStatus.published => tr('Posted', 'اتنشر'),
-    PostStatus.failed => tr('Didn\'t go out', 'ما نزلش'),
-    PostStatus.cancelled => tr("Won't post", 'مش هيتنشر'),
-    PostStatus.unknown => '',
-  };
-
   String decisionStatus(DecisionStatus s) => switch (s) {
     DecisionStatus.open => tr('Waiting for the founder', 'مستني المؤسس'),
     DecisionStatus.answered => tr('Decided', 'اتحسمت'),

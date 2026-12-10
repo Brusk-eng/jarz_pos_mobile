@@ -103,7 +103,10 @@ void main() {
       expect(api.count('references.competitor_remove'), 0);
       await tester.enterText(_key('form-reason'), 'Closed down');
       await tapKey(tester, 'form-save');
-      expect(api.last('references.competitor_remove')!['reason'], 'Closed down');
+      expect(
+        api.last('references.competitor_remove')!['reason'],
+        'Closed down',
+      );
       expect(find.text('Undo'), findsOneWidget);
       await tester.tap(find.text('Undo'));
       await tester.pumpAndSettle();
@@ -132,11 +135,7 @@ void main() {
       expect(api.count('references.competitor_restore'), 1);
 
       final creator = RecordingApi(role: 'creator');
-      await pumpMore(
-        tester,
-        const CompetitorsScreen(),
-        api: creator,
-      );
+      await pumpMore(tester, const CompetitorsScreen(), api: creator);
       expect(_key('competitor-add'), findsNothing);
     });
   });
@@ -201,7 +200,7 @@ void main() {
       expect(api.last('today.get')!['date'], '2026-11-26');
       expect(find.text('Tomorrow'), findsWidgets);
       expect(_key('day-banner'), findsOneWidget);
-            expect(find.text('Posts of the day'), findsOneWidget);
+      expect(find.text('Posts of the day'), findsOneWidget);
       expect(_key('task-add'), findsNothing);
       await tester.tap(_key('day-today'));
       await tester.pumpAndSettle();
@@ -294,13 +293,16 @@ void main() {
   group('6 calendar', () {
     testWidgets('status chips filter the posts', (tester) async {
       usePhone(tester, height: 1400);
-      final c = await pumpStudioWith(tester, RecordingApi(),
-        today: DateTime(2026, 11, 25));
+      final c = await pumpStudioWith(
+        tester,
+        RecordingApi(),
+        today: DateTime(2026, 11, 25),
+      );
       await goTo(tester, c, '/calendar');
       await tester.tap(_key('calendar-filter'));
       await tester.pumpAndSettle();
       expect(_key('status-filter'), findsOneWidget);
-      await tester.tap(_key('status-Published'));
+      await tester.tap(_key('status-posted'));
       await tester.pumpAndSettle();
       expect(find.text('Third jar she tried'), findsWidgets);
       expect(find.text('Seat belt on'), findsNothing);
@@ -337,7 +339,8 @@ void main() {
               'status': 'Cancelled',
               // Inside the window the calendar asks for (the fake now cuts
               // the answer to it, as the server does).
-              'slot_time': '${DateTime.now().toIso8601String().substring(0, 10)}T20:00:00+02:00',
+              'slot_time':
+                  '${DateTime.now().toIso8601String().substring(0, 10)}T20:00:00+02:00',
             },
           ],
         },
@@ -349,8 +352,10 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(_key('calendar-skipped'));
       await tester.pumpAndSettle();
-      expect(api.calls_('calendar.range').any((p) => p['status'] == 'Cancelled'),
-          isTrue);
+      expect(
+        api.calls_('calendar.range').any((p) => p['status'] == 'Cancelled'),
+        isTrue,
+      );
       expect(_key('skipped-list'), findsOneWidget);
     });
   });
@@ -415,10 +420,7 @@ void main() {
   group('9 save files', () {
     testWidgets('one button per file and Save all', (tester) async {
       final opened = <Uri>[];
-      final files = [
-        for (var i = 0; i < 2; i++)
-          _media('MED-00000010$i'),
-      ];
+      final files = [for (var i = 0; i < 2; i++) _media('MED-00000010$i')];
       await pumpMore(
         tester,
         Scaffold(body: SaveFilesBar(files: files)),
@@ -498,9 +500,12 @@ void main() {
       final today = await tester.runAsync(
         () => api.call('jarz_social.api.studio.today.get', get: true),
       );
-      final line = ((today!['blocks'] as List).firstWhere(
-        (b) => b['key'] == 'stories',
-      )['lines'] as List).first;
+      final line =
+          ((today!['blocks'] as List).firstWhere(
+                    (b) => b['key'] == 'stories',
+                  )['lines']
+                  as List)
+              .first;
       expect(line['subtitle'], '4 frames · 1 posted · 3 to go');
       expect(line['badge'], '1/4');
       await tester.pumpWidget(const SizedBox());

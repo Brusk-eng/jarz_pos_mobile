@@ -19,6 +19,7 @@ const Map<String, String> studioEndpointRoles = {
   'calendar.checks': 'FLV',
   'calendar.drift': 'FLCSV',
   'calendar.frame_set': 'FLS',
+  'calendar.post_approve_all': 'F',
   'calendar.post_get': 'FLCSV',
   'calendar.post_mark_posted': 'FLS',
   'calendar.post_move': 'FL',

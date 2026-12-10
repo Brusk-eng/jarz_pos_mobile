@@ -2953,6 +2953,22 @@ mixin _$PostBrief {
   @JsonKey(name: 'platform_status')
   Map<String, String>? get platformStatus => throw _privateConstructorUsedError;
 
+  /// additive 1.12: the one status people read, derived on the server (never Draft or Checked); absent from an older server
+  @JsonKey(name: 'post_state', unknownEnumValue: PostState.unknown)
+  PostState? get postState => throw _privateConstructorUsedError;
+
+  /// additive 1.12: one short line under the chip, in the reader's language; absent from an older server
+  @JsonKey(name: 'post_reason')
+  String? get postReason => throw _privateConstructorUsedError;
+
+  /// additive 1.12: the piece stage while the post is being made, else null
+  @JsonKey(name: 'post_stage', unknownEnumValue: PieceStage.unknown)
+  PieceStage? get postStage => throw _privateConstructorUsedError;
+
+  /// additive 1.12: Feed = Instagram and TikTok; Trial reel; Story; TikTok only; null with no channel
+  @JsonKey(unknownEnumValue: PostWhere.unknown)
+  PostWhere? get where => throw _privateConstructorUsedError;
+
   /// Serializes this PostBrief to a JSON map.
   Map<String, dynamic> toJson() => throw _privateConstructorUsedError;
 
@@ -2977,6 +2993,12 @@ abstract class $PostBriefCopyWith<$Res> {
     PostingMode? postingMode,
     List<String>? platforms,
     @JsonKey(name: 'platform_status') Map<String, String>? platformStatus,
+    @JsonKey(name: 'post_state', unknownEnumValue: PostState.unknown)
+    PostState? postState,
+    @JsonKey(name: 'post_reason') String? postReason,
+    @JsonKey(name: 'post_stage', unknownEnumValue: PieceStage.unknown)
+    PieceStage? postStage,
+    @JsonKey(unknownEnumValue: PostWhere.unknown) PostWhere? where,
   });
 }
 
@@ -3002,6 +3024,10 @@ class _$PostBriefCopyWithImpl<$Res, $Val extends PostBrief>
     Object? postingMode = freezed,
     Object? platforms = freezed,
     Object? platformStatus = freezed,
+    Object? postState = freezed,
+    Object? postReason = freezed,
+    Object? postStage = freezed,
+    Object? where = freezed,
   }) {
     return _then(
       _value.copyWith(
@@ -3033,6 +3059,22 @@ class _$PostBriefCopyWithImpl<$Res, $Val extends PostBrief>
                 ? _value.platformStatus
                 : platformStatus // ignore: cast_nullable_to_non_nullable
                       as Map<String, String>?,
+            postState: freezed == postState
+                ? _value.postState
+                : postState // ignore: cast_nullable_to_non_nullable
+                      as PostState?,
+            postReason: freezed == postReason
+                ? _value.postReason
+                : postReason // ignore: cast_nullable_to_non_nullable
+                      as String?,
+            postStage: freezed == postStage
+                ? _value.postStage
+                : postStage // ignore: cast_nullable_to_non_nullable
+                      as PieceStage?,
+            where: freezed == where
+                ? _value.where
+                : where // ignore: cast_nullable_to_non_nullable
+                      as PostWhere?,
           )
           as $Val,
     );
@@ -3057,6 +3099,12 @@ abstract class _$$PostBriefImplCopyWith<$Res>
     PostingMode? postingMode,
     List<String>? platforms,
     @JsonKey(name: 'platform_status') Map<String, String>? platformStatus,
+    @JsonKey(name: 'post_state', unknownEnumValue: PostState.unknown)
+    PostState? postState,
+    @JsonKey(name: 'post_reason') String? postReason,
+    @JsonKey(name: 'post_stage', unknownEnumValue: PieceStage.unknown)
+    PieceStage? postStage,
+    @JsonKey(unknownEnumValue: PostWhere.unknown) PostWhere? where,
   });
 }
 
@@ -3081,6 +3129,10 @@ class __$$PostBriefImplCopyWithImpl<$Res>
     Object? postingMode = freezed,
     Object? platforms = freezed,
     Object? platformStatus = freezed,
+    Object? postState = freezed,
+    Object? postReason = freezed,
+    Object? postStage = freezed,
+    Object? where = freezed,
   }) {
     return _then(
       _$PostBriefImpl(
@@ -3112,6 +3164,22 @@ class __$$PostBriefImplCopyWithImpl<$Res>
             ? _value._platformStatus
             : platformStatus // ignore: cast_nullable_to_non_nullable
                   as Map<String, String>?,
+        postState: freezed == postState
+            ? _value.postState
+            : postState // ignore: cast_nullable_to_non_nullable
+                  as PostState?,
+        postReason: freezed == postReason
+            ? _value.postReason
+            : postReason // ignore: cast_nullable_to_non_nullable
+                  as String?,
+        postStage: freezed == postStage
+            ? _value.postStage
+            : postStage // ignore: cast_nullable_to_non_nullable
+                  as PieceStage?,
+        where: freezed == where
+            ? _value.where
+            : where // ignore: cast_nullable_to_non_nullable
+                  as PostWhere?,
       ),
     );
   }
@@ -3130,6 +3198,12 @@ class _$PostBriefImpl implements _PostBrief {
     this.postingMode,
     final List<String>? platforms,
     @JsonKey(name: 'platform_status') final Map<String, String>? platformStatus,
+    @JsonKey(name: 'post_state', unknownEnumValue: PostState.unknown)
+    this.postState,
+    @JsonKey(name: 'post_reason') this.postReason,
+    @JsonKey(name: 'post_stage', unknownEnumValue: PieceStage.unknown)
+    this.postStage,
+    @JsonKey(unknownEnumValue: PostWhere.unknown) this.where,
   }) : _platforms = platforms,
        _platformStatus = platformStatus;
 
@@ -3178,9 +3252,29 @@ class _$PostBriefImpl implements _PostBrief {
     return EqualUnmodifiableMapView(value);
   }
 
+  /// additive 1.12: the one status people read, derived on the server (never Draft or Checked); absent from an older server
+  @override
+  @JsonKey(name: 'post_state', unknownEnumValue: PostState.unknown)
+  final PostState? postState;
+
+  /// additive 1.12: one short line under the chip, in the reader's language; absent from an older server
+  @override
+  @JsonKey(name: 'post_reason')
+  final String? postReason;
+
+  /// additive 1.12: the piece stage while the post is being made, else null
+  @override
+  @JsonKey(name: 'post_stage', unknownEnumValue: PieceStage.unknown)
+  final PieceStage? postStage;
+
+  /// additive 1.12: Feed = Instagram and TikTok; Trial reel; Story; TikTok only; null with no channel
+  @override
+  @JsonKey(unknownEnumValue: PostWhere.unknown)
+  final PostWhere? where;
+
   @override
   String toString() {
-    return 'PostBrief(id: $id, channel: $channel, slotTime: $slotTime, status: $status, postingMode: $postingMode, platforms: $platforms, platformStatus: $platformStatus)';
+    return 'PostBrief(id: $id, channel: $channel, slotTime: $slotTime, status: $status, postingMode: $postingMode, platforms: $platforms, platformStatus: $platformStatus, postState: $postState, postReason: $postReason, postStage: $postStage, where: $where)';
   }
 
   @override
@@ -3202,7 +3296,14 @@ class _$PostBriefImpl implements _PostBrief {
             const DeepCollectionEquality().equals(
               other._platformStatus,
               _platformStatus,
-            ));
+            ) &&
+            (identical(other.postState, postState) ||
+                other.postState == postState) &&
+            (identical(other.postReason, postReason) ||
+                other.postReason == postReason) &&
+            (identical(other.postStage, postStage) ||
+                other.postStage == postStage) &&
+            (identical(other.where, where) || other.where == where));
   }
 
   @JsonKey(includeFromJson: false, includeToJson: false)
@@ -3216,6 +3317,10 @@ class _$PostBriefImpl implements _PostBrief {
     postingMode,
     const DeepCollectionEquality().hash(_platforms),
     const DeepCollectionEquality().hash(_platformStatus),
+    postState,
+    postReason,
+    postStage,
+    where,
   );
 
   /// Create a copy of PostBrief
@@ -3243,6 +3348,12 @@ abstract class _PostBrief implements PostBrief {
     final PostingMode? postingMode,
     final List<String>? platforms,
     @JsonKey(name: 'platform_status') final Map<String, String>? platformStatus,
+    @JsonKey(name: 'post_state', unknownEnumValue: PostState.unknown)
+    final PostState? postState,
+    @JsonKey(name: 'post_reason') final String? postReason,
+    @JsonKey(name: 'post_stage', unknownEnumValue: PieceStage.unknown)
+    final PieceStage? postStage,
+    @JsonKey(unknownEnumValue: PostWhere.unknown) final PostWhere? where,
   }) = _$PostBriefImpl;
 
   factory _PostBrief.fromJson(Map<String, dynamic> json) =
@@ -3271,6 +3382,26 @@ abstract class _PostBrief implements PostBrief {
   @override
   @JsonKey(name: 'platform_status')
   Map<String, String>? get platformStatus;
+
+  /// additive 1.12: the one status people read, derived on the server (never Draft or Checked); absent from an older server
+  @override
+  @JsonKey(name: 'post_state', unknownEnumValue: PostState.unknown)
+  PostState? get postState;
+
+  /// additive 1.12: one short line under the chip, in the reader's language; absent from an older server
+  @override
+  @JsonKey(name: 'post_reason')
+  String? get postReason;
+
+  /// additive 1.12: the piece stage while the post is being made, else null
+  @override
+  @JsonKey(name: 'post_stage', unknownEnumValue: PieceStage.unknown)
+  PieceStage? get postStage;
+
+  /// additive 1.12: Feed = Instagram and TikTok; Trial reel; Story; TikTok only; null with no channel
+  @override
+  @JsonKey(unknownEnumValue: PostWhere.unknown)
+  PostWhere? get where;
 
   /// Create a copy of PostBrief
   /// with the given fields replaced by the non-null parameter values.
@@ -15818,6 +15949,22 @@ mixin _$PostSummary {
   /// additive: per platform, posted | by hand | failed | planned
   @JsonKey(name: 'platform_status')
   Map<String, String>? get platformStatus => throw _privateConstructorUsedError;
+
+  /// additive 1.12: the one status people read, derived on the server (never Draft or Checked); absent from an older server
+  @JsonKey(name: 'post_state', unknownEnumValue: PostState.unknown)
+  PostState? get postState => throw _privateConstructorUsedError;
+
+  /// additive 1.12: one short line under the chip, in the reader's language; absent from an older server
+  @JsonKey(name: 'post_reason')
+  String? get postReason => throw _privateConstructorUsedError;
+
+  /// additive 1.12: the piece stage while the post is being made, else null
+  @JsonKey(name: 'post_stage', unknownEnumValue: PieceStage.unknown)
+  PieceStage? get postStage => throw _privateConstructorUsedError;
+
+  /// additive 1.12: Feed = Instagram and TikTok; Trial reel; Story; TikTok only; null with no channel
+  @JsonKey(unknownEnumValue: PostWhere.unknown)
+  PostWhere? get where => throw _privateConstructorUsedError;
   PersonRef? get assignee => throw _privateConstructorUsedError;
   @JsonKey(name: 'assignee_team', unknownEnumValue: OwnerTeam.unknown)
   OwnerTeam? get assigneeTeam => throw _privateConstructorUsedError;
@@ -15867,6 +16014,12 @@ abstract class $PostSummaryCopyWith<$Res> {
     PostingMode? postingMode,
     List<String>? platforms,
     @JsonKey(name: 'platform_status') Map<String, String>? platformStatus,
+    @JsonKey(name: 'post_state', unknownEnumValue: PostState.unknown)
+    PostState? postState,
+    @JsonKey(name: 'post_reason') String? postReason,
+    @JsonKey(name: 'post_stage', unknownEnumValue: PieceStage.unknown)
+    PieceStage? postStage,
+    @JsonKey(unknownEnumValue: PostWhere.unknown) PostWhere? where,
     PersonRef? assignee,
     @JsonKey(name: 'assignee_team', unknownEnumValue: OwnerTeam.unknown)
     OwnerTeam? assigneeTeam,
@@ -15911,6 +16064,10 @@ class _$PostSummaryCopyWithImpl<$Res, $Val extends PostSummary>
     Object? postingMode = freezed,
     Object? platforms = freezed,
     Object? platformStatus = freezed,
+    Object? postState = freezed,
+    Object? postReason = freezed,
+    Object? postStage = freezed,
+    Object? where = freezed,
     Object? assignee = freezed,
     Object? assigneeTeam = freezed,
     Object? thumb = freezed,
@@ -15964,6 +16121,22 @@ class _$PostSummaryCopyWithImpl<$Res, $Val extends PostSummary>
                 ? _value.platformStatus
                 : platformStatus // ignore: cast_nullable_to_non_nullable
                       as Map<String, String>?,
+            postState: freezed == postState
+                ? _value.postState
+                : postState // ignore: cast_nullable_to_non_nullable
+                      as PostState?,
+            postReason: freezed == postReason
+                ? _value.postReason
+                : postReason // ignore: cast_nullable_to_non_nullable
+                      as String?,
+            postStage: freezed == postStage
+                ? _value.postStage
+                : postStage // ignore: cast_nullable_to_non_nullable
+                      as PieceStage?,
+            where: freezed == where
+                ? _value.where
+                : where // ignore: cast_nullable_to_non_nullable
+                      as PostWhere?,
             assignee: freezed == assignee
                 ? _value.assignee
                 : assignee // ignore: cast_nullable_to_non_nullable
@@ -16087,6 +16260,12 @@ abstract class _$$PostSummaryImplCopyWith<$Res>
     PostingMode? postingMode,
     List<String>? platforms,
     @JsonKey(name: 'platform_status') Map<String, String>? platformStatus,
+    @JsonKey(name: 'post_state', unknownEnumValue: PostState.unknown)
+    PostState? postState,
+    @JsonKey(name: 'post_reason') String? postReason,
+    @JsonKey(name: 'post_stage', unknownEnumValue: PieceStage.unknown)
+    PieceStage? postStage,
+    @JsonKey(unknownEnumValue: PostWhere.unknown) PostWhere? where,
     PersonRef? assignee,
     @JsonKey(name: 'assignee_team', unknownEnumValue: OwnerTeam.unknown)
     OwnerTeam? assigneeTeam,
@@ -16134,6 +16313,10 @@ class __$$PostSummaryImplCopyWithImpl<$Res>
     Object? postingMode = freezed,
     Object? platforms = freezed,
     Object? platformStatus = freezed,
+    Object? postState = freezed,
+    Object? postReason = freezed,
+    Object? postStage = freezed,
+    Object? where = freezed,
     Object? assignee = freezed,
     Object? assigneeTeam = freezed,
     Object? thumb = freezed,
@@ -16187,6 +16370,22 @@ class __$$PostSummaryImplCopyWithImpl<$Res>
             ? _value._platformStatus
             : platformStatus // ignore: cast_nullable_to_non_nullable
                   as Map<String, String>?,
+        postState: freezed == postState
+            ? _value.postState
+            : postState // ignore: cast_nullable_to_non_nullable
+                  as PostState?,
+        postReason: freezed == postReason
+            ? _value.postReason
+            : postReason // ignore: cast_nullable_to_non_nullable
+                  as String?,
+        postStage: freezed == postStage
+            ? _value.postStage
+            : postStage // ignore: cast_nullable_to_non_nullable
+                  as PieceStage?,
+        where: freezed == where
+            ? _value.where
+            : where // ignore: cast_nullable_to_non_nullable
+                  as PostWhere?,
         assignee: freezed == assignee
             ? _value.assignee
             : assignee // ignore: cast_nullable_to_non_nullable
@@ -16248,6 +16447,12 @@ class _$PostSummaryImpl implements _PostSummary {
     this.postingMode,
     final List<String>? platforms,
     @JsonKey(name: 'platform_status') final Map<String, String>? platformStatus,
+    @JsonKey(name: 'post_state', unknownEnumValue: PostState.unknown)
+    this.postState,
+    @JsonKey(name: 'post_reason') this.postReason,
+    @JsonKey(name: 'post_stage', unknownEnumValue: PieceStage.unknown)
+    this.postStage,
+    @JsonKey(unknownEnumValue: PostWhere.unknown) this.where,
     this.assignee,
     @JsonKey(name: 'assignee_team', unknownEnumValue: OwnerTeam.unknown)
     this.assigneeTeam,
@@ -16314,6 +16519,25 @@ class _$PostSummaryImpl implements _PostSummary {
     return EqualUnmodifiableMapView(value);
   }
 
+  /// additive 1.12: the one status people read, derived on the server (never Draft or Checked); absent from an older server
+  @override
+  @JsonKey(name: 'post_state', unknownEnumValue: PostState.unknown)
+  final PostState? postState;
+
+  /// additive 1.12: one short line under the chip, in the reader's language; absent from an older server
+  @override
+  @JsonKey(name: 'post_reason')
+  final String? postReason;
+
+  /// additive 1.12: the piece stage while the post is being made, else null
+  @override
+  @JsonKey(name: 'post_stage', unknownEnumValue: PieceStage.unknown)
+  final PieceStage? postStage;
+
+  /// additive 1.12: Feed = Instagram and TikTok; Trial reel; Story; TikTok only; null with no channel
+  @override
+  @JsonKey(unknownEnumValue: PostWhere.unknown)
+  final PostWhere? where;
   @override
   final PersonRef? assignee;
   @override
@@ -16346,7 +16570,7 @@ class _$PostSummaryImpl implements _PostSummary {
 
   @override
   String toString() {
-    return 'PostSummary(id: $id, title: $title, piece: $piece, versionId: $versionId, channel: $channel, slotTime: $slotTime, status: $status, postingMode: $postingMode, platforms: $platforms, platformStatus: $platformStatus, assignee: $assignee, assigneeTeam: $assigneeTeam, thumb: $thumb, captionReady: $captionReady, moment: $moment, postedAt: $postedAt, permalink: $permalink, waitsOn: $waitsOn, level: $level, modified: $modified)';
+    return 'PostSummary(id: $id, title: $title, piece: $piece, versionId: $versionId, channel: $channel, slotTime: $slotTime, status: $status, postingMode: $postingMode, platforms: $platforms, platformStatus: $platformStatus, postState: $postState, postReason: $postReason, postStage: $postStage, where: $where, assignee: $assignee, assigneeTeam: $assigneeTeam, thumb: $thumb, captionReady: $captionReady, moment: $moment, postedAt: $postedAt, permalink: $permalink, waitsOn: $waitsOn, level: $level, modified: $modified)';
   }
 
   @override
@@ -16373,6 +16597,13 @@ class _$PostSummaryImpl implements _PostSummary {
               other._platformStatus,
               _platformStatus,
             ) &&
+            (identical(other.postState, postState) ||
+                other.postState == postState) &&
+            (identical(other.postReason, postReason) ||
+                other.postReason == postReason) &&
+            (identical(other.postStage, postStage) ||
+                other.postStage == postStage) &&
+            (identical(other.where, where) || other.where == where) &&
             (identical(other.assignee, assignee) ||
                 other.assignee == assignee) &&
             (identical(other.assigneeTeam, assigneeTeam) ||
@@ -16405,6 +16636,10 @@ class _$PostSummaryImpl implements _PostSummary {
     postingMode,
     const DeepCollectionEquality().hash(_platforms),
     const DeepCollectionEquality().hash(_platformStatus),
+    postState,
+    postReason,
+    postStage,
+    where,
     assignee,
     assigneeTeam,
     thumb,
@@ -16445,6 +16680,12 @@ abstract class _PostSummary implements PostSummary {
     final PostingMode? postingMode,
     final List<String>? platforms,
     @JsonKey(name: 'platform_status') final Map<String, String>? platformStatus,
+    @JsonKey(name: 'post_state', unknownEnumValue: PostState.unknown)
+    final PostState? postState,
+    @JsonKey(name: 'post_reason') final String? postReason,
+    @JsonKey(name: 'post_stage', unknownEnumValue: PieceStage.unknown)
+    final PieceStage? postStage,
+    @JsonKey(unknownEnumValue: PostWhere.unknown) final PostWhere? where,
     final PersonRef? assignee,
     @JsonKey(name: 'assignee_team', unknownEnumValue: OwnerTeam.unknown)
     final OwnerTeam? assigneeTeam,
@@ -16491,6 +16732,26 @@ abstract class _PostSummary implements PostSummary {
   @override
   @JsonKey(name: 'platform_status')
   Map<String, String>? get platformStatus;
+
+  /// additive 1.12: the one status people read, derived on the server (never Draft or Checked); absent from an older server
+  @override
+  @JsonKey(name: 'post_state', unknownEnumValue: PostState.unknown)
+  PostState? get postState;
+
+  /// additive 1.12: one short line under the chip, in the reader's language; absent from an older server
+  @override
+  @JsonKey(name: 'post_reason')
+  String? get postReason;
+
+  /// additive 1.12: the piece stage while the post is being made, else null
+  @override
+  @JsonKey(name: 'post_stage', unknownEnumValue: PieceStage.unknown)
+  PieceStage? get postStage;
+
+  /// additive 1.12: Feed = Instagram and TikTok; Trial reel; Story; TikTok only; null with no channel
+  @override
+  @JsonKey(unknownEnumValue: PostWhere.unknown)
+  PostWhere? get where;
   @override
   PersonRef? get assignee;
   @override
@@ -16771,6 +17032,22 @@ mixin _$SocialPost {
   /// additive: per platform, posted | by hand | failed | planned
   @JsonKey(name: 'platform_status')
   Map<String, String>? get platformStatus => throw _privateConstructorUsedError;
+
+  /// additive 1.12: the one status people read, derived on the server (never Draft or Checked); absent from an older server
+  @JsonKey(name: 'post_state', unknownEnumValue: PostState.unknown)
+  PostState? get postState => throw _privateConstructorUsedError;
+
+  /// additive 1.12: one short line under the chip, in the reader's language; absent from an older server
+  @JsonKey(name: 'post_reason')
+  String? get postReason => throw _privateConstructorUsedError;
+
+  /// additive 1.12: the piece stage while the post is being made, else null
+  @JsonKey(name: 'post_stage', unknownEnumValue: PieceStage.unknown)
+  PieceStage? get postStage => throw _privateConstructorUsedError;
+
+  /// additive 1.12: Feed = Instagram and TikTok; Trial reel; Story; TikTok only; null with no channel
+  @JsonKey(unknownEnumValue: PostWhere.unknown)
+  PostWhere? get where => throw _privateConstructorUsedError;
   PersonRef? get assignee => throw _privateConstructorUsedError;
   @JsonKey(name: 'assignee_team', unknownEnumValue: OwnerTeam.unknown)
   OwnerTeam? get assigneeTeam => throw _privateConstructorUsedError;
@@ -16846,6 +17123,12 @@ abstract class $SocialPostCopyWith<$Res> {
     PostingMode? postingMode,
     List<String>? platforms,
     @JsonKey(name: 'platform_status') Map<String, String>? platformStatus,
+    @JsonKey(name: 'post_state', unknownEnumValue: PostState.unknown)
+    PostState? postState,
+    @JsonKey(name: 'post_reason') String? postReason,
+    @JsonKey(name: 'post_stage', unknownEnumValue: PieceStage.unknown)
+    PieceStage? postStage,
+    @JsonKey(unknownEnumValue: PostWhere.unknown) PostWhere? where,
     PersonRef? assignee,
     @JsonKey(name: 'assignee_team', unknownEnumValue: OwnerTeam.unknown)
     OwnerTeam? assigneeTeam,
@@ -16907,6 +17190,10 @@ class _$SocialPostCopyWithImpl<$Res, $Val extends SocialPost>
     Object? postingMode = freezed,
     Object? platforms = freezed,
     Object? platformStatus = freezed,
+    Object? postState = freezed,
+    Object? postReason = freezed,
+    Object? postStage = freezed,
+    Object? where = freezed,
     Object? assignee = freezed,
     Object? assigneeTeam = freezed,
     Object? thumb = freezed,
@@ -16975,6 +17262,22 @@ class _$SocialPostCopyWithImpl<$Res, $Val extends SocialPost>
                 ? _value.platformStatus
                 : platformStatus // ignore: cast_nullable_to_non_nullable
                       as Map<String, String>?,
+            postState: freezed == postState
+                ? _value.postState
+                : postState // ignore: cast_nullable_to_non_nullable
+                      as PostState?,
+            postReason: freezed == postReason
+                ? _value.postReason
+                : postReason // ignore: cast_nullable_to_non_nullable
+                      as String?,
+            postStage: freezed == postStage
+                ? _value.postStage
+                : postStage // ignore: cast_nullable_to_non_nullable
+                      as PieceStage?,
+            where: freezed == where
+                ? _value.where
+                : where // ignore: cast_nullable_to_non_nullable
+                      as PostWhere?,
             assignee: freezed == assignee
                 ? _value.assignee
                 : assignee // ignore: cast_nullable_to_non_nullable
@@ -17172,6 +17475,12 @@ abstract class _$$SocialPostImplCopyWith<$Res>
     PostingMode? postingMode,
     List<String>? platforms,
     @JsonKey(name: 'platform_status') Map<String, String>? platformStatus,
+    @JsonKey(name: 'post_state', unknownEnumValue: PostState.unknown)
+    PostState? postState,
+    @JsonKey(name: 'post_reason') String? postReason,
+    @JsonKey(name: 'post_stage', unknownEnumValue: PieceStage.unknown)
+    PieceStage? postStage,
+    @JsonKey(unknownEnumValue: PostWhere.unknown) PostWhere? where,
     PersonRef? assignee,
     @JsonKey(name: 'assignee_team', unknownEnumValue: OwnerTeam.unknown)
     OwnerTeam? assigneeTeam,
@@ -17237,6 +17546,10 @@ class __$$SocialPostImplCopyWithImpl<$Res>
     Object? postingMode = freezed,
     Object? platforms = freezed,
     Object? platformStatus = freezed,
+    Object? postState = freezed,
+    Object? postReason = freezed,
+    Object? postStage = freezed,
+    Object? where = freezed,
     Object? assignee = freezed,
     Object? assigneeTeam = freezed,
     Object? thumb = freezed,
@@ -17305,6 +17618,22 @@ class __$$SocialPostImplCopyWithImpl<$Res>
             ? _value._platformStatus
             : platformStatus // ignore: cast_nullable_to_non_nullable
                   as Map<String, String>?,
+        postState: freezed == postState
+            ? _value.postState
+            : postState // ignore: cast_nullable_to_non_nullable
+                  as PostState?,
+        postReason: freezed == postReason
+            ? _value.postReason
+            : postReason // ignore: cast_nullable_to_non_nullable
+                  as String?,
+        postStage: freezed == postStage
+            ? _value.postStage
+            : postStage // ignore: cast_nullable_to_non_nullable
+                  as PieceStage?,
+        where: freezed == where
+            ? _value.where
+            : where // ignore: cast_nullable_to_non_nullable
+                  as PostWhere?,
         assignee: freezed == assignee
             ? _value.assignee
             : assignee // ignore: cast_nullable_to_non_nullable
@@ -17426,6 +17755,12 @@ class _$SocialPostImpl implements _SocialPost {
     this.postingMode,
     final List<String>? platforms,
     @JsonKey(name: 'platform_status') final Map<String, String>? platformStatus,
+    @JsonKey(name: 'post_state', unknownEnumValue: PostState.unknown)
+    this.postState,
+    @JsonKey(name: 'post_reason') this.postReason,
+    @JsonKey(name: 'post_stage', unknownEnumValue: PieceStage.unknown)
+    this.postStage,
+    @JsonKey(unknownEnumValue: PostWhere.unknown) this.where,
     this.assignee,
     @JsonKey(name: 'assignee_team', unknownEnumValue: OwnerTeam.unknown)
     this.assigneeTeam,
@@ -17515,6 +17850,25 @@ class _$SocialPostImpl implements _SocialPost {
     return EqualUnmodifiableMapView(value);
   }
 
+  /// additive 1.12: the one status people read, derived on the server (never Draft or Checked); absent from an older server
+  @override
+  @JsonKey(name: 'post_state', unknownEnumValue: PostState.unknown)
+  final PostState? postState;
+
+  /// additive 1.12: one short line under the chip, in the reader's language; absent from an older server
+  @override
+  @JsonKey(name: 'post_reason')
+  final String? postReason;
+
+  /// additive 1.12: the piece stage while the post is being made, else null
+  @override
+  @JsonKey(name: 'post_stage', unknownEnumValue: PieceStage.unknown)
+  final PieceStage? postStage;
+
+  /// additive 1.12: Feed = Instagram and TikTok; Trial reel; Story; TikTok only; null with no channel
+  @override
+  @JsonKey(unknownEnumValue: PostWhere.unknown)
+  final PostWhere? where;
   @override
   final PersonRef? assignee;
   @override
@@ -17625,7 +17979,7 @@ class _$SocialPostImpl implements _SocialPost {
 
   @override
   String toString() {
-    return 'SocialPost(id: $id, title: $title, piece: $piece, versionId: $versionId, channel: $channel, slotTime: $slotTime, status: $status, postingMode: $postingMode, platforms: $platforms, platformStatus: $platformStatus, assignee: $assignee, assigneeTeam: $assigneeTeam, thumb: $thumb, captionReady: $captionReady, moment: $moment, postedAt: $postedAt, permalink: $permalink, waitsOn: $waitsOn, level: $level, modified: $modified, caption: $caption, postHow: $postHow, skipReason: $skipReason, note: $note, momentOffsetDays: $momentOffsetDays, postedBy: $postedBy, postedHow: $postedHow, lastError: $lastError, files: $files, frames: $frames, version: $version, checks: $checks, captionProblems: $captionProblems, reads: $reads, actions: $actions)';
+    return 'SocialPost(id: $id, title: $title, piece: $piece, versionId: $versionId, channel: $channel, slotTime: $slotTime, status: $status, postingMode: $postingMode, platforms: $platforms, platformStatus: $platformStatus, postState: $postState, postReason: $postReason, postStage: $postStage, where: $where, assignee: $assignee, assigneeTeam: $assigneeTeam, thumb: $thumb, captionReady: $captionReady, moment: $moment, postedAt: $postedAt, permalink: $permalink, waitsOn: $waitsOn, level: $level, modified: $modified, caption: $caption, postHow: $postHow, skipReason: $skipReason, note: $note, momentOffsetDays: $momentOffsetDays, postedBy: $postedBy, postedHow: $postedHow, lastError: $lastError, files: $files, frames: $frames, version: $version, checks: $checks, captionProblems: $captionProblems, reads: $reads, actions: $actions)';
   }
 
   @override
@@ -17652,6 +18006,13 @@ class _$SocialPostImpl implements _SocialPost {
               other._platformStatus,
               _platformStatus,
             ) &&
+            (identical(other.postState, postState) ||
+                other.postState == postState) &&
+            (identical(other.postReason, postReason) ||
+                other.postReason == postReason) &&
+            (identical(other.postStage, postStage) ||
+                other.postStage == postStage) &&
+            (identical(other.where, where) || other.where == where) &&
             (identical(other.assignee, assignee) ||
                 other.assignee == assignee) &&
             (identical(other.assigneeTeam, assigneeTeam) ||
@@ -17707,6 +18068,10 @@ class _$SocialPostImpl implements _SocialPost {
     postingMode,
     const DeepCollectionEquality().hash(_platforms),
     const DeepCollectionEquality().hash(_platformStatus),
+    postState,
+    postReason,
+    postStage,
+    where,
     assignee,
     assigneeTeam,
     thumb,
@@ -17762,6 +18127,12 @@ abstract class _SocialPost implements SocialPost {
     final PostingMode? postingMode,
     final List<String>? platforms,
     @JsonKey(name: 'platform_status') final Map<String, String>? platformStatus,
+    @JsonKey(name: 'post_state', unknownEnumValue: PostState.unknown)
+    final PostState? postState,
+    @JsonKey(name: 'post_reason') final String? postReason,
+    @JsonKey(name: 'post_stage', unknownEnumValue: PieceStage.unknown)
+    final PieceStage? postStage,
+    @JsonKey(unknownEnumValue: PostWhere.unknown) final PostWhere? where,
     final PersonRef? assignee,
     @JsonKey(name: 'assignee_team', unknownEnumValue: OwnerTeam.unknown)
     final OwnerTeam? assigneeTeam,
@@ -17825,6 +18196,26 @@ abstract class _SocialPost implements SocialPost {
   @override
   @JsonKey(name: 'platform_status')
   Map<String, String>? get platformStatus;
+
+  /// additive 1.12: the one status people read, derived on the server (never Draft or Checked); absent from an older server
+  @override
+  @JsonKey(name: 'post_state', unknownEnumValue: PostState.unknown)
+  PostState? get postState;
+
+  /// additive 1.12: one short line under the chip, in the reader's language; absent from an older server
+  @override
+  @JsonKey(name: 'post_reason')
+  String? get postReason;
+
+  /// additive 1.12: the piece stage while the post is being made, else null
+  @override
+  @JsonKey(name: 'post_stage', unknownEnumValue: PieceStage.unknown)
+  PieceStage? get postStage;
+
+  /// additive 1.12: Feed = Instagram and TikTok; Trial reel; Story; TikTok only; null with no channel
+  @override
+  @JsonKey(unknownEnumValue: PostWhere.unknown)
+  PostWhere? get where;
   @override
   PersonRef? get assignee;
   @override
@@ -37171,7 +37562,7 @@ mixin _$PaidCreative {
   /// the Studio piece this ad is; null when none matched
   PieceRef? get piece => throw _privateConstructorUsedError;
 
-  /// post = Social Post link, plan = Studio Ad link, media = same Instagram media, map = the reviewed evidence map, name = cx-/PC- id in the ad name, creative = same Meta creative as a linked ad, none
+  /// post = Social Post link, plan = Studio Ad link, media = same Instagram media, map = the reviewed evidence map, name = cx-/PC- id in the ad name, creative = same Meta creative as a linked ad, asset = the Library file (no piece), none
   @JsonKey(name: 'matched_by', unknownEnumValue: PieceMatch.unknown)
   PieceMatch get matchedBy => throw _privateConstructorUsedError;
 
@@ -37385,7 +37776,7 @@ class _$PaidCreativeImpl implements _PaidCreative {
   @override
   final PieceRef? piece;
 
-  /// post = Social Post link, plan = Studio Ad link, media = same Instagram media, map = the reviewed evidence map, name = cx-/PC- id in the ad name, creative = same Meta creative as a linked ad, none
+  /// post = Social Post link, plan = Studio Ad link, media = same Instagram media, map = the reviewed evidence map, name = cx-/PC- id in the ad name, creative = same Meta creative as a linked ad, asset = the Library file (no piece), none
   @override
   @JsonKey(name: 'matched_by', unknownEnumValue: PieceMatch.unknown)
   final PieceMatch matchedBy;
@@ -37459,7 +37850,7 @@ abstract class _PaidCreative implements PaidCreative {
   @override
   PieceRef? get piece;
 
-  /// post = Social Post link, plan = Studio Ad link, media = same Instagram media, map = the reviewed evidence map, name = cx-/PC- id in the ad name, creative = same Meta creative as a linked ad, none
+  /// post = Social Post link, plan = Studio Ad link, media = same Instagram media, map = the reviewed evidence map, name = cx-/PC- id in the ad name, creative = same Meta creative as a linked ad, asset = the Library file (no piece), none
   @override
   @JsonKey(name: 'matched_by', unknownEnumValue: PieceMatch.unknown)
   PieceMatch get matchedBy;
@@ -45065,6 +45456,22 @@ mixin _$TodayLine {
   /// inline actions: tick posted approve fix open
   List<String> get actions => throw _privateConstructorUsedError;
 
+  /// additive 1.12: set on the lines of a post, null on every other line
+  @JsonKey(name: 'post_state', unknownEnumValue: PostState.unknown)
+  PostState? get postState => throw _privateConstructorUsedError;
+
+  /// additive 1.12
+  @JsonKey(name: 'post_reason')
+  String? get postReason => throw _privateConstructorUsedError;
+
+  /// additive 1.12
+  @JsonKey(name: 'post_stage', unknownEnumValue: PieceStage.unknown)
+  PieceStage? get postStage => throw _privateConstructorUsedError;
+
+  /// additive 1.12
+  @JsonKey(unknownEnumValue: PostWhere.unknown)
+  PostWhere? get where => throw _privateConstructorUsedError;
+
   /// Serializes this TodayLine to a JSON map.
   Map<String, dynamic> toJson() => throw _privateConstructorUsedError;
 
@@ -45092,6 +45499,12 @@ abstract class $TodayLineCopyWith<$Res> {
     DocRef? ref,
     String? badge,
     List<String> actions,
+    @JsonKey(name: 'post_state', unknownEnumValue: PostState.unknown)
+    PostState? postState,
+    @JsonKey(name: 'post_reason') String? postReason,
+    @JsonKey(name: 'post_stage', unknownEnumValue: PieceStage.unknown)
+    PieceStage? postStage,
+    @JsonKey(unknownEnumValue: PostWhere.unknown) PostWhere? where,
   });
 
   $StudioMediaCopyWith<$Res>? get thumb;
@@ -45124,6 +45537,10 @@ class _$TodayLineCopyWithImpl<$Res, $Val extends TodayLine>
     Object? ref = freezed,
     Object? badge = freezed,
     Object? actions = null,
+    Object? postState = freezed,
+    Object? postReason = freezed,
+    Object? postStage = freezed,
+    Object? where = freezed,
   }) {
     return _then(
       _value.copyWith(
@@ -45171,6 +45588,22 @@ class _$TodayLineCopyWithImpl<$Res, $Val extends TodayLine>
                 ? _value.actions
                 : actions // ignore: cast_nullable_to_non_nullable
                       as List<String>,
+            postState: freezed == postState
+                ? _value.postState
+                : postState // ignore: cast_nullable_to_non_nullable
+                      as PostState?,
+            postReason: freezed == postReason
+                ? _value.postReason
+                : postReason // ignore: cast_nullable_to_non_nullable
+                      as String?,
+            postStage: freezed == postStage
+                ? _value.postStage
+                : postStage // ignore: cast_nullable_to_non_nullable
+                      as PieceStage?,
+            where: freezed == where
+                ? _value.where
+                : where // ignore: cast_nullable_to_non_nullable
+                      as PostWhere?,
           )
           as $Val,
     );
@@ -45226,6 +45659,12 @@ abstract class _$$TodayLineImplCopyWith<$Res>
     DocRef? ref,
     String? badge,
     List<String> actions,
+    @JsonKey(name: 'post_state', unknownEnumValue: PostState.unknown)
+    PostState? postState,
+    @JsonKey(name: 'post_reason') String? postReason,
+    @JsonKey(name: 'post_stage', unknownEnumValue: PieceStage.unknown)
+    PieceStage? postStage,
+    @JsonKey(unknownEnumValue: PostWhere.unknown) PostWhere? where,
   });
 
   @override
@@ -45259,6 +45698,10 @@ class __$$TodayLineImplCopyWithImpl<$Res>
     Object? ref = freezed,
     Object? badge = freezed,
     Object? actions = null,
+    Object? postState = freezed,
+    Object? postReason = freezed,
+    Object? postStage = freezed,
+    Object? where = freezed,
   }) {
     return _then(
       _$TodayLineImpl(
@@ -45306,6 +45749,22 @@ class __$$TodayLineImplCopyWithImpl<$Res>
             ? _value._actions
             : actions // ignore: cast_nullable_to_non_nullable
                   as List<String>,
+        postState: freezed == postState
+            ? _value.postState
+            : postState // ignore: cast_nullable_to_non_nullable
+                  as PostState?,
+        postReason: freezed == postReason
+            ? _value.postReason
+            : postReason // ignore: cast_nullable_to_non_nullable
+                  as String?,
+        postStage: freezed == postStage
+            ? _value.postStage
+            : postStage // ignore: cast_nullable_to_non_nullable
+                  as PieceStage?,
+        where: freezed == where
+            ? _value.where
+            : where // ignore: cast_nullable_to_non_nullable
+                  as PostWhere?,
       ),
     );
   }
@@ -45327,6 +45786,12 @@ class _$TodayLineImpl implements _TodayLine {
     this.ref,
     this.badge,
     required final List<String> actions,
+    @JsonKey(name: 'post_state', unknownEnumValue: PostState.unknown)
+    this.postState,
+    @JsonKey(name: 'post_reason') this.postReason,
+    @JsonKey(name: 'post_stage', unknownEnumValue: PieceStage.unknown)
+    this.postStage,
+    @JsonKey(unknownEnumValue: PostWhere.unknown) this.where,
   }) : _actions = actions;
 
   factory _$TodayLineImpl.fromJson(Map<String, dynamic> json) =>
@@ -45368,9 +45833,29 @@ class _$TodayLineImpl implements _TodayLine {
     return EqualUnmodifiableListView(_actions);
   }
 
+  /// additive 1.12: set on the lines of a post, null on every other line
+  @override
+  @JsonKey(name: 'post_state', unknownEnumValue: PostState.unknown)
+  final PostState? postState;
+
+  /// additive 1.12
+  @override
+  @JsonKey(name: 'post_reason')
+  final String? postReason;
+
+  /// additive 1.12
+  @override
+  @JsonKey(name: 'post_stage', unknownEnumValue: PieceStage.unknown)
+  final PieceStage? postStage;
+
+  /// additive 1.12
+  @override
+  @JsonKey(unknownEnumValue: PostWhere.unknown)
+  final PostWhere? where;
+
   @override
   String toString() {
-    return 'TodayLine(id: $id, kind: $kind, title: $title, subtitle: $subtitle, level: $level, due: $due, route: $route, thumb: $thumb, ref: $ref, badge: $badge, actions: $actions)';
+    return 'TodayLine(id: $id, kind: $kind, title: $title, subtitle: $subtitle, level: $level, due: $due, route: $route, thumb: $thumb, ref: $ref, badge: $badge, actions: $actions, postState: $postState, postReason: $postReason, postStage: $postStage, where: $where)';
   }
 
   @override
@@ -45389,7 +45874,14 @@ class _$TodayLineImpl implements _TodayLine {
             (identical(other.thumb, thumb) || other.thumb == thumb) &&
             (identical(other.ref, ref) || other.ref == ref) &&
             (identical(other.badge, badge) || other.badge == badge) &&
-            const DeepCollectionEquality().equals(other._actions, _actions));
+            const DeepCollectionEquality().equals(other._actions, _actions) &&
+            (identical(other.postState, postState) ||
+                other.postState == postState) &&
+            (identical(other.postReason, postReason) ||
+                other.postReason == postReason) &&
+            (identical(other.postStage, postStage) ||
+                other.postStage == postStage) &&
+            (identical(other.where, where) || other.where == where));
   }
 
   @JsonKey(includeFromJson: false, includeToJson: false)
@@ -45407,6 +45899,10 @@ class _$TodayLineImpl implements _TodayLine {
     ref,
     badge,
     const DeepCollectionEquality().hash(_actions),
+    postState,
+    postReason,
+    postStage,
+    where,
   );
 
   /// Create a copy of TodayLine
@@ -45437,6 +45933,12 @@ abstract class _TodayLine implements TodayLine {
     final DocRef? ref,
     final String? badge,
     required final List<String> actions,
+    @JsonKey(name: 'post_state', unknownEnumValue: PostState.unknown)
+    final PostState? postState,
+    @JsonKey(name: 'post_reason') final String? postReason,
+    @JsonKey(name: 'post_stage', unknownEnumValue: PieceStage.unknown)
+    final PieceStage? postStage,
+    @JsonKey(unknownEnumValue: PostWhere.unknown) final PostWhere? where,
   }) = _$TodayLineImpl;
 
   factory _TodayLine.fromJson(Map<String, dynamic> json) =
@@ -45470,6 +45972,26 @@ abstract class _TodayLine implements TodayLine {
   /// inline actions: tick posted approve fix open
   @override
   List<String> get actions;
+
+  /// additive 1.12: set on the lines of a post, null on every other line
+  @override
+  @JsonKey(name: 'post_state', unknownEnumValue: PostState.unknown)
+  PostState? get postState;
+
+  /// additive 1.12
+  @override
+  @JsonKey(name: 'post_reason')
+  String? get postReason;
+
+  /// additive 1.12
+  @override
+  @JsonKey(name: 'post_stage', unknownEnumValue: PieceStage.unknown)
+  PieceStage? get postStage;
+
+  /// additive 1.12
+  @override
+  @JsonKey(unknownEnumValue: PostWhere.unknown)
+  PostWhere? get where;
 
   /// Create a copy of TodayLine
   /// with the given fields replaced by the non-null parameter values.

@@ -69,28 +69,30 @@ void main() {
         NotificationPrefs.fromJson({...base, 'lang': 'ar'}).lang,
         StudioLang.ar,
       );
-      expect(
-        NotificationPrefs.fromJson({...base, 'lang': null}).lang,
-        isNull,
-      );
+      expect(NotificationPrefs.fromJson({...base, 'lang': null}).lang, isNull);
     });
 
-    testWidgets('switching to Arabic is saved and changes a server-worded Today line', (
-      tester,
-    ) async {
-      final api = _api(serverLang: 'en');
-      final c = await _app(tester, api, kv: MemoryKvStore({'studio.lang.device': 'en'}));
-      expect(find.textContaining('waiting 2 days'), findsWidgets);
-      c.read(studioLocaleProvider.notifier).state = const Locale('ar');
-      await tester.pumpAndSettle();
-      final sent = api.callLog.lastWhere(
-        (x) => x.key == 'settings.set_my_notifications',
-      );
-      expect(sent.params['lang'], 'ar');
-      expect(api.serverLang, 'ar');
-      expect(find.textContaining('waiting 2 days'), findsNothing);
-      expect(find.textContaining('مستني من يومين'), findsWidgets);
-    });
+    testWidgets(
+      'switching to Arabic is saved and changes a server-worded Today line',
+      (tester) async {
+        final api = _api(serverLang: 'en');
+        final c = await _app(
+          tester,
+          api,
+          kv: MemoryKvStore({'studio.lang.device': 'en'}),
+        );
+        expect(find.textContaining('waiting 2 days'), findsWidgets);
+        c.read(studioLocaleProvider.notifier).state = const Locale('ar');
+        await tester.pumpAndSettle();
+        final sent = api.callLog.lastWhere(
+          (x) => x.key == 'settings.set_my_notifications',
+        );
+        expect(sent.params['lang'], 'ar');
+        expect(api.serverLang, 'ar');
+        expect(find.textContaining('waiting 2 days'), findsNothing);
+        expect(find.textContaining('مستني من يومين'), findsWidgets);
+      },
+    );
 
     testWidgets('nothing stored anywhere: the app language is sent once', (
       tester,
@@ -151,10 +153,7 @@ void main() {
 
     test('isolate marks never reach the clipboard', () {
       expect(withoutBidiIsolates('${_a}Mango$_b caption'), 'Mango caption');
-      expect(
-        withoutBidiIsolates('\u2066x\u2067y\u2068z\u2069'),
-        'xyz',
-      );
+      expect(withoutBidiIsolates('\u2066x\u2067y\u2068z\u2069'), 'xyz');
     });
   });
 
@@ -188,7 +187,7 @@ void main() {
         usePhone(tester, width: 360, height: 200);
         await tester.pumpWidget(
           MaterialApp(
-        scaffoldMessengerKey: studioMessengerKey,
+            scaffoldMessengerKey: studioMessengerKey,
             debugShowCheckedModeBanner: false,
             theme: buildStudioTheme(locale: Locale(locale)),
             locale: Locale(locale),

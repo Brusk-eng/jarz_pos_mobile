@@ -52,7 +52,10 @@ void main() {
         final c = await pumpStudio(tester, role: role);
         await goTo(tester, c, path);
         expect(currentLocation(c), '/today');
-        expect(find.text('That page is not part of your role.'), findsOneWidget);
+        expect(
+          find.text('That page is not part of your role.'),
+          findsOneWidget,
+        );
       });
     }
 
@@ -66,41 +69,47 @@ void main() {
     });
   });
 
-  group('1. The lead reaches Moments through Settings, as the founder does', () {
-    testWidgets("Settings is in the lead's More; no app-only Moments entry", (
-      tester,
-    ) async {
-      usePhone(tester, height: 1600);
-      final c = await pumpStudio(tester, role: 'lead');
-      await goTo(tester, c, '/more');
-      expect(find.byKey(const ValueKey('more-settings')), findsOneWidget);
-      expect(find.byKey(const ValueKey('more-moments')), findsNothing);
-      await tester.tap(find.byKey(const ValueKey('more-settings')));
-      await tester.pumpAndSettle();
-      await tester.tap(find.byKey(const ValueKey('settings-moments')));
-      await tester.pumpAndSettle();
-      expect(currentLocation(c), '/more/settings/moments');
-      expect(find.text('You and the founder can change them.'), findsOneWidget);
-      expect(find.byKey(const ValueKey('moment-add')), findsOneWidget);
-    });
+  group(
+    '1. The lead reaches Moments through Settings, as the founder does',
+    () {
+      testWidgets("Settings is in the lead's More; no app-only Moments entry", (
+        tester,
+      ) async {
+        usePhone(tester, height: 1600);
+        final c = await pumpStudio(tester, role: 'lead');
+        await goTo(tester, c, '/more');
+        expect(find.byKey(const ValueKey('more-settings')), findsOneWidget);
+        expect(find.byKey(const ValueKey('more-moments')), findsNothing);
+        await tester.tap(find.byKey(const ValueKey('more-settings')));
+        await tester.pumpAndSettle();
+        await tester.tap(find.byKey(const ValueKey('settings-moments')));
+        await tester.pumpAndSettle();
+        expect(currentLocation(c), '/more/settings/moments');
+        expect(
+          find.text('You and the founder can change them.'),
+          findsOneWidget,
+        );
+        expect(find.byKey(const ValueKey('moment-add')), findsOneWidget);
+      });
 
-    testWidgets('the creator has no Settings entry', (tester) async {
-      usePhone(tester, height: 1600);
-      final c = await pumpStudio(tester, role: 'creator');
-      await goTo(tester, c, '/more');
-      expect(find.byKey(const ValueKey('more-settings')), findsNothing);
-    });
+      testWidgets('the creator has no Settings entry', (tester) async {
+        usePhone(tester, height: 1600);
+        final c = await pumpStudio(tester, role: 'creator');
+        await goTo(tester, c, '/more');
+        expect(find.byKey(const ValueKey('more-settings')), findsNothing);
+      });
 
-    testWidgets('Moments in Arabic is المواعيد; Edit names the moment', (
-      tester,
-    ) async {
-      usePhone(tester, height: 2000);
-      final c = await pumpStudio(tester, locale: 'ar');
-      await goTo(tester, c, '/more/settings/moments');
-      expect(find.text('المواعيد'), findsWidgets);
-      expect(find.text('اللحظات'), findsNothing);
-    });
-  });
+      testWidgets('Moments in Arabic is المواعيد; Edit names the moment', (
+        tester,
+      ) async {
+        usePhone(tester, height: 2000);
+        final c = await pumpStudio(tester, locale: 'ar');
+        await goTo(tester, c, '/more/settings/moments');
+        expect(find.text('المواعيد'), findsWidgets);
+        expect(find.text('اللحظات'), findsNothing);
+      });
+    },
+  );
 
   group('2. After Approve the page follows the result', () {
     testWidgets('no "In review", no Approve; Undo is offered', (tester) async {
@@ -188,7 +197,10 @@ void main() {
       await goTo(tester, c, '/more/references/competitors/1980-coffee');
       await tester.tap(find.byKey(const ValueKey('competitor-remove')));
       await tester.pumpAndSettle();
-      await tester.enterText(find.byKey(const ValueKey('form-reason')), 'Closed');
+      await tester.enterText(
+        find.byKey(const ValueKey('form-reason')),
+        'Closed',
+      );
       await tester.tap(find.byKey(const ValueKey('form-save')));
       await tester.pumpAndSettle();
       expect(find.text('Removed'), findsWidgets);
@@ -196,7 +208,10 @@ void main() {
       expect(find.byKey(const ValueKey('competitor-remove')), findsNothing);
       // The Active list no longer holds it; the Removed list does.
       await goTo(tester, c, '/more/references/competitors');
-      expect(find.byKey(const ValueKey('competitor-1980-coffee')), findsNothing);
+      expect(
+        find.byKey(const ValueKey('competitor-1980-coffee')),
+        findsNothing,
+      );
       await tester.tap(find.byKey(const ValueKey('competitor-status-Removed')));
       await tester.pumpAndSettle();
       expect(
@@ -209,7 +224,10 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.byKey(const ValueKey('competitor-status-Active')));
       await tester.pumpAndSettle();
-      expect(find.byKey(const ValueKey('competitor-1980-coffee')), findsOneWidget);
+      expect(
+        find.byKey(const ValueKey('competitor-1980-coffee')),
+        findsOneWidget,
+      );
     });
   });
 
@@ -220,7 +238,10 @@ void main() {
       await goTo(tester, c, '/calendar');
       await tester.tap(find.byKey(const ValueKey('calendar-next')));
       await tester.pumpAndSettle();
-      expect(find.byKey(const ValueKey('moment-chip-MOM-00031')), findsOneWidget);
+      expect(
+        find.byKey(const ValueKey('moment-chip-MOM-00031')),
+        findsOneWidget,
+      );
     });
 
     testWidgets('the month marks the day with a star', (tester) async {
@@ -248,22 +269,28 @@ void main() {
   });
 
   group('7. Make an idea from a reference', () {
-    testWidgets('the sheet names the reference and the founder reads Idea added', (
-      tester,
-    ) async {
-      usePhone(tester, height: 2000);
-      final c = await pumpStudio(tester);
-      await goTo(tester, c, '/more/references/ad-1114412864248331');
-      await tester.tap(find.byKey(const ValueKey('ref-make-idea')));
-      await tester.pumpAndSettle();
-      expect(find.text('From: Crumbl'), findsOneWidget);
-      final title = tester.widget<TextField>(find.byKey(const ValueKey('idea-title')));
-      expect(title.controller!.text, 'Crumbl: new menu every week');
-      await tester.tap(find.byKey(const ValueKey('idea-submit')));
-      await tester.pumpAndSettle();
-      expect(find.text('Idea added. It waits in your Ideas.'), findsOneWidget);
-      expect(find.textContaining('The founder will see'), findsNothing);
-    });
+    testWidgets(
+      'the sheet names the reference and the founder reads Idea added',
+      (tester) async {
+        usePhone(tester, height: 2000);
+        final c = await pumpStudio(tester);
+        await goTo(tester, c, '/more/references/ad-1114412864248331');
+        await tester.tap(find.byKey(const ValueKey('ref-make-idea')));
+        await tester.pumpAndSettle();
+        expect(find.text('From: Crumbl'), findsOneWidget);
+        final title = tester.widget<TextField>(
+          find.byKey(const ValueKey('idea-title')),
+        );
+        expect(title.controller!.text, 'Crumbl: new menu every week');
+        await tester.tap(find.byKey(const ValueKey('idea-submit')));
+        await tester.pumpAndSettle();
+        expect(
+          find.text('Idea added. It waits in your Ideas.'),
+          findsOneWidget,
+        );
+        expect(find.textContaining('The founder will see'), findsNothing);
+      },
+    );
 
     testWidgets('the lead is told the founder will see it', (tester) async {
       usePhone(tester, height: 2000);

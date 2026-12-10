@@ -149,15 +149,15 @@ void main() {
     });
   });
 
-  group('post status colours', () {
-    test('one per status, none of them a stage colour', () {
-      for (final s in PostStatus.values) {
-        expect(postStatusColors.containsKey(s), isTrue, reason: '$s');
+  group('post state colours', () {
+    test('one per state, none of them a stage colour', () {
+      for (final s in PostState.values) {
+        expect(postStateColors.containsKey(s), isTrue, reason: '$s');
       }
       final stageBackgrounds = {
         for (final c in stageColors.values) c.background.toARGB32(),
       };
-      for (final e in postStatusColors.entries) {
+      for (final e in postStateColors.entries) {
         expect(
           stageBackgrounds.contains(e.value.background.toARGB32()),
           isFalse,

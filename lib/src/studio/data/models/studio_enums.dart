@@ -1489,6 +1489,47 @@ enum PostChannel {
   );
 }
 
+/// Contract enum `PostState`. `unknown` stands in for a value this app does not know yet.
+enum PostState {
+  @JsonValue('posted')
+  posted,
+  @JsonValue('scheduled')
+  scheduled,
+  @JsonValue('needs_approval')
+  needsApproval,
+  @JsonValue('being_made')
+  beingMade,
+  @JsonValue('sending')
+  sending,
+  @JsonValue('missed')
+  missed,
+  @JsonValue('failed')
+  failed,
+  @JsonValue('wont_post')
+  wontPost,
+  @JsonValue('__unknown__')
+  unknown;
+
+  /// The exact string on the wire.
+  String get wire => switch (this) {
+    PostState.posted => 'posted',
+    PostState.scheduled => 'scheduled',
+    PostState.needsApproval => 'needs_approval',
+    PostState.beingMade => 'being_made',
+    PostState.sending => 'sending',
+    PostState.missed => 'missed',
+    PostState.failed => 'failed',
+    PostState.wontPost => 'wont_post',
+    PostState.unknown => '__unknown__',
+  };
+
+  /// Parses a wire string; anything not listed becomes `unknown`.
+  static PostState parse(String? value) => PostState.values.firstWhere(
+    (e) => e.wire == value,
+    orElse: () => PostState.unknown,
+  );
+}
+
 /// Contract enum `PostStatus`. `unknown` stands in for a value this app does not know yet.
 enum PostStatus {
   @JsonValue('Draft')
@@ -1524,6 +1565,35 @@ enum PostStatus {
   static PostStatus parse(String? value) => PostStatus.values.firstWhere(
     (e) => e.wire == value,
     orElse: () => PostStatus.unknown,
+  );
+}
+
+/// Contract enum `PostWhere`. `unknown` stands in for a value this app does not know yet.
+enum PostWhere {
+  @JsonValue('Feed')
+  feed,
+  @JsonValue('Trial reel')
+  trialReel,
+  @JsonValue('Story')
+  story,
+  @JsonValue('TikTok only')
+  tikTokOnly,
+  @JsonValue('__unknown__')
+  unknown;
+
+  /// The exact string on the wire.
+  String get wire => switch (this) {
+    PostWhere.feed => 'Feed',
+    PostWhere.trialReel => 'Trial reel',
+    PostWhere.story => 'Story',
+    PostWhere.tikTokOnly => 'TikTok only',
+    PostWhere.unknown => '__unknown__',
+  };
+
+  /// Parses a wire string; anything not listed becomes `unknown`.
+  static PostWhere parse(String? value) => PostWhere.values.firstWhere(
+    (e) => e.wire == value,
+    orElse: () => PostWhere.unknown,
   );
 }
 

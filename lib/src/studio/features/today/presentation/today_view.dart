@@ -23,6 +23,7 @@ import '../../review/data/review_repository.dart';
 import '../../session/state/studio_session_notifier.dart';
 import '../../calendar/calendar_strings.dart';
 import '../../calendar/data/calendar_repository.dart';
+import '../../calendar/presentation/post_state_widgets.dart';
 import '../../ideas/presentation/ideas_strings.dart';
 import '../../ideas/presentation/my_ideas_screen.dart' show myIdeasPath;
 import '../../pieces/presentation/piece_widgets.dart' show askText;
@@ -831,6 +832,27 @@ class _TodayLineTileState extends ConsumerState<TodayLineTile> {
                               style: large
                                   ? theme.textTheme.bodyMedium
                                   : theme.textTheme.bodySmall,
+                            ),
+                          if (line.postState != null &&
+                              line.postState != PostState.unknown)
+                            Padding(
+                              padding: const EdgeInsets.only(
+                                top: StudioSpacing.xs,
+                              ),
+                              child: Wrap(
+                                key: ValueKey('line-${line.id}-state'),
+                                spacing: StudioSpacing.sm,
+                                runSpacing: StudioSpacing.xs,
+                                crossAxisAlignment: WrapCrossAlignment.center,
+                                children: [
+                                  PostStateChip(
+                                    state: line.postState!,
+                                    stage: line.postStage,
+                                    dense: true,
+                                  ),
+                                  PostWhereLabel(where: line.where),
+                                ],
+                              ),
                             ),
                           if (line.due != null)
                             Text(

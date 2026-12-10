@@ -2,8 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:jarz_pos/src/studio/data/models/studio_enums.dart';
-import 'package:jarz_pos/src/studio/features/calendar/presentation/calendar_widgets.dart'
-    show postStatusBorder;
+import 'package:jarz_pos/src/studio/features/calendar/presentation/post_state_widgets.dart'
+    show postStateBorder;
 import 'package:jarz_pos/src/studio/features/today/presentation/today_view.dart';
 
 import 'package:jarz_pos/src/studio/features/pieces/presentation/piece_screen.dart';
@@ -30,18 +30,19 @@ void main() {
     expect(todayBlockTier(BlockKey.advice), 2);
   });
 
-  test('Calendar cards: posted green, won\'t post red, drafts plain', () {
-    expect(
-      postStatusBorder(PostStatus.published)!.color,
-      const Color(0xFF2B7A55),
-    );
-    expect(postStatusBorder(PostStatus.cancelled)!.width, 3);
-    expect(
-      postStatusBorder(PostStatus.cancelled)!.color,
-      isNot(postStatusBorder(PostStatus.failed)!.color),
-    );
-    expect(postStatusBorder(PostStatus.draft), isNull);
-  });
+  test(
+    'Calendar cards: posted green, missed red, waiting amber, made plain',
+    () {
+      expect(postStateBorder(PostState.posted)!.color, const Color(0xFF2B7A55));
+      expect(postStateBorder(PostState.missed)!.width, 3);
+      expect(
+        postStateBorder(PostState.missed)!.color,
+        isNot(postStateBorder(PostState.needsApproval)!.color),
+      );
+      expect(postStateBorder(PostState.beingMade), isNull);
+      expect(postStateBorder(PostState.wontPost), isNull);
+    },
+  );
 
   group('Today on a wide window', () {
     testWidgets('1920: sections in 3 columns, actions on the row', (

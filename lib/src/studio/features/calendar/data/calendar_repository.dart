@@ -84,6 +84,11 @@ class CalendarRepository {
   Future<SocialPost> retry(String id, {String? requestId}) =>
       _api.calendarPostRetry(postId: id, requestId: requestId);
 
+  /// The founder's one Approve on a card: the piece's current version when it
+  /// is in review, then the post itself (`calendar.post_approve_all`).
+  Future<SocialPost> approveAll(String id, {String? requestId}) =>
+      _api.calendarPostApproveAll(postId: id, requestId: requestId);
+
   /// Sends the TikTok part of a published post now (founder only). The
   /// endpoint is outside the frozen contract, so it goes through the raw
   /// method call, like the TikTok connect ones. Answers the post wire.
