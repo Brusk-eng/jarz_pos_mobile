@@ -8,6 +8,22 @@ part 'running_batch.g.dart';
 /// an `@Default(...)` literal breaks codegen. The alias keeps it single-level.
 typedef ComponentJson = Map<String, dynamic>;
 
+/// Frappe sends Check fields as 0/1 and newer endpoints as true/false; a
+/// missing key (an older server) reads as false.
+bool _flexBool(Object? value) {
+  if (value == null) return false;
+  if (value is bool) return value;
+  if (value is num) return value != 0;
+  final text = value.toString().trim().toLowerCase();
+  return text == '1' || text == 'true' || text == 'yes';
+}
+
+int _flexInt(Object? value) {
+  if (value == null) return 0;
+  if (value is num) return value.round();
+  return num.tryParse(value.toString())?.round() ?? 0;
+}
+
 /// A batch that has been started but not finished.
 ///
 /// Exists only because production is now two moments instead of one. The old
@@ -35,6 +51,13 @@ class RunningBatch with _$RunningBatch {
     /// as an unexplainable variance.
     @JsonKey(name: 'wip_leftover_qty') @Default(0.0) double wipLeftoverQty,
     @JsonKey(name: 'jarz_sop_version') String? sopVersion,
+
+    /// The finished item carries a JARZ jar label in its BOM. Only then does
+    /// the finish sheet ask how many jars went out without it (B2B jars made
+    /// with the customer's label), so those labels go back to the store.
+    @JsonKey(name: 'uses_jar_label', fromJson: _flexBool)
+    @Default(false)
+    bool usesJarLabel,
   }) = _RunningBatch;
 
   factory RunningBatch.fromJson(Map<String, dynamic> json) =>
@@ -126,6 +149,20 @@ class FinishBatchResult with _$FinishBatchResult {
     /// had already cleared it. Benign, and deliberately not an error.
     @JsonKey(name: 'wip_return_skipped') String? wipReturnSkipped,
     BatchCost? cost,
+
+    /// Jars finished without our label, as the server recorded them.
+    @JsonKey(name: 'unlabelled_qty', fromJson: _flexInt)
+    @Default(0)
+    int unlabelledQty,
+
+    /// `[{item_code, qty}]` — our labels put back in the store because the
+    /// unlabelled jars never used them.
+    @JsonKey(name: 'labels_returned')
+    @Default(<ComponentJson>[])
+    List<ComponentJson> labelsReturned,
+
+    /// Set only when returning the labels failed. The batch itself finished.
+    @JsonKey(name: 'labels_return_error') String? labelsReturnError,
   }) = _FinishBatchResult;
 
   factory FinishBatchResult.fromJson(Map<String, dynamic> json) =>
@@ -142,4 +179,13 @@ class FinishBatchResult with _$FinishBatchResult {
   /// because the return failed. Both mean material is still in WIP.
   bool get wipStillOut =>
       hasWipLeftover && !wipWentHome && wipReturnSkipped == null;
+
+  /// Total labels put back in the store, across every label item.
+  int get labelsReturnedQty => labelsReturned.fold<int>(
+        0,
+        (sum, row) => sum + _flexInt(row['qty']),
+      );
+
+  bool get hasLabelsReturnError =>
+      (labelsReturnError ?? '').trim().isNotEmpty;
 }

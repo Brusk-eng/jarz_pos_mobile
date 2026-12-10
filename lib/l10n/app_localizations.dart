@@ -13902,7 +13902,7 @@ abstract class AppLocalizations {
   /// No description provided for @labelSheetLabelsPerSheetHelper.
   ///
   /// In en, this message translates to:
-  /// **'Leave 0 for the size default: 21 Small, 21 Medium, 18 Large.'**
+  /// **'Leave 0 for the size default: 21 Small, 18 Medium, 14 Large.'**
   String get labelSheetLabelsPerSheetHelper;
 
   /// No description provided for @labelSheetLabelsPerJarHelper.
@@ -39609,6 +39609,102 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Paid by the owner'**
   String get ownerLoanFallbackTitle;
+
+  /// No description provided for @productionUnlabelledQty.
+  ///
+  /// In en, this message translates to:
+  /// **'Jars without our label'**
+  String get productionUnlabelledQty;
+
+  /// No description provided for @productionUnlabelledQtyHelper.
+  ///
+  /// In en, this message translates to:
+  /// **'B2B jars made with the customer\'\'s label or with no label'**
+  String get productionUnlabelledQtyHelper;
+
+  /// No description provided for @productionLabelsReturned.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 label returned to store} other{{count} labels returned to store}}'**
+  String productionLabelsReturned(int count);
+
+  /// No description provided for @productionLabelsReturnError.
+  ///
+  /// In en, this message translates to:
+  /// **'The batch finished, but our labels were not returned to store: {error}'**
+  String productionLabelsReturnError(String error);
+
+  /// No description provided for @labelSwapAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Label swapped'**
+  String get labelSwapAction;
+
+  /// No description provided for @labelSwapSheetTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Label swapped · {flavour}'**
+  String labelSwapSheetTitle(String flavour);
+
+  /// No description provided for @labelSwapSheetBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Our label was removed and the customer\'\'s label put on. Our label counts as waste.'**
+  String get labelSwapSheetBody;
+
+  /// No description provided for @labelSwapQty.
+  ///
+  /// In en, this message translates to:
+  /// **'Labels swapped'**
+  String get labelSwapQty;
+
+  /// No description provided for @labelSwapRecorded.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{Recorded 1 swapped label} other{Recorded {count} swapped labels}}'**
+  String labelSwapRecorded(int count);
+
+  /// No description provided for @labelsWastedThisMonth.
+  ///
+  /// In en, this message translates to:
+  /// **'Our labels wasted this month: {count} · {amount}'**
+  String labelsWastedThisMonth(int count, String amount);
+
+  /// No description provided for @labelCardSwappedThisMonth.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} swapped this month'**
+  String labelCardSwappedThisMonth(int count);
+
+  /// No description provided for @labelDetailSectionSwaps.
+  ///
+  /// In en, this message translates to:
+  /// **'Swapped labels'**
+  String get labelDetailSectionSwaps;
+
+  /// No description provided for @labelDetailSwapsEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No swapped labels yet.'**
+  String get labelDetailSwapsEmpty;
+
+  /// No description provided for @labelSwapDeleteTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete this swap?'**
+  String get labelSwapDeleteTitle;
+
+  /// No description provided for @labelSwapDeleteBody.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{The record of 1 swapped label will be removed.} other{The record of {count} swapped labels will be removed.}}'**
+  String labelSwapDeleteBody(int count);
+
+  /// No description provided for @labelSwapDeleted.
+  ///
+  /// In en, this message translates to:
+  /// **'Swap deleted'**
+  String get labelSwapDeleted;
 }
 
 class _AppLocalizationsDelegate

@@ -954,6 +954,12 @@ abstract final class ApiEndpoints {
   // + supplier bill. Manager-only; idempotent on client_request_id.
   static const recordLabelBoughtBatch =
       '/api/method/jarz_pos.api.labels.record_bought_batch';
+  // "Label swapped": our jar label taken off, the customer's put on. Ours is
+  // written off as waste. Delete is manager-only server-side.
+  static const recordLabelSwap =
+      '/api/method/jarz_pos.api.labels.record_label_swap';
+  static const deleteLabelSwap =
+      '/api/method/jarz_pos.api.labels.delete_label_swap';
 
   // ── Custom Shipping ───────────────────────────────────────────────────
   static const requestCustomShipping =

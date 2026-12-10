@@ -20,6 +20,7 @@ class LabelCustomerCard extends StatelessWidget {
   final VoidCallback onToggle;
   final void Function(CustomerLabel label) onOpen;
   final void Function(CustomerLabel label)? onPrint;
+  final void Function(CustomerLabel label)? onSwap;
   final VoidCallback? onAddFlavour;
   final VoidCallback? onQuickOrder;
 
@@ -30,6 +31,7 @@ class LabelCustomerCard extends StatelessWidget {
     required this.onToggle,
     this.expanded = false,
     this.onPrint,
+    this.onSwap,
     this.onAddFlavour,
     this.onQuickOrder,
   });
@@ -65,6 +67,7 @@ class LabelCustomerCard extends StatelessWidget {
                         onTap: () => onOpen(label),
                         onPrint:
                             onPrint == null ? null : () => onPrint!(label),
+                        onSwap: onSwap == null ? null : () => onSwap!(label),
                       ),
                     ],
                     if (onAddFlavour != null) ...[
@@ -209,11 +212,15 @@ class LabelFlavourRow extends StatelessWidget {
   final VoidCallback onTap;
   final VoidCallback? onPrint;
 
+  /// "Label swapped": our label off, the customer's on.
+  final VoidCallback? onSwap;
+
   const LabelFlavourRow({
     super.key,
     required this.label,
     required this.onTap,
     this.onPrint,
+    this.onSwap,
   });
 
   @override
@@ -318,7 +325,41 @@ class LabelFlavourRow extends StatelessWidget {
               ],
             ),
             const SizedBox(height: 4),
-            _Footnote(label: label, dateFormat: dateFormat),
+            Row(
+              children: [
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      _Footnote(label: label, dateFormat: dateFormat),
+                      if (label.swappedQtyMonth > 0)
+                        Text(
+                          l10n.labelCardSwappedThisMonth(
+                              label.swappedQtyMonth),
+                          style: theme.textTheme.bodySmall?.copyWith(
+                            color: theme.colorScheme.onSurfaceVariant,
+                            fontStyle: FontStyle.italic,
+                          ),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                    ],
+                  ),
+                ),
+                if (onSwap != null)
+                  TextButton.icon(
+                    key: ValueKey('label-swap-${label.name}'),
+                    onPressed: onSwap,
+                    icon: const Icon(Icons.swap_horiz, size: 16),
+                    label: Text(l10n.labelSwapAction),
+                    style: TextButton.styleFrom(
+                      visualDensity: VisualDensity.compact,
+                      padding: const EdgeInsets.symmetric(horizontal: 8),
+                      textStyle: theme.textTheme.labelMedium,
+                    ),
+                  ),
+              ],
+            ),
           ],
         ),
       ),

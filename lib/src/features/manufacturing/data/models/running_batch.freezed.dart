@@ -54,6 +54,12 @@ mixin _$RunningBatch {
   @JsonKey(name: 'jarz_sop_version')
   String? get sopVersion => throw _privateConstructorUsedError;
 
+  /// The finished item carries a JARZ jar label in its BOM. Only then does
+  /// the finish sheet ask how many jars went out without it (B2B jars made
+  /// with the customer's label), so those labels go back to the store.
+  @JsonKey(name: 'uses_jar_label', fromJson: _flexBool)
+  bool get usesJarLabel => throw _privateConstructorUsedError;
+
   /// Serializes this RunningBatch to a JSON map.
   Map<String, dynamic> toJson() => throw _privateConstructorUsedError;
 
@@ -87,6 +93,7 @@ abstract class $RunningBatchCopyWith<$Res> {
     @JsonKey(name: 'fg_warehouse') String? fgWarehouse,
     @JsonKey(name: 'wip_leftover_qty') double wipLeftoverQty,
     @JsonKey(name: 'jarz_sop_version') String? sopVersion,
+    @JsonKey(name: 'uses_jar_label', fromJson: _flexBool) bool usesJarLabel,
   });
 }
 
@@ -120,6 +127,7 @@ class _$RunningBatchCopyWithImpl<$Res, $Val extends RunningBatch>
     Object? fgWarehouse = freezed,
     Object? wipLeftoverQty = null,
     Object? sopVersion = freezed,
+    Object? usesJarLabel = null,
   }) {
     return _then(
       _value.copyWith(
@@ -183,6 +191,10 @@ class _$RunningBatchCopyWithImpl<$Res, $Val extends RunningBatch>
                 ? _value.sopVersion
                 : sopVersion // ignore: cast_nullable_to_non_nullable
                       as String?,
+            usesJarLabel: null == usesJarLabel
+                ? _value.usesJarLabel
+                : usesJarLabel // ignore: cast_nullable_to_non_nullable
+                      as bool,
           )
           as $Val,
     );
@@ -214,6 +226,7 @@ abstract class _$$RunningBatchImplCopyWith<$Res>
     @JsonKey(name: 'fg_warehouse') String? fgWarehouse,
     @JsonKey(name: 'wip_leftover_qty') double wipLeftoverQty,
     @JsonKey(name: 'jarz_sop_version') String? sopVersion,
+    @JsonKey(name: 'uses_jar_label', fromJson: _flexBool) bool usesJarLabel,
   });
 }
 
@@ -246,6 +259,7 @@ class __$$RunningBatchImplCopyWithImpl<$Res>
     Object? fgWarehouse = freezed,
     Object? wipLeftoverQty = null,
     Object? sopVersion = freezed,
+    Object? usesJarLabel = null,
   }) {
     return _then(
       _$RunningBatchImpl(
@@ -309,6 +323,10 @@ class __$$RunningBatchImplCopyWithImpl<$Res>
             ? _value.sopVersion
             : sopVersion // ignore: cast_nullable_to_non_nullable
                   as String?,
+        usesJarLabel: null == usesJarLabel
+            ? _value.usesJarLabel
+            : usesJarLabel // ignore: cast_nullable_to_non_nullable
+                  as bool,
       ),
     );
   }
@@ -333,6 +351,8 @@ class _$RunningBatchImpl extends _RunningBatch {
     @JsonKey(name: 'fg_warehouse') this.fgWarehouse,
     @JsonKey(name: 'wip_leftover_qty') this.wipLeftoverQty = 0.0,
     @JsonKey(name: 'jarz_sop_version') this.sopVersion,
+    @JsonKey(name: 'uses_jar_label', fromJson: _flexBool)
+    this.usesJarLabel = false,
   }) : super._();
 
   factory _$RunningBatchImpl.fromJson(Map<String, dynamic> json) =>
@@ -388,9 +408,16 @@ class _$RunningBatchImpl extends _RunningBatch {
   @JsonKey(name: 'jarz_sop_version')
   final String? sopVersion;
 
+  /// The finished item carries a JARZ jar label in its BOM. Only then does
+  /// the finish sheet ask how many jars went out without it (B2B jars made
+  /// with the customer's label), so those labels go back to the store.
+  @override
+  @JsonKey(name: 'uses_jar_label', fromJson: _flexBool)
+  final bool usesJarLabel;
+
   @override
   String toString() {
-    return 'RunningBatch(workOrder: $workOrder, itemCode: $itemCode, itemName: $itemName, bomName: $bomName, stockUom: $stockUom, qty: $qty, producedQty: $producedQty, status: $status, startedBy: $startedBy, startedAt: $startedAt, elapsedMinutes: $elapsedMinutes, wipWarehouse: $wipWarehouse, fgWarehouse: $fgWarehouse, wipLeftoverQty: $wipLeftoverQty, sopVersion: $sopVersion)';
+    return 'RunningBatch(workOrder: $workOrder, itemCode: $itemCode, itemName: $itemName, bomName: $bomName, stockUom: $stockUom, qty: $qty, producedQty: $producedQty, status: $status, startedBy: $startedBy, startedAt: $startedAt, elapsedMinutes: $elapsedMinutes, wipWarehouse: $wipWarehouse, fgWarehouse: $fgWarehouse, wipLeftoverQty: $wipLeftoverQty, sopVersion: $sopVersion, usesJarLabel: $usesJarLabel)';
   }
 
   @override
@@ -424,7 +451,9 @@ class _$RunningBatchImpl extends _RunningBatch {
             (identical(other.wipLeftoverQty, wipLeftoverQty) ||
                 other.wipLeftoverQty == wipLeftoverQty) &&
             (identical(other.sopVersion, sopVersion) ||
-                other.sopVersion == sopVersion));
+                other.sopVersion == sopVersion) &&
+            (identical(other.usesJarLabel, usesJarLabel) ||
+                other.usesJarLabel == usesJarLabel));
   }
 
   @JsonKey(includeFromJson: false, includeToJson: false)
@@ -446,6 +475,7 @@ class _$RunningBatchImpl extends _RunningBatch {
     fgWarehouse,
     wipLeftoverQty,
     sopVersion,
+    usesJarLabel,
   );
 
   /// Create a copy of RunningBatch
@@ -479,6 +509,8 @@ abstract class _RunningBatch extends RunningBatch {
     @JsonKey(name: 'fg_warehouse') final String? fgWarehouse,
     @JsonKey(name: 'wip_leftover_qty') final double wipLeftoverQty,
     @JsonKey(name: 'jarz_sop_version') final String? sopVersion,
+    @JsonKey(name: 'uses_jar_label', fromJson: _flexBool)
+    final bool usesJarLabel,
   }) = _$RunningBatchImpl;
   const _RunningBatch._() : super._();
 
@@ -532,6 +564,13 @@ abstract class _RunningBatch extends RunningBatch {
   @override
   @JsonKey(name: 'jarz_sop_version')
   String? get sopVersion;
+
+  /// The finished item carries a JARZ jar label in its BOM. Only then does
+  /// the finish sheet ask how many jars went out without it (B2B jars made
+  /// with the customer's label), so those labels go back to the store.
+  @override
+  @JsonKey(name: 'uses_jar_label', fromJson: _flexBool)
+  bool get usesJarLabel;
 
   /// Create a copy of RunningBatch
   /// with the given fields replaced by the non-null parameter values.
@@ -1332,6 +1371,19 @@ mixin _$FinishBatchResult {
   String? get wipReturnSkipped => throw _privateConstructorUsedError;
   BatchCost? get cost => throw _privateConstructorUsedError;
 
+  /// Jars finished without our label, as the server recorded them.
+  @JsonKey(name: 'unlabelled_qty', fromJson: _flexInt)
+  int get unlabelledQty => throw _privateConstructorUsedError;
+
+  /// `[{item_code, qty}]` — our labels put back in the store because the
+  /// unlabelled jars never used them.
+  @JsonKey(name: 'labels_returned')
+  List<ComponentJson> get labelsReturned => throw _privateConstructorUsedError;
+
+  /// Set only when returning the labels failed. The batch itself finished.
+  @JsonKey(name: 'labels_return_error')
+  String? get labelsReturnError => throw _privateConstructorUsedError;
+
   /// Serializes this FinishBatchResult to a JSON map.
   Map<String, dynamic> toJson() => throw _privateConstructorUsedError;
 
@@ -1360,6 +1412,9 @@ abstract class $FinishBatchResultCopyWith<$Res> {
     @JsonKey(name: 'wip_return_error') String? wipReturnError,
     @JsonKey(name: 'wip_return_skipped') String? wipReturnSkipped,
     BatchCost? cost,
+    @JsonKey(name: 'unlabelled_qty', fromJson: _flexInt) int unlabelledQty,
+    @JsonKey(name: 'labels_returned') List<ComponentJson> labelsReturned,
+    @JsonKey(name: 'labels_return_error') String? labelsReturnError,
   });
 
   $BatchCostCopyWith<$Res>? get cost;
@@ -1390,6 +1445,9 @@ class _$FinishBatchResultCopyWithImpl<$Res, $Val extends FinishBatchResult>
     Object? wipReturnError = freezed,
     Object? wipReturnSkipped = freezed,
     Object? cost = freezed,
+    Object? unlabelledQty = null,
+    Object? labelsReturned = null,
+    Object? labelsReturnError = freezed,
   }) {
     return _then(
       _value.copyWith(
@@ -1433,6 +1491,18 @@ class _$FinishBatchResultCopyWithImpl<$Res, $Val extends FinishBatchResult>
                 ? _value.cost
                 : cost // ignore: cast_nullable_to_non_nullable
                       as BatchCost?,
+            unlabelledQty: null == unlabelledQty
+                ? _value.unlabelledQty
+                : unlabelledQty // ignore: cast_nullable_to_non_nullable
+                      as int,
+            labelsReturned: null == labelsReturned
+                ? _value.labelsReturned
+                : labelsReturned // ignore: cast_nullable_to_non_nullable
+                      as List<ComponentJson>,
+            labelsReturnError: freezed == labelsReturnError
+                ? _value.labelsReturnError
+                : labelsReturnError // ignore: cast_nullable_to_non_nullable
+                      as String?,
           )
           as $Val,
     );
@@ -1473,6 +1543,9 @@ abstract class _$$FinishBatchResultImplCopyWith<$Res>
     @JsonKey(name: 'wip_return_error') String? wipReturnError,
     @JsonKey(name: 'wip_return_skipped') String? wipReturnSkipped,
     BatchCost? cost,
+    @JsonKey(name: 'unlabelled_qty', fromJson: _flexInt) int unlabelledQty,
+    @JsonKey(name: 'labels_returned') List<ComponentJson> labelsReturned,
+    @JsonKey(name: 'labels_return_error') String? labelsReturnError,
   });
 
   @override
@@ -1503,6 +1576,9 @@ class __$$FinishBatchResultImplCopyWithImpl<$Res>
     Object? wipReturnError = freezed,
     Object? wipReturnSkipped = freezed,
     Object? cost = freezed,
+    Object? unlabelledQty = null,
+    Object? labelsReturned = null,
+    Object? labelsReturnError = freezed,
   }) {
     return _then(
       _$FinishBatchResultImpl(
@@ -1546,6 +1622,18 @@ class __$$FinishBatchResultImplCopyWithImpl<$Res>
             ? _value.cost
             : cost // ignore: cast_nullable_to_non_nullable
                   as BatchCost?,
+        unlabelledQty: null == unlabelledQty
+            ? _value.unlabelledQty
+            : unlabelledQty // ignore: cast_nullable_to_non_nullable
+                  as int,
+        labelsReturned: null == labelsReturned
+            ? _value._labelsReturned
+            : labelsReturned // ignore: cast_nullable_to_non_nullable
+                  as List<ComponentJson>,
+        labelsReturnError: freezed == labelsReturnError
+            ? _value.labelsReturnError
+            : labelsReturnError // ignore: cast_nullable_to_non_nullable
+                  as String?,
       ),
     );
   }
@@ -1565,7 +1653,12 @@ class _$FinishBatchResultImpl extends _FinishBatchResult {
     @JsonKey(name: 'wip_return_error') this.wipReturnError,
     @JsonKey(name: 'wip_return_skipped') this.wipReturnSkipped,
     this.cost,
-  }) : super._();
+    @JsonKey(name: 'unlabelled_qty', fromJson: _flexInt) this.unlabelledQty = 0,
+    @JsonKey(name: 'labels_returned')
+    final List<ComponentJson> labelsReturned = const <ComponentJson>[],
+    @JsonKey(name: 'labels_return_error') this.labelsReturnError,
+  }) : _labelsReturned = labelsReturned,
+       super._();
 
   factory _$FinishBatchResultImpl.fromJson(Map<String, dynamic> json) =>
       _$$FinishBatchResultImplFromJson(json);
@@ -1611,9 +1704,33 @@ class _$FinishBatchResultImpl extends _FinishBatchResult {
   @override
   final BatchCost? cost;
 
+  /// Jars finished without our label, as the server recorded them.
+  @override
+  @JsonKey(name: 'unlabelled_qty', fromJson: _flexInt)
+  final int unlabelledQty;
+
+  /// `[{item_code, qty}]` — our labels put back in the store because the
+  /// unlabelled jars never used them.
+  final List<ComponentJson> _labelsReturned;
+
+  /// `[{item_code, qty}]` — our labels put back in the store because the
+  /// unlabelled jars never used them.
+  @override
+  @JsonKey(name: 'labels_returned')
+  List<ComponentJson> get labelsReturned {
+    if (_labelsReturned is EqualUnmodifiableListView) return _labelsReturned;
+    // ignore: implicit_dynamic_type
+    return EqualUnmodifiableListView(_labelsReturned);
+  }
+
+  /// Set only when returning the labels failed. The batch itself finished.
+  @override
+  @JsonKey(name: 'labels_return_error')
+  final String? labelsReturnError;
+
   @override
   String toString() {
-    return 'FinishBatchResult(workOrder: $workOrder, manufactureEntry: $manufactureEntry, actualQty: $actualQty, scrapQty: $scrapQty, status: $status, wipLeftoverQty: $wipLeftoverQty, wipLeftoverReturnedQty: $wipLeftoverReturnedQty, wipReturnError: $wipReturnError, wipReturnSkipped: $wipReturnSkipped, cost: $cost)';
+    return 'FinishBatchResult(workOrder: $workOrder, manufactureEntry: $manufactureEntry, actualQty: $actualQty, scrapQty: $scrapQty, status: $status, wipLeftoverQty: $wipLeftoverQty, wipLeftoverReturnedQty: $wipLeftoverReturnedQty, wipReturnError: $wipReturnError, wipReturnSkipped: $wipReturnSkipped, cost: $cost, unlabelledQty: $unlabelledQty, labelsReturned: $labelsReturned, labelsReturnError: $labelsReturnError)';
   }
 
   @override
@@ -1638,7 +1755,15 @@ class _$FinishBatchResultImpl extends _FinishBatchResult {
                 other.wipReturnError == wipReturnError) &&
             (identical(other.wipReturnSkipped, wipReturnSkipped) ||
                 other.wipReturnSkipped == wipReturnSkipped) &&
-            (identical(other.cost, cost) || other.cost == cost));
+            (identical(other.cost, cost) || other.cost == cost) &&
+            (identical(other.unlabelledQty, unlabelledQty) ||
+                other.unlabelledQty == unlabelledQty) &&
+            const DeepCollectionEquality().equals(
+              other._labelsReturned,
+              _labelsReturned,
+            ) &&
+            (identical(other.labelsReturnError, labelsReturnError) ||
+                other.labelsReturnError == labelsReturnError));
   }
 
   @JsonKey(includeFromJson: false, includeToJson: false)
@@ -1655,6 +1780,9 @@ class _$FinishBatchResultImpl extends _FinishBatchResult {
     wipReturnError,
     wipReturnSkipped,
     cost,
+    unlabelledQty,
+    const DeepCollectionEquality().hash(_labelsReturned),
+    labelsReturnError,
   );
 
   /// Create a copy of FinishBatchResult
@@ -1687,6 +1815,10 @@ abstract class _FinishBatchResult extends FinishBatchResult {
     @JsonKey(name: 'wip_return_error') final String? wipReturnError,
     @JsonKey(name: 'wip_return_skipped') final String? wipReturnSkipped,
     final BatchCost? cost,
+    @JsonKey(name: 'unlabelled_qty', fromJson: _flexInt)
+    final int unlabelledQty,
+    @JsonKey(name: 'labels_returned') final List<ComponentJson> labelsReturned,
+    @JsonKey(name: 'labels_return_error') final String? labelsReturnError,
   }) = _$FinishBatchResultImpl;
   const _FinishBatchResult._() : super._();
 
@@ -1732,6 +1864,22 @@ abstract class _FinishBatchResult extends FinishBatchResult {
   String? get wipReturnSkipped;
   @override
   BatchCost? get cost;
+
+  /// Jars finished without our label, as the server recorded them.
+  @override
+  @JsonKey(name: 'unlabelled_qty', fromJson: _flexInt)
+  int get unlabelledQty;
+
+  /// `[{item_code, qty}]` — our labels put back in the store because the
+  /// unlabelled jars never used them.
+  @override
+  @JsonKey(name: 'labels_returned')
+  List<ComponentJson> get labelsReturned;
+
+  /// Set only when returning the labels failed. The batch itself finished.
+  @override
+  @JsonKey(name: 'labels_return_error')
+  String? get labelsReturnError;
 
   /// Create a copy of FinishBatchResult
   /// with the given fields replaced by the non-null parameter values.

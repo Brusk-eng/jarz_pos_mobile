@@ -516,6 +516,7 @@ class ManufacturingService {
     String? scheduledAt,
     String? notes,
     bool returnLeftover = false,
+    int unlabelledQty = 0,
   }) async {
     try {
       final resp = await _dio.post(
@@ -531,6 +532,9 @@ class ManufacturingService {
           // finish for less than the planned quantity -- so returning by
           // default would empty WIP under work that is still running.
           'return_leftover': returnLeftover ? 1 : 0,
+          // Jars that went out without our label. Omitted at zero so an older
+          // server never sees a parameter it does not know.
+          if (unlabelledQty > 0) 'unlabelled_qty': unlabelledQty,
         },
       );
       return FinishBatchResult.fromJson(_unwrapMap(resp.data));

@@ -353,6 +353,35 @@ class LabelsRepository {
     );
   }
 
+  /// "Label swapped": [qty] of our jar labels were taken off and the
+  /// customer's label put on, so ours are written off as waste.
+  ///
+  /// [clientRequestId] must be the same on a retry of the same submit, so a
+  /// replay after a timeout is deduplicated instead of wasting labels twice.
+  Future<LabelSwapResult> recordLabelSwap({
+    required String label,
+    required int qty,
+    required String clientRequestId,
+    String? postingDate,
+    String? remarks,
+  }) async {
+    final response = await _dio.post(ApiEndpoints.recordLabelSwap, data: {
+      'label': label,
+      'qty': qty,
+      if (postingDate != null && postingDate.trim().isNotEmpty)
+        'posting_date': postingDate.trim(),
+      if (remarks != null && remarks.trim().isNotEmpty)
+        'remarks': remarks.trim(),
+      'client_request_id': clientRequestId,
+    });
+    return LabelSwapResult.fromJson(_asMap(_unwrap(response)));
+  }
+
+  /// Removes one swap record. Manager-only server-side.
+  Future<void> deleteLabelSwap(String name) async {
+    await _dio.post(ApiEndpoints.deleteLabelSwap, data: {'name': name});
+  }
+
   /// The payment source to send, or null for "owed to the supplier". Paid with
   /// no source is a caller bug: silently booking it as owed would leave the
   /// money out of the drawer it actually left, so it throws instead.

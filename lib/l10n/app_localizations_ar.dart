@@ -8419,7 +8419,7 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get labelSheetLabelsPerSheetHelper =>
-      'سيبها 0 عشان تاخد الافتراضي حسب المقاس: 21 سمول، 21 ميديم، 18 لارج.';
+      'سيبها 0 عشان تاخد الافتراضي حسب المقاس: 21 سمول، 18 ميديم، 14 لارج.';
 
   @override
   String get labelSheetLabelsPerJarHelper => 'عادةً 1.';
@@ -23828,4 +23828,86 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get ownerLoanFallbackTitle => 'دفعها المالك';
+
+  @override
+  String get productionUnlabelledQty => 'برطمانات بدون الليبل بتاعنا';
+
+  @override
+  String get productionUnlabelledQtyHelper =>
+      'برطمانات B2B اتعملت بليبل العميل أو من غير ليبل';
+
+  @override
+  String productionLabelsReturned(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count ليبل رجعوا للمخزن',
+      one: 'ليبل واحد رجع للمخزن',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String productionLabelsReturnError(String error) {
+    return 'الباتش خلص، بس الليبلات بتاعتنا مارجعتش للمخزن: $error';
+  }
+
+  @override
+  String get labelSwapAction => 'تم تغيير الليبل';
+
+  @override
+  String labelSwapSheetTitle(String flavour) {
+    return 'تم تغيير الليبل · $flavour';
+  }
+
+  @override
+  String get labelSwapSheetBody =>
+      'شلنا الليبل بتاعنا وحطينا ليبل العميل. الليبل بتاعنا بيتحسب هالك.';
+
+  @override
+  String get labelSwapQty => 'عدد الليبلات اللي اتغيرت';
+
+  @override
+  String labelSwapRecorded(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'اتسجل $count ليبل اتغيروا',
+      one: 'اتسجل ليبل واحد اتغير',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String labelsWastedThisMonth(int count, String amount) {
+    return 'ليبلاتنا اللي اتهدرت الشهر ده: $count · $amount';
+  }
+
+  @override
+  String labelCardSwappedThisMonth(int count) {
+    return '$count اتغيروا الشهر ده';
+  }
+
+  @override
+  String get labelDetailSectionSwaps => 'الليبلات اللي اتغيرت';
+
+  @override
+  String get labelDetailSwapsEmpty => 'مفيش ليبلات اتغيرت لسه.';
+
+  @override
+  String get labelSwapDeleteTitle => 'تمسح التغيير ده؟';
+
+  @override
+  String labelSwapDeleteBody(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'هيتمسح تسجيل $count ليبل اتغيروا.',
+      one: 'هيتمسح تسجيل ليبل واحد اتغير.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get labelSwapDeleted => 'اتمسح التغيير';
 }

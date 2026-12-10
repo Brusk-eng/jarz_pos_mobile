@@ -9,7 +9,7 @@
 /// prints the labels; the server forces `we_print = 1`.
 ///
 /// v2: one label per (customer, flavour item). Ordering happens in SHEETS
-/// (21 Small / 21 Medium / 18 Large per sheet), each label has a home storage
+/// (21 Small / 18 Medium / 14 Large per sheet), each label has a home storage
 /// location, and print batches carry real money (supplier, net cost, purchase
 /// invoice).
 library;
@@ -266,6 +266,103 @@ class LabelMovement {
   bool get isAutomatic => referenceDoctype == 'Sales Invoice';
 }
 
+/// One "label swapped" record: our jar label was taken off and the customer's
+/// label put on, so ours is written off as waste.
+class LabelSwap {
+  final String name;
+  final DateTime? postingDate;
+  final int qty;
+
+  /// What our wasted labels were worth.
+  final double value;
+
+  /// The JARZ label item that was wasted.
+  final String? ourLabelItem;
+  final String? remarks;
+  final String? owner;
+
+  const LabelSwap({
+    required this.name,
+    required this.postingDate,
+    required this.qty,
+    required this.value,
+    this.ourLabelItem,
+    this.remarks,
+    this.owner,
+  });
+
+  factory LabelSwap.fromJson(Map<String, dynamic> json) => LabelSwap(
+        name: _toStr(json['name']),
+        postingDate: _toDate(json['posting_date']),
+        qty: _toInt(json['qty']),
+        value: _toDouble(json['value']),
+        ourLabelItem: _toNullableStr(json['our_label_item']),
+        remarks: _toNullableStr(json['remarks']),
+        owner: _toNullableStr(json['owner']),
+      );
+}
+
+/// `swaps_this_month` on the dashboard: how many of our labels were wasted on
+/// swaps this month, and what they were worth.
+class LabelSwapTotals {
+  final int qty;
+  final double value;
+
+  const LabelSwapTotals({required this.qty, required this.value});
+
+  const LabelSwapTotals.zero()
+      : qty = 0,
+        value = 0;
+
+  factory LabelSwapTotals.fromJson(dynamic json) {
+    if (json is! Map) return const LabelSwapTotals.zero();
+    return LabelSwapTotals(
+      qty: _toInt(json['qty']),
+      value: _toDouble(json['value']),
+    );
+  }
+
+  bool get hasAny => qty > 0;
+}
+
+/// What `record_label_swap` returns.
+class LabelSwapResult {
+  final String name;
+  final String label;
+  final int qty;
+  final String? ourLabelItem;
+  final double unitCost;
+  final double value;
+  final DateTime? postingDate;
+
+  /// True when the `client_request_id` matched a swap already recorded: the
+  /// server replayed it and booked nothing new.
+  final bool deduplicated;
+
+  const LabelSwapResult({
+    required this.name,
+    required this.label,
+    required this.qty,
+    required this.ourLabelItem,
+    required this.unitCost,
+    required this.value,
+    required this.postingDate,
+    required this.deduplicated,
+  });
+
+  factory LabelSwapResult.fromJson(Map<String, dynamic> json) =>
+      LabelSwapResult(
+        name: _toStr(json['name']),
+        label: _toStr(json['label']),
+        qty: _toInt(json['qty']),
+        ourLabelItem: _toNullableStr(json['our_label_item']),
+        unitCost: _toDouble(json['unit_cost']),
+        value: _toDouble(json['value']),
+        postingDate: _toDate(json['posting_date']),
+        deduplicated: _toBool(json['deduplicated']),
+      );
+}
+
 /// One flavour's label for one B2B customer, with its computed position.
 class CustomerLabel {
   final String name;
@@ -336,6 +433,12 @@ class CustomerLabel {
   final List<LabelMovement> movements;
   final List<LabelPrintOrder> printOrders;
 
+  /// Labels swapped (ours off, the customer's on) this month. Dashboard rows.
+  final int swappedQtyMonth;
+
+  /// Swap records. Populated by `get_label_detail` only.
+  final List<LabelSwap> swaps;
+
   const CustomerLabel({
     required this.name,
     required this.customer,
@@ -374,6 +477,8 @@ class CustomerLabel {
     required this.notes,
     required this.movements,
     required this.printOrders,
+    this.swappedQtyMonth = 0,
+    this.swaps = const [],
   });
 
   factory CustomerLabel.fromJson(Map<String, dynamic> json) {
@@ -421,6 +526,8 @@ class CustomerLabel {
       notes: _toNullableStr(json['notes']),
       movements: _parseList(json['movements'], LabelMovement.fromJson),
       printOrders: _parseList(json['print_orders'], LabelPrintOrder.fromJson),
+      swappedQtyMonth: _toInt(json['swapped_qty_month']),
+      swaps: _parseList(json['swaps'], LabelSwap.fromJson),
     );
   }
 
@@ -681,18 +788,23 @@ class LabelDashboard {
   final List<String> locations;
   final LabelSettings settings;
 
+  /// Our labels wasted on swaps this month (qty and value).
+  final LabelSwapTotals swapsThisMonth;
+
   const LabelDashboard({
     required this.summary,
     required this.labels,
     required this.locations,
     required this.settings,
+    this.swapsThisMonth = const LabelSwapTotals.zero(),
   });
 
   const LabelDashboard.empty()
       : summary = const LabelSummary.empty(),
         labels = const [],
         locations = const [],
-        settings = const LabelSettings.fallback();
+        settings = const LabelSettings.fallback(),
+        swapsThisMonth = const LabelSwapTotals.zero();
 
   factory LabelDashboard.fromJson(Map<String, dynamic> json) => LabelDashboard(
         summary: LabelSummary.fromJson(
@@ -709,6 +821,7 @@ class LabelDashboard {
         settings: LabelSettings.fromJson(
           Map<String, dynamic>.from((json['settings'] as Map?) ?? const {}),
         ),
+        swapsThisMonth: LabelSwapTotals.fromJson(json['swaps_this_month']),
       );
 }
 

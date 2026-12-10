@@ -23,6 +23,9 @@ _$RunningBatchImpl _$$RunningBatchImplFromJson(Map<String, dynamic> json) =>
       fgWarehouse: json['fg_warehouse'] as String?,
       wipLeftoverQty: (json['wip_leftover_qty'] as num?)?.toDouble() ?? 0.0,
       sopVersion: json['jarz_sop_version'] as String?,
+      usesJarLabel: json['uses_jar_label'] == null
+          ? false
+          : _flexBool(json['uses_jar_label']),
     );
 
 Map<String, dynamic> _$$RunningBatchImplToJson(_$RunningBatchImpl instance) =>
@@ -42,6 +45,7 @@ Map<String, dynamic> _$$RunningBatchImplToJson(_$RunningBatchImpl instance) =>
       'fg_warehouse': instance.fgWarehouse,
       'wip_leftover_qty': instance.wipLeftoverQty,
       'jarz_sop_version': instance.sopVersion,
+      'uses_jar_label': instance.usesJarLabel,
     };
 
 _$BatchCostImpl _$$BatchCostImplFromJson(Map<String, dynamic> json) =>
@@ -118,6 +122,15 @@ _$FinishBatchResultImpl _$$FinishBatchResultImplFromJson(
   cost: json['cost'] == null
       ? null
       : BatchCost.fromJson(json['cost'] as Map<String, dynamic>),
+  unlabelledQty: json['unlabelled_qty'] == null
+      ? 0
+      : _flexInt(json['unlabelled_qty']),
+  labelsReturned:
+      (json['labels_returned'] as List<dynamic>?)
+          ?.map((e) => e as Map<String, dynamic>)
+          .toList() ??
+      const <ComponentJson>[],
+  labelsReturnError: json['labels_return_error'] as String?,
 );
 
 Map<String, dynamic> _$$FinishBatchResultImplToJson(
@@ -133,4 +146,7 @@ Map<String, dynamic> _$$FinishBatchResultImplToJson(
   'wip_return_error': instance.wipReturnError,
   'wip_return_skipped': instance.wipReturnSkipped,
   'cost': instance.cost,
+  'unlabelled_qty': instance.unlabelledQty,
+  'labels_returned': instance.labelsReturned,
+  'labels_return_error': instance.labelsReturnError,
 };

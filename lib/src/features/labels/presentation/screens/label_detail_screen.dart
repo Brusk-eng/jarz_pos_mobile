@@ -44,6 +44,9 @@ class _LabelDetailScreenState extends ConsumerState<LabelDetailScreen> {
   /// batch twice. Cleared on success.
   String? _pendingBoughtRequestId;
 
+  /// Reused on a retry of the same swap, fresh for every new one.
+  final _swapIds = LabelSwapRequestIds();
+
   @override
   void initState() {
     super.initState();
@@ -171,6 +174,14 @@ class _LabelDetailScreenState extends ConsumerState<LabelDetailScreen> {
               onAdvance: (order, status) => _advance(label, order, status),
               onBill: (order) => _bill(order),
             ),
+          _Swaps(
+            swaps: label.swaps,
+            dateFormat: _shortDate,
+            busy: _busy,
+            canDelete: ref.watch(canBillLabelsProvider),
+            onRecord: () => _swap(label),
+            onDelete: _deleteSwap,
+          ),
           _Policy(label: label, dateFormat: _dateFormat),
           _Ledger(movements: label.movements, dateFormat: _shortDate),
         ],
@@ -302,6 +313,76 @@ class _LabelDetailScreenState extends ConsumerState<LabelDetailScreen> {
           ),
       success: l10n.labelDetailMovementRecorded,
     );
+  }
+
+  /// "Label swapped": our label off, the customer's on; ours is waste.
+  Future<void> _swap(CustomerLabel label) async {
+    if (_busy) return;
+    final l10n = context.l10n;
+    final qty = await showLabelSwapSheet(context, label);
+    if (qty == null || qty <= 0 || !mounted) return;
+    final requestId = _swapIds.idFor(label.name, qty);
+    setState(() => _busy = true);
+    try {
+      final result = await ref.read(labelsRepositoryProvider).recordLabelSwap(
+            label: label.name,
+            qty: qty,
+            clientRequestId: requestId,
+          );
+      _swapIds.clear();
+      if (!mounted) return;
+      _messengerKey.currentState?.showSnackBar(SnackBar(
+        content:
+            Text(l10n.labelSwapRecorded(result.qty > 0 ? result.qty : qty)),
+      ));
+    } catch (error) {
+      if (!mounted) return;
+      _messengerKey.currentState
+          ?.showSnackBar(SnackBar(content: Text(labelErrorMessage(error))));
+      return;
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+    await _load();
+  }
+
+  Future<void> _deleteSwap(LabelSwap swap) async {
+    if (_busy) return;
+    final l10n = context.l10n;
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: Text(l10n.labelSwapDeleteTitle),
+        content: Text(l10n.labelSwapDeleteBody(swap.qty)),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(false),
+            child: Text(l10n.commonCancel),
+          ),
+          FilledButton(
+            key: const Key('label-swap-delete-confirm'),
+            onPressed: () => Navigator.of(dialogContext).pop(true),
+            child: Text(l10n.commonDelete),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) return;
+    setState(() => _busy = true);
+    try {
+      await ref.read(labelsRepositoryProvider).deleteLabelSwap(swap.name);
+      if (!mounted) return;
+      _messengerKey.currentState
+          ?.showSnackBar(SnackBar(content: Text(l10n.labelSwapDeleted)));
+    } catch (error) {
+      if (!mounted) return;
+      _messengerKey.currentState
+          ?.showSnackBar(SnackBar(content: Text(labelErrorMessage(error))));
+      return;
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+    await _load();
   }
 
   Future<void> _receive(CustomerLabel label, LabelPrintOrder order) async {
@@ -936,6 +1017,107 @@ class _Policy extends StatelessWidget {
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 10, 16, 0),
             child: Text(label.notes!, style: theme.textTheme.bodySmall),
+          ),
+      ],
+    );
+  }
+}
+
+/// Swapped labels: our label taken off and the customer's put on. Managers can
+/// delete a record entered by mistake.
+class _Swaps extends StatelessWidget {
+  final List<LabelSwap> swaps;
+  final DateFormat dateFormat;
+  final bool busy;
+  final bool canDelete;
+  final VoidCallback onRecord;
+  final void Function(LabelSwap swap) onDelete;
+
+  const _Swaps({
+    required this.swaps,
+    required this.dateFormat,
+    required this.busy,
+    required this.canDelete,
+    required this.onRecord,
+    required this.onDelete,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final l10n = context.l10n;
+    final muted = theme.textTheme.bodySmall
+        ?.copyWith(color: theme.colorScheme.onSurfaceVariant);
+
+    return Column(
+      key: const Key('label-detail-swaps'),
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          children: [
+            Expanded(child: _SectionTitle(l10n.labelDetailSectionSwaps)),
+            Padding(
+              padding: const EdgeInsetsDirectional.only(end: 8, top: 14),
+              child: TextButton.icon(
+                key: const Key('label-detail-swap-action'),
+                onPressed: busy ? null : onRecord,
+                icon: const Icon(Icons.swap_horiz, size: 18),
+                label: Text(l10n.labelSwapAction),
+                style: TextButton.styleFrom(
+                  visualDensity: VisualDensity.compact,
+                ),
+              ),
+            ),
+          ],
+        ),
+        if (swaps.isEmpty)
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16),
+            child: Text(l10n.labelDetailSwapsEmpty, style: muted),
+          )
+        else
+          ...swaps.map(
+            (swap) => ListTile(
+              dense: true,
+              leading: Icon(Icons.swap_horiz,
+                  size: 20, color: theme.colorScheme.onSurfaceVariant),
+              title: Text(
+                l10n.labelCardLabelsCount(swap.qty),
+                style: theme.textTheme.bodyMedium
+                    ?.copyWith(fontWeight: FontWeight.w600),
+              ),
+              subtitle: Text(
+                [
+                  if (swap.postingDate != null)
+                    dateFormat.format(swap.postingDate!),
+                  if (swap.remarks != null) swap.remarks!,
+                ].join(' · '),
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: theme.textTheme.bodySmall,
+              ),
+              trailing: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  if (swap.value != 0)
+                    Text(
+                      formatCurrency(context, swap.value.abs()),
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        fontWeight: FontWeight.w600,
+                        color: theme.colorScheme.onSurfaceVariant,
+                      ),
+                    ),
+                  if (canDelete)
+                    IconButton(
+                      key: ValueKey('label-swap-delete-${swap.name}'),
+                      tooltip: l10n.commonDelete,
+                      icon: const Icon(Icons.delete_outline, size: 20),
+                      visualDensity: VisualDensity.compact,
+                      onPressed: busy ? null : () => onDelete(swap),
+                    ),
+                ],
+              ),
+            ),
           ),
       ],
     );

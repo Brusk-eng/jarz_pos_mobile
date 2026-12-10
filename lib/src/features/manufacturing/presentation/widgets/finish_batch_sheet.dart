@@ -1,5 +1,6 @@
 import 'package:jarz_pos/src/core/localization/user_error_message.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../production_timestamp.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -52,6 +53,7 @@ class _FinishBatchSheetState extends ConsumerState<FinishBatchSheet> {
   late final TextEditingController _actualCtrl;
   late final TextEditingController _scrapCtrl;
   late final TextEditingController _notesCtrl;
+  late final TextEditingController _unlabelledCtrl;
   String? _submitError;
 
   /// When the batch actually came out.
@@ -76,6 +78,40 @@ class _FinishBatchSheetState extends ConsumerState<FinishBatchSheet> {
   double get _actual => _parse(_actualCtrl.text);
   double get _scrap => _parse(_scrapCtrl.text);
 
+  /// Jars cannot go out without a label they never had: the ceiling is the
+  /// whole jars this finish produces.
+  int get _unlabelledCap => _actual > 0 ? _actual.floor() : 0;
+
+  /// Jars made without our label (B2B jars wearing the customer's label, or
+  /// none). Always within 0.._unlabelledCap, whatever is in the box.
+  int get _unlabelled {
+    if (!widget.batch.usesJarLabel) return 0;
+    final typed = int.tryParse(_unlabelledCtrl.text.trim()) ?? 0;
+    return typed.clamp(0, _unlabelledCap);
+  }
+
+  /// Rewrites the box when it holds more than the cap, so what the operator
+  /// sees is what will be sent.
+  void _clampUnlabelled() {
+    if (!widget.batch.usesJarLabel) return;
+    final typed = int.tryParse(_unlabelledCtrl.text.trim()) ?? 0;
+    if (typed > _unlabelledCap) {
+      final text = '$_unlabelledCap';
+      _unlabelledCtrl.value = TextEditingValue(
+        text: text,
+        selection: TextSelection.collapsed(offset: text.length),
+      );
+    }
+  }
+
+  void _stepUnlabelled(int delta) {
+    final next = (_unlabelled + delta).clamp(0, _unlabelledCap);
+    setState(() {
+      _unlabelledCtrl.text = '$next';
+      _submitError = null;
+    });
+  }
+
   /// Ticked by default: a finish is usually the end of the batch, and the
   /// stranded-WIP problem this closes came from nobody ever being asked. The
   /// operator unticks it for the case only they can see -- more still to come
@@ -94,6 +130,7 @@ class _FinishBatchSheetState extends ConsumerState<FinishBatchSheet> {
     _actualCtrl = TextEditingController(text: trimQty(_plannedCap, decimals: 3));
     _scrapCtrl = TextEditingController(text: '0');
     _notesCtrl = TextEditingController();
+    _unlabelledCtrl = TextEditingController(text: '0');
   }
 
   @override
@@ -101,6 +138,7 @@ class _FinishBatchSheetState extends ConsumerState<FinishBatchSheet> {
     _actualCtrl.dispose();
     _scrapCtrl.dispose();
     _notesCtrl.dispose();
+    _unlabelledCtrl.dispose();
     super.dispose();
   }
 
@@ -240,7 +278,10 @@ class _FinishBatchSheetState extends ConsumerState<FinishBatchSheet> {
                 label: l10n.productionActualQty,
                 controller: _actualCtrl,
                 suffix: batch.stockUom,
-                onChanged: () => setState(() => _submitError = null),
+                onChanged: () => setState(() {
+                  _submitError = null;
+                  _clampUnlabelled();
+                }),
               ),
               const SizedBox(height: 12),
               _QtyField(
@@ -250,6 +291,44 @@ class _FinishBatchSheetState extends ConsumerState<FinishBatchSheet> {
                 suffix: batch.stockUom,
                 onChanged: () => setState(() => _submitError = null),
               ),
+              // Only for items that carry our jar label. Most batches never
+              // see this field; a B2B batch made with the customer's label
+              // says how many jars skipped ours, and those labels go back to
+              // the store instead of being consumed.
+              if (batch.usesJarLabel) ...[
+                const SizedBox(height: 12),
+                TextField(
+                  key: const Key('finishUnlabelledQty'),
+                  controller: _unlabelledCtrl,
+                  keyboardType: TextInputType.number,
+                  inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+                  textAlign: TextAlign.center,
+                  decoration: InputDecoration(
+                    labelText: l10n.productionUnlabelledQty,
+                    helperText: l10n.productionUnlabelledQtyHelper,
+                    helperMaxLines: 2,
+                    border: const OutlineInputBorder(),
+                    isDense: true,
+                    prefixIcon: IconButton(
+                      key: const Key('finishUnlabelledMinus'),
+                      icon: const Icon(Icons.remove),
+                      onPressed:
+                          _unlabelled > 0 ? () => _stepUnlabelled(-1) : null,
+                    ),
+                    suffixIcon: IconButton(
+                      key: const Key('finishUnlabelledPlus'),
+                      icon: const Icon(Icons.add),
+                      onPressed: _unlabelled < _unlabelledCap
+                          ? () => _stepUnlabelled(1)
+                          : null,
+                    ),
+                  ),
+                  onChanged: (_) => setState(() {
+                    _submitError = null;
+                    _clampUnlabelled();
+                  }),
+                ),
+              ],
               // Only when this finish will actually leave something behind.
               // The server cannot tell a short yield from a batch still in the
               // mixer -- both are a finish under the planned quantity -- so
@@ -368,6 +447,7 @@ class _FinishBatchSheetState extends ConsumerState<FinishBatchSheet> {
             ),
             notes: notes.isEmpty ? null : notes,
             returnLeftover: _returnLeftover && _leftoverAfterThisFinish > 0,
+            unlabelledQty: _unlabelled,
           );
     } catch (error) {
       ref.loading.hide();

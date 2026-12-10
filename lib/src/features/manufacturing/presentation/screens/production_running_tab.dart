@@ -128,13 +128,50 @@ class ProductionRunningTab extends ConsumerWidget {
 
     ref.invalidate(runningBatchesProvider);
 
+    final finished = l10n.productionFinished(
+      trimQty(result.actualQty, decimals: 3),
+      batch.stockUom,
+    );
+    final labelsBack = result.labelsReturnedQty;
     messenger.showSnackBar(
       SnackBar(
-        content: Text(
-          l10n.productionFinished(
-            trimQty(result.actualQty, decimals: 3),
-            batch.stockUom,
-          ),
+        // A failed label return is a warning, not a failure: the batch itself
+        // finished. It stays up longer so it is actually read.
+        duration: result.hasLabelsReturnError
+            ? const Duration(seconds: 8)
+            : const Duration(seconds: 4),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              labelsBack > 0
+                  ? '$finished · ${l10n.productionLabelsReturned(labelsBack)}'
+                  : finished,
+            ),
+            if (result.hasLabelsReturnError) ...[
+              const SizedBox(height: 4),
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Icon(
+                    Icons.warning_amber_rounded,
+                    size: 18,
+                    color: Color(0xFFFFB74D),
+                  ),
+                  const SizedBox(width: 6),
+                  Expanded(
+                    child: Text(
+                      key: const Key('finishLabelsReturnError'),
+                      l10n.productionLabelsReturnError(
+                        result.labelsReturnError!.trim(),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ],
         ),
       ),
     );

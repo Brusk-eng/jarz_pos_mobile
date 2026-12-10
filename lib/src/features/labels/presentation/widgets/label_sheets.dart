@@ -127,7 +127,7 @@ class LabelPolicyRequest {
   final String storageLocation;
   final double labelsPerUnit;
 
-  /// Zero means "use the size default" (21 Small / 21 Medium / 18 Large).
+  /// Zero means "use the size default" (21 Small / 18 Medium / 14 Large).
   final int labelsPerSheet;
   final int defaultPrintSheets;
   final int minStockQty;
@@ -458,6 +458,118 @@ class _CountSheetState extends State<CountSheet> {
                   ),
                 ),
         child: Text(l10n.labelSheetSaveCount),
+      ),
+    );
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Label swapped (our label off, the customer's on)
+// ---------------------------------------------------------------------------
+
+/// Idempotency keys for "Label swapped" submits.
+///
+/// A fresh key per submit, but the SAME key when the operator retries the same
+/// label and quantity after a failure, so a request that did land server-side
+/// is replayed instead of wasting the labels twice. Cleared on success.
+class LabelSwapRequestIds {
+  String? _label;
+  int? _qty;
+  String? _id;
+
+  String idFor(String label, int qty) {
+    final existing = _id;
+    if (existing != null && _label == label && _qty == qty) return existing;
+    _label = label;
+    _qty = qty;
+    return _id = const Uuid().v4();
+  }
+
+  void clear() {
+    _label = null;
+    _qty = null;
+    _id = null;
+  }
+}
+
+/// Opens the "Label swapped" sheet and returns how many labels were swapped,
+/// or null when the operator backed out.
+Future<int?> showLabelSwapSheet(BuildContext context, CustomerLabel label) {
+  return showModalBottomSheet<int>(
+    context: context,
+    isScrollControlled: true,
+    builder: (_) => LabelSwapSheet(label: label),
+  );
+}
+
+/// Tiny sheet: one explanatory line, a quantity stepper (default 1), Save.
+class LabelSwapSheet extends StatefulWidget {
+  final CustomerLabel label;
+
+  const LabelSwapSheet({super.key, required this.label});
+
+  @override
+  State<LabelSwapSheet> createState() => _LabelSwapSheetState();
+}
+
+class _LabelSwapSheetState extends State<LabelSwapSheet> {
+  final _controller = TextEditingController(text: '1');
+
+  int get _qty => int.tryParse(_controller.text.trim()) ?? 0;
+
+  void _step(int delta) {
+    final next = _qty + delta;
+    if (next < 1) return;
+    setState(() => _controller.text = '$next');
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    final qty = _qty;
+
+    return _SheetScaffold(
+      title: l10n.labelSwapSheetTitle(widget.label.labelTitle),
+      subtitle: l10n.labelSwapSheetBody,
+      fields: [
+        TextField(
+          key: const Key('labelSwapQty'),
+          controller: _controller,
+          keyboardType: TextInputType.number,
+          inputFormatters: _digits,
+          textAlign: TextAlign.center,
+          style: Theme.of(context)
+              .textTheme
+              .titleLarge
+              ?.copyWith(fontWeight: FontWeight.w700),
+          decoration: InputDecoration(
+            labelText: l10n.labelSwapQty,
+            border: const OutlineInputBorder(),
+            isDense: true,
+            prefixIcon: IconButton(
+              key: const Key('labelSwapMinus'),
+              icon: const Icon(Icons.remove),
+              onPressed: qty > 1 ? () => _step(-1) : null,
+            ),
+            suffixIcon: IconButton(
+              key: const Key('labelSwapPlus'),
+              icon: const Icon(Icons.add),
+              onPressed: () => _step(1),
+            ),
+          ),
+          onChanged: (_) => setState(() {}),
+        ),
+      ],
+      action: FilledButton(
+        key: const Key('labelSwapSave'),
+        onPressed: qty > 0 ? () => Navigator.of(context).pop(qty) : null,
+        child: Text(l10n.commonSave),
       ),
     );
   }

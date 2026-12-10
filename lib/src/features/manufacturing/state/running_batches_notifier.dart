@@ -96,6 +96,7 @@ class RunningBatchesNotifier extends AsyncNotifier<List<RunningBatch>> {
     String? scheduledAt,
     String? notes,
     bool returnLeftover = false,
+    int unlabelledQty = 0,
   }) async {
     final result = await _service.finishProductionBatch(
       workOrder: workOrder,
@@ -104,6 +105,7 @@ class RunningBatchesNotifier extends AsyncNotifier<List<RunningBatch>> {
       scheduledAt: scheduledAt,
       notes: notes,
       returnLeftover: returnLeftover,
+      unlabelledQty: unlabelledQty,
     );
 
     // The cost of a finished batch is a different number from the cost of a

@@ -8466,7 +8466,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get labelSheetLabelsPerSheetHelper =>
-      'Leave 0 for the size default: 21 Small, 21 Medium, 18 Large.';
+      'Leave 0 for the size default: 21 Small, 18 Medium, 14 Large.';
 
   @override
   String get labelSheetLabelsPerJarHelper => 'Usually 1.';
@@ -23870,4 +23870,86 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get ownerLoanFallbackTitle => 'Paid by the owner';
+
+  @override
+  String get productionUnlabelledQty => 'Jars without our label';
+
+  @override
+  String get productionUnlabelledQtyHelper =>
+      'B2B jars made with the customer\'s label or with no label';
+
+  @override
+  String productionLabelsReturned(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count labels returned to store',
+      one: '1 label returned to store',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String productionLabelsReturnError(String error) {
+    return 'The batch finished, but our labels were not returned to store: $error';
+  }
+
+  @override
+  String get labelSwapAction => 'Label swapped';
+
+  @override
+  String labelSwapSheetTitle(String flavour) {
+    return 'Label swapped · $flavour';
+  }
+
+  @override
+  String get labelSwapSheetBody =>
+      'Our label was removed and the customer\'s label put on. Our label counts as waste.';
+
+  @override
+  String get labelSwapQty => 'Labels swapped';
+
+  @override
+  String labelSwapRecorded(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Recorded $count swapped labels',
+      one: 'Recorded 1 swapped label',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String labelsWastedThisMonth(int count, String amount) {
+    return 'Our labels wasted this month: $count · $amount';
+  }
+
+  @override
+  String labelCardSwappedThisMonth(int count) {
+    return '$count swapped this month';
+  }
+
+  @override
+  String get labelDetailSectionSwaps => 'Swapped labels';
+
+  @override
+  String get labelDetailSwapsEmpty => 'No swapped labels yet.';
+
+  @override
+  String get labelSwapDeleteTitle => 'Delete this swap?';
+
+  @override
+  String labelSwapDeleteBody(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'The record of $count swapped labels will be removed.',
+      one: 'The record of 1 swapped label will be removed.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get labelSwapDeleted => 'Swap deleted';
 }

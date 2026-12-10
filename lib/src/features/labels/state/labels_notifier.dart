@@ -202,6 +202,7 @@ class LabelsNotifier extends StateNotifier<LabelsState> {
         labels: labels,
         locations: state.dashboard.locations,
         settings: state.dashboard.settings,
+        swapsThisMonth: state.dashboard.swapsThisMonth,
       ),
     );
     // The summary and the sort order are server-computed, so pull them again.

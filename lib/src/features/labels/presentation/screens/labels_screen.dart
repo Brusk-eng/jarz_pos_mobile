@@ -36,6 +36,9 @@ class _LabelsScreenState extends ConsumerState<LabelsScreen> {
   /// Customers whose flavour rows are open. Collapsed is the default so the
   /// whole board fits on a screen.
   final Set<String> _expanded = <String>{};
+
+  /// Reused on a retry of the same swap, fresh for every new one.
+  final _swapIds = LabelSwapRequestIds();
   late final ProviderSubscription<LabelsState> _errorListener;
 
   @override
@@ -122,6 +125,7 @@ class _LabelsScreenState extends ConsumerState<LabelsScreen> {
                     _SummaryHeader(
                       summary: state.summary,
                       settings: state.settings,
+                      swaps: state.dashboard.swapsThisMonth,
                     ),
                     _FilterBar(
                       filter: state.filter,
@@ -186,6 +190,9 @@ class _LabelsScreenState extends ConsumerState<LabelsScreen> {
                                       _openDetail(context, label),
                                   onPrint: (label) =>
                                       _orderBatch(context, label),
+                                  onSwap: state.isSubmitting
+                                      ? null
+                                      : (label) => _swap(context, label),
                                   onAddFlavour: () => _openSetupWizard(
                                     customer: group.customer,
                                     customerName: group.customerName,
@@ -271,6 +278,33 @@ class _LabelsScreenState extends ConsumerState<LabelsScreen> {
         ),
       );
     }
+  }
+
+  /// "Label swapped": our label off, the customer's on; ours is waste.
+  Future<void> _swap(BuildContext context, CustomerLabel label) async {
+    final l10n = context.l10n;
+    final qty = await showLabelSwapSheet(context, label);
+    if (qty == null || qty <= 0 || !mounted) return;
+
+    final requestId = _swapIds.idFor(label.name, qty);
+    final notifier = ref.read(labelsNotifierProvider.notifier);
+    final result = await notifier.run(
+      () => ref.read(labelsRepositoryProvider).recordLabelSwap(
+            label: label.name,
+            qty: qty,
+            clientRequestId: requestId,
+          ),
+    );
+    if (result == null || !mounted) return;
+    _swapIds.clear();
+    _messengerKey.currentState?.showSnackBar(
+      SnackBar(
+        content: Text(
+          l10n.labelSwapRecorded(result.qty > 0 ? result.qty : qty),
+        ),
+      ),
+    );
+    await notifier.refresh();
   }
 
   /// "We already ordered for this customer": one sheet for every flavour and
@@ -384,8 +418,13 @@ class _LabelsScreenState extends ConsumerState<LabelsScreen> {
 class _SummaryHeader extends StatelessWidget {
   final LabelSummary summary;
   final LabelSettings settings;
+  final LabelSwapTotals swaps;
 
-  const _SummaryHeader({required this.summary, required this.settings});
+  const _SummaryHeader({
+    required this.summary,
+    required this.settings,
+    this.swaps = const LabelSwapTotals.zero(),
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -443,6 +482,31 @@ class _SummaryHeader extends StatelessWidget {
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
           ),
+          if (swaps.hasAny) ...[
+            const SizedBox(height: 2),
+            Row(
+              key: const Key('labels-swaps-this-month'),
+              children: [
+                Icon(Icons.swap_horiz,
+                    size: 14, color: theme.colorScheme.onSurfaceVariant),
+                const SizedBox(width: 4),
+                Expanded(
+                  child: Text(
+                    l10n.labelsWastedThisMonth(
+                      swaps.qty,
+                      formatCurrency(context, swaps.value),
+                    ),
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: theme.colorScheme.onSurfaceVariant,
+                      fontWeight: FontWeight.w600,
+                    ),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ),
+              ],
+            ),
+          ],
         ],
       ),
     );

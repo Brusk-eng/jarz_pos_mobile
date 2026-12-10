@@ -70,6 +70,9 @@ TextField _field(WidgetTester tester, String key) => tester.widget<TextField>(
       ),
     );
 
+TextField _unlabelled(WidgetTester tester) =>
+    tester.widget<TextField>(find.byKey(const Key('finishUnlabelledQty')));
+
 FilledButton _submitButton(WidgetTester tester) =>
     tester.widget<FilledButton>(find.byKey(const Key('finishSubmit')));
 
@@ -279,6 +282,87 @@ void main() {
     final l10n = lookupAppLocalizations(const Locale('en'));
     expect(find.text(l10n.userErrorInsufficientStock), findsOneWidget);
     expect(find.textContaining('Not enough material in WIP'), findsNothing);
+  });
+
+  group('jars without our label', () {
+    Map<String, dynamic> payloadOf(MockDio dio) => dio.requestLog
+        .firstWhere(
+          (r) => r['path'] == ApiEndpoints.finishProductionBatch,
+        )['data'] as Map<String, dynamic>;
+
+    MockDio finishingDio() {
+      final dio = _dio();
+      dio.setResponse(ApiEndpoints.finishProductionBatch, {
+        'message': {'work_order': 'MFG-WO-0001', 'actual_qty': 30.0},
+      });
+      return dio;
+    }
+
+    Future<void> submit(WidgetTester tester) async {
+      await tester.ensureVisible(find.byKey(const Key('finishSubmit')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('finishSubmit')));
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('is hidden when the item does not use our jar label',
+        (tester) async {
+      final dio = finishingDio();
+      await _pumpSheet(tester, dio);
+
+      expect(find.byKey(const Key('finishUnlabelledQty')), findsNothing);
+
+      await submit(tester);
+      expect(payloadOf(dio).containsKey('unlabelled_qty'), isFalse);
+    });
+
+    testWidgets('shows at 0 and sends nothing when left at 0',
+        (tester) async {
+      final dio = finishingDio();
+      await _pumpSheet(
+        tester,
+        dio,
+        batch: _batch.copyWith(usesJarLabel: true),
+      );
+
+      expect(find.byKey(const Key('finishUnlabelledQty')), findsOneWidget);
+      expect(_unlabelled(tester).controller!.text, '0');
+      expect(find.text('Jars without our label'), findsOneWidget);
+
+      await submit(tester);
+      expect(payloadOf(dio).containsKey('unlabelled_qty'), isFalse);
+    });
+
+    testWidgets('is clamped to the produced quantity and sent when above 0',
+        (tester) async {
+      final dio = finishingDio();
+      await _pumpSheet(
+        tester,
+        dio,
+        batch: _batch.copyWith(usesJarLabel: true),
+      );
+
+      await tester.enterText(find.byKey(const Key('finishActualQty')), '20');
+      await tester.pump();
+      await tester.enterText(
+        find.byKey(const Key('finishUnlabelledQty')),
+        '50',
+      );
+      await tester.pump();
+      expect(_unlabelled(tester).controller!.text, '20');
+
+      // Lowering the produced quantity pulls the unlabelled count down too.
+      await tester.enterText(find.byKey(const Key('finishActualQty')), '12');
+      await tester.pump();
+      expect(_unlabelled(tester).controller!.text, '12');
+
+      await tester.tap(find.byKey(const Key('finishUnlabelledMinus')));
+      await tester.pump();
+      expect(_unlabelled(tester).controller!.text, '11');
+
+      await submit(tester);
+      expect(payloadOf(dio)['unlabelled_qty'], 11);
+    });
   });
 
   testWidgets('a fully produced batch still has a way out', (tester) async {
