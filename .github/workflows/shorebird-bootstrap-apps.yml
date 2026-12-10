@@ -1,0 +1,153 @@
+name: Shorebird bootstrap apps
+
+# One-off, manual only. Creates the Shorebird apps the Staff, Studio and Courier
+# apps need for over-the-air patches, using this repo's SHOREBIRD_TOKEN (the
+# account that owns the POS apps), and prints the resulting app ids.
+#
+# - Staff / Studio: `shorebird init` WITHOUT --force on this repo. With a
+#   shorebird.yaml already present it only adds the flavors it does not know yet
+#   (studioStaging, studioProduction, staffStaging, staffProduction) and leaves the
+#   POS ids untouched.
+# - Courier: the courier repo is private and separate, so a scratch Flutter
+#   project with the courier's two flavors (staging, production) is initialised
+#   with --force and display name "Jarz Courier".
+#
+# Nothing is committed from here: copy the printed ids into shorebird.yaml in a
+# normal commit. App ids are not secrets. Running it twice creates duplicate
+# apps, so check the summary of an earlier run first.
+
+on:
+  workflow_dispatch:
+    inputs:
+      confirm:
+        description: Type CREATE to create the Shorebird apps
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: shorebird-bootstrap
+  cancel-in-progress: false
+
+env:
+  FLUTTER_VERSION: "3.44.6"
+
+jobs:
+  staff-studio:
+    if: inputs.confirm == 'CREATE'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      SHOREBIRD_TOKEN: ${{ secrets.SHOREBIRD_TOKEN }}
+    steps:
+      - uses: actions/checkout@v6
+
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - uses: shorebirdtech/setup-shorebird@v1
+        with:
+          cache: true
+
+      - name: Restore google-services.json for every flavor
+        shell: bash
+        env:
+          POS_CFG: ${{ secrets.ANDROID_GOOGLE_SERVICES_JSON_BASE64 }}
+          STUDIO_CFG: ${{ secrets.STUDIO_GOOGLE_SERVICES_JSON_BASE64 }}
+          STAFF_CFG: ${{ secrets.STAFF_GOOGLE_SERVICES_JSON_BASE64 }}
+        run: |
+          set -euo pipefail
+          echo "$POS_CFG" | base64 -d > android/app/google-services.json
+          for f in studioStaging studioProduction; do mkdir -p "android/app/src/$f"; echo "$STUDIO_CFG" | base64 -d > "android/app/src/$f/google-services.json"; done
+          for f in staffStaging staffProduction; do mkdir -p "android/app/src/$f"; echo "$STAFF_CFG" | base64 -d > "android/app/src/$f/google-services.json"; done
+
+      - name: Organisations
+        run: shorebird account orgs || true
+
+      - name: Add the Studio and Staff flavors to shorebird.yaml
+        shell: bash
+        run: |
+          set -euo pipefail
+          cp shorebird.yaml "$RUNNER_TEMP/shorebird.before.yaml"
+          shorebird init --verbose
+          echo "----- shorebird.yaml after init -----"
+          cat shorebird.yaml
+          {
+            echo "## Staff / Studio shorebird.yaml"
+            echo '```yaml'
+            cat shorebird.yaml
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - uses: actions/upload-artifact@v6
+        with:
+          name: shorebird-yaml-jarz-pos-mobile
+          path: shorebird.yaml
+
+  courier:
+    if: inputs.confirm == 'CREATE'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      SHOREBIRD_TOKEN: ${{ secrets.SHOREBIRD_TOKEN }}
+    steps:
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - uses: shorebirdtech/setup-shorebird@v1
+        with:
+          cache: true
+
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+
+      - name: Scratch project with the courier flavors
+        shell: bash
+        run: |
+          set -euo pipefail
+          flutter create --org com.jarz --project-name jarz_courier --platforms android "$RUNNER_TEMP/jarz_courier"
+          cat >> "$RUNNER_TEMP/jarz_courier/android/app/build.gradle.kts" <<'KTS'
+
+          android {
+              flavorDimensions += "environment"
+              productFlavors {
+                  create("staging") { dimension = "environment"; applicationIdSuffix = ".staging" }
+                  create("production") { dimension = "environment" }
+              }
+          }
+          KTS
+
+      - name: Create the courier apps
+        shell: bash
+        working-directory: ${{ runner.temp }}/jarz_courier
+        run: |
+          set -euo pipefail
+          orgs_json="$(shorebird account orgs --json)"
+          echo "$orgs_json"
+          count="$(printf '%s' "$orgs_json" | jq '[.. | objects | select(has("organizations")) | .organizations[]] | length')"
+          if [ "$count" != "1" ]; then
+            echo "::error::Expected exactly one Shorebird organisation, found $count. Re-run with the org id hard-coded."
+            exit 1
+          fi
+          org_id="$(printf '%s' "$orgs_json" | jq -r '[.. | objects | select(has("organizations")) | .organizations[]][0].id')"
+          shorebird init --force --display-name "Jarz Courier" --organization-id "$org_id" --verbose
+          echo "----- shorebird.yaml after init -----"
+          cat shorebird.yaml
+          {
+            echo "## Courier shorebird.yaml"
+            echo '```yaml'
+            cat shorebird.yaml
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - uses: actions/upload-artifact@v6
+        with:
+          name: shorebird-yaml-courier
+          path: ${{ runner.temp }}/jarz_courier/shorebird.yaml
