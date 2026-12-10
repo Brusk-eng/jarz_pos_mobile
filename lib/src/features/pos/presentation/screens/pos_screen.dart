@@ -797,7 +797,8 @@ class _PosScreenState extends ConsumerState<PosScreen>
         shiftForThisProfile != null &&
         shiftForThisProfile.posProfile == selectedProfileName &&
         shiftForThisProfile.isCurrentUser;
-    // The Factory Desk has no shift (a weekly till count replaces it).
+    // The Factory Desk has no shift and no till; its cash goes to the regular
+    // company cash account.
     if (requirePosShift &&
         !hasShiftForProfile &&
         !isFactoryDeskProfile(state.selectedProfile)) {

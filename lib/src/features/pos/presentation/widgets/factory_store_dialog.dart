@@ -6,7 +6,6 @@ import '../../data/models/factory_fulfilment_config.dart';
 import '../../data/repositories/pos_repository.dart';
 import '../../state/factory_fulfilment_providers.dart';
 import '../../state/pos_notifier.dart';
-import '../../../factory_desk/state/desk_till_providers.dart';
 
 /// Opens the "Factory store" setting: which warehouse B2B Supply orders
 /// shipped from the factory draw their stock from. Managers only (the side
@@ -71,7 +70,6 @@ class _FactoryStoreDialogState extends ConsumerState<FactoryStoreDialog> {
       await ref.read(posRepositoryProvider).setFactoryDeskEnabled(enabled);
       if (!mounted) return;
       ref.invalidate(factoryFulfilmentConfigProvider);
-      ref.invalidate(deskTillStatusProvider);
       // The POS reads the same config: "Book from factory", and the branch
       // "Ship from factory" switch the desk retires.
       await ref.read(posNotifierProvider.notifier).loadFactoryFulfilmentConfig();
