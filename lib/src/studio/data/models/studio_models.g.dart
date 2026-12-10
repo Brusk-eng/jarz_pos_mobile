@@ -3680,6 +3680,223 @@ Map<String, dynamic> _$$PaidOverviewImplToJson(_$PaidOverviewImpl instance) =>
       'stop_signs': instance.stopSigns.map((e) => e.toJson()).toList(),
     };
 
+_$PaidFiguresImpl _$$PaidFiguresImplFromJson(Map<String, dynamic> json) =>
+    _$PaidFiguresImpl(
+      spend: (json['spend'] as num).toInt(),
+      purchases: (json['purchases'] as num).toInt(),
+      purchaseValue: (json['purchase_value'] as num).toInt(),
+      cpa: (json['cpa'] as num?)?.toInt(),
+      roas: (json['roas'] as num?)?.toDouble(),
+    );
+
+Map<String, dynamic> _$$PaidFiguresImplToJson(_$PaidFiguresImpl instance) =>
+    <String, dynamic>{
+      'spend': instance.spend,
+      'purchases': instance.purchases,
+      'purchase_value': instance.purchaseValue,
+      'cpa': instance.cpa,
+      'roas': instance.roas,
+    };
+
+_$PaidAssetRefImpl _$$PaidAssetRefImplFromJson(Map<String, dynamic> json) =>
+    _$PaidAssetRefImpl(
+      id: json['id'] as String,
+      title: json['title'] as String,
+      kind: $enumDecode(
+        _$AssetKindEnumMap,
+        json['kind'],
+        unknownValue: AssetKind.unknown,
+      ),
+      thumbUrl: json['thumb_url'] as String?,
+    );
+
+Map<String, dynamic> _$$PaidAssetRefImplToJson(_$PaidAssetRefImpl instance) =>
+    <String, dynamic>{
+      'id': instance.id,
+      'title': instance.title,
+      'kind': _$AssetKindEnumMap[instance.kind]!,
+      'thumb_url': instance.thumbUrl,
+    };
+
+_$PaidCreativeImpl _$$PaidCreativeImplFromJson(Map<String, dynamic> json) =>
+    _$PaidCreativeImpl(
+      piece: json['piece'] == null
+          ? null
+          : PieceRef.fromJson(json['piece'] as Map<String, dynamic>),
+      matchedBy: $enumDecode(
+        _$PieceMatchEnumMap,
+        json['matched_by'],
+        unknownValue: PieceMatch.unknown,
+      ),
+      asset: json['asset'] == null
+          ? null
+          : PaidAssetRef.fromJson(json['asset'] as Map<String, dynamic>),
+      thumbUrl: json['thumb_url'] as String?,
+      thumbSource: $enumDecode(
+        _$ThumbSourceEnumMap,
+        json['thumb_source'],
+        unknownValue: ThumbSource.unknown,
+      ),
+    );
+
+Map<String, dynamic> _$$PaidCreativeImplToJson(_$PaidCreativeImpl instance) =>
+    <String, dynamic>{
+      'piece': instance.piece?.toJson(),
+      'matched_by': _$PieceMatchEnumMap[instance.matchedBy]!,
+      'asset': instance.asset?.toJson(),
+      'thumb_url': instance.thumbUrl,
+      'thumb_source': _$ThumbSourceEnumMap[instance.thumbSource]!,
+    };
+
+const _$PieceMatchEnumMap = {
+  PieceMatch.post: 'post',
+  PieceMatch.plan: 'plan',
+  PieceMatch.media: 'media',
+  PieceMatch.map: 'map',
+  PieceMatch.name: 'name',
+  PieceMatch.creative: 'creative',
+  PieceMatch.asset: 'asset',
+  PieceMatch.none: 'none',
+  PieceMatch.unknown: '__unknown__',
+};
+
+const _$ThumbSourceEnumMap = {
+  ThumbSource.studio: 'studio',
+  ThumbSource.asset: 'asset',
+  ThumbSource.meta: 'meta',
+  ThumbSource.none: 'none',
+  ThumbSource.unknown: '__unknown__',
+};
+
+_$PaidAdResultImpl _$$PaidAdResultImplFromJson(Map<String, dynamic> json) =>
+    _$PaidAdResultImpl(
+      id: json['id'] as String,
+      name: json['name'] as String,
+      creative: PaidCreative.fromJson(json['creative'] as Map<String, dynamic>),
+      creativeType: json['creative_type'] as String?,
+      run: $enumDecode(
+        _$AdRunEnumMap,
+        json['run'],
+        unknownValue: AdRun.unknown,
+      ),
+      outcome: $enumDecode(
+        _$AdOutcomeEnumMap,
+        json['outcome'],
+        unknownValue: AdOutcome.unknown,
+      ),
+      firstSpend: json['first_spend'] as String?,
+      lastSpend: json['last_spend'] as String?,
+      figures: PaidFigures.fromJson(json['figures'] as Map<String, dynamic>),
+      fromLifetime: json['from_lifetime'] as bool,
+      hook3: (json['hook3'] as num?)?.toDouble(),
+      hold: (json['hold'] as num?)?.toDouble(),
+      line: $enumDecodeNullable(
+        _$CppLineEnumMap,
+        json['line'],
+        unknownValue: CppLine.unknown,
+      ),
+    );
+
+Map<String, dynamic> _$$PaidAdResultImplToJson(_$PaidAdResultImpl instance) =>
+    <String, dynamic>{
+      'id': instance.id,
+      'name': instance.name,
+      'creative': instance.creative.toJson(),
+      'creative_type': instance.creativeType,
+      'run': _$AdRunEnumMap[instance.run]!,
+      'outcome': _$AdOutcomeEnumMap[instance.outcome]!,
+      'first_spend': instance.firstSpend,
+      'last_spend': instance.lastSpend,
+      'figures': instance.figures.toJson(),
+      'from_lifetime': instance.fromLifetime,
+      'hook3': instance.hook3,
+      'hold': instance.hold,
+      'line': _$CppLineEnumMap[instance.line],
+    };
+
+const _$AdRunEnumMap = {
+  AdRun.running: 'running',
+  AdRun.stopped: 'stopped',
+  AdRun.unknown: '__unknown__',
+};
+
+const _$AdOutcomeEnumMap = {
+  AdOutcome.scaled: 'scaled',
+  AdOutcome.running: 'running',
+  AdOutcome.stopped: 'stopped',
+  AdOutcome.noPurchases: 'no_purchases',
+  AdOutcome.unknown: '__unknown__',
+};
+
+const _$CppLineEnumMap = {
+  CppLine.within: 'within',
+  CppLine.above: 'above',
+  CppLine.unknown: '__unknown__',
+};
+
+_$PaidCampaignImpl _$$PaidCampaignImplFromJson(Map<String, dynamic> json) =>
+    _$PaidCampaignImpl(
+      name: json['name'] as String,
+      kind: $enumDecode(
+        _$CampaignKindEnumMap,
+        json['kind'],
+        unknownValue: CampaignKind.unknown,
+      ),
+      run: $enumDecode(
+        _$AdRunEnumMap,
+        json['run'],
+        unknownValue: AdRun.unknown,
+      ),
+      lastSpend: json['last_spend'] as String?,
+      figures: PaidFigures.fromJson(json['figures'] as Map<String, dynamic>),
+      ads: (json['ads'] as List<dynamic>)
+          .map((e) => PaidAdResult.fromJson(e as Map<String, dynamic>))
+          .toList(),
+    );
+
+Map<String, dynamic> _$$PaidCampaignImplToJson(_$PaidCampaignImpl instance) =>
+    <String, dynamic>{
+      'name': instance.name,
+      'kind': _$CampaignKindEnumMap[instance.kind]!,
+      'run': _$AdRunEnumMap[instance.run]!,
+      'last_spend': instance.lastSpend,
+      'figures': instance.figures.toJson(),
+      'ads': instance.ads.map((e) => e.toJson()).toList(),
+    };
+
+const _$CampaignKindEnumMap = {
+  CampaignKind.winners: 'winners',
+  CampaignKind.test: 'test',
+  CampaignKind.other: 'other',
+  CampaignKind.unknown: '__unknown__',
+};
+
+_$PaidResultsImpl _$$PaidResultsImplFromJson(Map<String, dynamic> json) =>
+    _$PaidResultsImpl(
+      since: json['since'] as String,
+      until: json['until'] as String,
+      dataUntil: json['data_until'] as String?,
+      weekStart: json['week_start'] as String,
+      winnerLine: (json['winner_line'] as num?)?.toInt(),
+      totals: PaidFigures.fromJson(json['totals'] as Map<String, dynamic>),
+      week: PaidFigures.fromJson(json['week'] as Map<String, dynamic>),
+      campaigns: (json['campaigns'] as List<dynamic>)
+          .map((e) => PaidCampaign.fromJson(e as Map<String, dynamic>))
+          .toList(),
+    );
+
+Map<String, dynamic> _$$PaidResultsImplToJson(_$PaidResultsImpl instance) =>
+    <String, dynamic>{
+      'since': instance.since,
+      'until': instance.until,
+      'data_until': instance.dataUntil,
+      'week_start': instance.weekStart,
+      'winner_line': instance.winnerLine,
+      'totals': instance.totals.toJson(),
+      'week': instance.week.toJson(),
+      'campaigns': instance.campaigns.map((e) => e.toJson()).toList(),
+    };
+
 _$PostReadImpl _$$PostReadImplFromJson(Map<String, dynamic> json) =>
     _$PostReadImpl(
       postId: json['post_id'] as String,

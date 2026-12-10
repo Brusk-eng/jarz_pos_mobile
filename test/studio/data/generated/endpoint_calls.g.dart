@@ -122,6 +122,7 @@ final Map<String, Future<Object?> Function(StudioApi)> endpointCalls = {
   'paid.queue_remove': (api) => api.paidQueueRemove(adId: 'x'),
   'paid.queue_reorder': (api) =>
       api.paidQueueReorder(adIds: <String, dynamic>{}),
+  'paid.results': (api) => api.paidResults(),
   'results.scorecard': (api) => api.resultsScorecard(),
   'results.scorecard_note': (api) =>
       api.resultsScorecardNote(weekStart: '2026-11-25'),

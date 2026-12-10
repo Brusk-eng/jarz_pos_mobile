@@ -2266,6 +2266,161 @@ abstract class PaidOverview with _$PaidOverview {
       _$PaidOverviewFromJson(json);
 }
 
+/// Contract shape `PaidFigures`.
+@freezed
+abstract class PaidFigures with _$PaidFigures {
+  @JsonSerializable(explicitToJson: true)
+  const factory PaidFigures({
+    /// EGP
+    required int spend,
+    required int purchases,
+
+    /// EGP
+    @JsonKey(name: 'purchase_value') required int purchaseValue,
+
+    /// EGP per purchase, null with 0 purchases
+    int? cpa,
+
+    /// purchase value / spend, null with 0 spend
+    double? roas,
+  }) = _PaidFigures;
+
+  factory PaidFigures.fromJson(Map<String, dynamic> json) =>
+      _$PaidFiguresFromJson(json);
+}
+
+/// Contract shape `PaidAssetRef`.
+@freezed
+abstract class PaidAssetRef with _$PaidAssetRef {
+  @JsonSerializable(explicitToJson: true)
+  const factory PaidAssetRef({
+    /// Studio Asset id (the Library opens it by this id)
+    required String id,
+    required String title,
+    @JsonKey(unknownEnumValue: AssetKind.unknown) required AssetKind kind,
+
+    /// the file's picture, null when it has none
+    @JsonKey(name: 'thumb_url') String? thumbUrl,
+  }) = _PaidAssetRef;
+
+  factory PaidAssetRef.fromJson(Map<String, dynamic> json) =>
+      _$PaidAssetRefFromJson(json);
+}
+
+/// Contract shape `PaidCreative`.
+@freezed
+abstract class PaidCreative with _$PaidCreative {
+  @JsonSerializable(explicitToJson: true)
+  const factory PaidCreative({
+    /// the Studio piece this ad is; null when none matched
+    PieceRef? piece,
+
+    /// post = Social Post link, plan = Studio Ad link, media = same Instagram media, map = the reviewed evidence map, name = cx-/PC- id in the ad name, creative = same Meta creative as a linked ad, none
+    @JsonKey(name: 'matched_by', unknownEnumValue: PieceMatch.unknown)
+    required PieceMatch matchedBy,
+
+    /// the Library file this ad is, only when the ad has no piece; null otherwise
+    PaidAssetRef? asset,
+
+    /// the piece's picture, else the Library file's picture (thumb_source asset), else the Meta ad's thumbnail, else null
+    @JsonKey(name: 'thumb_url') String? thumbUrl,
+    @JsonKey(name: 'thumb_source', unknownEnumValue: ThumbSource.unknown)
+    required ThumbSource thumbSource,
+  }) = _PaidCreative;
+
+  factory PaidCreative.fromJson(Map<String, dynamic> json) =>
+      _$PaidCreativeFromJson(json);
+}
+
+/// Contract shape `PaidAdResult`.
+@freezed
+abstract class PaidAdResult with _$PaidAdResult {
+  @JsonSerializable(explicitToJson: true)
+  const factory PaidAdResult({
+    /// the Meta ad id
+    required String id,
+    required String name,
+    required PaidCreative creative,
+
+    /// as Meta reports it: video, share, image
+    @JsonKey(name: 'creative_type') String? creativeType,
+    @JsonKey(unknownEnumValue: AdRun.unknown) required AdRun run,
+    @JsonKey(unknownEnumValue: AdOutcome.unknown) required AdOutcome outcome,
+    @JsonKey(name: 'first_spend') String? firstSpend,
+    @JsonKey(name: 'last_spend') String? lastSpend,
+
+    /// the period, summed from the daily rows
+    required PaidFigures figures,
+
+    /// true when the ad has no daily rows and figures are its lifetime totals
+    @JsonKey(name: 'from_lifetime') required bool fromLifetime,
+
+    /// percent, diagnostic only
+    double? hook3,
+
+    /// percent, diagnostic only
+    double? hold,
+
+    /// cost per purchase against the winner line; null with 0 purchases
+    @JsonKey(unknownEnumValue: CppLine.unknown) CppLine? line,
+  }) = _PaidAdResult;
+
+  factory PaidAdResult.fromJson(Map<String, dynamic> json) =>
+      _$PaidAdResultFromJson(json);
+}
+
+/// Contract shape `PaidCampaign`.
+@freezed
+abstract class PaidCampaign with _$PaidCampaign {
+  @JsonSerializable(explicitToJson: true)
+  const factory PaidCampaign({
+    required String name,
+    @JsonKey(unknownEnumValue: CampaignKind.unknown) required CampaignKind kind,
+    @JsonKey(unknownEnumValue: AdRun.unknown) required AdRun run,
+    @JsonKey(name: 'last_spend') String? lastSpend,
+    required PaidFigures figures,
+
+    /// ads that spent in the period, most spend first
+    required List<PaidAdResult> ads,
+  }) = _PaidCampaign;
+
+  factory PaidCampaign.fromJson(Map<String, dynamic> json) =>
+      _$PaidCampaignFromJson(json);
+}
+
+/// Contract shape `PaidResults`.
+@freezed
+abstract class PaidResults with _$PaidResults {
+  @JsonSerializable(explicitToJson: true)
+  const factory PaidResults({
+    required String since,
+
+    /// today, Cairo
+    required String until,
+
+    /// the newest day with numbers
+    @JsonKey(name: 'data_until') String? dataUntil,
+
+    /// the last 7 days start here (today and the 6 days before)
+    @JsonKey(name: 'week_start') required String weekStart,
+
+    /// rule winner_max_cpp, EGP per purchase
+    @JsonKey(name: 'winner_line') int? winnerLine,
+
+    /// the period
+    required PaidFigures totals,
+
+    /// the last 7 days, whatever `since` is
+    required PaidFigures week,
+
+    /// most recent spend first
+    required List<PaidCampaign> campaigns,
+  }) = _PaidResults;
+
+  factory PaidResults.fromJson(Map<String, dynamic> json) =>
+      _$PaidResultsFromJson(json);
+}
+
 /// Contract shape `Read`.
 @freezed
 abstract class PostRead with _$PostRead {

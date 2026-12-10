@@ -234,6 +234,10 @@ fixtureCodecs = {
     parse: (d) => PaidQueue.fromJson(Map<String, dynamic>.from(d as Map)),
     toJson: (v) => (v as dynamic).toJson(),
   ),
+  'paid.results': (
+    parse: (d) => PaidResults.fromJson(Map<String, dynamic>.from(d as Map)),
+    toJson: (v) => (v as dynamic).toJson(),
+  ),
   'paid.round_get': (
     parse: (d) => PaidRound.fromJson(Map<String, dynamic>.from(d as Map)),
     toJson: (v) => (v as dynamic).toJson(),

@@ -114,6 +114,7 @@ A status says what happens next and who has it, by role.
 - operations role: التشغيل (kitchen: المطبخ)
 - brief: بريف; form: فورم; library tab: المكتبة
 - ad states: كاسب (winner), بيتوسّع (scaling), تحت الاختبار (testing)
+- paid results: Scaled اتوسّع, Stopped متوقف, Winners (campaigns) الكاسبين, Tests الاختبارات, within / above the winner line جوه / فوق الخط; hook and hold stay English («الـ hook», «الـ hold», للمتابعة بس); cost per purchase تكلفة الشراء, spend الصرف
 - consent given: اتاخد; other/unknown: غير ذلك
 - paid persona label: الجمهور / Audience; target line: الهدف / Target
 - gate header (all screens): الفحص مانجحش. صلّح اللي تحت وجرّب تاني:

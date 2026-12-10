@@ -107,4 +107,17 @@ mixin StudioApiPaid on StudioApiCore {
     );
     return PaidQueue.fromJson(Map<String, dynamic>.from(d as Map));
   }
+
+  /// `paid.results` (GET).
+  Future<PaidResults> paidResults({String? since, String? campaign}) async {
+    final d = await call(
+      'jarz_social.api.studio.paid.results',
+      params: {
+        if (since != null) 'since': since,
+        if (campaign != null) 'campaign': campaign,
+      },
+      get: true,
+    );
+    return PaidResults.fromJson(Map<String, dynamic>.from(d as Map));
+  }
 }

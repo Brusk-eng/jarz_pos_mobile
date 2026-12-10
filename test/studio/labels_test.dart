@@ -45,6 +45,22 @@ final _shown = <String, ({List<Enum> values, _Label label})>{
     values: PaidDueKind.values,
     label: (c, e) => PaidStrings.of(c).dueKindLabel(e as PaidDueKind),
   ),
+  'AdOutcome': (
+    values: AdOutcome.values,
+    label: (c, e) => PaidStrings.of(c).adOutcome(e as AdOutcome),
+  ),
+  'CampaignKind': (
+    values: CampaignKind.values,
+    label: (c, e) => PaidStrings.of(c).campaignKind(e as CampaignKind),
+  ),
+  'AdRun': (
+    values: AdRun.values,
+    label: (c, e) => PaidStrings.of(c).adRun(e as AdRun),
+  ),
+  'CppLine': (
+    values: CppLine.values,
+    label: (c, e) => PaidStrings.of(c).cppLine(e as CppLine, '150 EGP'),
+  ),
   'ShootStatus': (
     values: ShootStatus.values,
     label: (c, e) => ShootStrings.of(c).status(e as ShootStatus),
@@ -256,6 +272,7 @@ const _notShownAsWords = {
   'DecisionKind', // option or text: picks the answer box, never shown
   'ErrorCode', // errors have their own sentences
   'MoveNeeds', // what a piece move needs; the move's own label says it
+  'PieceMatch', // how an ad was matched to a piece: a technical note, shown by the piece
   'ReadSource', // api / hand / legacy, a technical note
   'RefGrade', // strong / weak, shown by the reference screen's own chips
   'RefLayer', // reference tags use ReferencesStrings maps keyed by wire
@@ -267,6 +284,7 @@ const _notShownAsWords = {
   'SocialPlatform', // Instagram, Facebook, TikTok: platform names, never translated
   'StudioLang', // the language chip
   'StudioMode', // Shadow / Live, the strip has its own sentence
+  'ThumbSource', // studio / meta / none: where a thumbnail came from, never shown
   'TargetType', // version / asset, an API routing value
   'UploadMode',
   'UploadPurpose',
@@ -305,7 +323,7 @@ void main() {
       late BuildContext ctx;
       await tester.pumpWidget(
         MaterialApp(
-        scaffoldMessengerKey: studioMessengerKey,
+          scaffoldMessengerKey: studioMessengerKey,
           locale: Locale(locale),
           supportedLocales: StudioStrings.supportedLocales,
           localizationsDelegates: const [

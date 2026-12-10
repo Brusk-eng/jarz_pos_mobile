@@ -36,6 +36,12 @@ abstract class PaidStrings {
   String dueKindLabel(PaidDueKind k);
   String dueOn(String date);
 
+  // ---- Results (what ran, from the Meta sync) -----------------------------
+  String adOutcome(AdOutcome o);
+  String campaignKind(CampaignKind k);
+  String adRun(AdRun r);
+  String cppLine(CppLine l, String line);
+
   // ---- Queue -------------------------------------------------------------
   String get queueTitle;
   String get queueHelpTitle;
@@ -165,6 +171,33 @@ class PaidStringsEn extends PaidStrings {
   };
   @override
   String dueOn(String date) => 'Due $date';
+  @override
+  String adOutcome(AdOutcome o) => switch (o) {
+    AdOutcome.scaled => 'Scaled',
+    AdOutcome.running => 'Running',
+    AdOutcome.stopped => 'Stopped',
+    AdOutcome.noPurchases => 'No purchases yet',
+    AdOutcome.unknown => 'Other',
+  };
+  @override
+  String campaignKind(CampaignKind k) => switch (k) {
+    CampaignKind.winners => 'Winners',
+    CampaignKind.test => 'Tests',
+    CampaignKind.other => 'Other',
+    CampaignKind.unknown => 'Other',
+  };
+  @override
+  String adRun(AdRun r) => switch (r) {
+    AdRun.running => 'Running',
+    AdRun.stopped => 'Stopped',
+    AdRun.unknown => 'Other',
+  };
+  @override
+  String cppLine(CppLine l, String line) => switch (l) {
+    CppLine.within => 'Within the line ($line)',
+    CppLine.above => 'Above the line ($line)',
+    CppLine.unknown => '',
+  };
 
   @override
   String get queueTitle => 'Ad queue';
@@ -394,6 +427,33 @@ class PaidStringsAr extends PaidStrings {
     PaidDueKind.retire => 'مراجعة الإيقاف',
     PaidDueKind.stepGate => 'مراجعة شروط زيادة الصرف',
     PaidDueKind.unknown => 'مطلوب',
+  };
+  @override
+  String adOutcome(AdOutcome o) => switch (o) {
+    AdOutcome.scaled => 'اتوسّع',
+    AdOutcome.running => 'شغّال',
+    AdOutcome.stopped => 'متوقف',
+    AdOutcome.noPurchases => 'مفيش مشتريات لسه',
+    AdOutcome.unknown => 'حالة تانية',
+  };
+  @override
+  String campaignKind(CampaignKind k) => switch (k) {
+    CampaignKind.winners => 'الكاسبين',
+    CampaignKind.test => 'الاختبارات',
+    CampaignKind.other => 'تانية',
+    CampaignKind.unknown => 'تانية',
+  };
+  @override
+  String adRun(AdRun r) => switch (r) {
+    AdRun.running => 'شغّال',
+    AdRun.stopped => 'متوقف',
+    AdRun.unknown => 'حالة تانية',
+  };
+  @override
+  String cppLine(CppLine l, String line) => switch (l) {
+    CppLine.within => 'جوه الخط ($line)',
+    CppLine.above => 'فوق الخط ($line)',
+    CppLine.unknown => '',
   };
   @override
   String dueOn(String date) => 'ميعاده $date';
