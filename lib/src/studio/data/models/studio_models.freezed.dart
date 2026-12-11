@@ -1385,10 +1385,9 @@ mixin _$MeProfile {
   @JsonKey(name: 'csrf_token')
   String? get csrfToken => throw _privateConstructorUsedError;
 
-  /// feature switches the server turned on for this person
-  /// (`studio_restructure`); missing on an older server
-  @JsonKey(includeToJson: false)
-  List<String> get features => throw _privateConstructorUsedError;
+  /// additive 1.14: switches this login has; "studio_restructure" when the Studio Settings switch allows it for this person (off, founder only, everyone)
+  @JsonKey(includeIfNull: false)
+  List<String>? get features => throw _privateConstructorUsedError;
 
   /// Serializes this MeProfile to a JSON map.
   Map<String, dynamic> toJson() => throw _privateConstructorUsedError;
@@ -1419,7 +1418,7 @@ abstract class $MeProfileCopyWith<$Res> {
     List<NavItem> nav,
     @JsonKey(name: 'seen_help') List<String> seenHelp,
     @JsonKey(name: 'csrf_token') String? csrfToken,
-    @JsonKey(includeToJson: false) List<String> features,
+    @JsonKey(includeIfNull: false) List<String>? features,
   });
 
   $PersonRefCopyWith<$Res>? get person;
@@ -1452,7 +1451,7 @@ class _$MeProfileCopyWithImpl<$Res, $Val extends MeProfile>
     Object? nav = null,
     Object? seenHelp = null,
     Object? csrfToken = freezed,
-    Object? features = null,
+    Object? features = freezed,
   }) {
     return _then(
       _value.copyWith(
@@ -1504,10 +1503,10 @@ class _$MeProfileCopyWithImpl<$Res, $Val extends MeProfile>
                 ? _value.csrfToken
                 : csrfToken // ignore: cast_nullable_to_non_nullable
                       as String?,
-            features: null == features
+            features: freezed == features
                 ? _value.features
                 : features // ignore: cast_nullable_to_non_nullable
-                      as List<String>,
+                      as List<String>?,
           )
           as $Val,
     );
@@ -1551,7 +1550,7 @@ abstract class _$$MeProfileImplCopyWith<$Res>
     List<NavItem> nav,
     @JsonKey(name: 'seen_help') List<String> seenHelp,
     @JsonKey(name: 'csrf_token') String? csrfToken,
-    @JsonKey(includeToJson: false) List<String> features,
+    @JsonKey(includeIfNull: false) List<String>? features,
   });
 
   @override
@@ -1584,7 +1583,7 @@ class __$$MeProfileImplCopyWithImpl<$Res>
     Object? nav = null,
     Object? seenHelp = null,
     Object? csrfToken = freezed,
-    Object? features = null,
+    Object? features = freezed,
   }) {
     return _then(
       _$MeProfileImpl(
@@ -1636,10 +1635,10 @@ class __$$MeProfileImplCopyWithImpl<$Res>
             ? _value.csrfToken
             : csrfToken // ignore: cast_nullable_to_non_nullable
                   as String?,
-        features: null == features
+        features: freezed == features
             ? _value._features
             : features // ignore: cast_nullable_to_non_nullable
-                  as List<String>,
+                  as List<String>?,
       ),
     );
   }
@@ -1663,8 +1662,7 @@ class _$MeProfileImpl implements _MeProfile {
     required final List<NavItem> nav,
     @JsonKey(name: 'seen_help') required final List<String> seenHelp,
     @JsonKey(name: 'csrf_token') this.csrfToken,
-    @JsonKey(includeToJson: false)
-    final List<String> features = const <String>[],
+    @JsonKey(includeIfNull: false) final List<String>? features,
   }) : _roles = roles,
        _nav = nav,
        _seenHelp = seenHelp,
@@ -1740,18 +1738,18 @@ class _$MeProfileImpl implements _MeProfile {
   @JsonKey(name: 'csrf_token')
   final String? csrfToken;
 
-  /// feature switches the server turned on for this person
-  /// (`studio_restructure`); missing on an older server
-  final List<String> _features;
+  /// additive 1.14: switches this login has; "studio_restructure" when the Studio Settings switch allows it for this person (off, founder only, everyone)
+  final List<String>? _features;
 
-  /// feature switches the server turned on for this person
-  /// (`studio_restructure`); missing on an older server
+  /// additive 1.14: switches this login has; "studio_restructure" when the Studio Settings switch allows it for this person (off, founder only, everyone)
   @override
-  @JsonKey(includeToJson: false)
-  List<String> get features {
+  @JsonKey(includeIfNull: false)
+  List<String>? get features {
+    final value = _features;
+    if (value == null) return null;
     if (_features is EqualUnmodifiableListView) return _features;
     // ignore: implicit_dynamic_type
-    return EqualUnmodifiableListView(_features);
+    return EqualUnmodifiableListView(value);
   }
 
   @override
@@ -1834,7 +1832,7 @@ abstract class _MeProfile implements MeProfile {
     required final List<NavItem> nav,
     @JsonKey(name: 'seen_help') required final List<String> seenHelp,
     @JsonKey(name: 'csrf_token') final String? csrfToken,
-    @JsonKey(includeToJson: false) final List<String> features,
+    @JsonKey(includeIfNull: false) final List<String>? features,
   }) = _$MeProfileImpl;
 
   factory _MeProfile.fromJson(Map<String, dynamic> json) =
@@ -1885,11 +1883,10 @@ abstract class _MeProfile implements MeProfile {
   @JsonKey(name: 'csrf_token')
   String? get csrfToken;
 
-  /// feature switches the server turned on for this person
-  /// (`studio_restructure`); missing on an older server
+  /// additive 1.14: switches this login has; "studio_restructure" when the Studio Settings switch allows it for this person (off, founder only, everyone)
   @override
-  @JsonKey(includeToJson: false)
-  List<String> get features;
+  @JsonKey(includeIfNull: false)
+  List<String>? get features;
 
   /// Create a copy of MeProfile
   /// with the given fields replaced by the non-null parameter values.
@@ -2989,7 +2986,7 @@ mixin _$PostBrief {
   @JsonKey(name: 'posting_mode', unknownEnumValue: PostingMode.unknown)
   PostingMode? get postingMode => throw _privateConstructorUsedError;
 
-  /// additive (one post, two platforms): "Instagram", "TikTok" ...; absent or empty from an older server
+  /// additive (switch fixes): "Instagram", "TikTok" ... the platforms this one post goes to
   List<String>? get platforms => throw _privateConstructorUsedError;
 
   /// additive: per platform, posted | by hand | failed | planned
@@ -3268,10 +3265,10 @@ class _$PostBriefImpl implements _PostBrief {
   @JsonKey(name: 'posting_mode', unknownEnumValue: PostingMode.unknown)
   final PostingMode? postingMode;
 
-  /// additive (one post, two platforms): "Instagram", "TikTok" ...; absent or empty from an older server
+  /// additive (switch fixes): "Instagram", "TikTok" ... the platforms this one post goes to
   final List<String>? _platforms;
 
-  /// additive (one post, two platforms): "Instagram", "TikTok" ...; absent or empty from an older server
+  /// additive (switch fixes): "Instagram", "TikTok" ... the platforms this one post goes to
   @override
   List<String>? get platforms {
     final value = _platforms;
@@ -3417,7 +3414,7 @@ abstract class _PostBrief implements PostBrief {
   @JsonKey(name: 'posting_mode', unknownEnumValue: PostingMode.unknown)
   PostingMode? get postingMode;
 
-  /// additive (one post, two platforms): "Instagram", "TikTok" ...; absent or empty from an older server
+  /// additive (switch fixes): "Instagram", "TikTok" ... the platforms this one post goes to
   @override
   List<String>? get platforms;
 
@@ -3917,6 +3914,14 @@ mixin _$PieceSummary {
   /// edit assign move park unpark add_version reject unreject
   List<String> get actions => throw _privateConstructorUsedError;
 
+  /// additive 1.14: organic | paid | both, from use (Feed only, Trial only, Stories only: organic; Paid only: paid; Feed + paid, Trial + paid: both); null while use is not set. Named use_lane because Piece.lane is the old production lane
+  @JsonKey(name: 'use_lane', unknownEnumValue: UseLane.unknown)
+  UseLane? get useLane => throw _privateConstructorUsedError;
+
+  /// additive 1.14: founder (In review, no outcome yet) | creator (sent back: To edit with outcome Fix) | null
+  @JsonKey(name: 'waiting_for', unknownEnumValue: WaitingFor.unknown)
+  WaitingFor? get waitingFor => throw _privateConstructorUsedError;
+
   /// Serializes this PieceSummary to a JSON map.
   Map<String, dynamic> toJson() => throw _privateConstructorUsedError;
 
@@ -3963,6 +3968,10 @@ abstract class $PieceSummaryCopyWith<$Res> {
     Blocked? blocked,
     String modified,
     List<String> actions,
+    @JsonKey(name: 'use_lane', unknownEnumValue: UseLane.unknown)
+    UseLane? useLane,
+    @JsonKey(name: 'waiting_for', unknownEnumValue: WaitingFor.unknown)
+    WaitingFor? waitingFor,
   });
 
   $PersonRefCopyWith<$Res>? get assignee;
@@ -4015,6 +4024,8 @@ class _$PieceSummaryCopyWithImpl<$Res, $Val extends PieceSummary>
     Object? blocked = freezed,
     Object? modified = null,
     Object? actions = null,
+    Object? useLane = freezed,
+    Object? waitingFor = freezed,
   }) {
     return _then(
       _value.copyWith(
@@ -4126,6 +4137,14 @@ class _$PieceSummaryCopyWithImpl<$Res, $Val extends PieceSummary>
                 ? _value.actions
                 : actions // ignore: cast_nullable_to_non_nullable
                       as List<String>,
+            useLane: freezed == useLane
+                ? _value.useLane
+                : useLane // ignore: cast_nullable_to_non_nullable
+                      as UseLane?,
+            waitingFor: freezed == waitingFor
+                ? _value.waitingFor
+                : waitingFor // ignore: cast_nullable_to_non_nullable
+                      as WaitingFor?,
           )
           as $Val,
     );
@@ -4254,6 +4273,10 @@ abstract class _$$PieceSummaryImplCopyWith<$Res>
     Blocked? blocked,
     String modified,
     List<String> actions,
+    @JsonKey(name: 'use_lane', unknownEnumValue: UseLane.unknown)
+    UseLane? useLane,
+    @JsonKey(name: 'waiting_for', unknownEnumValue: WaitingFor.unknown)
+    WaitingFor? waitingFor,
   });
 
   @override
@@ -4311,6 +4334,8 @@ class __$$PieceSummaryImplCopyWithImpl<$Res>
     Object? blocked = freezed,
     Object? modified = null,
     Object? actions = null,
+    Object? useLane = freezed,
+    Object? waitingFor = freezed,
   }) {
     return _then(
       _$PieceSummaryImpl(
@@ -4422,6 +4447,14 @@ class __$$PieceSummaryImplCopyWithImpl<$Res>
             ? _value._actions
             : actions // ignore: cast_nullable_to_non_nullable
                   as List<String>,
+        useLane: freezed == useLane
+            ? _value.useLane
+            : useLane // ignore: cast_nullable_to_non_nullable
+                  as UseLane?,
+        waitingFor: freezed == waitingFor
+            ? _value.waitingFor
+            : waitingFor // ignore: cast_nullable_to_non_nullable
+                  as WaitingFor?,
       ),
     );
   }
@@ -4460,6 +4493,9 @@ class _$PieceSummaryImpl implements _PieceSummary {
     this.blocked,
     required this.modified,
     required final List<String> actions,
+    @JsonKey(name: 'use_lane', unknownEnumValue: UseLane.unknown) this.useLane,
+    @JsonKey(name: 'waiting_for', unknownEnumValue: WaitingFor.unknown)
+    this.waitingFor,
   }) : _flavours = flavours,
        _actions = actions;
 
@@ -4560,9 +4596,19 @@ class _$PieceSummaryImpl implements _PieceSummary {
     return EqualUnmodifiableListView(_actions);
   }
 
+  /// additive 1.14: organic | paid | both, from use (Feed only, Trial only, Stories only: organic; Paid only: paid; Feed + paid, Trial + paid: both); null while use is not set. Named use_lane because Piece.lane is the old production lane
+  @override
+  @JsonKey(name: 'use_lane', unknownEnumValue: UseLane.unknown)
+  final UseLane? useLane;
+
+  /// additive 1.14: founder (In review, no outcome yet) | creator (sent back: To edit with outcome Fix) | null
+  @override
+  @JsonKey(name: 'waiting_for', unknownEnumValue: WaitingFor.unknown)
+  final WaitingFor? waitingFor;
+
   @override
   String toString() {
-    return 'PieceSummary(id: $id, legacyId: $legacyId, title: $title, titleAr: $titleAr, format: $format, use: $use, stage: $stage, parked: $parked, rejected: $rejected, persona: $persona, situation: $situation, layer: $layer, level: $level, series: $series, flavours: $flavours, noFlavour: $noFlavour, assignee: $assignee, assigneeTeam: $assigneeTeam, dueDate: $dueDate, picture: $picture, verdict: $verdict, currentVersion: $currentVersion, nextPost: $nextPost, paidState: $paidState, blocked: $blocked, modified: $modified, actions: $actions)';
+    return 'PieceSummary(id: $id, legacyId: $legacyId, title: $title, titleAr: $titleAr, format: $format, use: $use, stage: $stage, parked: $parked, rejected: $rejected, persona: $persona, situation: $situation, layer: $layer, level: $level, series: $series, flavours: $flavours, noFlavour: $noFlavour, assignee: $assignee, assigneeTeam: $assigneeTeam, dueDate: $dueDate, picture: $picture, verdict: $verdict, currentVersion: $currentVersion, nextPost: $nextPost, paidState: $paidState, blocked: $blocked, modified: $modified, actions: $actions, useLane: $useLane, waitingFor: $waitingFor)';
   }
 
   @override
@@ -4606,7 +4652,10 @@ class _$PieceSummaryImpl implements _PieceSummary {
             (identical(other.blocked, blocked) || other.blocked == blocked) &&
             (identical(other.modified, modified) ||
                 other.modified == modified) &&
-            const DeepCollectionEquality().equals(other._actions, _actions));
+            const DeepCollectionEquality().equals(other._actions, _actions) &&
+            (identical(other.useLane, useLane) || other.useLane == useLane) &&
+            (identical(other.waitingFor, waitingFor) ||
+                other.waitingFor == waitingFor));
   }
 
   @JsonKey(includeFromJson: false, includeToJson: false)
@@ -4640,6 +4689,8 @@ class _$PieceSummaryImpl implements _PieceSummary {
     blocked,
     modified,
     const DeepCollectionEquality().hash(_actions),
+    useLane,
+    waitingFor,
   ]);
 
   /// Create a copy of PieceSummary
@@ -4688,6 +4739,10 @@ abstract class _PieceSummary implements PieceSummary {
     final Blocked? blocked,
     required final String modified,
     required final List<String> actions,
+    @JsonKey(name: 'use_lane', unknownEnumValue: UseLane.unknown)
+    final UseLane? useLane,
+    @JsonKey(name: 'waiting_for', unknownEnumValue: WaitingFor.unknown)
+    final WaitingFor? waitingFor,
   }) = _$PieceSummaryImpl;
 
   factory _PieceSummary.fromJson(Map<String, dynamic> json) =
@@ -4773,6 +4828,16 @@ abstract class _PieceSummary implements PieceSummary {
   /// edit assign move park unpark add_version reject unreject
   @override
   List<String> get actions;
+
+  /// additive 1.14: organic | paid | both, from use (Feed only, Trial only, Stories only: organic; Paid only: paid; Feed + paid, Trial + paid: both); null while use is not set. Named use_lane because Piece.lane is the old production lane
+  @override
+  @JsonKey(name: 'use_lane', unknownEnumValue: UseLane.unknown)
+  UseLane? get useLane;
+
+  /// additive 1.14: founder (In review, no outcome yet) | creator (sent back: To edit with outcome Fix) | null
+  @override
+  @JsonKey(name: 'waiting_for', unknownEnumValue: WaitingFor.unknown)
+  WaitingFor? get waitingFor;
 
   /// Create a copy of PieceSummary
   /// with the given fields replaced by the non-null parameter values.
@@ -9605,6 +9670,26 @@ mixin _$PieceVersion {
   /// approve fix clear_review rate comment edit_meta
   List<String> get actions => throw _privateConstructorUsedError;
 
+  /// rc-lang (drop 3), optional here: ar | en | ar+en
+  @JsonKey(includeIfNull: false)
+  String? get langs => throw _privateConstructorUsedError;
+
+  /// rc-lang: ar | en when one language of a variant group
+  @JsonKey(includeIfNull: false)
+  String? get lang => throw _privateConstructorUsedError;
+
+  /// rc-lang
+  @JsonKey(name: 'variant_group', includeIfNull: false)
+  String? get variantGroup => throw _privateConstructorUsedError;
+
+  /// rc-lang: other version ids of the same group
+  @JsonKey(includeIfNull: false)
+  List<String>? get siblings => throw _privateConstructorUsedError;
+
+  /// additive 1.14: the same rule for a version (a version that is not the current one waits on nobody)
+  @JsonKey(name: 'waiting_for', unknownEnumValue: WaitingFor.unknown)
+  WaitingFor? get waitingFor => throw _privateConstructorUsedError;
+
   /// Serializes this PieceVersion to a JSON map.
   Map<String, dynamic> toJson() => throw _privateConstructorUsedError;
 
@@ -9657,6 +9742,12 @@ abstract class $PieceVersionCopyWith<$Res> {
     PostBrief? post,
     String? caption,
     List<String> actions,
+    @JsonKey(includeIfNull: false) String? langs,
+    @JsonKey(includeIfNull: false) String? lang,
+    @JsonKey(name: 'variant_group', includeIfNull: false) String? variantGroup,
+    @JsonKey(includeIfNull: false) List<String>? siblings,
+    @JsonKey(name: 'waiting_for', unknownEnumValue: WaitingFor.unknown)
+    WaitingFor? waitingFor,
   });
 
   $PieceRefCopyWith<$Res> get piece;
@@ -9715,6 +9806,11 @@ class _$PieceVersionCopyWithImpl<$Res, $Val extends PieceVersion>
     Object? post = freezed,
     Object? caption = freezed,
     Object? actions = null,
+    Object? langs = freezed,
+    Object? lang = freezed,
+    Object? variantGroup = freezed,
+    Object? siblings = freezed,
+    Object? waitingFor = freezed,
   }) {
     return _then(
       _value.copyWith(
@@ -9846,6 +9942,26 @@ class _$PieceVersionCopyWithImpl<$Res, $Val extends PieceVersion>
                 ? _value.actions
                 : actions // ignore: cast_nullable_to_non_nullable
                       as List<String>,
+            langs: freezed == langs
+                ? _value.langs
+                : langs // ignore: cast_nullable_to_non_nullable
+                      as String?,
+            lang: freezed == lang
+                ? _value.lang
+                : lang // ignore: cast_nullable_to_non_nullable
+                      as String?,
+            variantGroup: freezed == variantGroup
+                ? _value.variantGroup
+                : variantGroup // ignore: cast_nullable_to_non_nullable
+                      as String?,
+            siblings: freezed == siblings
+                ? _value.siblings
+                : siblings // ignore: cast_nullable_to_non_nullable
+                      as List<String>?,
+            waitingFor: freezed == waitingFor
+                ? _value.waitingFor
+                : waitingFor // ignore: cast_nullable_to_non_nullable
+                      as WaitingFor?,
           )
           as $Val,
     );
@@ -9986,6 +10102,12 @@ abstract class _$$PieceVersionImplCopyWith<$Res>
     PostBrief? post,
     String? caption,
     List<String> actions,
+    @JsonKey(includeIfNull: false) String? langs,
+    @JsonKey(includeIfNull: false) String? lang,
+    @JsonKey(name: 'variant_group', includeIfNull: false) String? variantGroup,
+    @JsonKey(includeIfNull: false) List<String>? siblings,
+    @JsonKey(name: 'waiting_for', unknownEnumValue: WaitingFor.unknown)
+    WaitingFor? waitingFor,
   });
 
   @override
@@ -10050,6 +10172,11 @@ class __$$PieceVersionImplCopyWithImpl<$Res>
     Object? post = freezed,
     Object? caption = freezed,
     Object? actions = null,
+    Object? langs = freezed,
+    Object? lang = freezed,
+    Object? variantGroup = freezed,
+    Object? siblings = freezed,
+    Object? waitingFor = freezed,
   }) {
     return _then(
       _$PieceVersionImpl(
@@ -10181,6 +10308,26 @@ class __$$PieceVersionImplCopyWithImpl<$Res>
             ? _value._actions
             : actions // ignore: cast_nullable_to_non_nullable
                   as List<String>,
+        langs: freezed == langs
+            ? _value.langs
+            : langs // ignore: cast_nullable_to_non_nullable
+                  as String?,
+        lang: freezed == lang
+            ? _value.lang
+            : lang // ignore: cast_nullable_to_non_nullable
+                  as String?,
+        variantGroup: freezed == variantGroup
+            ? _value.variantGroup
+            : variantGroup // ignore: cast_nullable_to_non_nullable
+                  as String?,
+        siblings: freezed == siblings
+            ? _value._siblings
+            : siblings // ignore: cast_nullable_to_non_nullable
+                  as List<String>?,
+        waitingFor: freezed == waitingFor
+            ? _value.waitingFor
+            : waitingFor // ignore: cast_nullable_to_non_nullable
+                  as WaitingFor?,
       ),
     );
   }
@@ -10224,10 +10371,17 @@ class _$PieceVersionImpl implements _PieceVersion {
     this.post,
     this.caption,
     required final List<String> actions,
+    @JsonKey(includeIfNull: false) this.langs,
+    @JsonKey(includeIfNull: false) this.lang,
+    @JsonKey(name: 'variant_group', includeIfNull: false) this.variantGroup,
+    @JsonKey(includeIfNull: false) final List<String>? siblings,
+    @JsonKey(name: 'waiting_for', unknownEnumValue: WaitingFor.unknown)
+    this.waitingFor,
   }) : _files = files,
        _frames = frames,
        _tags = tags,
-       _actions = actions;
+       _actions = actions,
+       _siblings = siblings;
 
   factory _$PieceVersionImpl.fromJson(Map<String, dynamic> json) =>
       _$$PieceVersionImplFromJson(json);
@@ -10355,9 +10509,43 @@ class _$PieceVersionImpl implements _PieceVersion {
     return EqualUnmodifiableListView(_actions);
   }
 
+  /// rc-lang (drop 3), optional here: ar | en | ar+en
+  @override
+  @JsonKey(includeIfNull: false)
+  final String? langs;
+
+  /// rc-lang: ar | en when one language of a variant group
+  @override
+  @JsonKey(includeIfNull: false)
+  final String? lang;
+
+  /// rc-lang
+  @override
+  @JsonKey(name: 'variant_group', includeIfNull: false)
+  final String? variantGroup;
+
+  /// rc-lang: other version ids of the same group
+  final List<String>? _siblings;
+
+  /// rc-lang: other version ids of the same group
+  @override
+  @JsonKey(includeIfNull: false)
+  List<String>? get siblings {
+    final value = _siblings;
+    if (value == null) return null;
+    if (_siblings is EqualUnmodifiableListView) return _siblings;
+    // ignore: implicit_dynamic_type
+    return EqualUnmodifiableListView(value);
+  }
+
+  /// additive 1.14: the same rule for a version (a version that is not the current one waits on nobody)
+  @override
+  @JsonKey(name: 'waiting_for', unknownEnumValue: WaitingFor.unknown)
+  final WaitingFor? waitingFor;
+
   @override
   String toString() {
-    return 'PieceVersion(id: $id, piece: $piece, versionNo: $versionNo, title: $title, kind: $kind, files: $files, frames: $frames, isCurrent: $isCurrent, awaitingReview: $awaitingReview, reviewOutcome: $reviewOutcome, reviewReason: $reviewReason, reviewedBy: $reviewedBy, reviewedAt: $reviewedAt, createdBy: $createdBy, created: $created, modified: $modified, locked: $locked, ratingOpen: $ratingOpen, hidden: $hidden, readyForAds: $readyForAds, adRoute: $adRoute, theme: $theme, tags: $tags, ratePrompt: $ratePrompt, teamNote: $teamNote, rating: $rating, myRating: $myRating, commentsCount: $commentsCount, verdict: $verdict, post: $post, caption: $caption, actions: $actions)';
+    return 'PieceVersion(id: $id, piece: $piece, versionNo: $versionNo, title: $title, kind: $kind, files: $files, frames: $frames, isCurrent: $isCurrent, awaitingReview: $awaitingReview, reviewOutcome: $reviewOutcome, reviewReason: $reviewReason, reviewedBy: $reviewedBy, reviewedAt: $reviewedAt, createdBy: $createdBy, created: $created, modified: $modified, locked: $locked, ratingOpen: $ratingOpen, hidden: $hidden, readyForAds: $readyForAds, adRoute: $adRoute, theme: $theme, tags: $tags, ratePrompt: $ratePrompt, teamNote: $teamNote, rating: $rating, myRating: $myRating, commentsCount: $commentsCount, verdict: $verdict, post: $post, caption: $caption, actions: $actions, langs: $langs, lang: $lang, variantGroup: $variantGroup, siblings: $siblings, waitingFor: $waitingFor)';
   }
 
   @override
@@ -10411,7 +10599,14 @@ class _$PieceVersionImpl implements _PieceVersion {
             (identical(other.verdict, verdict) || other.verdict == verdict) &&
             (identical(other.post, post) || other.post == post) &&
             (identical(other.caption, caption) || other.caption == caption) &&
-            const DeepCollectionEquality().equals(other._actions, _actions));
+            const DeepCollectionEquality().equals(other._actions, _actions) &&
+            (identical(other.langs, langs) || other.langs == langs) &&
+            (identical(other.lang, lang) || other.lang == lang) &&
+            (identical(other.variantGroup, variantGroup) ||
+                other.variantGroup == variantGroup) &&
+            const DeepCollectionEquality().equals(other._siblings, _siblings) &&
+            (identical(other.waitingFor, waitingFor) ||
+                other.waitingFor == waitingFor));
   }
 
   @JsonKey(includeFromJson: false, includeToJson: false)
@@ -10450,6 +10645,11 @@ class _$PieceVersionImpl implements _PieceVersion {
     post,
     caption,
     const DeepCollectionEquality().hash(_actions),
+    langs,
+    lang,
+    variantGroup,
+    const DeepCollectionEquality().hash(_siblings),
+    waitingFor,
   ]);
 
   /// Create a copy of PieceVersion
@@ -10503,6 +10703,13 @@ abstract class _PieceVersion implements PieceVersion {
     final PostBrief? post,
     final String? caption,
     required final List<String> actions,
+    @JsonKey(includeIfNull: false) final String? langs,
+    @JsonKey(includeIfNull: false) final String? lang,
+    @JsonKey(name: 'variant_group', includeIfNull: false)
+    final String? variantGroup,
+    @JsonKey(includeIfNull: false) final List<String>? siblings,
+    @JsonKey(name: 'waiting_for', unknownEnumValue: WaitingFor.unknown)
+    final WaitingFor? waitingFor,
   }) = _$PieceVersionImpl;
 
   factory _PieceVersion.fromJson(Map<String, dynamic> json) =
@@ -10603,6 +10810,31 @@ abstract class _PieceVersion implements PieceVersion {
   @override
   List<String> get actions;
 
+  /// rc-lang (drop 3), optional here: ar | en | ar+en
+  @override
+  @JsonKey(includeIfNull: false)
+  String? get langs;
+
+  /// rc-lang: ar | en when one language of a variant group
+  @override
+  @JsonKey(includeIfNull: false)
+  String? get lang;
+
+  /// rc-lang
+  @override
+  @JsonKey(name: 'variant_group', includeIfNull: false)
+  String? get variantGroup;
+
+  /// rc-lang: other version ids of the same group
+  @override
+  @JsonKey(includeIfNull: false)
+  List<String>? get siblings;
+
+  /// additive 1.14: the same rule for a version (a version that is not the current one waits on nobody)
+  @override
+  @JsonKey(name: 'waiting_for', unknownEnumValue: WaitingFor.unknown)
+  WaitingFor? get waitingFor;
+
   /// Create a copy of PieceVersion
   /// with the given fields replaced by the non-null parameter values.
   @override
@@ -10670,6 +10902,14 @@ mixin _$StudioPiece {
 
   /// edit assign move park unpark add_version reject unreject
   List<String> get actions => throw _privateConstructorUsedError;
+
+  /// additive 1.14: organic | paid | both, from use (Feed only, Trial only, Stories only: organic; Paid only: paid; Feed + paid, Trial + paid: both); null while use is not set. Named use_lane because Piece.lane is the old production lane
+  @JsonKey(name: 'use_lane', unknownEnumValue: UseLane.unknown)
+  UseLane? get useLane => throw _privateConstructorUsedError;
+
+  /// additive 1.14: founder (In review, no outcome yet) | creator (sent back: To edit with outcome Fix) | null
+  @JsonKey(name: 'waiting_for', unknownEnumValue: WaitingFor.unknown)
+  WaitingFor? get waitingFor => throw _privateConstructorUsedError;
   @JsonKey(unknownEnumValue: ProdRoute.unknown)
   ProdRoute? get route => throw _privateConstructorUsedError;
   String? get lane => throw _privateConstructorUsedError;
@@ -10763,6 +11003,10 @@ abstract class $StudioPieceCopyWith<$Res> {
     Blocked? blocked,
     String modified,
     List<String> actions,
+    @JsonKey(name: 'use_lane', unknownEnumValue: UseLane.unknown)
+    UseLane? useLane,
+    @JsonKey(name: 'waiting_for', unknownEnumValue: WaitingFor.unknown)
+    WaitingFor? waitingFor,
     @JsonKey(unknownEnumValue: ProdRoute.unknown) ProdRoute? route,
     String? lane,
     String? batch,
@@ -10846,6 +11090,8 @@ class _$StudioPieceCopyWithImpl<$Res, $Val extends StudioPiece>
     Object? blocked = freezed,
     Object? modified = null,
     Object? actions = null,
+    Object? useLane = freezed,
+    Object? waitingFor = freezed,
     Object? route = freezed,
     Object? lane = freezed,
     Object? batch = freezed,
@@ -10984,6 +11230,14 @@ class _$StudioPieceCopyWithImpl<$Res, $Val extends StudioPiece>
                 ? _value.actions
                 : actions // ignore: cast_nullable_to_non_nullable
                       as List<String>,
+            useLane: freezed == useLane
+                ? _value.useLane
+                : useLane // ignore: cast_nullable_to_non_nullable
+                      as UseLane?,
+            waitingFor: freezed == waitingFor
+                ? _value.waitingFor
+                : waitingFor // ignore: cast_nullable_to_non_nullable
+                      as WaitingFor?,
             route: freezed == route
                 ? _value.route
                 : route // ignore: cast_nullable_to_non_nullable
@@ -11272,6 +11526,10 @@ abstract class _$$StudioPieceImplCopyWith<$Res>
     Blocked? blocked,
     String modified,
     List<String> actions,
+    @JsonKey(name: 'use_lane', unknownEnumValue: UseLane.unknown)
+    UseLane? useLane,
+    @JsonKey(name: 'waiting_for', unknownEnumValue: WaitingFor.unknown)
+    WaitingFor? waitingFor,
     @JsonKey(unknownEnumValue: ProdRoute.unknown) ProdRoute? route,
     String? lane,
     String? batch,
@@ -11364,6 +11622,8 @@ class __$$StudioPieceImplCopyWithImpl<$Res>
     Object? blocked = freezed,
     Object? modified = null,
     Object? actions = null,
+    Object? useLane = freezed,
+    Object? waitingFor = freezed,
     Object? route = freezed,
     Object? lane = freezed,
     Object? batch = freezed,
@@ -11502,6 +11762,14 @@ class __$$StudioPieceImplCopyWithImpl<$Res>
             ? _value._actions
             : actions // ignore: cast_nullable_to_non_nullable
                   as List<String>,
+        useLane: freezed == useLane
+            ? _value.useLane
+            : useLane // ignore: cast_nullable_to_non_nullable
+                  as UseLane?,
+        waitingFor: freezed == waitingFor
+            ? _value.waitingFor
+            : waitingFor // ignore: cast_nullable_to_non_nullable
+                  as WaitingFor?,
         route: freezed == route
             ? _value.route
             : route // ignore: cast_nullable_to_non_nullable
@@ -11648,6 +11916,9 @@ class _$StudioPieceImpl implements _StudioPiece {
     this.blocked,
     required this.modified,
     required final List<String> actions,
+    @JsonKey(name: 'use_lane', unknownEnumValue: UseLane.unknown) this.useLane,
+    @JsonKey(name: 'waiting_for', unknownEnumValue: WaitingFor.unknown)
+    this.waitingFor,
     @JsonKey(unknownEnumValue: ProdRoute.unknown) this.route,
     this.lane,
     this.batch,
@@ -11783,6 +12054,15 @@ class _$StudioPieceImpl implements _StudioPiece {
     return EqualUnmodifiableListView(_actions);
   }
 
+  /// additive 1.14: organic | paid | both, from use (Feed only, Trial only, Stories only: organic; Paid only: paid; Feed + paid, Trial + paid: both); null while use is not set. Named use_lane because Piece.lane is the old production lane
+  @override
+  @JsonKey(name: 'use_lane', unknownEnumValue: UseLane.unknown)
+  final UseLane? useLane;
+
+  /// additive 1.14: founder (In review, no outcome yet) | creator (sent back: To edit with outcome Fix) | null
+  @override
+  @JsonKey(name: 'waiting_for', unknownEnumValue: WaitingFor.unknown)
+  final WaitingFor? waitingFor;
   @override
   @JsonKey(unknownEnumValue: ProdRoute.unknown)
   final ProdRoute? route;
@@ -11907,7 +12187,7 @@ class _$StudioPieceImpl implements _StudioPiece {
 
   @override
   String toString() {
-    return 'StudioPiece(id: $id, legacyId: $legacyId, title: $title, titleAr: $titleAr, format: $format, use: $use, stage: $stage, parked: $parked, rejected: $rejected, persona: $persona, situation: $situation, layer: $layer, level: $level, series: $series, flavours: $flavours, noFlavour: $noFlavour, assignee: $assignee, assigneeTeam: $assigneeTeam, dueDate: $dueDate, picture: $picture, verdict: $verdict, currentVersion: $currentVersion, nextPost: $nextPost, paidState: $paidState, blocked: $blocked, modified: $modified, actions: $actions, route: $route, lane: $lane, batch: $batch, skipShootReason: $skipShootReason, script: $script, ownText: $ownText, adCopy: $adCopy, note: $note, why: $why, score: $score, sourceKey: $sourceKey, launch: $launch, parkedBy: $parkedBy, parkedAt: $parkedAt, rejectedBy: $rejectedBy, rejectedAt: $rejectedAt, created: $created, versions: $versions, posts: $posts, reads: $reads, ads: $ads, shots: $shots, verdicts: $verdicts, gate: $gate, nextMoves: $nextMoves, history: $history, historyTotal: $historyTotal)';
+    return 'StudioPiece(id: $id, legacyId: $legacyId, title: $title, titleAr: $titleAr, format: $format, use: $use, stage: $stage, parked: $parked, rejected: $rejected, persona: $persona, situation: $situation, layer: $layer, level: $level, series: $series, flavours: $flavours, noFlavour: $noFlavour, assignee: $assignee, assigneeTeam: $assigneeTeam, dueDate: $dueDate, picture: $picture, verdict: $verdict, currentVersion: $currentVersion, nextPost: $nextPost, paidState: $paidState, blocked: $blocked, modified: $modified, actions: $actions, useLane: $useLane, waitingFor: $waitingFor, route: $route, lane: $lane, batch: $batch, skipShootReason: $skipShootReason, script: $script, ownText: $ownText, adCopy: $adCopy, note: $note, why: $why, score: $score, sourceKey: $sourceKey, launch: $launch, parkedBy: $parkedBy, parkedAt: $parkedAt, rejectedBy: $rejectedBy, rejectedAt: $rejectedAt, created: $created, versions: $versions, posts: $posts, reads: $reads, ads: $ads, shots: $shots, verdicts: $verdicts, gate: $gate, nextMoves: $nextMoves, history: $history, historyTotal: $historyTotal)';
   }
 
   @override
@@ -11952,6 +12232,9 @@ class _$StudioPieceImpl implements _StudioPiece {
             (identical(other.modified, modified) ||
                 other.modified == modified) &&
             const DeepCollectionEquality().equals(other._actions, _actions) &&
+            (identical(other.useLane, useLane) || other.useLane == useLane) &&
+            (identical(other.waitingFor, waitingFor) ||
+                other.waitingFor == waitingFor) &&
             (identical(other.route, route) || other.route == route) &&
             (identical(other.lane, lane) || other.lane == lane) &&
             (identical(other.batch, batch) || other.batch == batch) &&
@@ -12022,6 +12305,8 @@ class _$StudioPieceImpl implements _StudioPiece {
     blocked,
     modified,
     const DeepCollectionEquality().hash(_actions),
+    useLane,
+    waitingFor,
     route,
     lane,
     batch,
@@ -12097,6 +12382,10 @@ abstract class _StudioPiece implements StudioPiece {
     final Blocked? blocked,
     required final String modified,
     required final List<String> actions,
+    @JsonKey(name: 'use_lane', unknownEnumValue: UseLane.unknown)
+    final UseLane? useLane,
+    @JsonKey(name: 'waiting_for', unknownEnumValue: WaitingFor.unknown)
+    final WaitingFor? waitingFor,
     @JsonKey(unknownEnumValue: ProdRoute.unknown) final ProdRoute? route,
     final String? lane,
     final String? batch,
@@ -12209,6 +12498,16 @@ abstract class _StudioPiece implements StudioPiece {
   /// edit assign move park unpark add_version reject unreject
   @override
   List<String> get actions;
+
+  /// additive 1.14: organic | paid | both, from use (Feed only, Trial only, Stories only: organic; Paid only: paid; Feed + paid, Trial + paid: both); null while use is not set. Named use_lane because Piece.lane is the old production lane
+  @override
+  @JsonKey(name: 'use_lane', unknownEnumValue: UseLane.unknown)
+  UseLane? get useLane;
+
+  /// additive 1.14: founder (In review, no outcome yet) | creator (sent back: To edit with outcome Fix) | null
+  @override
+  @JsonKey(name: 'waiting_for', unknownEnumValue: WaitingFor.unknown)
+  WaitingFor? get waitingFor;
   @override
   @JsonKey(unknownEnumValue: ProdRoute.unknown)
   ProdRoute? get route;
@@ -12555,12 +12854,12 @@ mixin _$ApproveCard {
   @JsonKey(name: 'ran_as_trial')
   bool? get ranAsTrial => throw _privateConstructorUsedError;
 
-  /// a card with no post (made for paid ads): its own group, after the days
-  @JsonKey(name: 'for_ads', includeIfNull: false)
+  /// a Paid only piece: no organic post, so no posting day
+  @JsonKey(name: 'for_ads')
   bool? get forAds => throw _privateConstructorUsedError;
 
-  /// the group title, already in the reader's language; null on other cards
-  @JsonKey(name: 'group_label', includeIfNull: false)
+  /// the group heading the app shows it under when for_ads (words, en or ar), else null
+  @JsonKey(name: 'group_label')
   String? get groupLabel => throw _privateConstructorUsedError;
 
   /// Serializes this ApproveCard to a JSON map.
@@ -12592,8 +12891,8 @@ abstract class $ApproveCardCopyWith<$Res> {
     @JsonKey(name: 'needs_hard_yes') bool? needsHardYes,
     @JsonKey(name: 'hard_yes_reason') String? hardYesReason,
     @JsonKey(name: 'ran_as_trial') bool? ranAsTrial,
-    @JsonKey(name: 'for_ads', includeIfNull: false) bool? forAds,
-    @JsonKey(name: 'group_label', includeIfNull: false) String? groupLabel,
+    @JsonKey(name: 'for_ads') bool? forAds,
+    @JsonKey(name: 'group_label') String? groupLabel,
   });
 
   $PieceVersionCopyWith<$Res> get version;
@@ -12741,8 +13040,8 @@ abstract class _$$ApproveCardImplCopyWith<$Res>
     @JsonKey(name: 'needs_hard_yes') bool? needsHardYes,
     @JsonKey(name: 'hard_yes_reason') String? hardYesReason,
     @JsonKey(name: 'ran_as_trial') bool? ranAsTrial,
-    @JsonKey(name: 'for_ads', includeIfNull: false) bool? forAds,
-    @JsonKey(name: 'group_label', includeIfNull: false) String? groupLabel,
+    @JsonKey(name: 'for_ads') bool? forAds,
+    @JsonKey(name: 'group_label') String? groupLabel,
   });
 
   @override
@@ -12856,8 +13155,8 @@ class _$ApproveCardImpl implements _ApproveCard {
     @JsonKey(name: 'needs_hard_yes') this.needsHardYes,
     @JsonKey(name: 'hard_yes_reason') this.hardYesReason,
     @JsonKey(name: 'ran_as_trial') this.ranAsTrial,
-    @JsonKey(name: 'for_ads', includeIfNull: false) this.forAds,
-    @JsonKey(name: 'group_label', includeIfNull: false) this.groupLabel,
+    @JsonKey(name: 'for_ads') this.forAds,
+    @JsonKey(name: 'group_label') this.groupLabel,
   }) : _posts = posts;
 
   factory _$ApproveCardImpl.fromJson(Map<String, dynamic> json) =>
@@ -12910,14 +13209,14 @@ class _$ApproveCardImpl implements _ApproveCard {
   @JsonKey(name: 'ran_as_trial')
   final bool? ranAsTrial;
 
-  /// a card with no post (made for paid ads): its own group, after the days
+  /// a Paid only piece: no organic post, so no posting day
   @override
-  @JsonKey(name: 'for_ads', includeIfNull: false)
+  @JsonKey(name: 'for_ads')
   final bool? forAds;
 
-  /// the group title, already in the reader's language; null on other cards
+  /// the group heading the app shows it under when for_ads (words, en or ar), else null
   @override
-  @JsonKey(name: 'group_label', includeIfNull: false)
+  @JsonKey(name: 'group_label')
   final String? groupLabel;
 
   @override
@@ -12997,9 +13296,8 @@ abstract class _ApproveCard implements ApproveCard {
     @JsonKey(name: 'needs_hard_yes') final bool? needsHardYes,
     @JsonKey(name: 'hard_yes_reason') final String? hardYesReason,
     @JsonKey(name: 'ran_as_trial') final bool? ranAsTrial,
-    @JsonKey(name: 'for_ads', includeIfNull: false) final bool? forAds,
-    @JsonKey(name: 'group_label', includeIfNull: false)
-    final String? groupLabel,
+    @JsonKey(name: 'for_ads') final bool? forAds,
+    @JsonKey(name: 'group_label') final String? groupLabel,
   }) = _$ApproveCardImpl;
 
   factory _ApproveCard.fromJson(Map<String, dynamic> json) =
@@ -13044,14 +13342,14 @@ abstract class _ApproveCard implements ApproveCard {
   @JsonKey(name: 'ran_as_trial')
   bool? get ranAsTrial;
 
-  /// a card with no post (made for paid ads): its own group, after the days
+  /// a Paid only piece: no organic post, so no posting day
   @override
-  @JsonKey(name: 'for_ads', includeIfNull: false)
+  @JsonKey(name: 'for_ads')
   bool? get forAds;
 
-  /// the group title, already in the reader's language; null on other cards
+  /// the group heading the app shows it under when for_ads (words, en or ar), else null
   @override
-  @JsonKey(name: 'group_label', includeIfNull: false)
+  @JsonKey(name: 'group_label')
   String? get groupLabel;
 
   /// Create a copy of ApproveCard
@@ -13364,6 +13662,14 @@ mixin _$InboxCounts {
   /// to_approve + decisions + ideas (what the Inbox tab badge shows)
   int get total => throw _privateConstructorUsedError;
 
+  /// additive 1.14: the Review tab badge. Founder: to_approve + decisions + ideas. Anyone else: own pieces sent back. Never Rate
+  @JsonKey(name: 'waiting_for_me', includeIfNull: false)
+  int? get waitingForMe => throw _privateConstructorUsedError;
+
+  /// additive 1.14: what the default Rate view lists (to_rate minus what is older than the rate_park_days rule)
+  @JsonKey(name: 'rate_open', includeIfNull: false)
+  int? get rateOpen => throw _privateConstructorUsedError;
+
   /// Serializes this InboxCounts to a JSON map.
   Map<String, dynamic> toJson() => throw _privateConstructorUsedError;
 
@@ -13388,6 +13694,8 @@ abstract class $InboxCountsCopyWith<$Res> {
     @JsonKey(name: 'to_rate') int toRate,
     @JsonKey(name: 'unread_notifications') int unreadNotifications,
     int total,
+    @JsonKey(name: 'waiting_for_me', includeIfNull: false) int? waitingForMe,
+    @JsonKey(name: 'rate_open', includeIfNull: false) int? rateOpen,
   });
 }
 
@@ -13412,6 +13720,8 @@ class _$InboxCountsCopyWithImpl<$Res, $Val extends InboxCounts>
     Object? toRate = null,
     Object? unreadNotifications = null,
     Object? total = null,
+    Object? waitingForMe = freezed,
+    Object? rateOpen = freezed,
   }) {
     return _then(
       _value.copyWith(
@@ -13439,6 +13749,14 @@ class _$InboxCountsCopyWithImpl<$Res, $Val extends InboxCounts>
                 ? _value.total
                 : total // ignore: cast_nullable_to_non_nullable
                       as int,
+            waitingForMe: freezed == waitingForMe
+                ? _value.waitingForMe
+                : waitingForMe // ignore: cast_nullable_to_non_nullable
+                      as int?,
+            rateOpen: freezed == rateOpen
+                ? _value.rateOpen
+                : rateOpen // ignore: cast_nullable_to_non_nullable
+                      as int?,
           )
           as $Val,
     );
@@ -13461,6 +13779,8 @@ abstract class _$$InboxCountsImplCopyWith<$Res>
     @JsonKey(name: 'to_rate') int toRate,
     @JsonKey(name: 'unread_notifications') int unreadNotifications,
     int total,
+    @JsonKey(name: 'waiting_for_me', includeIfNull: false) int? waitingForMe,
+    @JsonKey(name: 'rate_open', includeIfNull: false) int? rateOpen,
   });
 }
 
@@ -13484,6 +13804,8 @@ class __$$InboxCountsImplCopyWithImpl<$Res>
     Object? toRate = null,
     Object? unreadNotifications = null,
     Object? total = null,
+    Object? waitingForMe = freezed,
+    Object? rateOpen = freezed,
   }) {
     return _then(
       _$InboxCountsImpl(
@@ -13511,6 +13833,14 @@ class __$$InboxCountsImplCopyWithImpl<$Res>
             ? _value.total
             : total // ignore: cast_nullable_to_non_nullable
                   as int,
+        waitingForMe: freezed == waitingForMe
+            ? _value.waitingForMe
+            : waitingForMe // ignore: cast_nullable_to_non_nullable
+                  as int?,
+        rateOpen: freezed == rateOpen
+            ? _value.rateOpen
+            : rateOpen // ignore: cast_nullable_to_non_nullable
+                  as int?,
       ),
     );
   }
@@ -13527,6 +13857,8 @@ class _$InboxCountsImpl implements _InboxCounts {
     @JsonKey(name: 'to_rate') required this.toRate,
     @JsonKey(name: 'unread_notifications') required this.unreadNotifications,
     required this.total,
+    @JsonKey(name: 'waiting_for_me', includeIfNull: false) this.waitingForMe,
+    @JsonKey(name: 'rate_open', includeIfNull: false) this.rateOpen,
   });
 
   factory _$InboxCountsImpl.fromJson(Map<String, dynamic> json) =>
@@ -13550,9 +13882,19 @@ class _$InboxCountsImpl implements _InboxCounts {
   @override
   final int total;
 
+  /// additive 1.14: the Review tab badge. Founder: to_approve + decisions + ideas. Anyone else: own pieces sent back. Never Rate
+  @override
+  @JsonKey(name: 'waiting_for_me', includeIfNull: false)
+  final int? waitingForMe;
+
+  /// additive 1.14: what the default Rate view lists (to_rate minus what is older than the rate_park_days rule)
+  @override
+  @JsonKey(name: 'rate_open', includeIfNull: false)
+  final int? rateOpen;
+
   @override
   String toString() {
-    return 'InboxCounts(toApprove: $toApprove, decisions: $decisions, ideas: $ideas, toRate: $toRate, unreadNotifications: $unreadNotifications, total: $total)';
+    return 'InboxCounts(toApprove: $toApprove, decisions: $decisions, ideas: $ideas, toRate: $toRate, unreadNotifications: $unreadNotifications, total: $total, waitingForMe: $waitingForMe, rateOpen: $rateOpen)';
   }
 
   @override
@@ -13568,7 +13910,11 @@ class _$InboxCountsImpl implements _InboxCounts {
             (identical(other.toRate, toRate) || other.toRate == toRate) &&
             (identical(other.unreadNotifications, unreadNotifications) ||
                 other.unreadNotifications == unreadNotifications) &&
-            (identical(other.total, total) || other.total == total));
+            (identical(other.total, total) || other.total == total) &&
+            (identical(other.waitingForMe, waitingForMe) ||
+                other.waitingForMe == waitingForMe) &&
+            (identical(other.rateOpen, rateOpen) ||
+                other.rateOpen == rateOpen));
   }
 
   @JsonKey(includeFromJson: false, includeToJson: false)
@@ -13581,6 +13927,8 @@ class _$InboxCountsImpl implements _InboxCounts {
     toRate,
     unreadNotifications,
     total,
+    waitingForMe,
+    rateOpen,
   );
 
   /// Create a copy of InboxCounts
@@ -13606,6 +13954,9 @@ abstract class _InboxCounts implements InboxCounts {
     @JsonKey(name: 'unread_notifications')
     required final int unreadNotifications,
     required final int total,
+    @JsonKey(name: 'waiting_for_me', includeIfNull: false)
+    final int? waitingForMe,
+    @JsonKey(name: 'rate_open', includeIfNull: false) final int? rateOpen,
   }) = _$InboxCountsImpl;
 
   factory _InboxCounts.fromJson(Map<String, dynamic> json) =
@@ -13628,6 +13979,16 @@ abstract class _InboxCounts implements InboxCounts {
   /// to_approve + decisions + ideas (what the Inbox tab badge shows)
   @override
   int get total;
+
+  /// additive 1.14: the Review tab badge. Founder: to_approve + decisions + ideas. Anyone else: own pieces sent back. Never Rate
+  @override
+  @JsonKey(name: 'waiting_for_me', includeIfNull: false)
+  int? get waitingForMe;
+
+  /// additive 1.14: what the default Rate view lists (to_rate minus what is older than the rate_park_days rule)
+  @override
+  @JsonKey(name: 'rate_open', includeIfNull: false)
+  int? get rateOpen;
 
   /// Create a copy of InboxCounts
   /// with the given fields replaced by the non-null parameter values.
@@ -17387,7 +17748,7 @@ mixin _$PostSummary {
   @JsonKey(name: 'posting_mode', unknownEnumValue: PostingMode.unknown)
   PostingMode? get postingMode => throw _privateConstructorUsedError;
 
-  /// additive (one post, two platforms): "Instagram", "TikTok" ...; absent or empty from an older server
+  /// additive (switch fixes): "Instagram", "TikTok" ... the platforms this one post goes to
   List<String>? get platforms => throw _privateConstructorUsedError;
 
   /// additive: per platform, posted | by hand | failed | planned
@@ -17428,6 +17789,18 @@ mixin _$PostSummary {
   @JsonKey(unknownEnumValue: NoteLevel.unknown)
   NoteLevel? get level => throw _privateConstructorUsedError;
   String get modified => throw _privateConstructorUsedError;
+
+  /// rc-lang: ar | en | both
+  @JsonKey(includeIfNull: false)
+  String? get lang => throw _privateConstructorUsedError;
+
+  /// rc-lang
+  @JsonKey(name: 'caption_ar', includeIfNull: false)
+  String? get captionAr => throw _privateConstructorUsedError;
+
+  /// rc-lang
+  @JsonKey(name: 'caption_en', includeIfNull: false)
+  String? get captionEn => throw _privateConstructorUsedError;
 
   /// Serializes this PostSummary to a JSON map.
   Map<String, dynamic> toJson() => throw _privateConstructorUsedError;
@@ -17475,6 +17848,9 @@ abstract class $PostSummaryCopyWith<$Res> {
     @JsonKey(name: 'waits_on') String? waitsOn,
     @JsonKey(unknownEnumValue: NoteLevel.unknown) NoteLevel? level,
     String modified,
+    @JsonKey(includeIfNull: false) String? lang,
+    @JsonKey(name: 'caption_ar', includeIfNull: false) String? captionAr,
+    @JsonKey(name: 'caption_en', includeIfNull: false) String? captionEn,
   });
 
   $PieceRefCopyWith<$Res>? get piece;
@@ -17522,6 +17898,9 @@ class _$PostSummaryCopyWithImpl<$Res, $Val extends PostSummary>
     Object? waitsOn = freezed,
     Object? level = freezed,
     Object? modified = null,
+    Object? lang = freezed,
+    Object? captionAr = freezed,
+    Object? captionEn = freezed,
   }) {
     return _then(
       _value.copyWith(
@@ -17621,6 +18000,18 @@ class _$PostSummaryCopyWithImpl<$Res, $Val extends PostSummary>
                 ? _value.modified
                 : modified // ignore: cast_nullable_to_non_nullable
                       as String,
+            lang: freezed == lang
+                ? _value.lang
+                : lang // ignore: cast_nullable_to_non_nullable
+                      as String?,
+            captionAr: freezed == captionAr
+                ? _value.captionAr
+                : captionAr // ignore: cast_nullable_to_non_nullable
+                      as String?,
+            captionEn: freezed == captionEn
+                ? _value.captionEn
+                : captionEn // ignore: cast_nullable_to_non_nullable
+                      as String?,
           )
           as $Val,
     );
@@ -17721,6 +18112,9 @@ abstract class _$$PostSummaryImplCopyWith<$Res>
     @JsonKey(name: 'waits_on') String? waitsOn,
     @JsonKey(unknownEnumValue: NoteLevel.unknown) NoteLevel? level,
     String modified,
+    @JsonKey(includeIfNull: false) String? lang,
+    @JsonKey(name: 'caption_ar', includeIfNull: false) String? captionAr,
+    @JsonKey(name: 'caption_en', includeIfNull: false) String? captionEn,
   });
 
   @override
@@ -17771,6 +18165,9 @@ class __$$PostSummaryImplCopyWithImpl<$Res>
     Object? waitsOn = freezed,
     Object? level = freezed,
     Object? modified = null,
+    Object? lang = freezed,
+    Object? captionAr = freezed,
+    Object? captionEn = freezed,
   }) {
     return _then(
       _$PostSummaryImpl(
@@ -17870,6 +18267,18 @@ class __$$PostSummaryImplCopyWithImpl<$Res>
             ? _value.modified
             : modified // ignore: cast_nullable_to_non_nullable
                   as String,
+        lang: freezed == lang
+            ? _value.lang
+            : lang // ignore: cast_nullable_to_non_nullable
+                  as String?,
+        captionAr: freezed == captionAr
+            ? _value.captionAr
+            : captionAr // ignore: cast_nullable_to_non_nullable
+                  as String?,
+        captionEn: freezed == captionEn
+            ? _value.captionEn
+            : captionEn // ignore: cast_nullable_to_non_nullable
+                  as String?,
       ),
     );
   }
@@ -17908,6 +18317,9 @@ class _$PostSummaryImpl implements _PostSummary {
     @JsonKey(name: 'waits_on') this.waitsOn,
     @JsonKey(unknownEnumValue: NoteLevel.unknown) this.level,
     required this.modified,
+    @JsonKey(includeIfNull: false) this.lang,
+    @JsonKey(name: 'caption_ar', includeIfNull: false) this.captionAr,
+    @JsonKey(name: 'caption_en', includeIfNull: false) this.captionEn,
   }) : _platforms = platforms,
        _platformStatus = platformStatus;
 
@@ -17936,10 +18348,10 @@ class _$PostSummaryImpl implements _PostSummary {
   @JsonKey(name: 'posting_mode', unknownEnumValue: PostingMode.unknown)
   final PostingMode? postingMode;
 
-  /// additive (one post, two platforms): "Instagram", "TikTok" ...; absent or empty from an older server
+  /// additive (switch fixes): "Instagram", "TikTok" ... the platforms this one post goes to
   final List<String>? _platforms;
 
-  /// additive (one post, two platforms): "Instagram", "TikTok" ...; absent or empty from an older server
+  /// additive (switch fixes): "Instagram", "TikTok" ... the platforms this one post goes to
   @override
   List<String>? get platforms {
     final value = _platforms;
@@ -18012,9 +18424,24 @@ class _$PostSummaryImpl implements _PostSummary {
   @override
   final String modified;
 
+  /// rc-lang: ar | en | both
+  @override
+  @JsonKey(includeIfNull: false)
+  final String? lang;
+
+  /// rc-lang
+  @override
+  @JsonKey(name: 'caption_ar', includeIfNull: false)
+  final String? captionAr;
+
+  /// rc-lang
+  @override
+  @JsonKey(name: 'caption_en', includeIfNull: false)
+  final String? captionEn;
+
   @override
   String toString() {
-    return 'PostSummary(id: $id, title: $title, piece: $piece, versionId: $versionId, channel: $channel, slotTime: $slotTime, status: $status, postingMode: $postingMode, platforms: $platforms, platformStatus: $platformStatus, postState: $postState, postReason: $postReason, postStage: $postStage, where: $where, assignee: $assignee, assigneeTeam: $assigneeTeam, thumb: $thumb, captionReady: $captionReady, moment: $moment, postedAt: $postedAt, permalink: $permalink, waitsOn: $waitsOn, level: $level, modified: $modified)';
+    return 'PostSummary(id: $id, title: $title, piece: $piece, versionId: $versionId, channel: $channel, slotTime: $slotTime, status: $status, postingMode: $postingMode, platforms: $platforms, platformStatus: $platformStatus, postState: $postState, postReason: $postReason, postStage: $postStage, where: $where, assignee: $assignee, assigneeTeam: $assigneeTeam, thumb: $thumb, captionReady: $captionReady, moment: $moment, postedAt: $postedAt, permalink: $permalink, waitsOn: $waitsOn, level: $level, modified: $modified, lang: $lang, captionAr: $captionAr, captionEn: $captionEn)';
   }
 
   @override
@@ -18063,7 +18490,12 @@ class _$PostSummaryImpl implements _PostSummary {
             (identical(other.waitsOn, waitsOn) || other.waitsOn == waitsOn) &&
             (identical(other.level, level) || other.level == level) &&
             (identical(other.modified, modified) ||
-                other.modified == modified));
+                other.modified == modified) &&
+            (identical(other.lang, lang) || other.lang == lang) &&
+            (identical(other.captionAr, captionAr) ||
+                other.captionAr == captionAr) &&
+            (identical(other.captionEn, captionEn) ||
+                other.captionEn == captionEn));
   }
 
   @JsonKey(includeFromJson: false, includeToJson: false)
@@ -18094,6 +18526,9 @@ class _$PostSummaryImpl implements _PostSummary {
     waitsOn,
     level,
     modified,
+    lang,
+    captionAr,
+    captionEn,
   ]);
 
   /// Create a copy of PostSummary
@@ -18141,6 +18576,9 @@ abstract class _PostSummary implements PostSummary {
     @JsonKey(name: 'waits_on') final String? waitsOn,
     @JsonKey(unknownEnumValue: NoteLevel.unknown) final NoteLevel? level,
     required final String modified,
+    @JsonKey(includeIfNull: false) final String? lang,
+    @JsonKey(name: 'caption_ar', includeIfNull: false) final String? captionAr,
+    @JsonKey(name: 'caption_en', includeIfNull: false) final String? captionEn,
   }) = _$PostSummaryImpl;
 
   factory _PostSummary.fromJson(Map<String, dynamic> json) =
@@ -18168,7 +18606,7 @@ abstract class _PostSummary implements PostSummary {
   @JsonKey(name: 'posting_mode', unknownEnumValue: PostingMode.unknown)
   PostingMode? get postingMode;
 
-  /// additive (one post, two platforms): "Instagram", "TikTok" ...; absent or empty from an older server
+  /// additive (switch fixes): "Instagram", "TikTok" ... the platforms this one post goes to
   @override
   List<String>? get platforms;
 
@@ -18225,6 +18663,21 @@ abstract class _PostSummary implements PostSummary {
   NoteLevel? get level;
   @override
   String get modified;
+
+  /// rc-lang: ar | en | both
+  @override
+  @JsonKey(includeIfNull: false)
+  String? get lang;
+
+  /// rc-lang
+  @override
+  @JsonKey(name: 'caption_ar', includeIfNull: false)
+  String? get captionAr;
+
+  /// rc-lang
+  @override
+  @JsonKey(name: 'caption_en', includeIfNull: false)
+  String? get captionEn;
 
   /// Create a copy of PostSummary
   /// with the given fields replaced by the non-null parameter values.
@@ -18470,7 +18923,7 @@ mixin _$SocialPost {
   @JsonKey(name: 'posting_mode', unknownEnumValue: PostingMode.unknown)
   PostingMode? get postingMode => throw _privateConstructorUsedError;
 
-  /// additive (one post, two platforms): "Instagram", "TikTok" ...; absent or empty from an older server
+  /// additive (switch fixes): "Instagram", "TikTok" ... the platforms this one post goes to
   List<String>? get platforms => throw _privateConstructorUsedError;
 
   /// additive: per platform, posted | by hand | failed | planned
@@ -18511,6 +18964,18 @@ mixin _$SocialPost {
   @JsonKey(unknownEnumValue: NoteLevel.unknown)
   NoteLevel? get level => throw _privateConstructorUsedError;
   String get modified => throw _privateConstructorUsedError;
+
+  /// rc-lang: ar | en | both
+  @JsonKey(includeIfNull: false)
+  String? get lang => throw _privateConstructorUsedError;
+
+  /// rc-lang
+  @JsonKey(name: 'caption_ar', includeIfNull: false)
+  String? get captionAr => throw _privateConstructorUsedError;
+
+  /// rc-lang
+  @JsonKey(name: 'caption_en', includeIfNull: false)
+  String? get captionEn => throw _privateConstructorUsedError;
   String? get caption => throw _privateConstructorUsedError;
   @JsonKey(name: 'post_how')
   String? get postHow => throw _privateConstructorUsedError;
@@ -18584,6 +19049,9 @@ abstract class $SocialPostCopyWith<$Res> {
     @JsonKey(name: 'waits_on') String? waitsOn,
     @JsonKey(unknownEnumValue: NoteLevel.unknown) NoteLevel? level,
     String modified,
+    @JsonKey(includeIfNull: false) String? lang,
+    @JsonKey(name: 'caption_ar', includeIfNull: false) String? captionAr,
+    @JsonKey(name: 'caption_en', includeIfNull: false) String? captionEn,
     String? caption,
     @JsonKey(name: 'post_how') String? postHow,
     @JsonKey(name: 'skip_reason') String? skipReason,
@@ -18648,6 +19116,9 @@ class _$SocialPostCopyWithImpl<$Res, $Val extends SocialPost>
     Object? waitsOn = freezed,
     Object? level = freezed,
     Object? modified = null,
+    Object? lang = freezed,
+    Object? captionAr = freezed,
+    Object? captionEn = freezed,
     Object? caption = freezed,
     Object? postHow = freezed,
     Object? skipReason = freezed,
@@ -18762,6 +19233,18 @@ class _$SocialPostCopyWithImpl<$Res, $Val extends SocialPost>
                 ? _value.modified
                 : modified // ignore: cast_nullable_to_non_nullable
                       as String,
+            lang: freezed == lang
+                ? _value.lang
+                : lang // ignore: cast_nullable_to_non_nullable
+                      as String?,
+            captionAr: freezed == captionAr
+                ? _value.captionAr
+                : captionAr // ignore: cast_nullable_to_non_nullable
+                      as String?,
+            captionEn: freezed == captionEn
+                ? _value.captionEn
+                : captionEn // ignore: cast_nullable_to_non_nullable
+                      as String?,
             caption: freezed == caption
                 ? _value.caption
                 : caption // ignore: cast_nullable_to_non_nullable
@@ -18936,6 +19419,9 @@ abstract class _$$SocialPostImplCopyWith<$Res>
     @JsonKey(name: 'waits_on') String? waitsOn,
     @JsonKey(unknownEnumValue: NoteLevel.unknown) NoteLevel? level,
     String modified,
+    @JsonKey(includeIfNull: false) String? lang,
+    @JsonKey(name: 'caption_ar', includeIfNull: false) String? captionAr,
+    @JsonKey(name: 'caption_en', includeIfNull: false) String? captionEn,
     String? caption,
     @JsonKey(name: 'post_how') String? postHow,
     @JsonKey(name: 'skip_reason') String? skipReason,
@@ -19004,6 +19490,9 @@ class __$$SocialPostImplCopyWithImpl<$Res>
     Object? waitsOn = freezed,
     Object? level = freezed,
     Object? modified = null,
+    Object? lang = freezed,
+    Object? captionAr = freezed,
+    Object? captionEn = freezed,
     Object? caption = freezed,
     Object? postHow = freezed,
     Object? skipReason = freezed,
@@ -19118,6 +19607,18 @@ class __$$SocialPostImplCopyWithImpl<$Res>
             ? _value.modified
             : modified // ignore: cast_nullable_to_non_nullable
                   as String,
+        lang: freezed == lang
+            ? _value.lang
+            : lang // ignore: cast_nullable_to_non_nullable
+                  as String?,
+        captionAr: freezed == captionAr
+            ? _value.captionAr
+            : captionAr // ignore: cast_nullable_to_non_nullable
+                  as String?,
+        captionEn: freezed == captionEn
+            ? _value.captionEn
+            : captionEn // ignore: cast_nullable_to_non_nullable
+                  as String?,
         caption: freezed == caption
             ? _value.caption
             : caption // ignore: cast_nullable_to_non_nullable
@@ -19216,6 +19717,9 @@ class _$SocialPostImpl implements _SocialPost {
     @JsonKey(name: 'waits_on') this.waitsOn,
     @JsonKey(unknownEnumValue: NoteLevel.unknown) this.level,
     required this.modified,
+    @JsonKey(includeIfNull: false) this.lang,
+    @JsonKey(name: 'caption_ar', includeIfNull: false) this.captionAr,
+    @JsonKey(name: 'caption_en', includeIfNull: false) this.captionEn,
     this.caption,
     @JsonKey(name: 'post_how') this.postHow,
     @JsonKey(name: 'skip_reason') this.skipReason,
@@ -19267,10 +19771,10 @@ class _$SocialPostImpl implements _SocialPost {
   @JsonKey(name: 'posting_mode', unknownEnumValue: PostingMode.unknown)
   final PostingMode? postingMode;
 
-  /// additive (one post, two platforms): "Instagram", "TikTok" ...; absent or empty from an older server
+  /// additive (switch fixes): "Instagram", "TikTok" ... the platforms this one post goes to
   final List<String>? _platforms;
 
-  /// additive (one post, two platforms): "Instagram", "TikTok" ...; absent or empty from an older server
+  /// additive (switch fixes): "Instagram", "TikTok" ... the platforms this one post goes to
   @override
   List<String>? get platforms {
     final value = _platforms;
@@ -19342,6 +19846,21 @@ class _$SocialPostImpl implements _SocialPost {
   final NoteLevel? level;
   @override
   final String modified;
+
+  /// rc-lang: ar | en | both
+  @override
+  @JsonKey(includeIfNull: false)
+  final String? lang;
+
+  /// rc-lang
+  @override
+  @JsonKey(name: 'caption_ar', includeIfNull: false)
+  final String? captionAr;
+
+  /// rc-lang
+  @override
+  @JsonKey(name: 'caption_en', includeIfNull: false)
+  final String? captionEn;
   @override
   final String? caption;
   @override
@@ -19423,7 +19942,7 @@ class _$SocialPostImpl implements _SocialPost {
 
   @override
   String toString() {
-    return 'SocialPost(id: $id, title: $title, piece: $piece, versionId: $versionId, channel: $channel, slotTime: $slotTime, status: $status, postingMode: $postingMode, platforms: $platforms, platformStatus: $platformStatus, postState: $postState, postReason: $postReason, postStage: $postStage, where: $where, assignee: $assignee, assigneeTeam: $assigneeTeam, thumb: $thumb, captionReady: $captionReady, moment: $moment, postedAt: $postedAt, permalink: $permalink, waitsOn: $waitsOn, level: $level, modified: $modified, caption: $caption, postHow: $postHow, skipReason: $skipReason, note: $note, momentOffsetDays: $momentOffsetDays, postedBy: $postedBy, postedHow: $postedHow, lastError: $lastError, files: $files, frames: $frames, version: $version, checks: $checks, captionProblems: $captionProblems, reads: $reads, actions: $actions)';
+    return 'SocialPost(id: $id, title: $title, piece: $piece, versionId: $versionId, channel: $channel, slotTime: $slotTime, status: $status, postingMode: $postingMode, platforms: $platforms, platformStatus: $platformStatus, postState: $postState, postReason: $postReason, postStage: $postStage, where: $where, assignee: $assignee, assigneeTeam: $assigneeTeam, thumb: $thumb, captionReady: $captionReady, moment: $moment, postedAt: $postedAt, permalink: $permalink, waitsOn: $waitsOn, level: $level, modified: $modified, lang: $lang, captionAr: $captionAr, captionEn: $captionEn, caption: $caption, postHow: $postHow, skipReason: $skipReason, note: $note, momentOffsetDays: $momentOffsetDays, postedBy: $postedBy, postedHow: $postedHow, lastError: $lastError, files: $files, frames: $frames, version: $version, checks: $checks, captionProblems: $captionProblems, reads: $reads, actions: $actions)';
   }
 
   @override
@@ -19473,6 +19992,11 @@ class _$SocialPostImpl implements _SocialPost {
             (identical(other.level, level) || other.level == level) &&
             (identical(other.modified, modified) ||
                 other.modified == modified) &&
+            (identical(other.lang, lang) || other.lang == lang) &&
+            (identical(other.captionAr, captionAr) ||
+                other.captionAr == captionAr) &&
+            (identical(other.captionEn, captionEn) ||
+                other.captionEn == captionEn) &&
             (identical(other.caption, caption) || other.caption == caption) &&
             (identical(other.postHow, postHow) || other.postHow == postHow) &&
             (identical(other.skipReason, skipReason) ||
@@ -19526,6 +20050,9 @@ class _$SocialPostImpl implements _SocialPost {
     waitsOn,
     level,
     modified,
+    lang,
+    captionAr,
+    captionEn,
     caption,
     postHow,
     skipReason,
@@ -19588,6 +20115,9 @@ abstract class _SocialPost implements SocialPost {
     @JsonKey(name: 'waits_on') final String? waitsOn,
     @JsonKey(unknownEnumValue: NoteLevel.unknown) final NoteLevel? level,
     required final String modified,
+    @JsonKey(includeIfNull: false) final String? lang,
+    @JsonKey(name: 'caption_ar', includeIfNull: false) final String? captionAr,
+    @JsonKey(name: 'caption_en', includeIfNull: false) final String? captionEn,
     final String? caption,
     @JsonKey(name: 'post_how') final String? postHow,
     @JsonKey(name: 'skip_reason') final String? skipReason,
@@ -19632,7 +20162,7 @@ abstract class _SocialPost implements SocialPost {
   @JsonKey(name: 'posting_mode', unknownEnumValue: PostingMode.unknown)
   PostingMode? get postingMode;
 
-  /// additive (one post, two platforms): "Instagram", "TikTok" ...; absent or empty from an older server
+  /// additive (switch fixes): "Instagram", "TikTok" ... the platforms this one post goes to
   @override
   List<String>? get platforms;
 
@@ -19689,6 +20219,21 @@ abstract class _SocialPost implements SocialPost {
   NoteLevel? get level;
   @override
   String get modified;
+
+  /// rc-lang: ar | en | both
+  @override
+  @JsonKey(includeIfNull: false)
+  String? get lang;
+
+  /// rc-lang
+  @override
+  @JsonKey(name: 'caption_ar', includeIfNull: false)
+  String? get captionAr;
+
+  /// rc-lang
+  @override
+  @JsonKey(name: 'caption_en', includeIfNull: false)
+  String? get captionEn;
   @override
   String? get caption;
   @override
@@ -47765,6 +48310,14 @@ mixin _$TodayView {
   @JsonKey(name: 'viewing_as')
   PersonRef? get viewingAs => throw _privateConstructorUsedError;
 
+  /// additive 1.14: the Library chip counts with no filter (zeros when a day other than today was asked)
+  @JsonKey(name: 'library_snapshot', includeIfNull: false)
+  LibraryCounts? get librarySnapshot => throw _privateConstructorUsedError;
+
+  /// additive 1.14: pieces per stage of the path (Idea .. Read), not archived, not Rejected; empty for another day
+  @JsonKey(name: 'pipeline_counts', includeIfNull: false)
+  Map<String, int>? get pipelineCounts => throw _privateConstructorUsedError;
+
   /// Serializes this TodayView to a JSON map.
   Map<String, dynamic> toJson() => throw _privateConstructorUsedError;
 
@@ -47787,10 +48340,15 @@ abstract class $TodayViewCopyWith<$Res> {
     InboxCounts counts,
     List<TodayBlock> blocks,
     @JsonKey(name: 'viewing_as') PersonRef? viewingAs,
+    @JsonKey(name: 'library_snapshot', includeIfNull: false)
+    LibraryCounts? librarySnapshot,
+    @JsonKey(name: 'pipeline_counts', includeIfNull: false)
+    Map<String, int>? pipelineCounts,
   });
 
   $InboxCountsCopyWith<$Res> get counts;
   $PersonRefCopyWith<$Res>? get viewingAs;
+  $LibraryCountsCopyWith<$Res>? get librarySnapshot;
 }
 
 /// @nodoc
@@ -47814,6 +48372,8 @@ class _$TodayViewCopyWithImpl<$Res, $Val extends TodayView>
     Object? counts = null,
     Object? blocks = null,
     Object? viewingAs = freezed,
+    Object? librarySnapshot = freezed,
+    Object? pipelineCounts = freezed,
   }) {
     return _then(
       _value.copyWith(
@@ -47841,6 +48401,14 @@ class _$TodayViewCopyWithImpl<$Res, $Val extends TodayView>
                 ? _value.viewingAs
                 : viewingAs // ignore: cast_nullable_to_non_nullable
                       as PersonRef?,
+            librarySnapshot: freezed == librarySnapshot
+                ? _value.librarySnapshot
+                : librarySnapshot // ignore: cast_nullable_to_non_nullable
+                      as LibraryCounts?,
+            pipelineCounts: freezed == pipelineCounts
+                ? _value.pipelineCounts
+                : pipelineCounts // ignore: cast_nullable_to_non_nullable
+                      as Map<String, int>?,
           )
           as $Val,
     );
@@ -47869,6 +48437,20 @@ class _$TodayViewCopyWithImpl<$Res, $Val extends TodayView>
       return _then(_value.copyWith(viewingAs: value) as $Val);
     });
   }
+
+  /// Create a copy of TodayView
+  /// with the given fields replaced by the non-null parameter values.
+  @override
+  @pragma('vm:prefer-inline')
+  $LibraryCountsCopyWith<$Res>? get librarySnapshot {
+    if (_value.librarySnapshot == null) {
+      return null;
+    }
+
+    return $LibraryCountsCopyWith<$Res>(_value.librarySnapshot!, (value) {
+      return _then(_value.copyWith(librarySnapshot: value) as $Val);
+    });
+  }
 }
 
 /// @nodoc
@@ -47887,12 +48469,18 @@ abstract class _$$TodayViewImplCopyWith<$Res>
     InboxCounts counts,
     List<TodayBlock> blocks,
     @JsonKey(name: 'viewing_as') PersonRef? viewingAs,
+    @JsonKey(name: 'library_snapshot', includeIfNull: false)
+    LibraryCounts? librarySnapshot,
+    @JsonKey(name: 'pipeline_counts', includeIfNull: false)
+    Map<String, int>? pipelineCounts,
   });
 
   @override
   $InboxCountsCopyWith<$Res> get counts;
   @override
   $PersonRefCopyWith<$Res>? get viewingAs;
+  @override
+  $LibraryCountsCopyWith<$Res>? get librarySnapshot;
 }
 
 /// @nodoc
@@ -47915,6 +48503,8 @@ class __$$TodayViewImplCopyWithImpl<$Res>
     Object? counts = null,
     Object? blocks = null,
     Object? viewingAs = freezed,
+    Object? librarySnapshot = freezed,
+    Object? pipelineCounts = freezed,
   }) {
     return _then(
       _$TodayViewImpl(
@@ -47942,6 +48532,14 @@ class __$$TodayViewImplCopyWithImpl<$Res>
             ? _value.viewingAs
             : viewingAs // ignore: cast_nullable_to_non_nullable
                   as PersonRef?,
+        librarySnapshot: freezed == librarySnapshot
+            ? _value.librarySnapshot
+            : librarySnapshot // ignore: cast_nullable_to_non_nullable
+                  as LibraryCounts?,
+        pipelineCounts: freezed == pipelineCounts
+            ? _value._pipelineCounts
+            : pipelineCounts // ignore: cast_nullable_to_non_nullable
+                  as Map<String, int>?,
       ),
     );
   }
@@ -47958,7 +48556,12 @@ class _$TodayViewImpl implements _TodayView {
     required this.counts,
     required final List<TodayBlock> blocks,
     @JsonKey(name: 'viewing_as') this.viewingAs,
-  }) : _blocks = blocks;
+    @JsonKey(name: 'library_snapshot', includeIfNull: false)
+    this.librarySnapshot,
+    @JsonKey(name: 'pipeline_counts', includeIfNull: false)
+    final Map<String, int>? pipelineCounts,
+  }) : _blocks = blocks,
+       _pipelineCounts = pipelineCounts;
 
   factory _$TodayViewImpl.fromJson(Map<String, dynamic> json) =>
       _$$TodayViewImplFromJson(json);
@@ -47990,9 +48593,28 @@ class _$TodayViewImpl implements _TodayView {
   @JsonKey(name: 'viewing_as')
   final PersonRef? viewingAs;
 
+  /// additive 1.14: the Library chip counts with no filter (zeros when a day other than today was asked)
+  @override
+  @JsonKey(name: 'library_snapshot', includeIfNull: false)
+  final LibraryCounts? librarySnapshot;
+
+  /// additive 1.14: pieces per stage of the path (Idea .. Read), not archived, not Rejected; empty for another day
+  final Map<String, int>? _pipelineCounts;
+
+  /// additive 1.14: pieces per stage of the path (Idea .. Read), not archived, not Rejected; empty for another day
+  @override
+  @JsonKey(name: 'pipeline_counts', includeIfNull: false)
+  Map<String, int>? get pipelineCounts {
+    final value = _pipelineCounts;
+    if (value == null) return null;
+    if (_pipelineCounts is EqualUnmodifiableMapView) return _pipelineCounts;
+    // ignore: implicit_dynamic_type
+    return EqualUnmodifiableMapView(value);
+  }
+
   @override
   String toString() {
-    return 'TodayView(date: $date, role: $role, generatedAt: $generatedAt, counts: $counts, blocks: $blocks, viewingAs: $viewingAs)';
+    return 'TodayView(date: $date, role: $role, generatedAt: $generatedAt, counts: $counts, blocks: $blocks, viewingAs: $viewingAs, librarySnapshot: $librarySnapshot, pipelineCounts: $pipelineCounts)';
   }
 
   @override
@@ -48007,7 +48629,13 @@ class _$TodayViewImpl implements _TodayView {
             (identical(other.counts, counts) || other.counts == counts) &&
             const DeepCollectionEquality().equals(other._blocks, _blocks) &&
             (identical(other.viewingAs, viewingAs) ||
-                other.viewingAs == viewingAs));
+                other.viewingAs == viewingAs) &&
+            (identical(other.librarySnapshot, librarySnapshot) ||
+                other.librarySnapshot == librarySnapshot) &&
+            const DeepCollectionEquality().equals(
+              other._pipelineCounts,
+              _pipelineCounts,
+            ));
   }
 
   @JsonKey(includeFromJson: false, includeToJson: false)
@@ -48020,6 +48648,8 @@ class _$TodayViewImpl implements _TodayView {
     counts,
     const DeepCollectionEquality().hash(_blocks),
     viewingAs,
+    librarySnapshot,
+    const DeepCollectionEquality().hash(_pipelineCounts),
   );
 
   /// Create a copy of TodayView
@@ -48045,6 +48675,10 @@ abstract class _TodayView implements TodayView {
     required final InboxCounts counts,
     required final List<TodayBlock> blocks,
     @JsonKey(name: 'viewing_as') final PersonRef? viewingAs,
+    @JsonKey(name: 'library_snapshot', includeIfNull: false)
+    final LibraryCounts? librarySnapshot,
+    @JsonKey(name: 'pipeline_counts', includeIfNull: false)
+    final Map<String, int>? pipelineCounts,
   }) = _$TodayViewImpl;
 
   factory _TodayView.fromJson(Map<String, dynamic> json) =
@@ -48069,6 +48703,16 @@ abstract class _TodayView implements TodayView {
   @override
   @JsonKey(name: 'viewing_as')
   PersonRef? get viewingAs;
+
+  /// additive 1.14: the Library chip counts with no filter (zeros when a day other than today was asked)
+  @override
+  @JsonKey(name: 'library_snapshot', includeIfNull: false)
+  LibraryCounts? get librarySnapshot;
+
+  /// additive 1.14: pieces per stage of the path (Idea .. Read), not archived, not Rejected; empty for another day
+  @override
+  @JsonKey(name: 'pipeline_counts', includeIfNull: false)
+  Map<String, int>? get pipelineCounts;
 
   /// Create a copy of TodayView
   /// with the given fields replaced by the non-null parameter values.
@@ -53460,6 +54104,3136 @@ abstract class _PushExample implements PushExample {
   @override
   @JsonKey(includeFromJson: false, includeToJson: false)
   _$$PushExampleImplCopyWith<_$PushExampleImpl> get copyWith =>
+      throw _privateConstructorUsedError;
+}
+
+LibraryCounts _$LibraryCountsFromJson(Map<String, dynamic> json) {
+  return _LibraryCounts.fromJson(json);
+}
+
+/// @nodoc
+mixin _$LibraryCounts {
+  int get all => throw _privateConstructorUsedError;
+  int get posted => throw _privateConstructorUsedError;
+  int get scheduled => throw _privateConstructorUsedError;
+  @JsonKey(name: 'in_ads')
+  int get inAds => throw _privateConstructorUsedError;
+  @JsonKey(name: 'ran_before')
+  int get ranBefore => throw _privateConstructorUsedError;
+  int get ready => throw _privateConstructorUsedError;
+  @JsonKey(name: 'not_used')
+  int get notUsed => throw _privateConstructorUsedError;
+
+  /// Serializes this LibraryCounts to a JSON map.
+  Map<String, dynamic> toJson() => throw _privateConstructorUsedError;
+
+  /// Create a copy of LibraryCounts
+  /// with the given fields replaced by the non-null parameter values.
+  @JsonKey(includeFromJson: false, includeToJson: false)
+  $LibraryCountsCopyWith<LibraryCounts> get copyWith =>
+      throw _privateConstructorUsedError;
+}
+
+/// @nodoc
+abstract class $LibraryCountsCopyWith<$Res> {
+  factory $LibraryCountsCopyWith(
+    LibraryCounts value,
+    $Res Function(LibraryCounts) then,
+  ) = _$LibraryCountsCopyWithImpl<$Res, LibraryCounts>;
+  @useResult
+  $Res call({
+    int all,
+    int posted,
+    int scheduled,
+    @JsonKey(name: 'in_ads') int inAds,
+    @JsonKey(name: 'ran_before') int ranBefore,
+    int ready,
+    @JsonKey(name: 'not_used') int notUsed,
+  });
+}
+
+/// @nodoc
+class _$LibraryCountsCopyWithImpl<$Res, $Val extends LibraryCounts>
+    implements $LibraryCountsCopyWith<$Res> {
+  _$LibraryCountsCopyWithImpl(this._value, this._then);
+
+  // ignore: unused_field
+  final $Val _value;
+  // ignore: unused_field
+  final $Res Function($Val) _then;
+
+  /// Create a copy of LibraryCounts
+  /// with the given fields replaced by the non-null parameter values.
+  @pragma('vm:prefer-inline')
+  @override
+  $Res call({
+    Object? all = null,
+    Object? posted = null,
+    Object? scheduled = null,
+    Object? inAds = null,
+    Object? ranBefore = null,
+    Object? ready = null,
+    Object? notUsed = null,
+  }) {
+    return _then(
+      _value.copyWith(
+            all: null == all
+                ? _value.all
+                : all // ignore: cast_nullable_to_non_nullable
+                      as int,
+            posted: null == posted
+                ? _value.posted
+                : posted // ignore: cast_nullable_to_non_nullable
+                      as int,
+            scheduled: null == scheduled
+                ? _value.scheduled
+                : scheduled // ignore: cast_nullable_to_non_nullable
+                      as int,
+            inAds: null == inAds
+                ? _value.inAds
+                : inAds // ignore: cast_nullable_to_non_nullable
+                      as int,
+            ranBefore: null == ranBefore
+                ? _value.ranBefore
+                : ranBefore // ignore: cast_nullable_to_non_nullable
+                      as int,
+            ready: null == ready
+                ? _value.ready
+                : ready // ignore: cast_nullable_to_non_nullable
+                      as int,
+            notUsed: null == notUsed
+                ? _value.notUsed
+                : notUsed // ignore: cast_nullable_to_non_nullable
+                      as int,
+          )
+          as $Val,
+    );
+  }
+}
+
+/// @nodoc
+abstract class _$$LibraryCountsImplCopyWith<$Res>
+    implements $LibraryCountsCopyWith<$Res> {
+  factory _$$LibraryCountsImplCopyWith(
+    _$LibraryCountsImpl value,
+    $Res Function(_$LibraryCountsImpl) then,
+  ) = __$$LibraryCountsImplCopyWithImpl<$Res>;
+  @override
+  @useResult
+  $Res call({
+    int all,
+    int posted,
+    int scheduled,
+    @JsonKey(name: 'in_ads') int inAds,
+    @JsonKey(name: 'ran_before') int ranBefore,
+    int ready,
+    @JsonKey(name: 'not_used') int notUsed,
+  });
+}
+
+/// @nodoc
+class __$$LibraryCountsImplCopyWithImpl<$Res>
+    extends _$LibraryCountsCopyWithImpl<$Res, _$LibraryCountsImpl>
+    implements _$$LibraryCountsImplCopyWith<$Res> {
+  __$$LibraryCountsImplCopyWithImpl(
+    _$LibraryCountsImpl _value,
+    $Res Function(_$LibraryCountsImpl) _then,
+  ) : super(_value, _then);
+
+  /// Create a copy of LibraryCounts
+  /// with the given fields replaced by the non-null parameter values.
+  @pragma('vm:prefer-inline')
+  @override
+  $Res call({
+    Object? all = null,
+    Object? posted = null,
+    Object? scheduled = null,
+    Object? inAds = null,
+    Object? ranBefore = null,
+    Object? ready = null,
+    Object? notUsed = null,
+  }) {
+    return _then(
+      _$LibraryCountsImpl(
+        all: null == all
+            ? _value.all
+            : all // ignore: cast_nullable_to_non_nullable
+                  as int,
+        posted: null == posted
+            ? _value.posted
+            : posted // ignore: cast_nullable_to_non_nullable
+                  as int,
+        scheduled: null == scheduled
+            ? _value.scheduled
+            : scheduled // ignore: cast_nullable_to_non_nullable
+                  as int,
+        inAds: null == inAds
+            ? _value.inAds
+            : inAds // ignore: cast_nullable_to_non_nullable
+                  as int,
+        ranBefore: null == ranBefore
+            ? _value.ranBefore
+            : ranBefore // ignore: cast_nullable_to_non_nullable
+                  as int,
+        ready: null == ready
+            ? _value.ready
+            : ready // ignore: cast_nullable_to_non_nullable
+                  as int,
+        notUsed: null == notUsed
+            ? _value.notUsed
+            : notUsed // ignore: cast_nullable_to_non_nullable
+                  as int,
+      ),
+    );
+  }
+}
+
+/// @nodoc
+
+@JsonSerializable(explicitToJson: true)
+class _$LibraryCountsImpl implements _LibraryCounts {
+  const _$LibraryCountsImpl({
+    required this.all,
+    required this.posted,
+    required this.scheduled,
+    @JsonKey(name: 'in_ads') required this.inAds,
+    @JsonKey(name: 'ran_before') required this.ranBefore,
+    required this.ready,
+    @JsonKey(name: 'not_used') required this.notUsed,
+  });
+
+  factory _$LibraryCountsImpl.fromJson(Map<String, dynamic> json) =>
+      _$$LibraryCountsImplFromJson(json);
+
+  @override
+  final int all;
+  @override
+  final int posted;
+  @override
+  final int scheduled;
+  @override
+  @JsonKey(name: 'in_ads')
+  final int inAds;
+  @override
+  @JsonKey(name: 'ran_before')
+  final int ranBefore;
+  @override
+  final int ready;
+  @override
+  @JsonKey(name: 'not_used')
+  final int notUsed;
+
+  @override
+  String toString() {
+    return 'LibraryCounts(all: $all, posted: $posted, scheduled: $scheduled, inAds: $inAds, ranBefore: $ranBefore, ready: $ready, notUsed: $notUsed)';
+  }
+
+  @override
+  bool operator ==(Object other) {
+    return identical(this, other) ||
+        (other.runtimeType == runtimeType &&
+            other is _$LibraryCountsImpl &&
+            (identical(other.all, all) || other.all == all) &&
+            (identical(other.posted, posted) || other.posted == posted) &&
+            (identical(other.scheduled, scheduled) ||
+                other.scheduled == scheduled) &&
+            (identical(other.inAds, inAds) || other.inAds == inAds) &&
+            (identical(other.ranBefore, ranBefore) ||
+                other.ranBefore == ranBefore) &&
+            (identical(other.ready, ready) || other.ready == ready) &&
+            (identical(other.notUsed, notUsed) || other.notUsed == notUsed));
+  }
+
+  @JsonKey(includeFromJson: false, includeToJson: false)
+  @override
+  int get hashCode => Object.hash(
+    runtimeType,
+    all,
+    posted,
+    scheduled,
+    inAds,
+    ranBefore,
+    ready,
+    notUsed,
+  );
+
+  /// Create a copy of LibraryCounts
+  /// with the given fields replaced by the non-null parameter values.
+  @JsonKey(includeFromJson: false, includeToJson: false)
+  @override
+  @pragma('vm:prefer-inline')
+  _$$LibraryCountsImplCopyWith<_$LibraryCountsImpl> get copyWith =>
+      __$$LibraryCountsImplCopyWithImpl<_$LibraryCountsImpl>(this, _$identity);
+
+  @override
+  Map<String, dynamic> toJson() {
+    return _$$LibraryCountsImplToJson(this);
+  }
+}
+
+abstract class _LibraryCounts implements LibraryCounts {
+  const factory _LibraryCounts({
+    required final int all,
+    required final int posted,
+    required final int scheduled,
+    @JsonKey(name: 'in_ads') required final int inAds,
+    @JsonKey(name: 'ran_before') required final int ranBefore,
+    required final int ready,
+    @JsonKey(name: 'not_used') required final int notUsed,
+  }) = _$LibraryCountsImpl;
+
+  factory _LibraryCounts.fromJson(Map<String, dynamic> json) =
+      _$LibraryCountsImpl.fromJson;
+
+  @override
+  int get all;
+  @override
+  int get posted;
+  @override
+  int get scheduled;
+  @override
+  @JsonKey(name: 'in_ads')
+  int get inAds;
+  @override
+  @JsonKey(name: 'ran_before')
+  int get ranBefore;
+  @override
+  int get ready;
+  @override
+  @JsonKey(name: 'not_used')
+  int get notUsed;
+
+  /// Create a copy of LibraryCounts
+  /// with the given fields replaced by the non-null parameter values.
+  @override
+  @JsonKey(includeFromJson: false, includeToJson: false)
+  _$$LibraryCountsImplCopyWith<_$LibraryCountsImpl> get copyWith =>
+      throw _privateConstructorUsedError;
+}
+
+UsageFlags _$UsageFlagsFromJson(Map<String, dynamic> json) {
+  return _UsageFlags.fromJson(json);
+}
+
+/// @nodoc
+mixin _$UsageFlags {
+  /// a post of the piece has status Published
+  bool get posted => throw _privateConstructorUsedError;
+
+  /// a post is Scheduled or Publishing (a Draft or Checked post does not count)
+  bool get scheduled => throw _privateConstructorUsedError;
+
+  /// a linked Social Ad spent in the last 7 days (the in_ads group of pieces.paid_view)
+  @JsonKey(name: 'in_ads')
+  bool get inAds => throw _privateConstructorUsedError;
+
+  /// a linked ad spent since 1 Nov and none in the last 7 days
+  @JsonKey(name: 'ran_before')
+  bool get ranBefore => throw _privateConstructorUsedError;
+
+  /// stage Approved, use set and not Stories only, and not posted, scheduled or in_ads
+  bool get ready => throw _privateConstructorUsedError;
+
+  /// ready, no ad ever spent, approved more than library_not_used_days (14) days ago
+  @JsonKey(name: 'not_used')
+  bool get notUsed => throw _privateConstructorUsedError;
+
+  /// Serializes this UsageFlags to a JSON map.
+  Map<String, dynamic> toJson() => throw _privateConstructorUsedError;
+
+  /// Create a copy of UsageFlags
+  /// with the given fields replaced by the non-null parameter values.
+  @JsonKey(includeFromJson: false, includeToJson: false)
+  $UsageFlagsCopyWith<UsageFlags> get copyWith =>
+      throw _privateConstructorUsedError;
+}
+
+/// @nodoc
+abstract class $UsageFlagsCopyWith<$Res> {
+  factory $UsageFlagsCopyWith(
+    UsageFlags value,
+    $Res Function(UsageFlags) then,
+  ) = _$UsageFlagsCopyWithImpl<$Res, UsageFlags>;
+  @useResult
+  $Res call({
+    bool posted,
+    bool scheduled,
+    @JsonKey(name: 'in_ads') bool inAds,
+    @JsonKey(name: 'ran_before') bool ranBefore,
+    bool ready,
+    @JsonKey(name: 'not_used') bool notUsed,
+  });
+}
+
+/// @nodoc
+class _$UsageFlagsCopyWithImpl<$Res, $Val extends UsageFlags>
+    implements $UsageFlagsCopyWith<$Res> {
+  _$UsageFlagsCopyWithImpl(this._value, this._then);
+
+  // ignore: unused_field
+  final $Val _value;
+  // ignore: unused_field
+  final $Res Function($Val) _then;
+
+  /// Create a copy of UsageFlags
+  /// with the given fields replaced by the non-null parameter values.
+  @pragma('vm:prefer-inline')
+  @override
+  $Res call({
+    Object? posted = null,
+    Object? scheduled = null,
+    Object? inAds = null,
+    Object? ranBefore = null,
+    Object? ready = null,
+    Object? notUsed = null,
+  }) {
+    return _then(
+      _value.copyWith(
+            posted: null == posted
+                ? _value.posted
+                : posted // ignore: cast_nullable_to_non_nullable
+                      as bool,
+            scheduled: null == scheduled
+                ? _value.scheduled
+                : scheduled // ignore: cast_nullable_to_non_nullable
+                      as bool,
+            inAds: null == inAds
+                ? _value.inAds
+                : inAds // ignore: cast_nullable_to_non_nullable
+                      as bool,
+            ranBefore: null == ranBefore
+                ? _value.ranBefore
+                : ranBefore // ignore: cast_nullable_to_non_nullable
+                      as bool,
+            ready: null == ready
+                ? _value.ready
+                : ready // ignore: cast_nullable_to_non_nullable
+                      as bool,
+            notUsed: null == notUsed
+                ? _value.notUsed
+                : notUsed // ignore: cast_nullable_to_non_nullable
+                      as bool,
+          )
+          as $Val,
+    );
+  }
+}
+
+/// @nodoc
+abstract class _$$UsageFlagsImplCopyWith<$Res>
+    implements $UsageFlagsCopyWith<$Res> {
+  factory _$$UsageFlagsImplCopyWith(
+    _$UsageFlagsImpl value,
+    $Res Function(_$UsageFlagsImpl) then,
+  ) = __$$UsageFlagsImplCopyWithImpl<$Res>;
+  @override
+  @useResult
+  $Res call({
+    bool posted,
+    bool scheduled,
+    @JsonKey(name: 'in_ads') bool inAds,
+    @JsonKey(name: 'ran_before') bool ranBefore,
+    bool ready,
+    @JsonKey(name: 'not_used') bool notUsed,
+  });
+}
+
+/// @nodoc
+class __$$UsageFlagsImplCopyWithImpl<$Res>
+    extends _$UsageFlagsCopyWithImpl<$Res, _$UsageFlagsImpl>
+    implements _$$UsageFlagsImplCopyWith<$Res> {
+  __$$UsageFlagsImplCopyWithImpl(
+    _$UsageFlagsImpl _value,
+    $Res Function(_$UsageFlagsImpl) _then,
+  ) : super(_value, _then);
+
+  /// Create a copy of UsageFlags
+  /// with the given fields replaced by the non-null parameter values.
+  @pragma('vm:prefer-inline')
+  @override
+  $Res call({
+    Object? posted = null,
+    Object? scheduled = null,
+    Object? inAds = null,
+    Object? ranBefore = null,
+    Object? ready = null,
+    Object? notUsed = null,
+  }) {
+    return _then(
+      _$UsageFlagsImpl(
+        posted: null == posted
+            ? _value.posted
+            : posted // ignore: cast_nullable_to_non_nullable
+                  as bool,
+        scheduled: null == scheduled
+            ? _value.scheduled
+            : scheduled // ignore: cast_nullable_to_non_nullable
+                  as bool,
+        inAds: null == inAds
+            ? _value.inAds
+            : inAds // ignore: cast_nullable_to_non_nullable
+                  as bool,
+        ranBefore: null == ranBefore
+            ? _value.ranBefore
+            : ranBefore // ignore: cast_nullable_to_non_nullable
+                  as bool,
+        ready: null == ready
+            ? _value.ready
+            : ready // ignore: cast_nullable_to_non_nullable
+                  as bool,
+        notUsed: null == notUsed
+            ? _value.notUsed
+            : notUsed // ignore: cast_nullable_to_non_nullable
+                  as bool,
+      ),
+    );
+  }
+}
+
+/// @nodoc
+
+@JsonSerializable(explicitToJson: true)
+class _$UsageFlagsImpl implements _UsageFlags {
+  const _$UsageFlagsImpl({
+    required this.posted,
+    required this.scheduled,
+    @JsonKey(name: 'in_ads') required this.inAds,
+    @JsonKey(name: 'ran_before') required this.ranBefore,
+    required this.ready,
+    @JsonKey(name: 'not_used') required this.notUsed,
+  });
+
+  factory _$UsageFlagsImpl.fromJson(Map<String, dynamic> json) =>
+      _$$UsageFlagsImplFromJson(json);
+
+  /// a post of the piece has status Published
+  @override
+  final bool posted;
+
+  /// a post is Scheduled or Publishing (a Draft or Checked post does not count)
+  @override
+  final bool scheduled;
+
+  /// a linked Social Ad spent in the last 7 days (the in_ads group of pieces.paid_view)
+  @override
+  @JsonKey(name: 'in_ads')
+  final bool inAds;
+
+  /// a linked ad spent since 1 Nov and none in the last 7 days
+  @override
+  @JsonKey(name: 'ran_before')
+  final bool ranBefore;
+
+  /// stage Approved, use set and not Stories only, and not posted, scheduled or in_ads
+  @override
+  final bool ready;
+
+  /// ready, no ad ever spent, approved more than library_not_used_days (14) days ago
+  @override
+  @JsonKey(name: 'not_used')
+  final bool notUsed;
+
+  @override
+  String toString() {
+    return 'UsageFlags(posted: $posted, scheduled: $scheduled, inAds: $inAds, ranBefore: $ranBefore, ready: $ready, notUsed: $notUsed)';
+  }
+
+  @override
+  bool operator ==(Object other) {
+    return identical(this, other) ||
+        (other.runtimeType == runtimeType &&
+            other is _$UsageFlagsImpl &&
+            (identical(other.posted, posted) || other.posted == posted) &&
+            (identical(other.scheduled, scheduled) ||
+                other.scheduled == scheduled) &&
+            (identical(other.inAds, inAds) || other.inAds == inAds) &&
+            (identical(other.ranBefore, ranBefore) ||
+                other.ranBefore == ranBefore) &&
+            (identical(other.ready, ready) || other.ready == ready) &&
+            (identical(other.notUsed, notUsed) || other.notUsed == notUsed));
+  }
+
+  @JsonKey(includeFromJson: false, includeToJson: false)
+  @override
+  int get hashCode => Object.hash(
+    runtimeType,
+    posted,
+    scheduled,
+    inAds,
+    ranBefore,
+    ready,
+    notUsed,
+  );
+
+  /// Create a copy of UsageFlags
+  /// with the given fields replaced by the non-null parameter values.
+  @JsonKey(includeFromJson: false, includeToJson: false)
+  @override
+  @pragma('vm:prefer-inline')
+  _$$UsageFlagsImplCopyWith<_$UsageFlagsImpl> get copyWith =>
+      __$$UsageFlagsImplCopyWithImpl<_$UsageFlagsImpl>(this, _$identity);
+
+  @override
+  Map<String, dynamic> toJson() {
+    return _$$UsageFlagsImplToJson(this);
+  }
+}
+
+abstract class _UsageFlags implements UsageFlags {
+  const factory _UsageFlags({
+    required final bool posted,
+    required final bool scheduled,
+    @JsonKey(name: 'in_ads') required final bool inAds,
+    @JsonKey(name: 'ran_before') required final bool ranBefore,
+    required final bool ready,
+    @JsonKey(name: 'not_used') required final bool notUsed,
+  }) = _$UsageFlagsImpl;
+
+  factory _UsageFlags.fromJson(Map<String, dynamic> json) =
+      _$UsageFlagsImpl.fromJson;
+
+  /// a post of the piece has status Published
+  @override
+  bool get posted;
+
+  /// a post is Scheduled or Publishing (a Draft or Checked post does not count)
+  @override
+  bool get scheduled;
+
+  /// a linked Social Ad spent in the last 7 days (the in_ads group of pieces.paid_view)
+  @override
+  @JsonKey(name: 'in_ads')
+  bool get inAds;
+
+  /// a linked ad spent since 1 Nov and none in the last 7 days
+  @override
+  @JsonKey(name: 'ran_before')
+  bool get ranBefore;
+
+  /// stage Approved, use set and not Stories only, and not posted, scheduled or in_ads
+  @override
+  bool get ready;
+
+  /// ready, no ad ever spent, approved more than library_not_used_days (14) days ago
+  @override
+  @JsonKey(name: 'not_used')
+  bool get notUsed;
+
+  /// Create a copy of UsageFlags
+  /// with the given fields replaced by the non-null parameter values.
+  @override
+  @JsonKey(includeFromJson: false, includeToJson: false)
+  _$$UsageFlagsImplCopyWith<_$UsageFlagsImpl> get copyWith =>
+      throw _privateConstructorUsedError;
+}
+
+LibraryRow _$LibraryRowFromJson(Map<String, dynamic> json) {
+  return _LibraryRow.fromJson(json);
+}
+
+/// @nodoc
+mixin _$LibraryRow {
+  PieceSummary get piece => throw _privateConstructorUsedError;
+  @JsonKey(name: 'usage_flags')
+  UsageFlags get usageFlags => throw _privateConstructorUsedError;
+
+  /// the day it was approved, while ready or not_used; else null
+  @JsonKey(name: 'unused_since')
+  String? get unusedSince => throw _privateConstructorUsedError;
+
+  /// when the newest Published post went out
+  @JsonKey(name: 'posted_at')
+  String? get postedAt => throw _privateConstructorUsedError;
+
+  /// Serializes this LibraryRow to a JSON map.
+  Map<String, dynamic> toJson() => throw _privateConstructorUsedError;
+
+  /// Create a copy of LibraryRow
+  /// with the given fields replaced by the non-null parameter values.
+  @JsonKey(includeFromJson: false, includeToJson: false)
+  $LibraryRowCopyWith<LibraryRow> get copyWith =>
+      throw _privateConstructorUsedError;
+}
+
+/// @nodoc
+abstract class $LibraryRowCopyWith<$Res> {
+  factory $LibraryRowCopyWith(
+    LibraryRow value,
+    $Res Function(LibraryRow) then,
+  ) = _$LibraryRowCopyWithImpl<$Res, LibraryRow>;
+  @useResult
+  $Res call({
+    PieceSummary piece,
+    @JsonKey(name: 'usage_flags') UsageFlags usageFlags,
+    @JsonKey(name: 'unused_since') String? unusedSince,
+    @JsonKey(name: 'posted_at') String? postedAt,
+  });
+
+  $PieceSummaryCopyWith<$Res> get piece;
+  $UsageFlagsCopyWith<$Res> get usageFlags;
+}
+
+/// @nodoc
+class _$LibraryRowCopyWithImpl<$Res, $Val extends LibraryRow>
+    implements $LibraryRowCopyWith<$Res> {
+  _$LibraryRowCopyWithImpl(this._value, this._then);
+
+  // ignore: unused_field
+  final $Val _value;
+  // ignore: unused_field
+  final $Res Function($Val) _then;
+
+  /// Create a copy of LibraryRow
+  /// with the given fields replaced by the non-null parameter values.
+  @pragma('vm:prefer-inline')
+  @override
+  $Res call({
+    Object? piece = null,
+    Object? usageFlags = null,
+    Object? unusedSince = freezed,
+    Object? postedAt = freezed,
+  }) {
+    return _then(
+      _value.copyWith(
+            piece: null == piece
+                ? _value.piece
+                : piece // ignore: cast_nullable_to_non_nullable
+                      as PieceSummary,
+            usageFlags: null == usageFlags
+                ? _value.usageFlags
+                : usageFlags // ignore: cast_nullable_to_non_nullable
+                      as UsageFlags,
+            unusedSince: freezed == unusedSince
+                ? _value.unusedSince
+                : unusedSince // ignore: cast_nullable_to_non_nullable
+                      as String?,
+            postedAt: freezed == postedAt
+                ? _value.postedAt
+                : postedAt // ignore: cast_nullable_to_non_nullable
+                      as String?,
+          )
+          as $Val,
+    );
+  }
+
+  /// Create a copy of LibraryRow
+  /// with the given fields replaced by the non-null parameter values.
+  @override
+  @pragma('vm:prefer-inline')
+  $PieceSummaryCopyWith<$Res> get piece {
+    return $PieceSummaryCopyWith<$Res>(_value.piece, (value) {
+      return _then(_value.copyWith(piece: value) as $Val);
+    });
+  }
+
+  /// Create a copy of LibraryRow
+  /// with the given fields replaced by the non-null parameter values.
+  @override
+  @pragma('vm:prefer-inline')
+  $UsageFlagsCopyWith<$Res> get usageFlags {
+    return $UsageFlagsCopyWith<$Res>(_value.usageFlags, (value) {
+      return _then(_value.copyWith(usageFlags: value) as $Val);
+    });
+  }
+}
+
+/// @nodoc
+abstract class _$$LibraryRowImplCopyWith<$Res>
+    implements $LibraryRowCopyWith<$Res> {
+  factory _$$LibraryRowImplCopyWith(
+    _$LibraryRowImpl value,
+    $Res Function(_$LibraryRowImpl) then,
+  ) = __$$LibraryRowImplCopyWithImpl<$Res>;
+  @override
+  @useResult
+  $Res call({
+    PieceSummary piece,
+    @JsonKey(name: 'usage_flags') UsageFlags usageFlags,
+    @JsonKey(name: 'unused_since') String? unusedSince,
+    @JsonKey(name: 'posted_at') String? postedAt,
+  });
+
+  @override
+  $PieceSummaryCopyWith<$Res> get piece;
+  @override
+  $UsageFlagsCopyWith<$Res> get usageFlags;
+}
+
+/// @nodoc
+class __$$LibraryRowImplCopyWithImpl<$Res>
+    extends _$LibraryRowCopyWithImpl<$Res, _$LibraryRowImpl>
+    implements _$$LibraryRowImplCopyWith<$Res> {
+  __$$LibraryRowImplCopyWithImpl(
+    _$LibraryRowImpl _value,
+    $Res Function(_$LibraryRowImpl) _then,
+  ) : super(_value, _then);
+
+  /// Create a copy of LibraryRow
+  /// with the given fields replaced by the non-null parameter values.
+  @pragma('vm:prefer-inline')
+  @override
+  $Res call({
+    Object? piece = null,
+    Object? usageFlags = null,
+    Object? unusedSince = freezed,
+    Object? postedAt = freezed,
+  }) {
+    return _then(
+      _$LibraryRowImpl(
+        piece: null == piece
+            ? _value.piece
+            : piece // ignore: cast_nullable_to_non_nullable
+                  as PieceSummary,
+        usageFlags: null == usageFlags
+            ? _value.usageFlags
+            : usageFlags // ignore: cast_nullable_to_non_nullable
+                  as UsageFlags,
+        unusedSince: freezed == unusedSince
+            ? _value.unusedSince
+            : unusedSince // ignore: cast_nullable_to_non_nullable
+                  as String?,
+        postedAt: freezed == postedAt
+            ? _value.postedAt
+            : postedAt // ignore: cast_nullable_to_non_nullable
+                  as String?,
+      ),
+    );
+  }
+}
+
+/// @nodoc
+
+@JsonSerializable(explicitToJson: true)
+class _$LibraryRowImpl implements _LibraryRow {
+  const _$LibraryRowImpl({
+    required this.piece,
+    @JsonKey(name: 'usage_flags') required this.usageFlags,
+    @JsonKey(name: 'unused_since') this.unusedSince,
+    @JsonKey(name: 'posted_at') this.postedAt,
+  });
+
+  factory _$LibraryRowImpl.fromJson(Map<String, dynamic> json) =>
+      _$$LibraryRowImplFromJson(json);
+
+  @override
+  final PieceSummary piece;
+  @override
+  @JsonKey(name: 'usage_flags')
+  final UsageFlags usageFlags;
+
+  /// the day it was approved, while ready or not_used; else null
+  @override
+  @JsonKey(name: 'unused_since')
+  final String? unusedSince;
+
+  /// when the newest Published post went out
+  @override
+  @JsonKey(name: 'posted_at')
+  final String? postedAt;
+
+  @override
+  String toString() {
+    return 'LibraryRow(piece: $piece, usageFlags: $usageFlags, unusedSince: $unusedSince, postedAt: $postedAt)';
+  }
+
+  @override
+  bool operator ==(Object other) {
+    return identical(this, other) ||
+        (other.runtimeType == runtimeType &&
+            other is _$LibraryRowImpl &&
+            (identical(other.piece, piece) || other.piece == piece) &&
+            (identical(other.usageFlags, usageFlags) ||
+                other.usageFlags == usageFlags) &&
+            (identical(other.unusedSince, unusedSince) ||
+                other.unusedSince == unusedSince) &&
+            (identical(other.postedAt, postedAt) ||
+                other.postedAt == postedAt));
+  }
+
+  @JsonKey(includeFromJson: false, includeToJson: false)
+  @override
+  int get hashCode =>
+      Object.hash(runtimeType, piece, usageFlags, unusedSince, postedAt);
+
+  /// Create a copy of LibraryRow
+  /// with the given fields replaced by the non-null parameter values.
+  @JsonKey(includeFromJson: false, includeToJson: false)
+  @override
+  @pragma('vm:prefer-inline')
+  _$$LibraryRowImplCopyWith<_$LibraryRowImpl> get copyWith =>
+      __$$LibraryRowImplCopyWithImpl<_$LibraryRowImpl>(this, _$identity);
+
+  @override
+  Map<String, dynamic> toJson() {
+    return _$$LibraryRowImplToJson(this);
+  }
+}
+
+abstract class _LibraryRow implements LibraryRow {
+  const factory _LibraryRow({
+    required final PieceSummary piece,
+    @JsonKey(name: 'usage_flags') required final UsageFlags usageFlags,
+    @JsonKey(name: 'unused_since') final String? unusedSince,
+    @JsonKey(name: 'posted_at') final String? postedAt,
+  }) = _$LibraryRowImpl;
+
+  factory _LibraryRow.fromJson(Map<String, dynamic> json) =
+      _$LibraryRowImpl.fromJson;
+
+  @override
+  PieceSummary get piece;
+  @override
+  @JsonKey(name: 'usage_flags')
+  UsageFlags get usageFlags;
+
+  /// the day it was approved, while ready or not_used; else null
+  @override
+  @JsonKey(name: 'unused_since')
+  String? get unusedSince;
+
+  /// when the newest Published post went out
+  @override
+  @JsonKey(name: 'posted_at')
+  String? get postedAt;
+
+  /// Create a copy of LibraryRow
+  /// with the given fields replaced by the non-null parameter values.
+  @override
+  @JsonKey(includeFromJson: false, includeToJson: false)
+  _$$LibraryRowImplCopyWith<_$LibraryRowImpl> get copyWith =>
+      throw _privateConstructorUsedError;
+}
+
+LibraryPage _$LibraryPageFromJson(Map<String, dynamic> json) {
+  return _LibraryPage.fromJson(json);
+}
+
+/// @nodoc
+mixin _$LibraryPage {
+  List<LibraryRow> get items => throw _privateConstructorUsedError;
+  String? get next => throw _privateConstructorUsedError;
+
+  /// every chip with the filters but the flag applied: pick a chip and this many show
+  LibraryCounts get counts => throw _privateConstructorUsedError;
+
+  /// Serializes this LibraryPage to a JSON map.
+  Map<String, dynamic> toJson() => throw _privateConstructorUsedError;
+
+  /// Create a copy of LibraryPage
+  /// with the given fields replaced by the non-null parameter values.
+  @JsonKey(includeFromJson: false, includeToJson: false)
+  $LibraryPageCopyWith<LibraryPage> get copyWith =>
+      throw _privateConstructorUsedError;
+}
+
+/// @nodoc
+abstract class $LibraryPageCopyWith<$Res> {
+  factory $LibraryPageCopyWith(
+    LibraryPage value,
+    $Res Function(LibraryPage) then,
+  ) = _$LibraryPageCopyWithImpl<$Res, LibraryPage>;
+  @useResult
+  $Res call({List<LibraryRow> items, String? next, LibraryCounts counts});
+
+  $LibraryCountsCopyWith<$Res> get counts;
+}
+
+/// @nodoc
+class _$LibraryPageCopyWithImpl<$Res, $Val extends LibraryPage>
+    implements $LibraryPageCopyWith<$Res> {
+  _$LibraryPageCopyWithImpl(this._value, this._then);
+
+  // ignore: unused_field
+  final $Val _value;
+  // ignore: unused_field
+  final $Res Function($Val) _then;
+
+  /// Create a copy of LibraryPage
+  /// with the given fields replaced by the non-null parameter values.
+  @pragma('vm:prefer-inline')
+  @override
+  $Res call({
+    Object? items = null,
+    Object? next = freezed,
+    Object? counts = null,
+  }) {
+    return _then(
+      _value.copyWith(
+            items: null == items
+                ? _value.items
+                : items // ignore: cast_nullable_to_non_nullable
+                      as List<LibraryRow>,
+            next: freezed == next
+                ? _value.next
+                : next // ignore: cast_nullable_to_non_nullable
+                      as String?,
+            counts: null == counts
+                ? _value.counts
+                : counts // ignore: cast_nullable_to_non_nullable
+                      as LibraryCounts,
+          )
+          as $Val,
+    );
+  }
+
+  /// Create a copy of LibraryPage
+  /// with the given fields replaced by the non-null parameter values.
+  @override
+  @pragma('vm:prefer-inline')
+  $LibraryCountsCopyWith<$Res> get counts {
+    return $LibraryCountsCopyWith<$Res>(_value.counts, (value) {
+      return _then(_value.copyWith(counts: value) as $Val);
+    });
+  }
+}
+
+/// @nodoc
+abstract class _$$LibraryPageImplCopyWith<$Res>
+    implements $LibraryPageCopyWith<$Res> {
+  factory _$$LibraryPageImplCopyWith(
+    _$LibraryPageImpl value,
+    $Res Function(_$LibraryPageImpl) then,
+  ) = __$$LibraryPageImplCopyWithImpl<$Res>;
+  @override
+  @useResult
+  $Res call({List<LibraryRow> items, String? next, LibraryCounts counts});
+
+  @override
+  $LibraryCountsCopyWith<$Res> get counts;
+}
+
+/// @nodoc
+class __$$LibraryPageImplCopyWithImpl<$Res>
+    extends _$LibraryPageCopyWithImpl<$Res, _$LibraryPageImpl>
+    implements _$$LibraryPageImplCopyWith<$Res> {
+  __$$LibraryPageImplCopyWithImpl(
+    _$LibraryPageImpl _value,
+    $Res Function(_$LibraryPageImpl) _then,
+  ) : super(_value, _then);
+
+  /// Create a copy of LibraryPage
+  /// with the given fields replaced by the non-null parameter values.
+  @pragma('vm:prefer-inline')
+  @override
+  $Res call({
+    Object? items = null,
+    Object? next = freezed,
+    Object? counts = null,
+  }) {
+    return _then(
+      _$LibraryPageImpl(
+        items: null == items
+            ? _value._items
+            : items // ignore: cast_nullable_to_non_nullable
+                  as List<LibraryRow>,
+        next: freezed == next
+            ? _value.next
+            : next // ignore: cast_nullable_to_non_nullable
+                  as String?,
+        counts: null == counts
+            ? _value.counts
+            : counts // ignore: cast_nullable_to_non_nullable
+                  as LibraryCounts,
+      ),
+    );
+  }
+}
+
+/// @nodoc
+
+@JsonSerializable(explicitToJson: true)
+class _$LibraryPageImpl implements _LibraryPage {
+  const _$LibraryPageImpl({
+    required final List<LibraryRow> items,
+    this.next,
+    required this.counts,
+  }) : _items = items;
+
+  factory _$LibraryPageImpl.fromJson(Map<String, dynamic> json) =>
+      _$$LibraryPageImplFromJson(json);
+
+  final List<LibraryRow> _items;
+  @override
+  List<LibraryRow> get items {
+    if (_items is EqualUnmodifiableListView) return _items;
+    // ignore: implicit_dynamic_type
+    return EqualUnmodifiableListView(_items);
+  }
+
+  @override
+  final String? next;
+
+  /// every chip with the filters but the flag applied: pick a chip and this many show
+  @override
+  final LibraryCounts counts;
+
+  @override
+  String toString() {
+    return 'LibraryPage(items: $items, next: $next, counts: $counts)';
+  }
+
+  @override
+  bool operator ==(Object other) {
+    return identical(this, other) ||
+        (other.runtimeType == runtimeType &&
+            other is _$LibraryPageImpl &&
+            const DeepCollectionEquality().equals(other._items, _items) &&
+            (identical(other.next, next) || other.next == next) &&
+            (identical(other.counts, counts) || other.counts == counts));
+  }
+
+  @JsonKey(includeFromJson: false, includeToJson: false)
+  @override
+  int get hashCode => Object.hash(
+    runtimeType,
+    const DeepCollectionEquality().hash(_items),
+    next,
+    counts,
+  );
+
+  /// Create a copy of LibraryPage
+  /// with the given fields replaced by the non-null parameter values.
+  @JsonKey(includeFromJson: false, includeToJson: false)
+  @override
+  @pragma('vm:prefer-inline')
+  _$$LibraryPageImplCopyWith<_$LibraryPageImpl> get copyWith =>
+      __$$LibraryPageImplCopyWithImpl<_$LibraryPageImpl>(this, _$identity);
+
+  @override
+  Map<String, dynamic> toJson() {
+    return _$$LibraryPageImplToJson(this);
+  }
+}
+
+abstract class _LibraryPage implements LibraryPage {
+  const factory _LibraryPage({
+    required final List<LibraryRow> items,
+    final String? next,
+    required final LibraryCounts counts,
+  }) = _$LibraryPageImpl;
+
+  factory _LibraryPage.fromJson(Map<String, dynamic> json) =
+      _$LibraryPageImpl.fromJson;
+
+  @override
+  List<LibraryRow> get items;
+  @override
+  String? get next;
+
+  /// every chip with the filters but the flag applied: pick a chip and this many show
+  @override
+  LibraryCounts get counts;
+
+  /// Create a copy of LibraryPage
+  /// with the given fields replaced by the non-null parameter values.
+  @override
+  @JsonKey(includeFromJson: false, includeToJson: false)
+  _$$LibraryPageImplCopyWith<_$LibraryPageImpl> get copyWith =>
+      throw _privateConstructorUsedError;
+}
+
+ReviewCounts _$ReviewCountsFromJson(Map<String, dynamic> json) {
+  return _ReviewCounts.fromJson(json);
+}
+
+/// @nodoc
+mixin _$ReviewCounts {
+  /// the founder's waiting versions (0 for anyone else)
+  int get approve => throw _privateConstructorUsedError;
+  int get decisions => throw _privateConstructorUsedError;
+  int get ideas => throw _privateConstructorUsedError;
+
+  /// what the default Rate view lists
+  int get rate => throw _privateConstructorUsedError;
+
+  /// older than the rate_park_days rule: behind the parked filter
+  @JsonKey(name: 'rate_parked')
+  int get rateParked => throw _privateConstructorUsedError;
+
+  /// the badge: approve + decisions + ideas for the founder; own sent-back pieces for anyone else; never rate
+  @JsonKey(name: 'waiting_for_me')
+  int get waitingForMe => throw _privateConstructorUsedError;
+
+  /// Serializes this ReviewCounts to a JSON map.
+  Map<String, dynamic> toJson() => throw _privateConstructorUsedError;
+
+  /// Create a copy of ReviewCounts
+  /// with the given fields replaced by the non-null parameter values.
+  @JsonKey(includeFromJson: false, includeToJson: false)
+  $ReviewCountsCopyWith<ReviewCounts> get copyWith =>
+      throw _privateConstructorUsedError;
+}
+
+/// @nodoc
+abstract class $ReviewCountsCopyWith<$Res> {
+  factory $ReviewCountsCopyWith(
+    ReviewCounts value,
+    $Res Function(ReviewCounts) then,
+  ) = _$ReviewCountsCopyWithImpl<$Res, ReviewCounts>;
+  @useResult
+  $Res call({
+    int approve,
+    int decisions,
+    int ideas,
+    int rate,
+    @JsonKey(name: 'rate_parked') int rateParked,
+    @JsonKey(name: 'waiting_for_me') int waitingForMe,
+  });
+}
+
+/// @nodoc
+class _$ReviewCountsCopyWithImpl<$Res, $Val extends ReviewCounts>
+    implements $ReviewCountsCopyWith<$Res> {
+  _$ReviewCountsCopyWithImpl(this._value, this._then);
+
+  // ignore: unused_field
+  final $Val _value;
+  // ignore: unused_field
+  final $Res Function($Val) _then;
+
+  /// Create a copy of ReviewCounts
+  /// with the given fields replaced by the non-null parameter values.
+  @pragma('vm:prefer-inline')
+  @override
+  $Res call({
+    Object? approve = null,
+    Object? decisions = null,
+    Object? ideas = null,
+    Object? rate = null,
+    Object? rateParked = null,
+    Object? waitingForMe = null,
+  }) {
+    return _then(
+      _value.copyWith(
+            approve: null == approve
+                ? _value.approve
+                : approve // ignore: cast_nullable_to_non_nullable
+                      as int,
+            decisions: null == decisions
+                ? _value.decisions
+                : decisions // ignore: cast_nullable_to_non_nullable
+                      as int,
+            ideas: null == ideas
+                ? _value.ideas
+                : ideas // ignore: cast_nullable_to_non_nullable
+                      as int,
+            rate: null == rate
+                ? _value.rate
+                : rate // ignore: cast_nullable_to_non_nullable
+                      as int,
+            rateParked: null == rateParked
+                ? _value.rateParked
+                : rateParked // ignore: cast_nullable_to_non_nullable
+                      as int,
+            waitingForMe: null == waitingForMe
+                ? _value.waitingForMe
+                : waitingForMe // ignore: cast_nullable_to_non_nullable
+                      as int,
+          )
+          as $Val,
+    );
+  }
+}
+
+/// @nodoc
+abstract class _$$ReviewCountsImplCopyWith<$Res>
+    implements $ReviewCountsCopyWith<$Res> {
+  factory _$$ReviewCountsImplCopyWith(
+    _$ReviewCountsImpl value,
+    $Res Function(_$ReviewCountsImpl) then,
+  ) = __$$ReviewCountsImplCopyWithImpl<$Res>;
+  @override
+  @useResult
+  $Res call({
+    int approve,
+    int decisions,
+    int ideas,
+    int rate,
+    @JsonKey(name: 'rate_parked') int rateParked,
+    @JsonKey(name: 'waiting_for_me') int waitingForMe,
+  });
+}
+
+/// @nodoc
+class __$$ReviewCountsImplCopyWithImpl<$Res>
+    extends _$ReviewCountsCopyWithImpl<$Res, _$ReviewCountsImpl>
+    implements _$$ReviewCountsImplCopyWith<$Res> {
+  __$$ReviewCountsImplCopyWithImpl(
+    _$ReviewCountsImpl _value,
+    $Res Function(_$ReviewCountsImpl) _then,
+  ) : super(_value, _then);
+
+  /// Create a copy of ReviewCounts
+  /// with the given fields replaced by the non-null parameter values.
+  @pragma('vm:prefer-inline')
+  @override
+  $Res call({
+    Object? approve = null,
+    Object? decisions = null,
+    Object? ideas = null,
+    Object? rate = null,
+    Object? rateParked = null,
+    Object? waitingForMe = null,
+  }) {
+    return _then(
+      _$ReviewCountsImpl(
+        approve: null == approve
+            ? _value.approve
+            : approve // ignore: cast_nullable_to_non_nullable
+                  as int,
+        decisions: null == decisions
+            ? _value.decisions
+            : decisions // ignore: cast_nullable_to_non_nullable
+                  as int,
+        ideas: null == ideas
+            ? _value.ideas
+            : ideas // ignore: cast_nullable_to_non_nullable
+                  as int,
+        rate: null == rate
+            ? _value.rate
+            : rate // ignore: cast_nullable_to_non_nullable
+                  as int,
+        rateParked: null == rateParked
+            ? _value.rateParked
+            : rateParked // ignore: cast_nullable_to_non_nullable
+                  as int,
+        waitingForMe: null == waitingForMe
+            ? _value.waitingForMe
+            : waitingForMe // ignore: cast_nullable_to_non_nullable
+                  as int,
+      ),
+    );
+  }
+}
+
+/// @nodoc
+
+@JsonSerializable(explicitToJson: true)
+class _$ReviewCountsImpl implements _ReviewCounts {
+  const _$ReviewCountsImpl({
+    required this.approve,
+    required this.decisions,
+    required this.ideas,
+    required this.rate,
+    @JsonKey(name: 'rate_parked') required this.rateParked,
+    @JsonKey(name: 'waiting_for_me') required this.waitingForMe,
+  });
+
+  factory _$ReviewCountsImpl.fromJson(Map<String, dynamic> json) =>
+      _$$ReviewCountsImplFromJson(json);
+
+  /// the founder's waiting versions (0 for anyone else)
+  @override
+  final int approve;
+  @override
+  final int decisions;
+  @override
+  final int ideas;
+
+  /// what the default Rate view lists
+  @override
+  final int rate;
+
+  /// older than the rate_park_days rule: behind the parked filter
+  @override
+  @JsonKey(name: 'rate_parked')
+  final int rateParked;
+
+  /// the badge: approve + decisions + ideas for the founder; own sent-back pieces for anyone else; never rate
+  @override
+  @JsonKey(name: 'waiting_for_me')
+  final int waitingForMe;
+
+  @override
+  String toString() {
+    return 'ReviewCounts(approve: $approve, decisions: $decisions, ideas: $ideas, rate: $rate, rateParked: $rateParked, waitingForMe: $waitingForMe)';
+  }
+
+  @override
+  bool operator ==(Object other) {
+    return identical(this, other) ||
+        (other.runtimeType == runtimeType &&
+            other is _$ReviewCountsImpl &&
+            (identical(other.approve, approve) || other.approve == approve) &&
+            (identical(other.decisions, decisions) ||
+                other.decisions == decisions) &&
+            (identical(other.ideas, ideas) || other.ideas == ideas) &&
+            (identical(other.rate, rate) || other.rate == rate) &&
+            (identical(other.rateParked, rateParked) ||
+                other.rateParked == rateParked) &&
+            (identical(other.waitingForMe, waitingForMe) ||
+                other.waitingForMe == waitingForMe));
+  }
+
+  @JsonKey(includeFromJson: false, includeToJson: false)
+  @override
+  int get hashCode => Object.hash(
+    runtimeType,
+    approve,
+    decisions,
+    ideas,
+    rate,
+    rateParked,
+    waitingForMe,
+  );
+
+  /// Create a copy of ReviewCounts
+  /// with the given fields replaced by the non-null parameter values.
+  @JsonKey(includeFromJson: false, includeToJson: false)
+  @override
+  @pragma('vm:prefer-inline')
+  _$$ReviewCountsImplCopyWith<_$ReviewCountsImpl> get copyWith =>
+      __$$ReviewCountsImplCopyWithImpl<_$ReviewCountsImpl>(this, _$identity);
+
+  @override
+  Map<String, dynamic> toJson() {
+    return _$$ReviewCountsImplToJson(this);
+  }
+}
+
+abstract class _ReviewCounts implements ReviewCounts {
+  const factory _ReviewCounts({
+    required final int approve,
+    required final int decisions,
+    required final int ideas,
+    required final int rate,
+    @JsonKey(name: 'rate_parked') required final int rateParked,
+    @JsonKey(name: 'waiting_for_me') required final int waitingForMe,
+  }) = _$ReviewCountsImpl;
+
+  factory _ReviewCounts.fromJson(Map<String, dynamic> json) =
+      _$ReviewCountsImpl.fromJson;
+
+  /// the founder's waiting versions (0 for anyone else)
+  @override
+  int get approve;
+  @override
+  int get decisions;
+  @override
+  int get ideas;
+
+  /// what the default Rate view lists
+  @override
+  int get rate;
+
+  /// older than the rate_park_days rule: behind the parked filter
+  @override
+  @JsonKey(name: 'rate_parked')
+  int get rateParked;
+
+  /// the badge: approve + decisions + ideas for the founder; own sent-back pieces for anyone else; never rate
+  @override
+  @JsonKey(name: 'waiting_for_me')
+  int get waitingForMe;
+
+  /// Create a copy of ReviewCounts
+  /// with the given fields replaced by the non-null parameter values.
+  @override
+  @JsonKey(includeFromJson: false, includeToJson: false)
+  _$$ReviewCountsImplCopyWith<_$ReviewCountsImpl> get copyWith =>
+      throw _privateConstructorUsedError;
+}
+
+ReviewRow _$ReviewRowFromJson(Map<String, dynamic> json) {
+  return _ReviewRow.fromJson(json);
+}
+
+/// @nodoc
+mixin _$ReviewRow {
+  @JsonKey(unknownEnumValue: ReviewQueueKey.unknown)
+  ReviewQueueKey get queue => throw _privateConstructorUsedError;
+  @JsonKey(unknownEnumValue: ReviewKind.unknown)
+  ReviewKind get kind => throw _privateConstructorUsedError;
+
+  /// the version id, decision id, idea id or asset id
+  String get id => throw _privateConstructorUsedError;
+  String get title => throw _privateConstructorUsedError;
+
+  /// version rows
+  PieceSummary? get piece => throw _privateConstructorUsedError;
+
+  /// version rows
+  VersionBrief? get version => throw _privateConstructorUsedError;
+
+  /// asset rows (Rate)
+  AssetBrief? get asset => throw _privateConstructorUsedError;
+  @JsonKey(name: 'waiting_for', unknownEnumValue: WaitingFor.unknown)
+  WaitingFor? get waitingFor => throw _privateConstructorUsedError;
+
+  /// sell score of the piece's newest verdict
+  double? get sell => throw _privateConstructorUsedError;
+  @JsonKey(unknownEnumValue: VerdictLabel.unknown)
+  VerdictLabel? get verdict => throw _privateConstructorUsedError;
+
+  /// the earliest dated open post of the version (approve)
+  @JsonKey(name: 'next_slot')
+  String? get nextSlot => throw _privateConstructorUsedError;
+  @JsonKey(name: 'waiting_since')
+  String? get waitingSince => throw _privateConstructorUsedError;
+  @JsonKey(name: 'wait_hours')
+  int? get waitHours => throw _privateConstructorUsedError;
+
+  /// a Paid only piece: no organic post
+  @JsonKey(name: 'for_ads')
+  bool get forAds => throw _privateConstructorUsedError;
+
+  /// Serializes this ReviewRow to a JSON map.
+  Map<String, dynamic> toJson() => throw _privateConstructorUsedError;
+
+  /// Create a copy of ReviewRow
+  /// with the given fields replaced by the non-null parameter values.
+  @JsonKey(includeFromJson: false, includeToJson: false)
+  $ReviewRowCopyWith<ReviewRow> get copyWith =>
+      throw _privateConstructorUsedError;
+}
+
+/// @nodoc
+abstract class $ReviewRowCopyWith<$Res> {
+  factory $ReviewRowCopyWith(ReviewRow value, $Res Function(ReviewRow) then) =
+      _$ReviewRowCopyWithImpl<$Res, ReviewRow>;
+  @useResult
+  $Res call({
+    @JsonKey(unknownEnumValue: ReviewQueueKey.unknown) ReviewQueueKey queue,
+    @JsonKey(unknownEnumValue: ReviewKind.unknown) ReviewKind kind,
+    String id,
+    String title,
+    PieceSummary? piece,
+    VersionBrief? version,
+    AssetBrief? asset,
+    @JsonKey(name: 'waiting_for', unknownEnumValue: WaitingFor.unknown)
+    WaitingFor? waitingFor,
+    double? sell,
+    @JsonKey(unknownEnumValue: VerdictLabel.unknown) VerdictLabel? verdict,
+    @JsonKey(name: 'next_slot') String? nextSlot,
+    @JsonKey(name: 'waiting_since') String? waitingSince,
+    @JsonKey(name: 'wait_hours') int? waitHours,
+    @JsonKey(name: 'for_ads') bool forAds,
+  });
+
+  $PieceSummaryCopyWith<$Res>? get piece;
+  $VersionBriefCopyWith<$Res>? get version;
+  $AssetBriefCopyWith<$Res>? get asset;
+}
+
+/// @nodoc
+class _$ReviewRowCopyWithImpl<$Res, $Val extends ReviewRow>
+    implements $ReviewRowCopyWith<$Res> {
+  _$ReviewRowCopyWithImpl(this._value, this._then);
+
+  // ignore: unused_field
+  final $Val _value;
+  // ignore: unused_field
+  final $Res Function($Val) _then;
+
+  /// Create a copy of ReviewRow
+  /// with the given fields replaced by the non-null parameter values.
+  @pragma('vm:prefer-inline')
+  @override
+  $Res call({
+    Object? queue = null,
+    Object? kind = null,
+    Object? id = null,
+    Object? title = null,
+    Object? piece = freezed,
+    Object? version = freezed,
+    Object? asset = freezed,
+    Object? waitingFor = freezed,
+    Object? sell = freezed,
+    Object? verdict = freezed,
+    Object? nextSlot = freezed,
+    Object? waitingSince = freezed,
+    Object? waitHours = freezed,
+    Object? forAds = null,
+  }) {
+    return _then(
+      _value.copyWith(
+            queue: null == queue
+                ? _value.queue
+                : queue // ignore: cast_nullable_to_non_nullable
+                      as ReviewQueueKey,
+            kind: null == kind
+                ? _value.kind
+                : kind // ignore: cast_nullable_to_non_nullable
+                      as ReviewKind,
+            id: null == id
+                ? _value.id
+                : id // ignore: cast_nullable_to_non_nullable
+                      as String,
+            title: null == title
+                ? _value.title
+                : title // ignore: cast_nullable_to_non_nullable
+                      as String,
+            piece: freezed == piece
+                ? _value.piece
+                : piece // ignore: cast_nullable_to_non_nullable
+                      as PieceSummary?,
+            version: freezed == version
+                ? _value.version
+                : version // ignore: cast_nullable_to_non_nullable
+                      as VersionBrief?,
+            asset: freezed == asset
+                ? _value.asset
+                : asset // ignore: cast_nullable_to_non_nullable
+                      as AssetBrief?,
+            waitingFor: freezed == waitingFor
+                ? _value.waitingFor
+                : waitingFor // ignore: cast_nullable_to_non_nullable
+                      as WaitingFor?,
+            sell: freezed == sell
+                ? _value.sell
+                : sell // ignore: cast_nullable_to_non_nullable
+                      as double?,
+            verdict: freezed == verdict
+                ? _value.verdict
+                : verdict // ignore: cast_nullable_to_non_nullable
+                      as VerdictLabel?,
+            nextSlot: freezed == nextSlot
+                ? _value.nextSlot
+                : nextSlot // ignore: cast_nullable_to_non_nullable
+                      as String?,
+            waitingSince: freezed == waitingSince
+                ? _value.waitingSince
+                : waitingSince // ignore: cast_nullable_to_non_nullable
+                      as String?,
+            waitHours: freezed == waitHours
+                ? _value.waitHours
+                : waitHours // ignore: cast_nullable_to_non_nullable
+                      as int?,
+            forAds: null == forAds
+                ? _value.forAds
+                : forAds // ignore: cast_nullable_to_non_nullable
+                      as bool,
+          )
+          as $Val,
+    );
+  }
+
+  /// Create a copy of ReviewRow
+  /// with the given fields replaced by the non-null parameter values.
+  @override
+  @pragma('vm:prefer-inline')
+  $PieceSummaryCopyWith<$Res>? get piece {
+    if (_value.piece == null) {
+      return null;
+    }
+
+    return $PieceSummaryCopyWith<$Res>(_value.piece!, (value) {
+      return _then(_value.copyWith(piece: value) as $Val);
+    });
+  }
+
+  /// Create a copy of ReviewRow
+  /// with the given fields replaced by the non-null parameter values.
+  @override
+  @pragma('vm:prefer-inline')
+  $VersionBriefCopyWith<$Res>? get version {
+    if (_value.version == null) {
+      return null;
+    }
+
+    return $VersionBriefCopyWith<$Res>(_value.version!, (value) {
+      return _then(_value.copyWith(version: value) as $Val);
+    });
+  }
+
+  /// Create a copy of ReviewRow
+  /// with the given fields replaced by the non-null parameter values.
+  @override
+  @pragma('vm:prefer-inline')
+  $AssetBriefCopyWith<$Res>? get asset {
+    if (_value.asset == null) {
+      return null;
+    }
+
+    return $AssetBriefCopyWith<$Res>(_value.asset!, (value) {
+      return _then(_value.copyWith(asset: value) as $Val);
+    });
+  }
+}
+
+/// @nodoc
+abstract class _$$ReviewRowImplCopyWith<$Res>
+    implements $ReviewRowCopyWith<$Res> {
+  factory _$$ReviewRowImplCopyWith(
+    _$ReviewRowImpl value,
+    $Res Function(_$ReviewRowImpl) then,
+  ) = __$$ReviewRowImplCopyWithImpl<$Res>;
+  @override
+  @useResult
+  $Res call({
+    @JsonKey(unknownEnumValue: ReviewQueueKey.unknown) ReviewQueueKey queue,
+    @JsonKey(unknownEnumValue: ReviewKind.unknown) ReviewKind kind,
+    String id,
+    String title,
+    PieceSummary? piece,
+    VersionBrief? version,
+    AssetBrief? asset,
+    @JsonKey(name: 'waiting_for', unknownEnumValue: WaitingFor.unknown)
+    WaitingFor? waitingFor,
+    double? sell,
+    @JsonKey(unknownEnumValue: VerdictLabel.unknown) VerdictLabel? verdict,
+    @JsonKey(name: 'next_slot') String? nextSlot,
+    @JsonKey(name: 'waiting_since') String? waitingSince,
+    @JsonKey(name: 'wait_hours') int? waitHours,
+    @JsonKey(name: 'for_ads') bool forAds,
+  });
+
+  @override
+  $PieceSummaryCopyWith<$Res>? get piece;
+  @override
+  $VersionBriefCopyWith<$Res>? get version;
+  @override
+  $AssetBriefCopyWith<$Res>? get asset;
+}
+
+/// @nodoc
+class __$$ReviewRowImplCopyWithImpl<$Res>
+    extends _$ReviewRowCopyWithImpl<$Res, _$ReviewRowImpl>
+    implements _$$ReviewRowImplCopyWith<$Res> {
+  __$$ReviewRowImplCopyWithImpl(
+    _$ReviewRowImpl _value,
+    $Res Function(_$ReviewRowImpl) _then,
+  ) : super(_value, _then);
+
+  /// Create a copy of ReviewRow
+  /// with the given fields replaced by the non-null parameter values.
+  @pragma('vm:prefer-inline')
+  @override
+  $Res call({
+    Object? queue = null,
+    Object? kind = null,
+    Object? id = null,
+    Object? title = null,
+    Object? piece = freezed,
+    Object? version = freezed,
+    Object? asset = freezed,
+    Object? waitingFor = freezed,
+    Object? sell = freezed,
+    Object? verdict = freezed,
+    Object? nextSlot = freezed,
+    Object? waitingSince = freezed,
+    Object? waitHours = freezed,
+    Object? forAds = null,
+  }) {
+    return _then(
+      _$ReviewRowImpl(
+        queue: null == queue
+            ? _value.queue
+            : queue // ignore: cast_nullable_to_non_nullable
+                  as ReviewQueueKey,
+        kind: null == kind
+            ? _value.kind
+            : kind // ignore: cast_nullable_to_non_nullable
+                  as ReviewKind,
+        id: null == id
+            ? _value.id
+            : id // ignore: cast_nullable_to_non_nullable
+                  as String,
+        title: null == title
+            ? _value.title
+            : title // ignore: cast_nullable_to_non_nullable
+                  as String,
+        piece: freezed == piece
+            ? _value.piece
+            : piece // ignore: cast_nullable_to_non_nullable
+                  as PieceSummary?,
+        version: freezed == version
+            ? _value.version
+            : version // ignore: cast_nullable_to_non_nullable
+                  as VersionBrief?,
+        asset: freezed == asset
+            ? _value.asset
+            : asset // ignore: cast_nullable_to_non_nullable
+                  as AssetBrief?,
+        waitingFor: freezed == waitingFor
+            ? _value.waitingFor
+            : waitingFor // ignore: cast_nullable_to_non_nullable
+                  as WaitingFor?,
+        sell: freezed == sell
+            ? _value.sell
+            : sell // ignore: cast_nullable_to_non_nullable
+                  as double?,
+        verdict: freezed == verdict
+            ? _value.verdict
+            : verdict // ignore: cast_nullable_to_non_nullable
+                  as VerdictLabel?,
+        nextSlot: freezed == nextSlot
+            ? _value.nextSlot
+            : nextSlot // ignore: cast_nullable_to_non_nullable
+                  as String?,
+        waitingSince: freezed == waitingSince
+            ? _value.waitingSince
+            : waitingSince // ignore: cast_nullable_to_non_nullable
+                  as String?,
+        waitHours: freezed == waitHours
+            ? _value.waitHours
+            : waitHours // ignore: cast_nullable_to_non_nullable
+                  as int?,
+        forAds: null == forAds
+            ? _value.forAds
+            : forAds // ignore: cast_nullable_to_non_nullable
+                  as bool,
+      ),
+    );
+  }
+}
+
+/// @nodoc
+
+@JsonSerializable(explicitToJson: true)
+class _$ReviewRowImpl implements _ReviewRow {
+  const _$ReviewRowImpl({
+    @JsonKey(unknownEnumValue: ReviewQueueKey.unknown) required this.queue,
+    @JsonKey(unknownEnumValue: ReviewKind.unknown) required this.kind,
+    required this.id,
+    required this.title,
+    this.piece,
+    this.version,
+    this.asset,
+    @JsonKey(name: 'waiting_for', unknownEnumValue: WaitingFor.unknown)
+    this.waitingFor,
+    this.sell,
+    @JsonKey(unknownEnumValue: VerdictLabel.unknown) this.verdict,
+    @JsonKey(name: 'next_slot') this.nextSlot,
+    @JsonKey(name: 'waiting_since') this.waitingSince,
+    @JsonKey(name: 'wait_hours') this.waitHours,
+    @JsonKey(name: 'for_ads') required this.forAds,
+  });
+
+  factory _$ReviewRowImpl.fromJson(Map<String, dynamic> json) =>
+      _$$ReviewRowImplFromJson(json);
+
+  @override
+  @JsonKey(unknownEnumValue: ReviewQueueKey.unknown)
+  final ReviewQueueKey queue;
+  @override
+  @JsonKey(unknownEnumValue: ReviewKind.unknown)
+  final ReviewKind kind;
+
+  /// the version id, decision id, idea id or asset id
+  @override
+  final String id;
+  @override
+  final String title;
+
+  /// version rows
+  @override
+  final PieceSummary? piece;
+
+  /// version rows
+  @override
+  final VersionBrief? version;
+
+  /// asset rows (Rate)
+  @override
+  final AssetBrief? asset;
+  @override
+  @JsonKey(name: 'waiting_for', unknownEnumValue: WaitingFor.unknown)
+  final WaitingFor? waitingFor;
+
+  /// sell score of the piece's newest verdict
+  @override
+  final double? sell;
+  @override
+  @JsonKey(unknownEnumValue: VerdictLabel.unknown)
+  final VerdictLabel? verdict;
+
+  /// the earliest dated open post of the version (approve)
+  @override
+  @JsonKey(name: 'next_slot')
+  final String? nextSlot;
+  @override
+  @JsonKey(name: 'waiting_since')
+  final String? waitingSince;
+  @override
+  @JsonKey(name: 'wait_hours')
+  final int? waitHours;
+
+  /// a Paid only piece: no organic post
+  @override
+  @JsonKey(name: 'for_ads')
+  final bool forAds;
+
+  @override
+  String toString() {
+    return 'ReviewRow(queue: $queue, kind: $kind, id: $id, title: $title, piece: $piece, version: $version, asset: $asset, waitingFor: $waitingFor, sell: $sell, verdict: $verdict, nextSlot: $nextSlot, waitingSince: $waitingSince, waitHours: $waitHours, forAds: $forAds)';
+  }
+
+  @override
+  bool operator ==(Object other) {
+    return identical(this, other) ||
+        (other.runtimeType == runtimeType &&
+            other is _$ReviewRowImpl &&
+            (identical(other.queue, queue) || other.queue == queue) &&
+            (identical(other.kind, kind) || other.kind == kind) &&
+            (identical(other.id, id) || other.id == id) &&
+            (identical(other.title, title) || other.title == title) &&
+            (identical(other.piece, piece) || other.piece == piece) &&
+            (identical(other.version, version) || other.version == version) &&
+            (identical(other.asset, asset) || other.asset == asset) &&
+            (identical(other.waitingFor, waitingFor) ||
+                other.waitingFor == waitingFor) &&
+            (identical(other.sell, sell) || other.sell == sell) &&
+            (identical(other.verdict, verdict) || other.verdict == verdict) &&
+            (identical(other.nextSlot, nextSlot) ||
+                other.nextSlot == nextSlot) &&
+            (identical(other.waitingSince, waitingSince) ||
+                other.waitingSince == waitingSince) &&
+            (identical(other.waitHours, waitHours) ||
+                other.waitHours == waitHours) &&
+            (identical(other.forAds, forAds) || other.forAds == forAds));
+  }
+
+  @JsonKey(includeFromJson: false, includeToJson: false)
+  @override
+  int get hashCode => Object.hash(
+    runtimeType,
+    queue,
+    kind,
+    id,
+    title,
+    piece,
+    version,
+    asset,
+    waitingFor,
+    sell,
+    verdict,
+    nextSlot,
+    waitingSince,
+    waitHours,
+    forAds,
+  );
+
+  /// Create a copy of ReviewRow
+  /// with the given fields replaced by the non-null parameter values.
+  @JsonKey(includeFromJson: false, includeToJson: false)
+  @override
+  @pragma('vm:prefer-inline')
+  _$$ReviewRowImplCopyWith<_$ReviewRowImpl> get copyWith =>
+      __$$ReviewRowImplCopyWithImpl<_$ReviewRowImpl>(this, _$identity);
+
+  @override
+  Map<String, dynamic> toJson() {
+    return _$$ReviewRowImplToJson(this);
+  }
+}
+
+abstract class _ReviewRow implements ReviewRow {
+  const factory _ReviewRow({
+    @JsonKey(unknownEnumValue: ReviewQueueKey.unknown)
+    required final ReviewQueueKey queue,
+    @JsonKey(unknownEnumValue: ReviewKind.unknown)
+    required final ReviewKind kind,
+    required final String id,
+    required final String title,
+    final PieceSummary? piece,
+    final VersionBrief? version,
+    final AssetBrief? asset,
+    @JsonKey(name: 'waiting_for', unknownEnumValue: WaitingFor.unknown)
+    final WaitingFor? waitingFor,
+    final double? sell,
+    @JsonKey(unknownEnumValue: VerdictLabel.unknown)
+    final VerdictLabel? verdict,
+    @JsonKey(name: 'next_slot') final String? nextSlot,
+    @JsonKey(name: 'waiting_since') final String? waitingSince,
+    @JsonKey(name: 'wait_hours') final int? waitHours,
+    @JsonKey(name: 'for_ads') required final bool forAds,
+  }) = _$ReviewRowImpl;
+
+  factory _ReviewRow.fromJson(Map<String, dynamic> json) =
+      _$ReviewRowImpl.fromJson;
+
+  @override
+  @JsonKey(unknownEnumValue: ReviewQueueKey.unknown)
+  ReviewQueueKey get queue;
+  @override
+  @JsonKey(unknownEnumValue: ReviewKind.unknown)
+  ReviewKind get kind;
+
+  /// the version id, decision id, idea id or asset id
+  @override
+  String get id;
+  @override
+  String get title;
+
+  /// version rows
+  @override
+  PieceSummary? get piece;
+
+  /// version rows
+  @override
+  VersionBrief? get version;
+
+  /// asset rows (Rate)
+  @override
+  AssetBrief? get asset;
+  @override
+  @JsonKey(name: 'waiting_for', unknownEnumValue: WaitingFor.unknown)
+  WaitingFor? get waitingFor;
+
+  /// sell score of the piece's newest verdict
+  @override
+  double? get sell;
+  @override
+  @JsonKey(unknownEnumValue: VerdictLabel.unknown)
+  VerdictLabel? get verdict;
+
+  /// the earliest dated open post of the version (approve)
+  @override
+  @JsonKey(name: 'next_slot')
+  String? get nextSlot;
+  @override
+  @JsonKey(name: 'waiting_since')
+  String? get waitingSince;
+  @override
+  @JsonKey(name: 'wait_hours')
+  int? get waitHours;
+
+  /// a Paid only piece: no organic post
+  @override
+  @JsonKey(name: 'for_ads')
+  bool get forAds;
+
+  /// Create a copy of ReviewRow
+  /// with the given fields replaced by the non-null parameter values.
+  @override
+  @JsonKey(includeFromJson: false, includeToJson: false)
+  _$$ReviewRowImplCopyWith<_$ReviewRowImpl> get copyWith =>
+      throw _privateConstructorUsedError;
+}
+
+ReviewQueue _$ReviewQueueFromJson(Map<String, dynamic> json) {
+  return _ReviewQueue.fromJson(json);
+}
+
+/// @nodoc
+mixin _$ReviewQueue {
+  @JsonKey(unknownEnumValue: ReviewQueueKey.unknown)
+  ReviewQueueKey get queue => throw _privateConstructorUsedError;
+  List<ReviewRow> get items => throw _privateConstructorUsedError;
+  String? get next => throw _privateConstructorUsedError;
+  ReviewCounts get counts => throw _privateConstructorUsedError;
+
+  /// Serializes this ReviewQueue to a JSON map.
+  Map<String, dynamic> toJson() => throw _privateConstructorUsedError;
+
+  /// Create a copy of ReviewQueue
+  /// with the given fields replaced by the non-null parameter values.
+  @JsonKey(includeFromJson: false, includeToJson: false)
+  $ReviewQueueCopyWith<ReviewQueue> get copyWith =>
+      throw _privateConstructorUsedError;
+}
+
+/// @nodoc
+abstract class $ReviewQueueCopyWith<$Res> {
+  factory $ReviewQueueCopyWith(
+    ReviewQueue value,
+    $Res Function(ReviewQueue) then,
+  ) = _$ReviewQueueCopyWithImpl<$Res, ReviewQueue>;
+  @useResult
+  $Res call({
+    @JsonKey(unknownEnumValue: ReviewQueueKey.unknown) ReviewQueueKey queue,
+    List<ReviewRow> items,
+    String? next,
+    ReviewCounts counts,
+  });
+
+  $ReviewCountsCopyWith<$Res> get counts;
+}
+
+/// @nodoc
+class _$ReviewQueueCopyWithImpl<$Res, $Val extends ReviewQueue>
+    implements $ReviewQueueCopyWith<$Res> {
+  _$ReviewQueueCopyWithImpl(this._value, this._then);
+
+  // ignore: unused_field
+  final $Val _value;
+  // ignore: unused_field
+  final $Res Function($Val) _then;
+
+  /// Create a copy of ReviewQueue
+  /// with the given fields replaced by the non-null parameter values.
+  @pragma('vm:prefer-inline')
+  @override
+  $Res call({
+    Object? queue = null,
+    Object? items = null,
+    Object? next = freezed,
+    Object? counts = null,
+  }) {
+    return _then(
+      _value.copyWith(
+            queue: null == queue
+                ? _value.queue
+                : queue // ignore: cast_nullable_to_non_nullable
+                      as ReviewQueueKey,
+            items: null == items
+                ? _value.items
+                : items // ignore: cast_nullable_to_non_nullable
+                      as List<ReviewRow>,
+            next: freezed == next
+                ? _value.next
+                : next // ignore: cast_nullable_to_non_nullable
+                      as String?,
+            counts: null == counts
+                ? _value.counts
+                : counts // ignore: cast_nullable_to_non_nullable
+                      as ReviewCounts,
+          )
+          as $Val,
+    );
+  }
+
+  /// Create a copy of ReviewQueue
+  /// with the given fields replaced by the non-null parameter values.
+  @override
+  @pragma('vm:prefer-inline')
+  $ReviewCountsCopyWith<$Res> get counts {
+    return $ReviewCountsCopyWith<$Res>(_value.counts, (value) {
+      return _then(_value.copyWith(counts: value) as $Val);
+    });
+  }
+}
+
+/// @nodoc
+abstract class _$$ReviewQueueImplCopyWith<$Res>
+    implements $ReviewQueueCopyWith<$Res> {
+  factory _$$ReviewQueueImplCopyWith(
+    _$ReviewQueueImpl value,
+    $Res Function(_$ReviewQueueImpl) then,
+  ) = __$$ReviewQueueImplCopyWithImpl<$Res>;
+  @override
+  @useResult
+  $Res call({
+    @JsonKey(unknownEnumValue: ReviewQueueKey.unknown) ReviewQueueKey queue,
+    List<ReviewRow> items,
+    String? next,
+    ReviewCounts counts,
+  });
+
+  @override
+  $ReviewCountsCopyWith<$Res> get counts;
+}
+
+/// @nodoc
+class __$$ReviewQueueImplCopyWithImpl<$Res>
+    extends _$ReviewQueueCopyWithImpl<$Res, _$ReviewQueueImpl>
+    implements _$$ReviewQueueImplCopyWith<$Res> {
+  __$$ReviewQueueImplCopyWithImpl(
+    _$ReviewQueueImpl _value,
+    $Res Function(_$ReviewQueueImpl) _then,
+  ) : super(_value, _then);
+
+  /// Create a copy of ReviewQueue
+  /// with the given fields replaced by the non-null parameter values.
+  @pragma('vm:prefer-inline')
+  @override
+  $Res call({
+    Object? queue = null,
+    Object? items = null,
+    Object? next = freezed,
+    Object? counts = null,
+  }) {
+    return _then(
+      _$ReviewQueueImpl(
+        queue: null == queue
+            ? _value.queue
+            : queue // ignore: cast_nullable_to_non_nullable
+                  as ReviewQueueKey,
+        items: null == items
+            ? _value._items
+            : items // ignore: cast_nullable_to_non_nullable
+                  as List<ReviewRow>,
+        next: freezed == next
+            ? _value.next
+            : next // ignore: cast_nullable_to_non_nullable
+                  as String?,
+        counts: null == counts
+            ? _value.counts
+            : counts // ignore: cast_nullable_to_non_nullable
+                  as ReviewCounts,
+      ),
+    );
+  }
+}
+
+/// @nodoc
+
+@JsonSerializable(explicitToJson: true)
+class _$ReviewQueueImpl implements _ReviewQueue {
+  const _$ReviewQueueImpl({
+    @JsonKey(unknownEnumValue: ReviewQueueKey.unknown) required this.queue,
+    required final List<ReviewRow> items,
+    this.next,
+    required this.counts,
+  }) : _items = items;
+
+  factory _$ReviewQueueImpl.fromJson(Map<String, dynamic> json) =>
+      _$$ReviewQueueImplFromJson(json);
+
+  @override
+  @JsonKey(unknownEnumValue: ReviewQueueKey.unknown)
+  final ReviewQueueKey queue;
+  final List<ReviewRow> _items;
+  @override
+  List<ReviewRow> get items {
+    if (_items is EqualUnmodifiableListView) return _items;
+    // ignore: implicit_dynamic_type
+    return EqualUnmodifiableListView(_items);
+  }
+
+  @override
+  final String? next;
+  @override
+  final ReviewCounts counts;
+
+  @override
+  String toString() {
+    return 'ReviewQueue(queue: $queue, items: $items, next: $next, counts: $counts)';
+  }
+
+  @override
+  bool operator ==(Object other) {
+    return identical(this, other) ||
+        (other.runtimeType == runtimeType &&
+            other is _$ReviewQueueImpl &&
+            (identical(other.queue, queue) || other.queue == queue) &&
+            const DeepCollectionEquality().equals(other._items, _items) &&
+            (identical(other.next, next) || other.next == next) &&
+            (identical(other.counts, counts) || other.counts == counts));
+  }
+
+  @JsonKey(includeFromJson: false, includeToJson: false)
+  @override
+  int get hashCode => Object.hash(
+    runtimeType,
+    queue,
+    const DeepCollectionEquality().hash(_items),
+    next,
+    counts,
+  );
+
+  /// Create a copy of ReviewQueue
+  /// with the given fields replaced by the non-null parameter values.
+  @JsonKey(includeFromJson: false, includeToJson: false)
+  @override
+  @pragma('vm:prefer-inline')
+  _$$ReviewQueueImplCopyWith<_$ReviewQueueImpl> get copyWith =>
+      __$$ReviewQueueImplCopyWithImpl<_$ReviewQueueImpl>(this, _$identity);
+
+  @override
+  Map<String, dynamic> toJson() {
+    return _$$ReviewQueueImplToJson(this);
+  }
+}
+
+abstract class _ReviewQueue implements ReviewQueue {
+  const factory _ReviewQueue({
+    @JsonKey(unknownEnumValue: ReviewQueueKey.unknown)
+    required final ReviewQueueKey queue,
+    required final List<ReviewRow> items,
+    final String? next,
+    required final ReviewCounts counts,
+  }) = _$ReviewQueueImpl;
+
+  factory _ReviewQueue.fromJson(Map<String, dynamic> json) =
+      _$ReviewQueueImpl.fromJson;
+
+  @override
+  @JsonKey(unknownEnumValue: ReviewQueueKey.unknown)
+  ReviewQueueKey get queue;
+  @override
+  List<ReviewRow> get items;
+  @override
+  String? get next;
+  @override
+  ReviewCounts get counts;
+
+  /// Create a copy of ReviewQueue
+  /// with the given fields replaced by the non-null parameter values.
+  @override
+  @JsonKey(includeFromJson: false, includeToJson: false)
+  _$$ReviewQueueImplCopyWith<_$ReviewQueueImpl> get copyWith =>
+      throw _privateConstructorUsedError;
+}
+
+ReviewItem _$ReviewItemFromJson(Map<String, dynamic> json) {
+  return _ReviewItem.fromJson(json);
+}
+
+/// @nodoc
+mixin _$ReviewItem {
+  /// the queue the previous and next ids walk (approve or rate)
+  @JsonKey(unknownEnumValue: ReviewQueueKey.unknown)
+  ReviewQueueKey get queue => throw _privateConstructorUsedError;
+  PieceVersion get version => throw _privateConstructorUsedError;
+  PieceSummary get piece => throw _privateConstructorUsedError;
+
+  /// every non-cancelled post that carries this version
+  List<PostSummary> get posts => throw _privateConstructorUsedError;
+  String? get caption => throw _privateConstructorUsedError;
+
+  /// the newest final verdict of this version (also inside version)
+  PieceVerdict? get verdict => throw _privateConstructorUsedError;
+
+  /// machine gate problems of the current version; null for an older version
+  GateResult? get gate => throw _privateConstructorUsedError;
+  @JsonKey(name: 'comments_count')
+  int get commentsCount => throw _privateConstructorUsedError;
+  @JsonKey(name: 'waiting_for', unknownEnumValue: WaitingFor.unknown)
+  WaitingFor? get waitingFor => throw _privateConstructorUsedError;
+  @JsonKey(name: 'waiting_since')
+  String? get waitingSince => throw _privateConstructorUsedError;
+  @JsonKey(name: 'wait_hours')
+  int? get waitHours => throw _privateConstructorUsedError;
+  @JsonKey(name: 'next_slot')
+  String? get nextSlot => throw _privateConstructorUsedError;
+  @JsonKey(name: 'needs_hard_yes')
+  bool get needsHardYes => throw _privateConstructorUsedError;
+  @JsonKey(name: 'hard_yes_reason')
+  String? get hardYesReason => throw _privateConstructorUsedError;
+  @JsonKey(name: 'for_ads')
+  bool get forAds => throw _privateConstructorUsedError;
+
+  /// 1-based place in the queue; null when the version is not in it
+  int? get position => throw _privateConstructorUsedError;
+  int get total => throw _privateConstructorUsedError;
+  @JsonKey(name: 'prev_id')
+  String? get prevId => throw _privateConstructorUsedError;
+  @JsonKey(name: 'next_id')
+  String? get nextId => throw _privateConstructorUsedError;
+
+  /// Serializes this ReviewItem to a JSON map.
+  Map<String, dynamic> toJson() => throw _privateConstructorUsedError;
+
+  /// Create a copy of ReviewItem
+  /// with the given fields replaced by the non-null parameter values.
+  @JsonKey(includeFromJson: false, includeToJson: false)
+  $ReviewItemCopyWith<ReviewItem> get copyWith =>
+      throw _privateConstructorUsedError;
+}
+
+/// @nodoc
+abstract class $ReviewItemCopyWith<$Res> {
+  factory $ReviewItemCopyWith(
+    ReviewItem value,
+    $Res Function(ReviewItem) then,
+  ) = _$ReviewItemCopyWithImpl<$Res, ReviewItem>;
+  @useResult
+  $Res call({
+    @JsonKey(unknownEnumValue: ReviewQueueKey.unknown) ReviewQueueKey queue,
+    PieceVersion version,
+    PieceSummary piece,
+    List<PostSummary> posts,
+    String? caption,
+    PieceVerdict? verdict,
+    GateResult? gate,
+    @JsonKey(name: 'comments_count') int commentsCount,
+    @JsonKey(name: 'waiting_for', unknownEnumValue: WaitingFor.unknown)
+    WaitingFor? waitingFor,
+    @JsonKey(name: 'waiting_since') String? waitingSince,
+    @JsonKey(name: 'wait_hours') int? waitHours,
+    @JsonKey(name: 'next_slot') String? nextSlot,
+    @JsonKey(name: 'needs_hard_yes') bool needsHardYes,
+    @JsonKey(name: 'hard_yes_reason') String? hardYesReason,
+    @JsonKey(name: 'for_ads') bool forAds,
+    int? position,
+    int total,
+    @JsonKey(name: 'prev_id') String? prevId,
+    @JsonKey(name: 'next_id') String? nextId,
+  });
+
+  $PieceVersionCopyWith<$Res> get version;
+  $PieceSummaryCopyWith<$Res> get piece;
+  $PieceVerdictCopyWith<$Res>? get verdict;
+  $GateResultCopyWith<$Res>? get gate;
+}
+
+/// @nodoc
+class _$ReviewItemCopyWithImpl<$Res, $Val extends ReviewItem>
+    implements $ReviewItemCopyWith<$Res> {
+  _$ReviewItemCopyWithImpl(this._value, this._then);
+
+  // ignore: unused_field
+  final $Val _value;
+  // ignore: unused_field
+  final $Res Function($Val) _then;
+
+  /// Create a copy of ReviewItem
+  /// with the given fields replaced by the non-null parameter values.
+  @pragma('vm:prefer-inline')
+  @override
+  $Res call({
+    Object? queue = null,
+    Object? version = null,
+    Object? piece = null,
+    Object? posts = null,
+    Object? caption = freezed,
+    Object? verdict = freezed,
+    Object? gate = freezed,
+    Object? commentsCount = null,
+    Object? waitingFor = freezed,
+    Object? waitingSince = freezed,
+    Object? waitHours = freezed,
+    Object? nextSlot = freezed,
+    Object? needsHardYes = null,
+    Object? hardYesReason = freezed,
+    Object? forAds = null,
+    Object? position = freezed,
+    Object? total = null,
+    Object? prevId = freezed,
+    Object? nextId = freezed,
+  }) {
+    return _then(
+      _value.copyWith(
+            queue: null == queue
+                ? _value.queue
+                : queue // ignore: cast_nullable_to_non_nullable
+                      as ReviewQueueKey,
+            version: null == version
+                ? _value.version
+                : version // ignore: cast_nullable_to_non_nullable
+                      as PieceVersion,
+            piece: null == piece
+                ? _value.piece
+                : piece // ignore: cast_nullable_to_non_nullable
+                      as PieceSummary,
+            posts: null == posts
+                ? _value.posts
+                : posts // ignore: cast_nullable_to_non_nullable
+                      as List<PostSummary>,
+            caption: freezed == caption
+                ? _value.caption
+                : caption // ignore: cast_nullable_to_non_nullable
+                      as String?,
+            verdict: freezed == verdict
+                ? _value.verdict
+                : verdict // ignore: cast_nullable_to_non_nullable
+                      as PieceVerdict?,
+            gate: freezed == gate
+                ? _value.gate
+                : gate // ignore: cast_nullable_to_non_nullable
+                      as GateResult?,
+            commentsCount: null == commentsCount
+                ? _value.commentsCount
+                : commentsCount // ignore: cast_nullable_to_non_nullable
+                      as int,
+            waitingFor: freezed == waitingFor
+                ? _value.waitingFor
+                : waitingFor // ignore: cast_nullable_to_non_nullable
+                      as WaitingFor?,
+            waitingSince: freezed == waitingSince
+                ? _value.waitingSince
+                : waitingSince // ignore: cast_nullable_to_non_nullable
+                      as String?,
+            waitHours: freezed == waitHours
+                ? _value.waitHours
+                : waitHours // ignore: cast_nullable_to_non_nullable
+                      as int?,
+            nextSlot: freezed == nextSlot
+                ? _value.nextSlot
+                : nextSlot // ignore: cast_nullable_to_non_nullable
+                      as String?,
+            needsHardYes: null == needsHardYes
+                ? _value.needsHardYes
+                : needsHardYes // ignore: cast_nullable_to_non_nullable
+                      as bool,
+            hardYesReason: freezed == hardYesReason
+                ? _value.hardYesReason
+                : hardYesReason // ignore: cast_nullable_to_non_nullable
+                      as String?,
+            forAds: null == forAds
+                ? _value.forAds
+                : forAds // ignore: cast_nullable_to_non_nullable
+                      as bool,
+            position: freezed == position
+                ? _value.position
+                : position // ignore: cast_nullable_to_non_nullable
+                      as int?,
+            total: null == total
+                ? _value.total
+                : total // ignore: cast_nullable_to_non_nullable
+                      as int,
+            prevId: freezed == prevId
+                ? _value.prevId
+                : prevId // ignore: cast_nullable_to_non_nullable
+                      as String?,
+            nextId: freezed == nextId
+                ? _value.nextId
+                : nextId // ignore: cast_nullable_to_non_nullable
+                      as String?,
+          )
+          as $Val,
+    );
+  }
+
+  /// Create a copy of ReviewItem
+  /// with the given fields replaced by the non-null parameter values.
+  @override
+  @pragma('vm:prefer-inline')
+  $PieceVersionCopyWith<$Res> get version {
+    return $PieceVersionCopyWith<$Res>(_value.version, (value) {
+      return _then(_value.copyWith(version: value) as $Val);
+    });
+  }
+
+  /// Create a copy of ReviewItem
+  /// with the given fields replaced by the non-null parameter values.
+  @override
+  @pragma('vm:prefer-inline')
+  $PieceSummaryCopyWith<$Res> get piece {
+    return $PieceSummaryCopyWith<$Res>(_value.piece, (value) {
+      return _then(_value.copyWith(piece: value) as $Val);
+    });
+  }
+
+  /// Create a copy of ReviewItem
+  /// with the given fields replaced by the non-null parameter values.
+  @override
+  @pragma('vm:prefer-inline')
+  $PieceVerdictCopyWith<$Res>? get verdict {
+    if (_value.verdict == null) {
+      return null;
+    }
+
+    return $PieceVerdictCopyWith<$Res>(_value.verdict!, (value) {
+      return _then(_value.copyWith(verdict: value) as $Val);
+    });
+  }
+
+  /// Create a copy of ReviewItem
+  /// with the given fields replaced by the non-null parameter values.
+  @override
+  @pragma('vm:prefer-inline')
+  $GateResultCopyWith<$Res>? get gate {
+    if (_value.gate == null) {
+      return null;
+    }
+
+    return $GateResultCopyWith<$Res>(_value.gate!, (value) {
+      return _then(_value.copyWith(gate: value) as $Val);
+    });
+  }
+}
+
+/// @nodoc
+abstract class _$$ReviewItemImplCopyWith<$Res>
+    implements $ReviewItemCopyWith<$Res> {
+  factory _$$ReviewItemImplCopyWith(
+    _$ReviewItemImpl value,
+    $Res Function(_$ReviewItemImpl) then,
+  ) = __$$ReviewItemImplCopyWithImpl<$Res>;
+  @override
+  @useResult
+  $Res call({
+    @JsonKey(unknownEnumValue: ReviewQueueKey.unknown) ReviewQueueKey queue,
+    PieceVersion version,
+    PieceSummary piece,
+    List<PostSummary> posts,
+    String? caption,
+    PieceVerdict? verdict,
+    GateResult? gate,
+    @JsonKey(name: 'comments_count') int commentsCount,
+    @JsonKey(name: 'waiting_for', unknownEnumValue: WaitingFor.unknown)
+    WaitingFor? waitingFor,
+    @JsonKey(name: 'waiting_since') String? waitingSince,
+    @JsonKey(name: 'wait_hours') int? waitHours,
+    @JsonKey(name: 'next_slot') String? nextSlot,
+    @JsonKey(name: 'needs_hard_yes') bool needsHardYes,
+    @JsonKey(name: 'hard_yes_reason') String? hardYesReason,
+    @JsonKey(name: 'for_ads') bool forAds,
+    int? position,
+    int total,
+    @JsonKey(name: 'prev_id') String? prevId,
+    @JsonKey(name: 'next_id') String? nextId,
+  });
+
+  @override
+  $PieceVersionCopyWith<$Res> get version;
+  @override
+  $PieceSummaryCopyWith<$Res> get piece;
+  @override
+  $PieceVerdictCopyWith<$Res>? get verdict;
+  @override
+  $GateResultCopyWith<$Res>? get gate;
+}
+
+/// @nodoc
+class __$$ReviewItemImplCopyWithImpl<$Res>
+    extends _$ReviewItemCopyWithImpl<$Res, _$ReviewItemImpl>
+    implements _$$ReviewItemImplCopyWith<$Res> {
+  __$$ReviewItemImplCopyWithImpl(
+    _$ReviewItemImpl _value,
+    $Res Function(_$ReviewItemImpl) _then,
+  ) : super(_value, _then);
+
+  /// Create a copy of ReviewItem
+  /// with the given fields replaced by the non-null parameter values.
+  @pragma('vm:prefer-inline')
+  @override
+  $Res call({
+    Object? queue = null,
+    Object? version = null,
+    Object? piece = null,
+    Object? posts = null,
+    Object? caption = freezed,
+    Object? verdict = freezed,
+    Object? gate = freezed,
+    Object? commentsCount = null,
+    Object? waitingFor = freezed,
+    Object? waitingSince = freezed,
+    Object? waitHours = freezed,
+    Object? nextSlot = freezed,
+    Object? needsHardYes = null,
+    Object? hardYesReason = freezed,
+    Object? forAds = null,
+    Object? position = freezed,
+    Object? total = null,
+    Object? prevId = freezed,
+    Object? nextId = freezed,
+  }) {
+    return _then(
+      _$ReviewItemImpl(
+        queue: null == queue
+            ? _value.queue
+            : queue // ignore: cast_nullable_to_non_nullable
+                  as ReviewQueueKey,
+        version: null == version
+            ? _value.version
+            : version // ignore: cast_nullable_to_non_nullable
+                  as PieceVersion,
+        piece: null == piece
+            ? _value.piece
+            : piece // ignore: cast_nullable_to_non_nullable
+                  as PieceSummary,
+        posts: null == posts
+            ? _value._posts
+            : posts // ignore: cast_nullable_to_non_nullable
+                  as List<PostSummary>,
+        caption: freezed == caption
+            ? _value.caption
+            : caption // ignore: cast_nullable_to_non_nullable
+                  as String?,
+        verdict: freezed == verdict
+            ? _value.verdict
+            : verdict // ignore: cast_nullable_to_non_nullable
+                  as PieceVerdict?,
+        gate: freezed == gate
+            ? _value.gate
+            : gate // ignore: cast_nullable_to_non_nullable
+                  as GateResult?,
+        commentsCount: null == commentsCount
+            ? _value.commentsCount
+            : commentsCount // ignore: cast_nullable_to_non_nullable
+                  as int,
+        waitingFor: freezed == waitingFor
+            ? _value.waitingFor
+            : waitingFor // ignore: cast_nullable_to_non_nullable
+                  as WaitingFor?,
+        waitingSince: freezed == waitingSince
+            ? _value.waitingSince
+            : waitingSince // ignore: cast_nullable_to_non_nullable
+                  as String?,
+        waitHours: freezed == waitHours
+            ? _value.waitHours
+            : waitHours // ignore: cast_nullable_to_non_nullable
+                  as int?,
+        nextSlot: freezed == nextSlot
+            ? _value.nextSlot
+            : nextSlot // ignore: cast_nullable_to_non_nullable
+                  as String?,
+        needsHardYes: null == needsHardYes
+            ? _value.needsHardYes
+            : needsHardYes // ignore: cast_nullable_to_non_nullable
+                  as bool,
+        hardYesReason: freezed == hardYesReason
+            ? _value.hardYesReason
+            : hardYesReason // ignore: cast_nullable_to_non_nullable
+                  as String?,
+        forAds: null == forAds
+            ? _value.forAds
+            : forAds // ignore: cast_nullable_to_non_nullable
+                  as bool,
+        position: freezed == position
+            ? _value.position
+            : position // ignore: cast_nullable_to_non_nullable
+                  as int?,
+        total: null == total
+            ? _value.total
+            : total // ignore: cast_nullable_to_non_nullable
+                  as int,
+        prevId: freezed == prevId
+            ? _value.prevId
+            : prevId // ignore: cast_nullable_to_non_nullable
+                  as String?,
+        nextId: freezed == nextId
+            ? _value.nextId
+            : nextId // ignore: cast_nullable_to_non_nullable
+                  as String?,
+      ),
+    );
+  }
+}
+
+/// @nodoc
+
+@JsonSerializable(explicitToJson: true)
+class _$ReviewItemImpl implements _ReviewItem {
+  const _$ReviewItemImpl({
+    @JsonKey(unknownEnumValue: ReviewQueueKey.unknown) required this.queue,
+    required this.version,
+    required this.piece,
+    required final List<PostSummary> posts,
+    this.caption,
+    this.verdict,
+    this.gate,
+    @JsonKey(name: 'comments_count') required this.commentsCount,
+    @JsonKey(name: 'waiting_for', unknownEnumValue: WaitingFor.unknown)
+    this.waitingFor,
+    @JsonKey(name: 'waiting_since') this.waitingSince,
+    @JsonKey(name: 'wait_hours') this.waitHours,
+    @JsonKey(name: 'next_slot') this.nextSlot,
+    @JsonKey(name: 'needs_hard_yes') required this.needsHardYes,
+    @JsonKey(name: 'hard_yes_reason') this.hardYesReason,
+    @JsonKey(name: 'for_ads') required this.forAds,
+    this.position,
+    required this.total,
+    @JsonKey(name: 'prev_id') this.prevId,
+    @JsonKey(name: 'next_id') this.nextId,
+  }) : _posts = posts;
+
+  factory _$ReviewItemImpl.fromJson(Map<String, dynamic> json) =>
+      _$$ReviewItemImplFromJson(json);
+
+  /// the queue the previous and next ids walk (approve or rate)
+  @override
+  @JsonKey(unknownEnumValue: ReviewQueueKey.unknown)
+  final ReviewQueueKey queue;
+  @override
+  final PieceVersion version;
+  @override
+  final PieceSummary piece;
+
+  /// every non-cancelled post that carries this version
+  final List<PostSummary> _posts;
+
+  /// every non-cancelled post that carries this version
+  @override
+  List<PostSummary> get posts {
+    if (_posts is EqualUnmodifiableListView) return _posts;
+    // ignore: implicit_dynamic_type
+    return EqualUnmodifiableListView(_posts);
+  }
+
+  @override
+  final String? caption;
+
+  /// the newest final verdict of this version (also inside version)
+  @override
+  final PieceVerdict? verdict;
+
+  /// machine gate problems of the current version; null for an older version
+  @override
+  final GateResult? gate;
+  @override
+  @JsonKey(name: 'comments_count')
+  final int commentsCount;
+  @override
+  @JsonKey(name: 'waiting_for', unknownEnumValue: WaitingFor.unknown)
+  final WaitingFor? waitingFor;
+  @override
+  @JsonKey(name: 'waiting_since')
+  final String? waitingSince;
+  @override
+  @JsonKey(name: 'wait_hours')
+  final int? waitHours;
+  @override
+  @JsonKey(name: 'next_slot')
+  final String? nextSlot;
+  @override
+  @JsonKey(name: 'needs_hard_yes')
+  final bool needsHardYes;
+  @override
+  @JsonKey(name: 'hard_yes_reason')
+  final String? hardYesReason;
+  @override
+  @JsonKey(name: 'for_ads')
+  final bool forAds;
+
+  /// 1-based place in the queue; null when the version is not in it
+  @override
+  final int? position;
+  @override
+  final int total;
+  @override
+  @JsonKey(name: 'prev_id')
+  final String? prevId;
+  @override
+  @JsonKey(name: 'next_id')
+  final String? nextId;
+
+  @override
+  String toString() {
+    return 'ReviewItem(queue: $queue, version: $version, piece: $piece, posts: $posts, caption: $caption, verdict: $verdict, gate: $gate, commentsCount: $commentsCount, waitingFor: $waitingFor, waitingSince: $waitingSince, waitHours: $waitHours, nextSlot: $nextSlot, needsHardYes: $needsHardYes, hardYesReason: $hardYesReason, forAds: $forAds, position: $position, total: $total, prevId: $prevId, nextId: $nextId)';
+  }
+
+  @override
+  bool operator ==(Object other) {
+    return identical(this, other) ||
+        (other.runtimeType == runtimeType &&
+            other is _$ReviewItemImpl &&
+            (identical(other.queue, queue) || other.queue == queue) &&
+            (identical(other.version, version) || other.version == version) &&
+            (identical(other.piece, piece) || other.piece == piece) &&
+            const DeepCollectionEquality().equals(other._posts, _posts) &&
+            (identical(other.caption, caption) || other.caption == caption) &&
+            (identical(other.verdict, verdict) || other.verdict == verdict) &&
+            (identical(other.gate, gate) || other.gate == gate) &&
+            (identical(other.commentsCount, commentsCount) ||
+                other.commentsCount == commentsCount) &&
+            (identical(other.waitingFor, waitingFor) ||
+                other.waitingFor == waitingFor) &&
+            (identical(other.waitingSince, waitingSince) ||
+                other.waitingSince == waitingSince) &&
+            (identical(other.waitHours, waitHours) ||
+                other.waitHours == waitHours) &&
+            (identical(other.nextSlot, nextSlot) ||
+                other.nextSlot == nextSlot) &&
+            (identical(other.needsHardYes, needsHardYes) ||
+                other.needsHardYes == needsHardYes) &&
+            (identical(other.hardYesReason, hardYesReason) ||
+                other.hardYesReason == hardYesReason) &&
+            (identical(other.forAds, forAds) || other.forAds == forAds) &&
+            (identical(other.position, position) ||
+                other.position == position) &&
+            (identical(other.total, total) || other.total == total) &&
+            (identical(other.prevId, prevId) || other.prevId == prevId) &&
+            (identical(other.nextId, nextId) || other.nextId == nextId));
+  }
+
+  @JsonKey(includeFromJson: false, includeToJson: false)
+  @override
+  int get hashCode => Object.hashAll([
+    runtimeType,
+    queue,
+    version,
+    piece,
+    const DeepCollectionEquality().hash(_posts),
+    caption,
+    verdict,
+    gate,
+    commentsCount,
+    waitingFor,
+    waitingSince,
+    waitHours,
+    nextSlot,
+    needsHardYes,
+    hardYesReason,
+    forAds,
+    position,
+    total,
+    prevId,
+    nextId,
+  ]);
+
+  /// Create a copy of ReviewItem
+  /// with the given fields replaced by the non-null parameter values.
+  @JsonKey(includeFromJson: false, includeToJson: false)
+  @override
+  @pragma('vm:prefer-inline')
+  _$$ReviewItemImplCopyWith<_$ReviewItemImpl> get copyWith =>
+      __$$ReviewItemImplCopyWithImpl<_$ReviewItemImpl>(this, _$identity);
+
+  @override
+  Map<String, dynamic> toJson() {
+    return _$$ReviewItemImplToJson(this);
+  }
+}
+
+abstract class _ReviewItem implements ReviewItem {
+  const factory _ReviewItem({
+    @JsonKey(unknownEnumValue: ReviewQueueKey.unknown)
+    required final ReviewQueueKey queue,
+    required final PieceVersion version,
+    required final PieceSummary piece,
+    required final List<PostSummary> posts,
+    final String? caption,
+    final PieceVerdict? verdict,
+    final GateResult? gate,
+    @JsonKey(name: 'comments_count') required final int commentsCount,
+    @JsonKey(name: 'waiting_for', unknownEnumValue: WaitingFor.unknown)
+    final WaitingFor? waitingFor,
+    @JsonKey(name: 'waiting_since') final String? waitingSince,
+    @JsonKey(name: 'wait_hours') final int? waitHours,
+    @JsonKey(name: 'next_slot') final String? nextSlot,
+    @JsonKey(name: 'needs_hard_yes') required final bool needsHardYes,
+    @JsonKey(name: 'hard_yes_reason') final String? hardYesReason,
+    @JsonKey(name: 'for_ads') required final bool forAds,
+    final int? position,
+    required final int total,
+    @JsonKey(name: 'prev_id') final String? prevId,
+    @JsonKey(name: 'next_id') final String? nextId,
+  }) = _$ReviewItemImpl;
+
+  factory _ReviewItem.fromJson(Map<String, dynamic> json) =
+      _$ReviewItemImpl.fromJson;
+
+  /// the queue the previous and next ids walk (approve or rate)
+  @override
+  @JsonKey(unknownEnumValue: ReviewQueueKey.unknown)
+  ReviewQueueKey get queue;
+  @override
+  PieceVersion get version;
+  @override
+  PieceSummary get piece;
+
+  /// every non-cancelled post that carries this version
+  @override
+  List<PostSummary> get posts;
+  @override
+  String? get caption;
+
+  /// the newest final verdict of this version (also inside version)
+  @override
+  PieceVerdict? get verdict;
+
+  /// machine gate problems of the current version; null for an older version
+  @override
+  GateResult? get gate;
+  @override
+  @JsonKey(name: 'comments_count')
+  int get commentsCount;
+  @override
+  @JsonKey(name: 'waiting_for', unknownEnumValue: WaitingFor.unknown)
+  WaitingFor? get waitingFor;
+  @override
+  @JsonKey(name: 'waiting_since')
+  String? get waitingSince;
+  @override
+  @JsonKey(name: 'wait_hours')
+  int? get waitHours;
+  @override
+  @JsonKey(name: 'next_slot')
+  String? get nextSlot;
+  @override
+  @JsonKey(name: 'needs_hard_yes')
+  bool get needsHardYes;
+  @override
+  @JsonKey(name: 'hard_yes_reason')
+  String? get hardYesReason;
+  @override
+  @JsonKey(name: 'for_ads')
+  bool get forAds;
+
+  /// 1-based place in the queue; null when the version is not in it
+  @override
+  int? get position;
+  @override
+  int get total;
+  @override
+  @JsonKey(name: 'prev_id')
+  String? get prevId;
+  @override
+  @JsonKey(name: 'next_id')
+  String? get nextId;
+
+  /// Create a copy of ReviewItem
+  /// with the given fields replaced by the non-null parameter values.
+  @override
+  @JsonKey(includeFromJson: false, includeToJson: false)
+  _$$ReviewItemImplCopyWith<_$ReviewItemImpl> get copyWith =>
+      throw _privateConstructorUsedError;
+}
+
+RateDeferred _$RateDeferredFromJson(Map<String, dynamic> json) {
+  return _RateDeferred.fromJson(json);
+}
+
+/// @nodoc
+mixin _$RateDeferred {
+  @JsonKey(name: 'version_id')
+  String get versionId => throw _privateConstructorUsedError;
+
+  /// true after rate_defer, false after undo
+  @JsonKey(name: 'deferred')
+  bool get deferredValue => throw _privateConstructorUsedError;
+
+  /// Serializes this RateDeferred to a JSON map.
+  Map<String, dynamic> toJson() => throw _privateConstructorUsedError;
+
+  /// Create a copy of RateDeferred
+  /// with the given fields replaced by the non-null parameter values.
+  @JsonKey(includeFromJson: false, includeToJson: false)
+  $RateDeferredCopyWith<RateDeferred> get copyWith =>
+      throw _privateConstructorUsedError;
+}
+
+/// @nodoc
+abstract class $RateDeferredCopyWith<$Res> {
+  factory $RateDeferredCopyWith(
+    RateDeferred value,
+    $Res Function(RateDeferred) then,
+  ) = _$RateDeferredCopyWithImpl<$Res, RateDeferred>;
+  @useResult
+  $Res call({
+    @JsonKey(name: 'version_id') String versionId,
+    @JsonKey(name: 'deferred') bool deferredValue,
+  });
+}
+
+/// @nodoc
+class _$RateDeferredCopyWithImpl<$Res, $Val extends RateDeferred>
+    implements $RateDeferredCopyWith<$Res> {
+  _$RateDeferredCopyWithImpl(this._value, this._then);
+
+  // ignore: unused_field
+  final $Val _value;
+  // ignore: unused_field
+  final $Res Function($Val) _then;
+
+  /// Create a copy of RateDeferred
+  /// with the given fields replaced by the non-null parameter values.
+  @pragma('vm:prefer-inline')
+  @override
+  $Res call({Object? versionId = null, Object? deferredValue = null}) {
+    return _then(
+      _value.copyWith(
+            versionId: null == versionId
+                ? _value.versionId
+                : versionId // ignore: cast_nullable_to_non_nullable
+                      as String,
+            deferredValue: null == deferredValue
+                ? _value.deferredValue
+                : deferredValue // ignore: cast_nullable_to_non_nullable
+                      as bool,
+          )
+          as $Val,
+    );
+  }
+}
+
+/// @nodoc
+abstract class _$$RateDeferredImplCopyWith<$Res>
+    implements $RateDeferredCopyWith<$Res> {
+  factory _$$RateDeferredImplCopyWith(
+    _$RateDeferredImpl value,
+    $Res Function(_$RateDeferredImpl) then,
+  ) = __$$RateDeferredImplCopyWithImpl<$Res>;
+  @override
+  @useResult
+  $Res call({
+    @JsonKey(name: 'version_id') String versionId,
+    @JsonKey(name: 'deferred') bool deferredValue,
+  });
+}
+
+/// @nodoc
+class __$$RateDeferredImplCopyWithImpl<$Res>
+    extends _$RateDeferredCopyWithImpl<$Res, _$RateDeferredImpl>
+    implements _$$RateDeferredImplCopyWith<$Res> {
+  __$$RateDeferredImplCopyWithImpl(
+    _$RateDeferredImpl _value,
+    $Res Function(_$RateDeferredImpl) _then,
+  ) : super(_value, _then);
+
+  /// Create a copy of RateDeferred
+  /// with the given fields replaced by the non-null parameter values.
+  @pragma('vm:prefer-inline')
+  @override
+  $Res call({Object? versionId = null, Object? deferredValue = null}) {
+    return _then(
+      _$RateDeferredImpl(
+        versionId: null == versionId
+            ? _value.versionId
+            : versionId // ignore: cast_nullable_to_non_nullable
+                  as String,
+        deferredValue: null == deferredValue
+            ? _value.deferredValue
+            : deferredValue // ignore: cast_nullable_to_non_nullable
+                  as bool,
+      ),
+    );
+  }
+}
+
+/// @nodoc
+
+@JsonSerializable(explicitToJson: true)
+class _$RateDeferredImpl implements _RateDeferred {
+  const _$RateDeferredImpl({
+    @JsonKey(name: 'version_id') required this.versionId,
+    @JsonKey(name: 'deferred') required this.deferredValue,
+  });
+
+  factory _$RateDeferredImpl.fromJson(Map<String, dynamic> json) =>
+      _$$RateDeferredImplFromJson(json);
+
+  @override
+  @JsonKey(name: 'version_id')
+  final String versionId;
+
+  /// true after rate_defer, false after undo
+  @override
+  @JsonKey(name: 'deferred')
+  final bool deferredValue;
+
+  @override
+  String toString() {
+    return 'RateDeferred(versionId: $versionId, deferredValue: $deferredValue)';
+  }
+
+  @override
+  bool operator ==(Object other) {
+    return identical(this, other) ||
+        (other.runtimeType == runtimeType &&
+            other is _$RateDeferredImpl &&
+            (identical(other.versionId, versionId) ||
+                other.versionId == versionId) &&
+            (identical(other.deferredValue, deferredValue) ||
+                other.deferredValue == deferredValue));
+  }
+
+  @JsonKey(includeFromJson: false, includeToJson: false)
+  @override
+  int get hashCode => Object.hash(runtimeType, versionId, deferredValue);
+
+  /// Create a copy of RateDeferred
+  /// with the given fields replaced by the non-null parameter values.
+  @JsonKey(includeFromJson: false, includeToJson: false)
+  @override
+  @pragma('vm:prefer-inline')
+  _$$RateDeferredImplCopyWith<_$RateDeferredImpl> get copyWith =>
+      __$$RateDeferredImplCopyWithImpl<_$RateDeferredImpl>(this, _$identity);
+
+  @override
+  Map<String, dynamic> toJson() {
+    return _$$RateDeferredImplToJson(this);
+  }
+}
+
+abstract class _RateDeferred implements RateDeferred {
+  const factory _RateDeferred({
+    @JsonKey(name: 'version_id') required final String versionId,
+    @JsonKey(name: 'deferred') required final bool deferredValue,
+  }) = _$RateDeferredImpl;
+
+  factory _RateDeferred.fromJson(Map<String, dynamic> json) =
+      _$RateDeferredImpl.fromJson;
+
+  @override
+  @JsonKey(name: 'version_id')
+  String get versionId;
+
+  /// true after rate_defer, false after undo
+  @override
+  @JsonKey(name: 'deferred')
+  bool get deferredValue;
+
+  /// Create a copy of RateDeferred
+  /// with the given fields replaced by the non-null parameter values.
+  @override
+  @JsonKey(includeFromJson: false, includeToJson: false)
+  _$$RateDeferredImplCopyWith<_$RateDeferredImpl> get copyWith =>
       throw _privateConstructorUsedError;
 }
 

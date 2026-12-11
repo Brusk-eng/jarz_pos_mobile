@@ -15,6 +15,8 @@ import 'frame_strings.dart';
 final frameWaitingProvider = Provider<int>((ref) {
   final c = ref.watch(inboxCountsProvider).valueOrNull;
   if (c == null) return 0;
+  // Contract 1.14: the server says what waits for this person (never Rate).
+  if (c.waitingForMe != null) return c.waitingForMe!;
   var sum = 0;
   for (final s in ref.watch(inboxSectionsProvider)) {
     sum += switch (s) {
@@ -200,9 +202,8 @@ class _FrameShellScaffoldState extends ConsumerState<FrameShellScaffold> {
         bottomNavigationBar: NavigationBar(
           key: const ValueKey('frame-bar'),
           selectedIndex: barIndex < 0 ? 0 : barIndex,
-          onDestinationSelected: (i) => _select(
-            FrameShellScaffold._phoneBranches[i],
-          ),
+          onDestinationSelected: (i) =>
+              _select(FrameShellScaffold._phoneBranches[i]),
           destinations: [
             for (final b in FrameShellScaffold._phoneBranches)
               NavigationDestination(

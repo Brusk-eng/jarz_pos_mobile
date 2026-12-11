@@ -137,10 +137,7 @@ final studioRouterProvider = Provider<GoRouter>((ref) {
         path: StudioRoutes.noAccess,
         builder: (_, _) => const StudioNoAccessScreen(),
       ),
-      if (frameOn)
-        ...frameRoutes()
-      else
-        ...oldFrameRoutes(),
+      if (frameOn) ...frameRoutes() else ...oldFrameRoutes(),
     ],
   );
 });
@@ -170,15 +167,10 @@ List<RouteBase> oldFrameRoutes() => [
         routes: [
           GoRoute(
             path: '/inbox',
-            redirect: (_, state) => state.fullPath == '/inbox'
-                ? StudioRoutes.inboxApprove
-                : null,
+            redirect: (_, state) =>
+                state.fullPath == '/inbox' ? StudioRoutes.inboxApprove : null,
             routes: [
-              for (final (i, name) in [
-                'approve',
-                'decisions',
-                'ideas',
-              ].indexed)
+              for (final (i, name) in ['approve', 'decisions', 'ideas'].indexed)
                 GoRoute(
                   path: name,
                   builder: (_, _) => StudioInboxScreen(initialIndex: i),

@@ -1,4 +1,3 @@
-import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../core/router/studio_screen.dart';
@@ -9,21 +8,19 @@ import '../assistant/assistant_routes.dart';
 import '../calendar/presentation/calendar_screen.dart';
 import '../calendar/presentation/drift_screen.dart';
 import '../calendar/presentation/post_screen.dart';
-import '../decisions/presentation/decision_screen.dart';
 import '../notifications/presentation/notification_prefs_screen.dart';
 import '../notifications/presentation/notifications_screen.dart';
 import '../pieces/presentation/piece_screen.dart';
 import '../pieces/presentation/pieces_screen.dart';
 import '../pieces/state/pieces_view_state.dart';
-import '../review/presentation/rate_feed_screen.dart';
 import '../review/presentation/version_screen.dart';
 import '../shell/more_routes.dart';
-import '../shell/presentation/inbox_screen.dart';
 import '../shell/presentation/more_screen.dart';
 import '../shell/presentation/today_screen.dart';
 import '../shoots/presentation/on_set_screen.dart';
 import '../shoots/presentation/public_prep_screen.dart';
 import '../make/make_routes.dart';
+import '../review_ws/review_ws_routes.dart';
 import 'frame_shell.dart';
 
 /// The route table of the new frame (spec section 2). Every tab mounts the
@@ -56,29 +53,8 @@ List<RouteBase> frameRoutes() => [
           ),
         ],
       ),
-      // 1 Review: the Inbox lists for now (To approve, Decisions, Ideas, Rate).
-      StatefulShellBranch(
-        routes: [
-          GoRoute(
-            path: '/review',
-            builder: (_, state) => _reviewQueue(state),
-            routes: [
-              GoRoute(
-                path: 'v/:id',
-                builder: (_, state) => VersionScreen(
-                  versionId: state.pathParameters['id']!,
-                  parentRoute: '/review',
-                ),
-              ),
-              GoRoute(
-                path: 'd/:id',
-                builder: (_, state) =>
-                    DecisionScreen(decisionId: state.pathParameters['id']!),
-              ),
-            ],
-          ),
-        ],
-      ),
+      // 1 Review: the workspace (queue, creative, decision).
+      StatefulShellBranch(routes: reviewRoutes()),
       // 2 Plan: the Calendar.
       StatefulShellBranch(
         routes: [
@@ -172,16 +148,3 @@ List<RouteBase> frameRoutes() => [
     ],
   ),
 ];
-
-Widget _reviewQueue(GoRouterState state) {
-  switch (state.uri.queryParameters['queue']) {
-    case 'decisions':
-      return const StudioInboxScreen(initialIndex: 1);
-    case 'ideas':
-      return const StudioInboxScreen(initialIndex: 2);
-    case 'rate':
-      return const RateFeedScreen(parentRoute: '/review');
-    default:
-      return const StudioInboxScreen(initialIndex: 0);
-  }
-}

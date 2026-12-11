@@ -39,6 +39,7 @@ final Map<String, Future<Object?> Function(StudioApi)> endpointCalls = {
   'pieces.paid_view': (api) => api.piecesPaidView(),
   'pieces.move': (api) => api.piecesMove(pieceId: 'x', to: 'x'),
   'pieces.history': (api) => api.piecesHistory(pieceId: 'x'),
+  'pieces.library': (api) => api.piecesLibrary(),
   'versions.get': (api) => api.versionsGet(versionId: 'x'),
   'versions.add': (api) => api.versionsAdd(pieceId: 'x', kind: 'x'),
   'versions.approve': (api) => api.versionsApprove(versionId: 'x'),
@@ -50,6 +51,7 @@ final Map<String, Future<Object?> Function(StudioApi)> endpointCalls = {
   'versions.set_meta': (api) =>
       api.versionsSetMeta(versionId: 'x', fields: <String, dynamic>{}),
   'versions.clear_review': (api) => api.versionsClearReview(versionId: 'x'),
+  'versions.rate_defer': (api) => api.versionsRateDefer(versionId: 'x'),
   'calendar.range': (api) =>
       api.calendarRange(from: '2026-11-25', to: '2026-11-25'),
   'calendar.changes': (api) => api.calendarChanges(),
@@ -157,4 +159,6 @@ final Map<String, Future<Object?> Function(StudioApi)> endpointCalls = {
   'notifications.list': (api) => api.notificationsList(),
   'notifications.mark_read': (api) => api.notificationsMarkRead(),
   'notifications.unread_count': (api) => api.notificationsUnreadCount(),
+  'review.queue': (api) => api.reviewQueue(),
+  'review.item': (api) => api.reviewItem(versionId: 'x'),
 };

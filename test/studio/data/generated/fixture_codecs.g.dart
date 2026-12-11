@@ -270,6 +270,10 @@ fixtureCodecs = {
     parse: (d) => HistoryItemPage.fromJson(Map<String, dynamic>.from(d as Map)),
     toJson: (v) => (v as dynamic).toJson(),
   ),
+  'pieces.library': (
+    parse: (d) => LibraryPage.fromJson(Map<String, dynamic>.from(d as Map)),
+    toJson: (v) => (v as dynamic).toJson(),
+  ),
   'pieces.list': (
     parse: (d) => PieceListPage.fromJson(Map<String, dynamic>.from(d as Map)),
     toJson: (v) => (v as dynamic).toJson(),
@@ -406,6 +410,22 @@ fixtureCodecs = {
   ),
   'results.summary': (
     parse: (d) => ResultSummary.fromJson(Map<String, dynamic>.from(d as Map)),
+    toJson: (v) => (v as dynamic).toJson(),
+  ),
+  'review.item': (
+    parse: (d) => ReviewItem.fromJson(Map<String, dynamic>.from(d as Map)),
+    toJson: (v) => (v as dynamic).toJson(),
+  ),
+  'review.queue.decisions': (
+    parse: (d) => ReviewQueue.fromJson(Map<String, dynamic>.from(d as Map)),
+    toJson: (v) => (v as dynamic).toJson(),
+  ),
+  'review.queue': (
+    parse: (d) => ReviewQueue.fromJson(Map<String, dynamic>.from(d as Map)),
+    toJson: (v) => (v as dynamic).toJson(),
+  ),
+  'review.queue.rate': (
+    parse: (d) => ReviewQueue.fromJson(Map<String, dynamic>.from(d as Map)),
     toJson: (v) => (v as dynamic).toJson(),
   ),
   'service.ad_plan_set': (
@@ -688,6 +708,10 @@ fixtureCodecs = {
   ),
   'versions.rate': (
     parse: (d) => PieceVersion.fromJson(Map<String, dynamic>.from(d as Map)),
+    toJson: (v) => (v as dynamic).toJson(),
+  ),
+  'versions.rate_defer': (
+    parse: (d) => RateDeferred.fromJson(Map<String, dynamic>.from(d as Map)),
     toJson: (v) => (v as dynamic).toJson(),
   ),
   'versions.ratings': (

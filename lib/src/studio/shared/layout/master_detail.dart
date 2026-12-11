@@ -73,9 +73,7 @@ class _MasterDetailState extends State<MasterDetail> {
       return widget.masterBuilder(context, null, widget.onPush);
     }
     final controlled = widget.onSelect != null;
-    final id = controlled
-        ? widget.selectedId
-        : (_selected ?? widget.defaultId);
+    final id = controlled ? widget.selectedId : (_selected ?? widget.defaultId);
     return Row(
       children: [
         SizedBox(
