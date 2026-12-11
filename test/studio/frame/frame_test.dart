@@ -61,9 +61,7 @@ void main() {
       expect(_rail, findsNothing);
       expect(
         tester
-            .widget<NavigationRail>(
-              find.byKey(const ValueKey('shell-rail')),
-            )
+            .widget<NavigationRail>(find.byKey(const ValueKey('shell-rail')))
             .destinations,
         hasLength(5),
       );
@@ -91,7 +89,7 @@ void main() {
     test('me.features parses and defaults to empty', () {
       final base =
           jsonDecode(studioFixtures['session.me']!) as Map<String, dynamic>;
-      expect(MeProfile.fromJson(base).features, isEmpty);
+      expect(MeProfile.fromJson(base).features ?? const <String>[], isEmpty);
       final on = MeProfile.fromJson({
         ...base,
         'features': ['studio_restructure'],

@@ -268,6 +268,10 @@ final _shown = <String, ({List<Enum> values, _Label label})>{
 /// machinery, internal grades and tags of a reference, and errors (which have
 /// their own sentences in `studio_error_text.dart`).
 const _notShownAsWords = {
+  'ReviewKind', // wire value of a Review queue row, worded by the Review screen
+  'ReviewQueueKey', // wire value of a Review queue, worded by its own tabs
+  'UseLane', // organic / paid / both, shown through the Use chip and lane chips
+  'WaitingFor', // founder / creator, shown by the "Waiting for" line
   'AdRoute', // a setting written as the wire value in the ad plan
   'CompMarket', // market codes (EG, GCC...), shown as the code
   'CompStatus', // competitor list filter, shown by the screen's own chips

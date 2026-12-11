@@ -19,8 +19,14 @@ void main() {
         final codec = fixtureCodecs[name]!;
         final model = codec.parse(raw);
         final back = jsonDecode(jsonEncode(codec.toJson(model)));
+        // An optional key (contract 1.14) may sit in a fixture as an explicit
+        // null or be left out; the model writes null as no key. Both read the
+        // same, so compare with the nulls dropped.
         expect(
-          const DeepCollectionEquality().equals(back, raw),
+          const DeepCollectionEquality().equals(
+            _withoutNulls(back),
+            _withoutNulls(raw),
+          ),
           isTrue,
           reason: 'round trip changed $name',
         );
@@ -28,3 +34,12 @@ void main() {
     }
   });
 }
+
+Object? _withoutNulls(Object? v) => switch (v) {
+  Map() => {
+    for (final e in v.entries)
+      if (e.value != null) e.key: _withoutNulls(e.value),
+  },
+  List() => [for (final e in v) _withoutNulls(e)],
+  _ => v,
+};

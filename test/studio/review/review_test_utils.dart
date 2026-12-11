@@ -287,6 +287,12 @@ class FeedApi extends RoleApi {
     String? after,
     String? kind,
     String? excludeFormat,
+    String? batch,
+    String? format,
+    String? sort,
+    bool? ratedByMe,
+    bool? parked,
+    bool? deferredValue,
   }) async {
     asked.add(after);
     return pages[after] ?? const RateCardPage(items: [], next: null);

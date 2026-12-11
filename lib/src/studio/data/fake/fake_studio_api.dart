@@ -39,6 +39,7 @@ class FakeStudioApi extends StudioApi {
     this.textDecisions = false,
     this.firstLogin = false,
     this.storyFrames = false,
+    this.features = const [],
     this.pageSize,
     String? serverLang,
   }) : _lang = serverLang,
@@ -67,6 +68,11 @@ class FakeStudioApi extends StudioApi {
   /// that [calendar.frame_set] decides one by one, instead of the contract's
   /// sample slot. The running fake app turns it on.
   final bool storyFrames;
+
+  /// The `me.features` this fake person has. Empty by default, whatever the
+  /// contract fixture lists: the frame is the old five tabs unless a test (or
+  /// the `?rc=1` switch) turns the new one on.
+  final List<String> features;
   final _seenHelp = <String>{};
 
   /// The language the server holds for this person (`NotificationPrefs.lang`);
@@ -384,7 +390,12 @@ class FakeStudioApi extends StudioApi {
         'badge': null,
       });
     }
-    return {...me, 'seen_help': seen.toList(), 'nav': nav};
+    return {
+      ...me,
+      'seen_help': seen.toList(),
+      'nav': nav,
+      'features': features,
+    };
   }
 
   Map<String, dynamic> _meWithoutRole(dynamic me) => {
