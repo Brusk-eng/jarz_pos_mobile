@@ -183,6 +183,11 @@ class LibraryNotifier
   @override
   Future<LibraryState> build(LibraryQuery arg) async {
     ref.watch(libraryRepositoryProvider);
+    // Coming back to a list already read (another tab and back, a filter
+    // flipped and flipped back) shows it at once instead of the loading bars;
+    // the list is read again behind it (see onResume) and replaces it.
+    ref.keepAlive();
+    ref.onResume(() => Future.microtask(ref.invalidateSelf));
     if (arg.view == LibraryView.ads) {
       var page = await _repo.page(arg);
       final rows = [...page.items];

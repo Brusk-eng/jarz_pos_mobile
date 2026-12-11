@@ -36,7 +36,7 @@ class ReviewWsStrings {
   String get shortcuts => tr('Shortcuts', 'الاختصارات');
   String position(int n, int total) => tr('$n of $total', '$n من $total');
   String get forAds => tr('For ads', 'للإعلانات');
-  String get forAdsGroup => tr('For ads (no date)', 'للإعلانات (من غير ميعاد)');
+  String get forAdsGroup => tr('For ads (no date)', 'للإعلانات (بدون ميعاد)');
 
   // ---- Empty states ----------------------------------------------------
   String get emptyApprove =>
