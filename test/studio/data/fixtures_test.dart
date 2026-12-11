@@ -33,6 +33,9 @@ void main() {
         final codec = fixtureCodecs[name]!;
         final model = codec.parse(raw);
         final back = jsonDecode(jsonEncode(codec.toJson(model)));
+        // An optional key (contract 1.14) may sit in a fixture as an explicit
+        // null or be left out; the model writes null as no key. Both read the
+        // same, so compare with the nulls dropped.
         expect(
           const DeepCollectionEquality().equals(
             _withoutNulls(back),

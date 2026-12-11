@@ -716,21 +716,21 @@ abstract class PieceVersion with _$PieceVersion {
     /// approve fix clear_review rate comment edit_meta
     required List<String> actions,
 
-    /// rc-lang (drop 3), optional here: ar | en | ar+en
-    @JsonKey(includeIfNull: false) String? langs,
-
-    /// rc-lang: ar | en when one language of a variant group
-    @JsonKey(includeIfNull: false) String? lang,
-
-    /// rc-lang
-    @JsonKey(name: 'variant_group', includeIfNull: false) String? variantGroup,
-
-    /// rc-lang: other version ids of the same group
-    @JsonKey(includeIfNull: false) List<String>? siblings,
-
     /// additive 1.14: the same rule for a version (a version that is not the current one waits on nobody)
     @JsonKey(name: 'waiting_for', unknownEnumValue: WaitingFor.unknown)
     WaitingFor? waitingFor,
+
+    /// additive 1.14: ar | en | ar+en, derived from the file rows (null when no file has a language)
+    String? langs,
+
+    /// additive 1.14: ar | en when this version is one language of a variant group
+    String? lang,
+
+    /// additive 1.14: set by the service; versions of one piece that are one creative in two languages share it
+    @JsonKey(name: 'variant_group') String? variantGroup,
+
+    /// additive 1.14: the other version ids of the same variant group (empty when none)
+    @JsonKey(includeIfNull: false) List<String>? siblings,
   }) = _PieceVersion;
 
   factory PieceVersion.fromJson(Map<String, dynamic> json) =>
@@ -876,10 +876,10 @@ abstract class ApproveCard with _$ApproveCard {
     @JsonKey(name: 'ran_as_trial') bool? ranAsTrial,
 
     /// a Paid only piece: no organic post, so no posting day
-    @JsonKey(name: 'for_ads') bool? forAds,
+    @JsonKey(name: 'for_ads', includeIfNull: false) bool? forAds,
 
     /// the group heading the app shows it under when for_ads (words, en or ar), else null
-    @JsonKey(name: 'group_label') String? groupLabel,
+    @JsonKey(name: 'group_label', includeIfNull: false) String? groupLabel,
   }) = _ApproveCard;
 
   factory ApproveCard.fromJson(Map<String, dynamic> json) =>
@@ -1230,14 +1230,14 @@ abstract class PostSummary with _$PostSummary {
     @JsonKey(unknownEnumValue: NoteLevel.unknown) NoteLevel? level,
     required String modified,
 
-    /// rc-lang: ar | en | both
+    /// additive 1.14: ar | en | both (the language of the caption), default both
     @JsonKey(includeIfNull: false) String? lang,
 
-    /// rc-lang
-    @JsonKey(name: 'caption_ar', includeIfNull: false) String? captionAr,
+    /// additive 1.14: the Arabic part of the caption
+    @JsonKey(name: 'caption_ar') String? captionAr,
 
-    /// rc-lang
-    @JsonKey(name: 'caption_en', includeIfNull: false) String? captionEn,
+    /// additive 1.14: the English part of the caption; caption stays Arabic, a blank line, English
+    @JsonKey(name: 'caption_en') String? captionEn,
   }) = _PostSummary;
 
   factory PostSummary.fromJson(Map<String, dynamic> json) =>
@@ -1312,14 +1312,14 @@ abstract class SocialPost with _$SocialPost {
     @JsonKey(unknownEnumValue: NoteLevel.unknown) NoteLevel? level,
     required String modified,
 
-    /// rc-lang: ar | en | both
+    /// additive 1.14: ar | en | both (the language of the caption), default both
     @JsonKey(includeIfNull: false) String? lang,
 
-    /// rc-lang
-    @JsonKey(name: 'caption_ar', includeIfNull: false) String? captionAr,
+    /// additive 1.14: the Arabic part of the caption
+    @JsonKey(name: 'caption_ar') String? captionAr,
 
-    /// rc-lang
-    @JsonKey(name: 'caption_en', includeIfNull: false) String? captionEn,
+    /// additive 1.14: the English part of the caption; caption stays Arabic, a blank line, English
+    @JsonKey(name: 'caption_en') String? captionEn,
     String? caption,
     @JsonKey(name: 'post_how') String? postHow,
     @JsonKey(name: 'skip_reason') String? skipReason,
@@ -3597,7 +3597,7 @@ abstract class ReviewRow with _$ReviewRow {
     @JsonKey(name: 'wait_hours') int? waitHours,
 
     /// a Paid only piece: no organic post
-    @JsonKey(name: 'for_ads') required bool forAds,
+    @JsonKey(name: 'for_ads', includeIfNull: false) required bool forAds,
   }) = _ReviewRow;
 
   factory ReviewRow.fromJson(Map<String, dynamic> json) =>
@@ -3648,7 +3648,7 @@ abstract class ReviewItem with _$ReviewItem {
     @JsonKey(name: 'next_slot') String? nextSlot,
     @JsonKey(name: 'needs_hard_yes') required bool needsHardYes,
     @JsonKey(name: 'hard_yes_reason') String? hardYesReason,
-    @JsonKey(name: 'for_ads') required bool forAds,
+    @JsonKey(name: 'for_ads', includeIfNull: false) required bool forAds,
 
     /// 1-based place in the queue; null when the version is not in it
     int? position,

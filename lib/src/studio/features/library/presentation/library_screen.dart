@@ -1,0 +1,186 @@
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../../core/roles/studio_role.dart';
+import '../../../core/router/studio_screen.dart';
+import '../../../core/theme/studio_tokens.dart';
+import '../../../shared/layout/studio_layout.dart';
+import '../../../shared/layout/tab_workspace.dart';
+import '../../../data/models/studio_models.dart';
+import '../../../shared/studio_async_view.dart';
+import '../../../shared/studio_toast.dart';
+import '../../../shared/view_edit_scaffold.dart';
+import '../../pieces/presentation/piece_panel.dart';
+import '../../session/state/studio_session_notifier.dart';
+import '../library_data.dart';
+import '../library_query.dart';
+import '../library_strings.dart';
+import 'library_card.dart';
+import 'library_toolbar.dart';
+
+/// The Library tab (spec 3.5): every finished piece with its usage chips, and
+/// "For ads" (`/library?view=ads`), the one list of creatives that can go to
+/// ads. [params] are the address's query parameters: the list on screen is
+/// always the list in the link. The lead (Ali) lands on "For ads".
+class LibraryScreen extends ConsumerWidget {
+  const LibraryScreen({super.key, required this.params, this.selectedId});
+
+  final Map<String, String> params;
+
+  /// The piece open in the panel (`/library/piece/:id`).
+  final String? selectedId;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final t = LibraryStrings.of(context);
+    final role = ref.watch(studioSessionProvider).valueOrNull?.primaryRole;
+    final query = LibraryQuery.fromParams(
+      params,
+      defaultAds: role == StudioRole.lead,
+    );
+    final host = PanelHost(
+      closePath: query.toLocation(),
+      addVersionPath: (id) => '/make/piece/$id/add-version',
+      versionPath: (id) => '/library/v/$id',
+      onChanged: () => ref.invalidate(libraryListProvider),
+    );
+    final width = MediaQuery.sizeOf(context).width;
+
+    final workspace = TabWorkspace(
+      selectedId: selectedId,
+      detailPath: (id) => query.toLocation(pieceId: id),
+      detailWidth: width >= 1440 ? 600 : (width >= 1200 ? 520 : 440),
+      listBuilder: (context, selected, open) =>
+          LibraryList(query: query, selectedId: selected, onOpen: open),
+      detailBuilder: (context, id) => PiecePanel(pieceId: id, host: host),
+    );
+
+    // A phone with a piece open: the piece is the whole page.
+    if (!context.isWideScreen && selectedId != null) {
+      return Scaffold(body: SafeArea(child: workspace));
+    }
+
+    final counts = ref.watch(libraryListProvider(query)).valueOrNull?.counts;
+    return ViewEditScaffold(
+      contentWidth: StudioContentWidth.full,
+      title: t.title,
+      rootTab: true,
+      screen: StudioScreen.pieces,
+      showLanguageSwitch: true,
+      actions: [
+        IconButton(
+          key: const ValueKey('library-copy-link'),
+          tooltip: t.copyLink,
+          icon: const Icon(Icons.copy),
+          onPressed: () async {
+            final url = libraryShareUrl(query.toLocation(pieceId: selectedId));
+            await Clipboard.setData(ClipboardData(text: url));
+            showStudioToast(t.linkCopied);
+          },
+        ),
+      ],
+      body: Column(
+        children: [
+          LibraryToolbar(query: query, selectedId: selectedId, counts: counts),
+          Expanded(child: workspace),
+        ],
+      ),
+    );
+  }
+}
+
+/// The list column: cards for "All pieces", four groups for "For ads".
+class LibraryList extends ConsumerWidget {
+  const LibraryList({
+    super.key,
+    required this.query,
+    required this.selectedId,
+    required this.onOpen,
+  });
+
+  final LibraryQuery query;
+  final String? selectedId;
+  final void Function(String id) onOpen;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final t = LibraryStrings.of(context);
+    final value = ref.watch(libraryListProvider(query));
+    final ads = query.view == LibraryView.ads;
+    return StudioAsyncView<LibraryState>(
+      value: value,
+      onRetry: () => ref.invalidate(libraryListProvider(query)),
+      isEmpty: (_) => false,
+      empty: const StudioEmptyConfig(purpose: '', firstStep: ''),
+      builder: (context, d) {
+        final pad = const EdgeInsets.fromLTRB(
+          StudioSpacing.gutter,
+          StudioSpacing.sm,
+          StudioSpacing.gutter,
+          StudioSpacing.xl,
+        );
+        Widget card(LibraryRow r) => LibraryCard(
+          row: r,
+          selected: r.piece.id == selectedId,
+          forAds: ads,
+          onOpen: () => onOpen(r.piece.id),
+        );
+        final empty = Padding(
+          padding: const EdgeInsets.all(StudioSpacing.xl),
+          child: Center(
+            child: Text(
+              t.emptyFor(query.flag, ads: ads, filtered: query.hasFilters),
+              key: const ValueKey('library-empty'),
+              textAlign: TextAlign.center,
+            ),
+          ),
+        );
+        if (ads) {
+          final groups = groupForAds(d.items);
+          return ListView(
+            key: const ValueKey('library-list'),
+            padding: pad,
+            children: [
+              if (groups.isEmpty) empty,
+              for (final g in groups) ...[
+                Padding(
+                  padding: const EdgeInsets.only(
+                    top: StudioSpacing.md,
+                    bottom: StudioSpacing.sm,
+                  ),
+                  child: Text(
+                    '${t.adsGroup(g.key)} · ${g.rows.length}',
+                    key: ValueKey('library-group-${g.key.name}'),
+                    style: Theme.of(context).textTheme.titleSmall,
+                  ),
+                ),
+                for (final r in g.rows) card(r),
+              ],
+            ],
+          );
+        }
+        return ListView(
+          key: const ValueKey('library-list'),
+          padding: pad,
+          children: [
+            if (d.items.isEmpty) empty,
+            for (final r in d.items) card(r),
+            if (d.hasMore)
+              Center(
+                child: TextButton(
+                  key: const ValueKey('library-more'),
+                  onPressed: d.loadingMore
+                      ? null
+                      : () => ref
+                            .read(libraryListProvider(query).notifier)
+                            .loadMore(),
+                  child: Text(t.showMore),
+                ),
+              ),
+          ],
+        );
+      },
+    );
+  }
+}

@@ -190,6 +190,8 @@ def gen_models():
             a = ""
             if f in ("platforms", "platform_status") and not ty.endswith("?"):
                 ty += "?"  # absent or empty from an older server (switch fixes)
+            if f in ("for_ads", "group_label"):
+                ann.append("includeIfNull: false")
             if opt and not ty.endswith("?") and ty != "dynamic":
                 ty += "?"  # an older server leaves the key out; callers read it as null
                 if "includeIfNull: false" not in ann:

@@ -9670,25 +9670,23 @@ mixin _$PieceVersion {
   /// approve fix clear_review rate comment edit_meta
   List<String> get actions => throw _privateConstructorUsedError;
 
-  /// rc-lang (drop 3), optional here: ar | en | ar+en
-  @JsonKey(includeIfNull: false)
-  String? get langs => throw _privateConstructorUsedError;
-
-  /// rc-lang: ar | en when one language of a variant group
-  @JsonKey(includeIfNull: false)
-  String? get lang => throw _privateConstructorUsedError;
-
-  /// rc-lang
-  @JsonKey(name: 'variant_group', includeIfNull: false)
-  String? get variantGroup => throw _privateConstructorUsedError;
-
-  /// rc-lang: other version ids of the same group
-  @JsonKey(includeIfNull: false)
-  List<String>? get siblings => throw _privateConstructorUsedError;
-
   /// additive 1.14: the same rule for a version (a version that is not the current one waits on nobody)
   @JsonKey(name: 'waiting_for', unknownEnumValue: WaitingFor.unknown)
   WaitingFor? get waitingFor => throw _privateConstructorUsedError;
+
+  /// additive 1.14: ar | en | ar+en, derived from the file rows (null when no file has a language)
+  String? get langs => throw _privateConstructorUsedError;
+
+  /// additive 1.14: ar | en when this version is one language of a variant group
+  String? get lang => throw _privateConstructorUsedError;
+
+  /// additive 1.14: set by the service; versions of one piece that are one creative in two languages share it
+  @JsonKey(name: 'variant_group')
+  String? get variantGroup => throw _privateConstructorUsedError;
+
+  /// additive 1.14: the other version ids of the same variant group (empty when none)
+  @JsonKey(includeIfNull: false)
+  List<String>? get siblings => throw _privateConstructorUsedError;
 
   /// Serializes this PieceVersion to a JSON map.
   Map<String, dynamic> toJson() => throw _privateConstructorUsedError;
@@ -9742,12 +9740,12 @@ abstract class $PieceVersionCopyWith<$Res> {
     PostBrief? post,
     String? caption,
     List<String> actions,
-    @JsonKey(includeIfNull: false) String? langs,
-    @JsonKey(includeIfNull: false) String? lang,
-    @JsonKey(name: 'variant_group', includeIfNull: false) String? variantGroup,
-    @JsonKey(includeIfNull: false) List<String>? siblings,
     @JsonKey(name: 'waiting_for', unknownEnumValue: WaitingFor.unknown)
     WaitingFor? waitingFor,
+    String? langs,
+    String? lang,
+    @JsonKey(name: 'variant_group') String? variantGroup,
+    @JsonKey(includeIfNull: false) List<String>? siblings,
   });
 
   $PieceRefCopyWith<$Res> get piece;
@@ -9806,11 +9804,11 @@ class _$PieceVersionCopyWithImpl<$Res, $Val extends PieceVersion>
     Object? post = freezed,
     Object? caption = freezed,
     Object? actions = null,
+    Object? waitingFor = freezed,
     Object? langs = freezed,
     Object? lang = freezed,
     Object? variantGroup = freezed,
     Object? siblings = freezed,
-    Object? waitingFor = freezed,
   }) {
     return _then(
       _value.copyWith(
@@ -9942,6 +9940,10 @@ class _$PieceVersionCopyWithImpl<$Res, $Val extends PieceVersion>
                 ? _value.actions
                 : actions // ignore: cast_nullable_to_non_nullable
                       as List<String>,
+            waitingFor: freezed == waitingFor
+                ? _value.waitingFor
+                : waitingFor // ignore: cast_nullable_to_non_nullable
+                      as WaitingFor?,
             langs: freezed == langs
                 ? _value.langs
                 : langs // ignore: cast_nullable_to_non_nullable
@@ -9958,10 +9960,6 @@ class _$PieceVersionCopyWithImpl<$Res, $Val extends PieceVersion>
                 ? _value.siblings
                 : siblings // ignore: cast_nullable_to_non_nullable
                       as List<String>?,
-            waitingFor: freezed == waitingFor
-                ? _value.waitingFor
-                : waitingFor // ignore: cast_nullable_to_non_nullable
-                      as WaitingFor?,
           )
           as $Val,
     );
@@ -10102,12 +10100,12 @@ abstract class _$$PieceVersionImplCopyWith<$Res>
     PostBrief? post,
     String? caption,
     List<String> actions,
-    @JsonKey(includeIfNull: false) String? langs,
-    @JsonKey(includeIfNull: false) String? lang,
-    @JsonKey(name: 'variant_group', includeIfNull: false) String? variantGroup,
-    @JsonKey(includeIfNull: false) List<String>? siblings,
     @JsonKey(name: 'waiting_for', unknownEnumValue: WaitingFor.unknown)
     WaitingFor? waitingFor,
+    String? langs,
+    String? lang,
+    @JsonKey(name: 'variant_group') String? variantGroup,
+    @JsonKey(includeIfNull: false) List<String>? siblings,
   });
 
   @override
@@ -10172,11 +10170,11 @@ class __$$PieceVersionImplCopyWithImpl<$Res>
     Object? post = freezed,
     Object? caption = freezed,
     Object? actions = null,
+    Object? waitingFor = freezed,
     Object? langs = freezed,
     Object? lang = freezed,
     Object? variantGroup = freezed,
     Object? siblings = freezed,
-    Object? waitingFor = freezed,
   }) {
     return _then(
       _$PieceVersionImpl(
@@ -10308,6 +10306,10 @@ class __$$PieceVersionImplCopyWithImpl<$Res>
             ? _value._actions
             : actions // ignore: cast_nullable_to_non_nullable
                   as List<String>,
+        waitingFor: freezed == waitingFor
+            ? _value.waitingFor
+            : waitingFor // ignore: cast_nullable_to_non_nullable
+                  as WaitingFor?,
         langs: freezed == langs
             ? _value.langs
             : langs // ignore: cast_nullable_to_non_nullable
@@ -10324,10 +10326,6 @@ class __$$PieceVersionImplCopyWithImpl<$Res>
             ? _value._siblings
             : siblings // ignore: cast_nullable_to_non_nullable
                   as List<String>?,
-        waitingFor: freezed == waitingFor
-            ? _value.waitingFor
-            : waitingFor // ignore: cast_nullable_to_non_nullable
-                  as WaitingFor?,
       ),
     );
   }
@@ -10371,12 +10369,12 @@ class _$PieceVersionImpl implements _PieceVersion {
     this.post,
     this.caption,
     required final List<String> actions,
-    @JsonKey(includeIfNull: false) this.langs,
-    @JsonKey(includeIfNull: false) this.lang,
-    @JsonKey(name: 'variant_group', includeIfNull: false) this.variantGroup,
-    @JsonKey(includeIfNull: false) final List<String>? siblings,
     @JsonKey(name: 'waiting_for', unknownEnumValue: WaitingFor.unknown)
     this.waitingFor,
+    this.langs,
+    this.lang,
+    @JsonKey(name: 'variant_group') this.variantGroup,
+    @JsonKey(includeIfNull: false) final List<String>? siblings,
   }) : _files = files,
        _frames = frames,
        _tags = tags,
@@ -10509,25 +10507,28 @@ class _$PieceVersionImpl implements _PieceVersion {
     return EqualUnmodifiableListView(_actions);
   }
 
-  /// rc-lang (drop 3), optional here: ar | en | ar+en
+  /// additive 1.14: the same rule for a version (a version that is not the current one waits on nobody)
   @override
-  @JsonKey(includeIfNull: false)
+  @JsonKey(name: 'waiting_for', unknownEnumValue: WaitingFor.unknown)
+  final WaitingFor? waitingFor;
+
+  /// additive 1.14: ar | en | ar+en, derived from the file rows (null when no file has a language)
+  @override
   final String? langs;
 
-  /// rc-lang: ar | en when one language of a variant group
+  /// additive 1.14: ar | en when this version is one language of a variant group
   @override
-  @JsonKey(includeIfNull: false)
   final String? lang;
 
-  /// rc-lang
+  /// additive 1.14: set by the service; versions of one piece that are one creative in two languages share it
   @override
-  @JsonKey(name: 'variant_group', includeIfNull: false)
+  @JsonKey(name: 'variant_group')
   final String? variantGroup;
 
-  /// rc-lang: other version ids of the same group
+  /// additive 1.14: the other version ids of the same variant group (empty when none)
   final List<String>? _siblings;
 
-  /// rc-lang: other version ids of the same group
+  /// additive 1.14: the other version ids of the same variant group (empty when none)
   @override
   @JsonKey(includeIfNull: false)
   List<String>? get siblings {
@@ -10538,14 +10539,9 @@ class _$PieceVersionImpl implements _PieceVersion {
     return EqualUnmodifiableListView(value);
   }
 
-  /// additive 1.14: the same rule for a version (a version that is not the current one waits on nobody)
-  @override
-  @JsonKey(name: 'waiting_for', unknownEnumValue: WaitingFor.unknown)
-  final WaitingFor? waitingFor;
-
   @override
   String toString() {
-    return 'PieceVersion(id: $id, piece: $piece, versionNo: $versionNo, title: $title, kind: $kind, files: $files, frames: $frames, isCurrent: $isCurrent, awaitingReview: $awaitingReview, reviewOutcome: $reviewOutcome, reviewReason: $reviewReason, reviewedBy: $reviewedBy, reviewedAt: $reviewedAt, createdBy: $createdBy, created: $created, modified: $modified, locked: $locked, ratingOpen: $ratingOpen, hidden: $hidden, readyForAds: $readyForAds, adRoute: $adRoute, theme: $theme, tags: $tags, ratePrompt: $ratePrompt, teamNote: $teamNote, rating: $rating, myRating: $myRating, commentsCount: $commentsCount, verdict: $verdict, post: $post, caption: $caption, actions: $actions, langs: $langs, lang: $lang, variantGroup: $variantGroup, siblings: $siblings, waitingFor: $waitingFor)';
+    return 'PieceVersion(id: $id, piece: $piece, versionNo: $versionNo, title: $title, kind: $kind, files: $files, frames: $frames, isCurrent: $isCurrent, awaitingReview: $awaitingReview, reviewOutcome: $reviewOutcome, reviewReason: $reviewReason, reviewedBy: $reviewedBy, reviewedAt: $reviewedAt, createdBy: $createdBy, created: $created, modified: $modified, locked: $locked, ratingOpen: $ratingOpen, hidden: $hidden, readyForAds: $readyForAds, adRoute: $adRoute, theme: $theme, tags: $tags, ratePrompt: $ratePrompt, teamNote: $teamNote, rating: $rating, myRating: $myRating, commentsCount: $commentsCount, verdict: $verdict, post: $post, caption: $caption, actions: $actions, waitingFor: $waitingFor, langs: $langs, lang: $lang, variantGroup: $variantGroup, siblings: $siblings)';
   }
 
   @override
@@ -10600,13 +10596,13 @@ class _$PieceVersionImpl implements _PieceVersion {
             (identical(other.post, post) || other.post == post) &&
             (identical(other.caption, caption) || other.caption == caption) &&
             const DeepCollectionEquality().equals(other._actions, _actions) &&
+            (identical(other.waitingFor, waitingFor) ||
+                other.waitingFor == waitingFor) &&
             (identical(other.langs, langs) || other.langs == langs) &&
             (identical(other.lang, lang) || other.lang == lang) &&
             (identical(other.variantGroup, variantGroup) ||
                 other.variantGroup == variantGroup) &&
-            const DeepCollectionEquality().equals(other._siblings, _siblings) &&
-            (identical(other.waitingFor, waitingFor) ||
-                other.waitingFor == waitingFor));
+            const DeepCollectionEquality().equals(other._siblings, _siblings));
   }
 
   @JsonKey(includeFromJson: false, includeToJson: false)
@@ -10645,11 +10641,11 @@ class _$PieceVersionImpl implements _PieceVersion {
     post,
     caption,
     const DeepCollectionEquality().hash(_actions),
+    waitingFor,
     langs,
     lang,
     variantGroup,
     const DeepCollectionEquality().hash(_siblings),
-    waitingFor,
   ]);
 
   /// Create a copy of PieceVersion
@@ -10703,13 +10699,12 @@ abstract class _PieceVersion implements PieceVersion {
     final PostBrief? post,
     final String? caption,
     required final List<String> actions,
-    @JsonKey(includeIfNull: false) final String? langs,
-    @JsonKey(includeIfNull: false) final String? lang,
-    @JsonKey(name: 'variant_group', includeIfNull: false)
-    final String? variantGroup,
-    @JsonKey(includeIfNull: false) final List<String>? siblings,
     @JsonKey(name: 'waiting_for', unknownEnumValue: WaitingFor.unknown)
     final WaitingFor? waitingFor,
+    final String? langs,
+    final String? lang,
+    @JsonKey(name: 'variant_group') final String? variantGroup,
+    @JsonKey(includeIfNull: false) final List<String>? siblings,
   }) = _$PieceVersionImpl;
 
   factory _PieceVersion.fromJson(Map<String, dynamic> json) =
@@ -10810,30 +10805,28 @@ abstract class _PieceVersion implements PieceVersion {
   @override
   List<String> get actions;
 
-  /// rc-lang (drop 3), optional here: ar | en | ar+en
-  @override
-  @JsonKey(includeIfNull: false)
-  String? get langs;
-
-  /// rc-lang: ar | en when one language of a variant group
-  @override
-  @JsonKey(includeIfNull: false)
-  String? get lang;
-
-  /// rc-lang
-  @override
-  @JsonKey(name: 'variant_group', includeIfNull: false)
-  String? get variantGroup;
-
-  /// rc-lang: other version ids of the same group
-  @override
-  @JsonKey(includeIfNull: false)
-  List<String>? get siblings;
-
   /// additive 1.14: the same rule for a version (a version that is not the current one waits on nobody)
   @override
   @JsonKey(name: 'waiting_for', unknownEnumValue: WaitingFor.unknown)
   WaitingFor? get waitingFor;
+
+  /// additive 1.14: ar | en | ar+en, derived from the file rows (null when no file has a language)
+  @override
+  String? get langs;
+
+  /// additive 1.14: ar | en when this version is one language of a variant group
+  @override
+  String? get lang;
+
+  /// additive 1.14: set by the service; versions of one piece that are one creative in two languages share it
+  @override
+  @JsonKey(name: 'variant_group')
+  String? get variantGroup;
+
+  /// additive 1.14: the other version ids of the same variant group (empty when none)
+  @override
+  @JsonKey(includeIfNull: false)
+  List<String>? get siblings;
 
   /// Create a copy of PieceVersion
   /// with the given fields replaced by the non-null parameter values.
@@ -12855,11 +12848,11 @@ mixin _$ApproveCard {
   bool? get ranAsTrial => throw _privateConstructorUsedError;
 
   /// a Paid only piece: no organic post, so no posting day
-  @JsonKey(name: 'for_ads')
+  @JsonKey(name: 'for_ads', includeIfNull: false)
   bool? get forAds => throw _privateConstructorUsedError;
 
   /// the group heading the app shows it under when for_ads (words, en or ar), else null
-  @JsonKey(name: 'group_label')
+  @JsonKey(name: 'group_label', includeIfNull: false)
   String? get groupLabel => throw _privateConstructorUsedError;
 
   /// Serializes this ApproveCard to a JSON map.
@@ -12891,8 +12884,8 @@ abstract class $ApproveCardCopyWith<$Res> {
     @JsonKey(name: 'needs_hard_yes') bool? needsHardYes,
     @JsonKey(name: 'hard_yes_reason') String? hardYesReason,
     @JsonKey(name: 'ran_as_trial') bool? ranAsTrial,
-    @JsonKey(name: 'for_ads') bool? forAds,
-    @JsonKey(name: 'group_label') String? groupLabel,
+    @JsonKey(name: 'for_ads', includeIfNull: false) bool? forAds,
+    @JsonKey(name: 'group_label', includeIfNull: false) String? groupLabel,
   });
 
   $PieceVersionCopyWith<$Res> get version;
@@ -13040,8 +13033,8 @@ abstract class _$$ApproveCardImplCopyWith<$Res>
     @JsonKey(name: 'needs_hard_yes') bool? needsHardYes,
     @JsonKey(name: 'hard_yes_reason') String? hardYesReason,
     @JsonKey(name: 'ran_as_trial') bool? ranAsTrial,
-    @JsonKey(name: 'for_ads') bool? forAds,
-    @JsonKey(name: 'group_label') String? groupLabel,
+    @JsonKey(name: 'for_ads', includeIfNull: false) bool? forAds,
+    @JsonKey(name: 'group_label', includeIfNull: false) String? groupLabel,
   });
 
   @override
@@ -13155,8 +13148,8 @@ class _$ApproveCardImpl implements _ApproveCard {
     @JsonKey(name: 'needs_hard_yes') this.needsHardYes,
     @JsonKey(name: 'hard_yes_reason') this.hardYesReason,
     @JsonKey(name: 'ran_as_trial') this.ranAsTrial,
-    @JsonKey(name: 'for_ads') this.forAds,
-    @JsonKey(name: 'group_label') this.groupLabel,
+    @JsonKey(name: 'for_ads', includeIfNull: false) this.forAds,
+    @JsonKey(name: 'group_label', includeIfNull: false) this.groupLabel,
   }) : _posts = posts;
 
   factory _$ApproveCardImpl.fromJson(Map<String, dynamic> json) =>
@@ -13211,12 +13204,12 @@ class _$ApproveCardImpl implements _ApproveCard {
 
   /// a Paid only piece: no organic post, so no posting day
   @override
-  @JsonKey(name: 'for_ads')
+  @JsonKey(name: 'for_ads', includeIfNull: false)
   final bool? forAds;
 
   /// the group heading the app shows it under when for_ads (words, en or ar), else null
   @override
-  @JsonKey(name: 'group_label')
+  @JsonKey(name: 'group_label', includeIfNull: false)
   final String? groupLabel;
 
   @override
@@ -13296,8 +13289,9 @@ abstract class _ApproveCard implements ApproveCard {
     @JsonKey(name: 'needs_hard_yes') final bool? needsHardYes,
     @JsonKey(name: 'hard_yes_reason') final String? hardYesReason,
     @JsonKey(name: 'ran_as_trial') final bool? ranAsTrial,
-    @JsonKey(name: 'for_ads') final bool? forAds,
-    @JsonKey(name: 'group_label') final String? groupLabel,
+    @JsonKey(name: 'for_ads', includeIfNull: false) final bool? forAds,
+    @JsonKey(name: 'group_label', includeIfNull: false)
+    final String? groupLabel,
   }) = _$ApproveCardImpl;
 
   factory _ApproveCard.fromJson(Map<String, dynamic> json) =
@@ -13344,12 +13338,12 @@ abstract class _ApproveCard implements ApproveCard {
 
   /// a Paid only piece: no organic post, so no posting day
   @override
-  @JsonKey(name: 'for_ads')
+  @JsonKey(name: 'for_ads', includeIfNull: false)
   bool? get forAds;
 
   /// the group heading the app shows it under when for_ads (words, en or ar), else null
   @override
-  @JsonKey(name: 'group_label')
+  @JsonKey(name: 'group_label', includeIfNull: false)
   String? get groupLabel;
 
   /// Create a copy of ApproveCard
@@ -17790,16 +17784,16 @@ mixin _$PostSummary {
   NoteLevel? get level => throw _privateConstructorUsedError;
   String get modified => throw _privateConstructorUsedError;
 
-  /// rc-lang: ar | en | both
+  /// additive 1.14: ar | en | both (the language of the caption), default both
   @JsonKey(includeIfNull: false)
   String? get lang => throw _privateConstructorUsedError;
 
-  /// rc-lang
-  @JsonKey(name: 'caption_ar', includeIfNull: false)
+  /// additive 1.14: the Arabic part of the caption
+  @JsonKey(name: 'caption_ar')
   String? get captionAr => throw _privateConstructorUsedError;
 
-  /// rc-lang
-  @JsonKey(name: 'caption_en', includeIfNull: false)
+  /// additive 1.14: the English part of the caption; caption stays Arabic, a blank line, English
+  @JsonKey(name: 'caption_en')
   String? get captionEn => throw _privateConstructorUsedError;
 
   /// Serializes this PostSummary to a JSON map.
@@ -17849,8 +17843,8 @@ abstract class $PostSummaryCopyWith<$Res> {
     @JsonKey(unknownEnumValue: NoteLevel.unknown) NoteLevel? level,
     String modified,
     @JsonKey(includeIfNull: false) String? lang,
-    @JsonKey(name: 'caption_ar', includeIfNull: false) String? captionAr,
-    @JsonKey(name: 'caption_en', includeIfNull: false) String? captionEn,
+    @JsonKey(name: 'caption_ar') String? captionAr,
+    @JsonKey(name: 'caption_en') String? captionEn,
   });
 
   $PieceRefCopyWith<$Res>? get piece;
@@ -18113,8 +18107,8 @@ abstract class _$$PostSummaryImplCopyWith<$Res>
     @JsonKey(unknownEnumValue: NoteLevel.unknown) NoteLevel? level,
     String modified,
     @JsonKey(includeIfNull: false) String? lang,
-    @JsonKey(name: 'caption_ar', includeIfNull: false) String? captionAr,
-    @JsonKey(name: 'caption_en', includeIfNull: false) String? captionEn,
+    @JsonKey(name: 'caption_ar') String? captionAr,
+    @JsonKey(name: 'caption_en') String? captionEn,
   });
 
   @override
@@ -18318,8 +18312,8 @@ class _$PostSummaryImpl implements _PostSummary {
     @JsonKey(unknownEnumValue: NoteLevel.unknown) this.level,
     required this.modified,
     @JsonKey(includeIfNull: false) this.lang,
-    @JsonKey(name: 'caption_ar', includeIfNull: false) this.captionAr,
-    @JsonKey(name: 'caption_en', includeIfNull: false) this.captionEn,
+    @JsonKey(name: 'caption_ar') this.captionAr,
+    @JsonKey(name: 'caption_en') this.captionEn,
   }) : _platforms = platforms,
        _platformStatus = platformStatus;
 
@@ -18424,19 +18418,19 @@ class _$PostSummaryImpl implements _PostSummary {
   @override
   final String modified;
 
-  /// rc-lang: ar | en | both
+  /// additive 1.14: ar | en | both (the language of the caption), default both
   @override
   @JsonKey(includeIfNull: false)
   final String? lang;
 
-  /// rc-lang
+  /// additive 1.14: the Arabic part of the caption
   @override
-  @JsonKey(name: 'caption_ar', includeIfNull: false)
+  @JsonKey(name: 'caption_ar')
   final String? captionAr;
 
-  /// rc-lang
+  /// additive 1.14: the English part of the caption; caption stays Arabic, a blank line, English
   @override
-  @JsonKey(name: 'caption_en', includeIfNull: false)
+  @JsonKey(name: 'caption_en')
   final String? captionEn;
 
   @override
@@ -18577,8 +18571,8 @@ abstract class _PostSummary implements PostSummary {
     @JsonKey(unknownEnumValue: NoteLevel.unknown) final NoteLevel? level,
     required final String modified,
     @JsonKey(includeIfNull: false) final String? lang,
-    @JsonKey(name: 'caption_ar', includeIfNull: false) final String? captionAr,
-    @JsonKey(name: 'caption_en', includeIfNull: false) final String? captionEn,
+    @JsonKey(name: 'caption_ar') final String? captionAr,
+    @JsonKey(name: 'caption_en') final String? captionEn,
   }) = _$PostSummaryImpl;
 
   factory _PostSummary.fromJson(Map<String, dynamic> json) =
@@ -18664,19 +18658,19 @@ abstract class _PostSummary implements PostSummary {
   @override
   String get modified;
 
-  /// rc-lang: ar | en | both
+  /// additive 1.14: ar | en | both (the language of the caption), default both
   @override
   @JsonKey(includeIfNull: false)
   String? get lang;
 
-  /// rc-lang
+  /// additive 1.14: the Arabic part of the caption
   @override
-  @JsonKey(name: 'caption_ar', includeIfNull: false)
+  @JsonKey(name: 'caption_ar')
   String? get captionAr;
 
-  /// rc-lang
+  /// additive 1.14: the English part of the caption; caption stays Arabic, a blank line, English
   @override
-  @JsonKey(name: 'caption_en', includeIfNull: false)
+  @JsonKey(name: 'caption_en')
   String? get captionEn;
 
   /// Create a copy of PostSummary
@@ -18965,16 +18959,16 @@ mixin _$SocialPost {
   NoteLevel? get level => throw _privateConstructorUsedError;
   String get modified => throw _privateConstructorUsedError;
 
-  /// rc-lang: ar | en | both
+  /// additive 1.14: ar | en | both (the language of the caption), default both
   @JsonKey(includeIfNull: false)
   String? get lang => throw _privateConstructorUsedError;
 
-  /// rc-lang
-  @JsonKey(name: 'caption_ar', includeIfNull: false)
+  /// additive 1.14: the Arabic part of the caption
+  @JsonKey(name: 'caption_ar')
   String? get captionAr => throw _privateConstructorUsedError;
 
-  /// rc-lang
-  @JsonKey(name: 'caption_en', includeIfNull: false)
+  /// additive 1.14: the English part of the caption; caption stays Arabic, a blank line, English
+  @JsonKey(name: 'caption_en')
   String? get captionEn => throw _privateConstructorUsedError;
   String? get caption => throw _privateConstructorUsedError;
   @JsonKey(name: 'post_how')
@@ -19050,8 +19044,8 @@ abstract class $SocialPostCopyWith<$Res> {
     @JsonKey(unknownEnumValue: NoteLevel.unknown) NoteLevel? level,
     String modified,
     @JsonKey(includeIfNull: false) String? lang,
-    @JsonKey(name: 'caption_ar', includeIfNull: false) String? captionAr,
-    @JsonKey(name: 'caption_en', includeIfNull: false) String? captionEn,
+    @JsonKey(name: 'caption_ar') String? captionAr,
+    @JsonKey(name: 'caption_en') String? captionEn,
     String? caption,
     @JsonKey(name: 'post_how') String? postHow,
     @JsonKey(name: 'skip_reason') String? skipReason,
@@ -19420,8 +19414,8 @@ abstract class _$$SocialPostImplCopyWith<$Res>
     @JsonKey(unknownEnumValue: NoteLevel.unknown) NoteLevel? level,
     String modified,
     @JsonKey(includeIfNull: false) String? lang,
-    @JsonKey(name: 'caption_ar', includeIfNull: false) String? captionAr,
-    @JsonKey(name: 'caption_en', includeIfNull: false) String? captionEn,
+    @JsonKey(name: 'caption_ar') String? captionAr,
+    @JsonKey(name: 'caption_en') String? captionEn,
     String? caption,
     @JsonKey(name: 'post_how') String? postHow,
     @JsonKey(name: 'skip_reason') String? skipReason,
@@ -19718,8 +19712,8 @@ class _$SocialPostImpl implements _SocialPost {
     @JsonKey(unknownEnumValue: NoteLevel.unknown) this.level,
     required this.modified,
     @JsonKey(includeIfNull: false) this.lang,
-    @JsonKey(name: 'caption_ar', includeIfNull: false) this.captionAr,
-    @JsonKey(name: 'caption_en', includeIfNull: false) this.captionEn,
+    @JsonKey(name: 'caption_ar') this.captionAr,
+    @JsonKey(name: 'caption_en') this.captionEn,
     this.caption,
     @JsonKey(name: 'post_how') this.postHow,
     @JsonKey(name: 'skip_reason') this.skipReason,
@@ -19847,19 +19841,19 @@ class _$SocialPostImpl implements _SocialPost {
   @override
   final String modified;
 
-  /// rc-lang: ar | en | both
+  /// additive 1.14: ar | en | both (the language of the caption), default both
   @override
   @JsonKey(includeIfNull: false)
   final String? lang;
 
-  /// rc-lang
+  /// additive 1.14: the Arabic part of the caption
   @override
-  @JsonKey(name: 'caption_ar', includeIfNull: false)
+  @JsonKey(name: 'caption_ar')
   final String? captionAr;
 
-  /// rc-lang
+  /// additive 1.14: the English part of the caption; caption stays Arabic, a blank line, English
   @override
-  @JsonKey(name: 'caption_en', includeIfNull: false)
+  @JsonKey(name: 'caption_en')
   final String? captionEn;
   @override
   final String? caption;
@@ -20116,8 +20110,8 @@ abstract class _SocialPost implements SocialPost {
     @JsonKey(unknownEnumValue: NoteLevel.unknown) final NoteLevel? level,
     required final String modified,
     @JsonKey(includeIfNull: false) final String? lang,
-    @JsonKey(name: 'caption_ar', includeIfNull: false) final String? captionAr,
-    @JsonKey(name: 'caption_en', includeIfNull: false) final String? captionEn,
+    @JsonKey(name: 'caption_ar') final String? captionAr,
+    @JsonKey(name: 'caption_en') final String? captionEn,
     final String? caption,
     @JsonKey(name: 'post_how') final String? postHow,
     @JsonKey(name: 'skip_reason') final String? skipReason,
@@ -20220,19 +20214,19 @@ abstract class _SocialPost implements SocialPost {
   @override
   String get modified;
 
-  /// rc-lang: ar | en | both
+  /// additive 1.14: ar | en | both (the language of the caption), default both
   @override
   @JsonKey(includeIfNull: false)
   String? get lang;
 
-  /// rc-lang
+  /// additive 1.14: the Arabic part of the caption
   @override
-  @JsonKey(name: 'caption_ar', includeIfNull: false)
+  @JsonKey(name: 'caption_ar')
   String? get captionAr;
 
-  /// rc-lang
+  /// additive 1.14: the English part of the caption; caption stays Arabic, a blank line, English
   @override
-  @JsonKey(name: 'caption_en', includeIfNull: false)
+  @JsonKey(name: 'caption_en')
   String? get captionEn;
   @override
   String? get caption;
@@ -55574,7 +55568,7 @@ mixin _$ReviewRow {
   int? get waitHours => throw _privateConstructorUsedError;
 
   /// a Paid only piece: no organic post
-  @JsonKey(name: 'for_ads')
+  @JsonKey(name: 'for_ads', includeIfNull: false)
   bool get forAds => throw _privateConstructorUsedError;
 
   /// Serializes this ReviewRow to a JSON map.
@@ -55607,7 +55601,7 @@ abstract class $ReviewRowCopyWith<$Res> {
     @JsonKey(name: 'next_slot') String? nextSlot,
     @JsonKey(name: 'waiting_since') String? waitingSince,
     @JsonKey(name: 'wait_hours') int? waitHours,
-    @JsonKey(name: 'for_ads') bool forAds,
+    @JsonKey(name: 'for_ads', includeIfNull: false) bool forAds,
   });
 
   $PieceSummaryCopyWith<$Res>? get piece;
@@ -55775,7 +55769,7 @@ abstract class _$$ReviewRowImplCopyWith<$Res>
     @JsonKey(name: 'next_slot') String? nextSlot,
     @JsonKey(name: 'waiting_since') String? waitingSince,
     @JsonKey(name: 'wait_hours') int? waitHours,
-    @JsonKey(name: 'for_ads') bool forAds,
+    @JsonKey(name: 'for_ads', includeIfNull: false) bool forAds,
   });
 
   @override
@@ -55897,7 +55891,7 @@ class _$ReviewRowImpl implements _ReviewRow {
     @JsonKey(name: 'next_slot') this.nextSlot,
     @JsonKey(name: 'waiting_since') this.waitingSince,
     @JsonKey(name: 'wait_hours') this.waitHours,
-    @JsonKey(name: 'for_ads') required this.forAds,
+    @JsonKey(name: 'for_ads', includeIfNull: false) required this.forAds,
   });
 
   factory _$ReviewRowImpl.fromJson(Map<String, dynamic> json) =>
@@ -55951,7 +55945,7 @@ class _$ReviewRowImpl implements _ReviewRow {
 
   /// a Paid only piece: no organic post
   @override
-  @JsonKey(name: 'for_ads')
+  @JsonKey(name: 'for_ads', includeIfNull: false)
   final bool forAds;
 
   @override
@@ -56037,7 +56031,7 @@ abstract class _ReviewRow implements ReviewRow {
     @JsonKey(name: 'next_slot') final String? nextSlot,
     @JsonKey(name: 'waiting_since') final String? waitingSince,
     @JsonKey(name: 'wait_hours') final int? waitHours,
-    @JsonKey(name: 'for_ads') required final bool forAds,
+    @JsonKey(name: 'for_ads', includeIfNull: false) required final bool forAds,
   }) = _$ReviewRowImpl;
 
   factory _ReviewRow.fromJson(Map<String, dynamic> json) =
@@ -56091,7 +56085,7 @@ abstract class _ReviewRow implements ReviewRow {
 
   /// a Paid only piece: no organic post
   @override
-  @JsonKey(name: 'for_ads')
+  @JsonKey(name: 'for_ads', includeIfNull: false)
   bool get forAds;
 
   /// Create a copy of ReviewRow
@@ -56392,7 +56386,7 @@ mixin _$ReviewItem {
   bool get needsHardYes => throw _privateConstructorUsedError;
   @JsonKey(name: 'hard_yes_reason')
   String? get hardYesReason => throw _privateConstructorUsedError;
-  @JsonKey(name: 'for_ads')
+  @JsonKey(name: 'for_ads', includeIfNull: false)
   bool get forAds => throw _privateConstructorUsedError;
 
   /// 1-based place in the queue; null when the version is not in it
@@ -56436,7 +56430,7 @@ abstract class $ReviewItemCopyWith<$Res> {
     @JsonKey(name: 'next_slot') String? nextSlot,
     @JsonKey(name: 'needs_hard_yes') bool needsHardYes,
     @JsonKey(name: 'hard_yes_reason') String? hardYesReason,
-    @JsonKey(name: 'for_ads') bool forAds,
+    @JsonKey(name: 'for_ads', includeIfNull: false) bool forAds,
     int? position,
     int total,
     @JsonKey(name: 'prev_id') String? prevId,
@@ -56641,7 +56635,7 @@ abstract class _$$ReviewItemImplCopyWith<$Res>
     @JsonKey(name: 'next_slot') String? nextSlot,
     @JsonKey(name: 'needs_hard_yes') bool needsHardYes,
     @JsonKey(name: 'hard_yes_reason') String? hardYesReason,
-    @JsonKey(name: 'for_ads') bool forAds,
+    @JsonKey(name: 'for_ads', includeIfNull: false) bool forAds,
     int? position,
     int total,
     @JsonKey(name: 'prev_id') String? prevId,
@@ -56795,7 +56789,7 @@ class _$ReviewItemImpl implements _ReviewItem {
     @JsonKey(name: 'next_slot') this.nextSlot,
     @JsonKey(name: 'needs_hard_yes') required this.needsHardYes,
     @JsonKey(name: 'hard_yes_reason') this.hardYesReason,
-    @JsonKey(name: 'for_ads') required this.forAds,
+    @JsonKey(name: 'for_ads', includeIfNull: false) required this.forAds,
     this.position,
     required this.total,
     @JsonKey(name: 'prev_id') this.prevId,
@@ -56857,7 +56851,7 @@ class _$ReviewItemImpl implements _ReviewItem {
   @JsonKey(name: 'hard_yes_reason')
   final String? hardYesReason;
   @override
-  @JsonKey(name: 'for_ads')
+  @JsonKey(name: 'for_ads', includeIfNull: false)
   final bool forAds;
 
   /// 1-based place in the queue; null when the version is not in it
@@ -56968,7 +56962,7 @@ abstract class _ReviewItem implements ReviewItem {
     @JsonKey(name: 'next_slot') final String? nextSlot,
     @JsonKey(name: 'needs_hard_yes') required final bool needsHardYes,
     @JsonKey(name: 'hard_yes_reason') final String? hardYesReason,
-    @JsonKey(name: 'for_ads') required final bool forAds,
+    @JsonKey(name: 'for_ads', includeIfNull: false) required final bool forAds,
     final int? position,
     required final int total,
     @JsonKey(name: 'prev_id') final String? prevId,
@@ -57022,7 +57016,7 @@ abstract class _ReviewItem implements ReviewItem {
   @JsonKey(name: 'hard_yes_reason')
   String? get hardYesReason;
   @override
-  @JsonKey(name: 'for_ads')
+  @JsonKey(name: 'for_ads', includeIfNull: false)
   bool get forAds;
 
   /// 1-based place in the queue; null when the version is not in it

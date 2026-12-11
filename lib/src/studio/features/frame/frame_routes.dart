@@ -5,21 +5,16 @@ import '../assets/presentation/asset_form_screens.dart';
 import '../assets/presentation/asset_screen.dart';
 import '../assets/presentation/library_screen.dart';
 import '../assistant/assistant_routes.dart';
-import '../calendar/presentation/calendar_screen.dart';
-import '../calendar/presentation/drift_screen.dart';
-import '../calendar/presentation/post_screen.dart';
 import '../notifications/presentation/notification_prefs_screen.dart';
 import '../notifications/presentation/notifications_screen.dart';
-import '../pieces/presentation/piece_screen.dart';
-import '../pieces/presentation/pieces_screen.dart';
-import '../pieces/state/pieces_view_state.dart';
-import '../review/presentation/version_screen.dart';
 import '../shell/more_routes.dart';
 import '../shell/presentation/more_screen.dart';
 import '../shell/presentation/today_screen.dart';
 import '../shoots/presentation/on_set_screen.dart';
 import '../shoots/presentation/public_prep_screen.dart';
+import '../library/library_routes.dart';
 import '../make/make_routes.dart';
+import '../plan/plan_routes.dart';
 import '../review_ws/review_ws_routes.dart';
 import 'frame_shell.dart';
 
@@ -55,49 +50,12 @@ List<RouteBase> frameRoutes() => [
       ),
       // 1 Review: the workspace (queue, creative, decision).
       StatefulShellBranch(routes: reviewRoutes()),
-      // 2 Plan: the Calendar.
-      StatefulShellBranch(
-        routes: [
-          GoRoute(
-            path: '/plan',
-            builder: (_, _) => const CalendarScreen(),
-            routes: [
-              GoRoute(path: 'drift', builder: (_, _) => const DriftScreen()),
-              GoRoute(
-                path: 'post/:id',
-                builder: (_, state) =>
-                    PostScreen(postId: state.pathParameters['id']!),
-              ),
-            ],
-          ),
-        ],
-      ),
+      // 2 Plan: the week with its lanes, and the post panel.
+      StatefulShellBranch(routes: planRoutes()),
       // 3 Make: the making pipeline (Idea to To edit), Shoots, My ideas.
       StatefulShellBranch(routes: makeRoutes()),
-      // 4 Library: every piece. The Pieces list already splits list | piece
-      // on a wide window; the piece address stays under the tab.
-      StatefulShellBranch(
-        routes: [
-          GoRoute(
-            path: '/library',
-            builder: (_, _) => const PiecesScreen(forceView: PiecesView.list),
-            routes: [
-              GoRoute(
-                path: 'piece/:id',
-                builder: (_, state) =>
-                    PieceScreen(pieceId: state.pathParameters['id']!),
-              ),
-              GoRoute(
-                path: 'v/:id',
-                builder: (_, state) => VersionScreen(
-                  versionId: state.pathParameters['id']!,
-                  parentRoute: '/library',
-                ),
-              ),
-            ],
-          ),
-        ],
-      ),
+      // 4 Library: every finished piece, and "For ads".
+      StatefulShellBranch(routes: libraryRoutes()),
       // 5 More: the list, its screens, and the old Library as "Raw".
       StatefulShellBranch(
         routes: [

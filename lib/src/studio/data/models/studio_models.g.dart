@@ -1115,17 +1115,17 @@ _$PieceVersionImpl _$$PieceVersionImplFromJson(Map<String, dynamic> json) =>
       actions: (json['actions'] as List<dynamic>)
           .map((e) => e as String)
           .toList(),
+      waitingFor: $enumDecodeNullable(
+        _$WaitingForEnumMap,
+        json['waiting_for'],
+        unknownValue: WaitingFor.unknown,
+      ),
       langs: json['langs'] as String?,
       lang: json['lang'] as String?,
       variantGroup: json['variant_group'] as String?,
       siblings: (json['siblings'] as List<dynamic>?)
           ?.map((e) => e as String)
           .toList(),
-      waitingFor: $enumDecodeNullable(
-        _$WaitingForEnumMap,
-        json['waiting_for'],
-        unknownValue: WaitingFor.unknown,
-      ),
     );
 
 Map<String, dynamic> _$$PieceVersionImplToJson(_$PieceVersionImpl instance) =>
@@ -1162,11 +1162,11 @@ Map<String, dynamic> _$$PieceVersionImplToJson(_$PieceVersionImpl instance) =>
       'post': instance.post?.toJson(),
       'caption': instance.caption,
       'actions': instance.actions,
-      if (instance.langs case final value?) 'langs': value,
-      if (instance.lang case final value?) 'lang': value,
-      if (instance.variantGroup case final value?) 'variant_group': value,
-      if (instance.siblings case final value?) 'siblings': value,
       'waiting_for': _$WaitingForEnumMap[instance.waitingFor],
+      'langs': instance.langs,
+      'lang': instance.lang,
+      'variant_group': instance.variantGroup,
+      if (instance.siblings case final value?) 'siblings': value,
     };
 
 const _$AdRouteEnumMap = {
@@ -1441,8 +1441,8 @@ Map<String, dynamic> _$$ApproveCardImplToJson(_$ApproveCardImpl instance) =>
       'needs_hard_yes': instance.needsHardYes,
       'hard_yes_reason': instance.hardYesReason,
       'ran_as_trial': instance.ranAsTrial,
-      'for_ads': instance.forAds,
-      'group_label': instance.groupLabel,
+      if (instance.forAds case final value?) 'for_ads': value,
+      if (instance.groupLabel case final value?) 'group_label': value,
     };
 
 _$RateCardImpl _$$RateCardImplFromJson(Map<String, dynamic> json) =>
@@ -1914,8 +1914,8 @@ Map<String, dynamic> _$$PostSummaryImplToJson(_$PostSummaryImpl instance) =>
       'level': _$NoteLevelEnumMap[instance.level],
       'modified': instance.modified,
       if (instance.lang case final value?) 'lang': value,
-      if (instance.captionAr case final value?) 'caption_ar': value,
-      if (instance.captionEn case final value?) 'caption_en': value,
+      'caption_ar': instance.captionAr,
+      'caption_en': instance.captionEn,
     };
 
 const _$NoteLevelEnumMap = {
@@ -2085,8 +2085,8 @@ Map<String, dynamic> _$$SocialPostImplToJson(
   'level': _$NoteLevelEnumMap[instance.level],
   'modified': instance.modified,
   if (instance.lang case final value?) 'lang': value,
-  if (instance.captionAr case final value?) 'caption_ar': value,
-  if (instance.captionEn case final value?) 'caption_en': value,
+  'caption_ar': instance.captionAr,
+  'caption_en': instance.captionEn,
   'caption': instance.caption,
   'post_how': instance.postHow,
   'skip_reason': instance.skipReason,

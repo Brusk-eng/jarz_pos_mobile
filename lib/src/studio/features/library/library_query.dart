@@ -1,0 +1,267 @@
+import '../../data/models/studio_enums.dart';
+import '../../data/models/studio_models.dart';
+
+/// The usage chips of the Library (spec 3.5). `wire` is what `pieces.library`
+/// takes as `flag` and what `/library?f=` carries.
+enum LibraryFlag {
+  all,
+  posted,
+  scheduled,
+  inAds,
+  ranBefore,
+  ready,
+  notUsed;
+
+  String? get wire => switch (this) {
+    LibraryFlag.all => null,
+    LibraryFlag.posted => 'posted',
+    LibraryFlag.scheduled => 'scheduled',
+    LibraryFlag.inAds => 'in_ads',
+    LibraryFlag.ranBefore => 'ran_before',
+    LibraryFlag.ready => 'ready',
+    LibraryFlag.notUsed => 'not_used',
+  };
+
+  static LibraryFlag parse(String? s) => LibraryFlag.values.firstWhere(
+    (f) => f.wire == s,
+    orElse: () => LibraryFlag.all,
+  );
+
+  /// The count of this chip.
+  int count(LibraryCounts c) => switch (this) {
+    LibraryFlag.all => c.all,
+    LibraryFlag.posted => c.posted,
+    LibraryFlag.scheduled => c.scheduled,
+    LibraryFlag.inAds => c.inAds,
+    LibraryFlag.ranBefore => c.ranBefore,
+    LibraryFlag.ready => c.ready,
+    LibraryFlag.notUsed => c.notUsed,
+  };
+
+  bool matches(UsageFlags f) => switch (this) {
+    LibraryFlag.all => true,
+    LibraryFlag.posted => f.posted,
+    LibraryFlag.scheduled => f.scheduled,
+    LibraryFlag.inAds => f.inAds,
+    LibraryFlag.ranBefore => f.ranBefore,
+    LibraryFlag.ready => f.ready,
+    LibraryFlag.notUsed => f.notUsed,
+  };
+}
+
+/// The language of the creative: Arabic, English or both on one version.
+enum LibraryLang {
+  any,
+  ar,
+  en,
+  both;
+
+  String? get wire => this == LibraryLang.any ? null : name;
+
+  static LibraryLang parse(String? s) => LibraryLang.values.firstWhere(
+    (l) => l.wire == s,
+    orElse: () => LibraryLang.any,
+  );
+
+  /// Whether a version's `langs` (`ar`, `en`, `ar+en`, null) passes.
+  bool matches(String? langs) => switch (this) {
+    LibraryLang.any => true,
+    LibraryLang.ar => langs == 'ar',
+    LibraryLang.en => langs == 'en',
+    LibraryLang.both => langs == 'ar+en',
+  };
+}
+
+/// The two views of the Library: every finished piece, or only what can go to
+/// ads ("For ads", `/library?view=ads`).
+enum LibraryView { all, ads }
+
+/// Everything that decides what the Library shows. It lives in the address,
+/// so any filtered list can be copied and sent: `/library?view=ads`,
+/// `/library?f=ready&format=reel&q=PC-0038`. Equal queries read the same list.
+class LibraryQuery {
+  const LibraryQuery({
+    this.view = LibraryView.all,
+    this.flag = LibraryFlag.all,
+    this.use,
+    this.format,
+    this.flavourId,
+    this.lang = LibraryLang.any,
+    this.q = '',
+    this.defaultAds = false,
+  });
+
+  final LibraryView view;
+  final LibraryFlag flag;
+  final PieceUse? use;
+  final PieceFormat? format;
+  final String? flavourId;
+  final LibraryLang lang;
+  final String q;
+
+  /// True for the marketing lead: with no `view` in the address Library opens
+  /// on "For ads". Not part of the address, only how a bare `/library` reads.
+  final bool defaultAds;
+
+  /// The address parameters (only what is set).
+  Map<String, String> get params => {
+    if (view == LibraryView.ads)
+      'view': 'ads'
+    else if (defaultAds)
+      'view': 'all',
+    if (flag != LibraryFlag.all) 'f': flag.wire!,
+    if (use != null) 'use': use!.wire,
+    if (format != null) 'format': format!.wire,
+    if (flavourId != null) 'flavour': flavourId!,
+    if (lang != LibraryLang.any) 'lang': lang.wire!,
+    if (q.isNotEmpty) 'q': q,
+  };
+
+  /// The address of this list, with a piece open when [pieceId] is given.
+  String toLocation({String? pieceId}) {
+    final path = pieceId == null ? '/library' : '/library/piece/$pieceId';
+    final p = params;
+    if (p.isEmpty) return path;
+    return Uri(path: path, queryParameters: p).toString();
+  }
+
+  /// Reads an address. A bare `/library` is "For ads" for the lead
+  /// ([defaultAds]) and the plain list for everyone else.
+  factory LibraryQuery.fromParams(
+    Map<String, String> p, {
+    bool defaultAds = false,
+  }) {
+    final view = switch (p['view']) {
+      'ads' => LibraryView.ads,
+      'all' => LibraryView.all,
+      _ => defaultAds ? LibraryView.ads : LibraryView.all,
+    };
+    PieceUse? use = p['use'] == null ? null : PieceUse.parse(p['use']);
+    if (use == PieceUse.unknown) use = null;
+    PieceFormat? format = p['format'] == null
+        ? null
+        : PieceFormat.parse(p['format']);
+    if (format == PieceFormat.unknown) format = null;
+    final flavour = p['flavour'];
+    return LibraryQuery(
+      view: view,
+      flag: LibraryFlag.parse(p['f']),
+      use: use,
+      format: format,
+      flavourId: flavour == null || flavour.isEmpty ? null : flavour,
+      lang: LibraryLang.parse(p['lang']),
+      q: (p['q'] ?? '').trim(),
+      defaultAds: defaultAds,
+    );
+  }
+
+  factory LibraryQuery.fromUri(Uri uri, {bool defaultAds = false}) =>
+      LibraryQuery.fromParams(uri.queryParameters, defaultAds: defaultAds);
+
+  LibraryQuery copyWith({
+    LibraryView? view,
+    LibraryFlag? flag,
+    Object? use = _keep,
+    Object? format = _keep,
+    Object? flavourId = _keep,
+    LibraryLang? lang,
+    String? q,
+  }) => LibraryQuery(
+    view: view ?? this.view,
+    flag: flag ?? this.flag,
+    use: identical(use, _keep) ? this.use : use as PieceUse?,
+    format: identical(format, _keep) ? this.format : format as PieceFormat?,
+    flavourId: identical(flavourId, _keep)
+        ? this.flavourId
+        : flavourId as String?,
+    lang: lang ?? this.lang,
+    q: q ?? this.q,
+    defaultAds: defaultAds,
+  );
+
+  /// Filters other than the view (the Clear row shows when any is on).
+  bool get hasFilters =>
+      flag != LibraryFlag.all ||
+      use != null ||
+      format != null ||
+      flavourId != null ||
+      lang != LibraryLang.any ||
+      q.isNotEmpty;
+
+  @override
+  bool operator ==(Object other) =>
+      other is LibraryQuery &&
+      other.view == view &&
+      other.flag == flag &&
+      other.use == use &&
+      other.format == format &&
+      other.flavourId == flavourId &&
+      other.lang == lang &&
+      other.q == q &&
+      other.defaultAds == defaultAds;
+
+  @override
+  int get hashCode =>
+      Object.hash(view, flag, use, format, flavourId, lang, q, defaultAds);
+
+  static const _keep = Object();
+}
+
+// ------------------------------------------------------------------ For ads
+
+/// The four groups of "For ads", in the order they are shown.
+enum AdsGroupKey { readyNeverUsed, postedNeverRan, ranBefore, inAdsNow }
+
+class AdsGroup {
+  const AdsGroup(this.key, this.rows);
+  final AdsGroupKey key;
+  final List<LibraryRow> rows;
+}
+
+/// Pieces that may go to ads: their use includes paid, they are Approved,
+/// Scheduled or Posted, and they are not Rejected.
+bool canGoToAds(LibraryRow r) {
+  final p = r.piece;
+  if (p.rejected != null || p.stage == PieceStage.rejected) return false;
+  if (p.stage != PieceStage.approved &&
+      p.stage != PieceStage.scheduled &&
+      p.stage != PieceStage.posted) {
+    return false;
+  }
+  final lane = p.useLane;
+  if (lane == UseLane.paid || lane == UseLane.both) return true;
+  // An older server sends no lane: read it from the use.
+  if (lane == null || lane == UseLane.unknown) {
+    return p.use == PieceUse.paidOnly ||
+        p.use == PieceUse.feedPaid ||
+        p.use == PieceUse.trialPaid;
+  }
+  return false;
+}
+
+AdsGroupKey adsGroupOf(LibraryRow r) {
+  final f = r.usageFlags;
+  if (f.inAds) return AdsGroupKey.inAdsNow;
+  if (f.ready || f.notUsed) return AdsGroupKey.readyNeverUsed;
+  if (f.ranBefore) return AdsGroupKey.ranBefore;
+  if (f.posted || f.scheduled) return AdsGroupKey.postedNeverRan;
+  return AdsGroupKey.readyNeverUsed;
+}
+
+/// "For ads": the rows that can go to ads, in four groups. Inside Ready,
+/// never used, Not used comes before Ready. Empty groups are left out.
+List<AdsGroup> groupForAds(Iterable<LibraryRow> rows) {
+  final by = {for (final k in AdsGroupKey.values) k: <LibraryRow>[]};
+  for (final r in rows) {
+    if (canGoToAds(r)) by[adsGroupOf(r)]!.add(r);
+  }
+  final first = by[AdsGroupKey.readyNeverUsed]!;
+  by[AdsGroupKey.readyNeverUsed] = [
+    ...first.where((r) => r.usageFlags.notUsed),
+    ...first.where((r) => !r.usageFlags.notUsed),
+  ];
+  return [
+    for (final k in AdsGroupKey.values)
+      if (by[k]!.isNotEmpty) AdsGroup(k, by[k]!),
+  ];
+}
