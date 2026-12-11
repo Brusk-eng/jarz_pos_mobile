@@ -506,7 +506,7 @@ class _CardPage extends StatelessWidget {
                   tooltip: t.feedPrevious,
                   color: Colors.white,
                   onPressed: onPrev,
-                  icon: const Icon(Icons.keyboard_arrow_up),
+                  icon: const Icon(Icons.expand_less),
                 )
               else
                 const SizedBox(width: StudioSpacing.sm),
