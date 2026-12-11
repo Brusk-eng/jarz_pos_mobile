@@ -38,10 +38,10 @@ class FrameShellScaffold extends ConsumerStatefulWidget {
 
   static const _icons = [
     (Icons.today_outlined, Icons.today),
-    (Icons.fact_check_outlined, Icons.fact_check),
+    (Icons.task_alt_outlined, Icons.task_alt),
     (Icons.calendar_month_outlined, Icons.calendar_month),
     (Icons.view_kanban_outlined, Icons.view_kanban),
-    (Icons.photo_library_outlined, Icons.photo_library),
+    (Icons.photo_library_outlined, Icons.photo_library_outlined),
     (Icons.more_horiz, Icons.more_horiz),
   ];
 

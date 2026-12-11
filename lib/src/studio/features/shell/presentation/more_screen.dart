@@ -125,7 +125,7 @@ class StudioMoreScreen extends ConsumerWidget {
         ListTile(
           key: const ValueKey('more-library-tab'),
           leading: const Icon(
-            Icons.photo_library,
+            Icons.photo_library_outlined,
             color: StudioColors.deepPlum,
           ),
           title: Text(fs.library),
