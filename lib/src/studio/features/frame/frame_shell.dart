@@ -200,9 +200,8 @@ class _FrameShellScaffoldState extends ConsumerState<FrameShellScaffold> {
         bottomNavigationBar: NavigationBar(
           key: const ValueKey('frame-bar'),
           selectedIndex: barIndex < 0 ? 0 : barIndex,
-          onDestinationSelected: (i) => _select(
-            FrameShellScaffold._phoneBranches[i],
-          ),
+          onDestinationSelected: (i) =>
+              _select(FrameShellScaffold._phoneBranches[i]),
           destinations: [
             for (final b in FrameShellScaffold._phoneBranches)
               NavigationDestination(

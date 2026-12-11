@@ -1,6 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:uuid/uuid.dart';
+
+import '../../../core/frame/studio_frame.dart';
+import '../../pieces/presentation/piece_panel_parts.dart' show PanelStrings;
 
 import '../../../core/roles/studio_role.dart';
 import '../../../core/theme/studio_status_colors.dart' show postStateColors;
@@ -102,10 +106,15 @@ class PostStateActions extends ConsumerStatefulWidget {
     super.key,
     required this.postId,
     required this.state,
+    this.versionId,
   });
 
   final String postId;
   final PostState state;
+
+  /// The post's version: in the restructured frame a post waiting for an
+  /// Approve shows "Open in Review" for it instead of an Approve button.
+  final String? versionId;
 
   @override
   ConsumerState<PostStateActions> createState() => _PostStateActionsState();
@@ -167,6 +176,14 @@ class _PostStateActionsState extends ConsumerState<PostStateActions> {
     final role = ref.watch(studioSessionProvider).valueOrNull?.primaryRole;
     final id = widget.postId;
     switch (widget.state) {
+      case PostState.needsApproval
+          when ref.watch(studioFrameOnProvider) && widget.versionId != null:
+        return OutlinedButton.icon(
+          key: ValueKey('open-in-review-$id'),
+          icon: const Icon(Icons.open_in_new, size: 18),
+          onPressed: () => context.go('/review/v/${widget.versionId}'),
+          label: Text(PanelStrings.of(context).openInReview),
+        );
       case PostState.needsApproval when role == StudioRole.founder:
         return FilledButton.icon(
           key: ValueKey('approve-post-$id'),

@@ -72,7 +72,7 @@ class LibraryScreen extends ConsumerWidget {
         IconButton(
           key: const ValueKey('library-copy-link'),
           tooltip: t.copyLink,
-          icon: const Icon(Icons.link),
+          icon: const Icon(Icons.copy),
           onPressed: () async {
             final url = libraryShareUrl(query.toLocation(pieceId: selectedId));
             await Clipboard.setData(ClipboardData(text: url));

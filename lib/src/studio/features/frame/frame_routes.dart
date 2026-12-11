@@ -6,9 +6,6 @@ import '../assets/presentation/asset_form_screens.dart';
 import '../assets/presentation/asset_screen.dart';
 import '../assets/presentation/library_screen.dart';
 import '../assistant/assistant_routes.dart';
-import '../calendar/presentation/calendar_screen.dart';
-import '../calendar/presentation/drift_screen.dart';
-import '../calendar/presentation/post_screen.dart';
 import '../decisions/presentation/decision_screen.dart';
 import '../notifications/presentation/notification_prefs_screen.dart';
 import '../notifications/presentation/notifications_screen.dart';
@@ -22,6 +19,7 @@ import '../shoots/presentation/on_set_screen.dart';
 import '../shoots/presentation/public_prep_screen.dart';
 import '../library/library_routes.dart';
 import '../make/make_routes.dart';
+import '../plan/plan_routes.dart';
 import 'frame_shell.dart';
 
 /// The route table of the new frame (spec section 2). Every tab mounts the
@@ -77,23 +75,8 @@ List<RouteBase> frameRoutes() => [
           ),
         ],
       ),
-      // 2 Plan: the Calendar.
-      StatefulShellBranch(
-        routes: [
-          GoRoute(
-            path: '/plan',
-            builder: (_, _) => const CalendarScreen(),
-            routes: [
-              GoRoute(path: 'drift', builder: (_, _) => const DriftScreen()),
-              GoRoute(
-                path: 'post/:id',
-                builder: (_, state) =>
-                    PostScreen(postId: state.pathParameters['id']!),
-              ),
-            ],
-          ),
-        ],
-      ),
+      // 2 Plan: the week with its lanes, and the post panel.
+      StatefulShellBranch(routes: planRoutes()),
       // 3 Make: the making pipeline (Idea to To edit), Shoots, My ideas.
       StatefulShellBranch(routes: makeRoutes()),
       // 4 Library: every finished piece, and "For ads".
