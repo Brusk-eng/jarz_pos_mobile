@@ -36,7 +36,8 @@ final studioFrameOnProvider = Provider<bool>((ref) {
   if (_rcDefine == '1' || _webRcFlag()) return true;
   return ref.watch(
     studioSessionProvider.select(
-      (s) => s.valueOrNull?.features.contains(studioRestructureFeature) ?? false,
+      (s) =>
+          s.valueOrNull?.features?.contains(studioRestructureFeature) ?? false,
     ),
   );
 });

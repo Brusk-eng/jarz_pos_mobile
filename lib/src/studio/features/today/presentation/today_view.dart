@@ -37,6 +37,8 @@ import 'today_strings.dart';
 import '../../../shared/studio_error_text.dart';
 import '../../../shared/hide_stories.dart';
 import '../../paid/presentation/paid_results_screen.dart';
+import '../../../core/frame/studio_frame.dart';
+import '../../library/presentation/library_snapshot_card.dart';
 import '../../pieces/presentation/ready_card.dart';
 import '../../../shared/posted_group.dart';
 
@@ -173,7 +175,15 @@ class TodayBody extends ConsumerWidget {
     return Column(
       children: [
         const HideStoriesChip(),
-        if (!other) const ReadyCountCard(),
+        if (!other)
+          Consumer(
+            builder: (context, ref, _) =>
+                ref.watch(studioFrameOnProvider) &&
+                    ref.watch(todayProvider).valueOrNull?.librarySnapshot !=
+                        null
+                ? const LibrarySnapshotCard()
+                : const ReadyCountCard(),
+          ),
         if (!other && role == StudioRole.founder) const PaidWeekCard(),
         Expanded(child: lines),
       ],

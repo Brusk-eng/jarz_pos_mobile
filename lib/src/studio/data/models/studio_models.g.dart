@@ -121,11 +121,9 @@ _$MeProfileImpl _$$MeProfileImplFromJson(Map<String, dynamic> json) =>
           .map((e) => e as String)
           .toList(),
       csrfToken: json['csrf_token'] as String?,
-      features:
-          (json['features'] as List<dynamic>?)
-              ?.map((e) => e as String)
-              .toList() ??
-          const <String>[],
+      features: (json['features'] as List<dynamic>?)
+          ?.map((e) => e as String)
+          .toList(),
     );
 
 Map<String, dynamic> _$$MeProfileImplToJson(_$MeProfileImpl instance) =>
@@ -142,6 +140,7 @@ Map<String, dynamic> _$$MeProfileImplToJson(_$MeProfileImpl instance) =>
       'nav': instance.nav.map((e) => e.toJson()).toList(),
       'seen_help': instance.seenHelp,
       'csrf_token': instance.csrfToken,
+      if (instance.features case final value?) 'features': value,
     };
 
 const _$StudioModeEnumMap = {
@@ -504,6 +503,16 @@ _$PieceSummaryImpl _$$PieceSummaryImplFromJson(
       : Blocked.fromJson(json['blocked'] as Map<String, dynamic>),
   modified: json['modified'] as String,
   actions: (json['actions'] as List<dynamic>).map((e) => e as String).toList(),
+  useLane: $enumDecodeNullable(
+    _$UseLaneEnumMap,
+    json['use_lane'],
+    unknownValue: UseLane.unknown,
+  ),
+  waitingFor: $enumDecodeNullable(
+    _$WaitingForEnumMap,
+    json['waiting_for'],
+    unknownValue: WaitingFor.unknown,
+  ),
 );
 
 Map<String, dynamic> _$$PieceSummaryImplToJson(_$PieceSummaryImpl instance) =>
@@ -535,6 +544,8 @@ Map<String, dynamic> _$$PieceSummaryImplToJson(_$PieceSummaryImpl instance) =>
       'blocked': instance.blocked?.toJson(),
       'modified': instance.modified,
       'actions': instance.actions,
+      'use_lane': _$UseLaneEnumMap[instance.useLane],
+      'waiting_for': _$WaitingForEnumMap[instance.waitingFor],
     };
 
 const _$PieceUseEnumMap = {
@@ -574,6 +585,20 @@ const _$OwnerTeamEnumMap = {
   OwnerTeam.creators: 'creators',
   OwnerTeam.claude: 'claude',
   OwnerTeam.unknown: '__unknown__',
+};
+
+const _$UseLaneEnumMap = {
+  UseLane.organic: 'organic',
+  UseLane.paid: 'paid',
+  UseLane.both: 'both',
+  UseLane.unknown: '__unknown__',
+};
+
+const _$WaitingForEnumMap = {
+  WaitingFor.founder: 'founder',
+  WaitingFor.creator: 'creator',
+  WaitingFor.ali: 'ali',
+  WaitingFor.unknown: '__unknown__',
 };
 
 _$ScriptLineImpl _$$ScriptLineImplFromJson(Map<String, dynamic> json) =>
@@ -1090,6 +1115,17 @@ _$PieceVersionImpl _$$PieceVersionImplFromJson(Map<String, dynamic> json) =>
       actions: (json['actions'] as List<dynamic>)
           .map((e) => e as String)
           .toList(),
+      waitingFor: $enumDecodeNullable(
+        _$WaitingForEnumMap,
+        json['waiting_for'],
+        unknownValue: WaitingFor.unknown,
+      ),
+      langs: json['langs'] as String?,
+      lang: json['lang'] as String?,
+      variantGroup: json['variant_group'] as String?,
+      siblings: (json['siblings'] as List<dynamic>?)
+          ?.map((e) => e as String)
+          .toList(),
     );
 
 Map<String, dynamic> _$$PieceVersionImplToJson(_$PieceVersionImpl instance) =>
@@ -1126,6 +1162,11 @@ Map<String, dynamic> _$$PieceVersionImplToJson(_$PieceVersionImpl instance) =>
       'post': instance.post?.toJson(),
       'caption': instance.caption,
       'actions': instance.actions,
+      'waiting_for': _$WaitingForEnumMap[instance.waitingFor],
+      'langs': instance.langs,
+      'lang': instance.lang,
+      'variant_group': instance.variantGroup,
+      if (instance.siblings case final value?) 'siblings': value,
     };
 
 const _$AdRouteEnumMap = {
@@ -1209,6 +1250,16 @@ _$StudioPieceImpl _$$StudioPieceImplFromJson(
       : Blocked.fromJson(json['blocked'] as Map<String, dynamic>),
   modified: json['modified'] as String,
   actions: (json['actions'] as List<dynamic>).map((e) => e as String).toList(),
+  useLane: $enumDecodeNullable(
+    _$UseLaneEnumMap,
+    json['use_lane'],
+    unknownValue: UseLane.unknown,
+  ),
+  waitingFor: $enumDecodeNullable(
+    _$WaitingForEnumMap,
+    json['waiting_for'],
+    unknownValue: WaitingFor.unknown,
+  ),
   route: $enumDecodeNullable(
     _$ProdRouteEnumMap,
     json['route'],
@@ -1293,6 +1344,8 @@ Map<String, dynamic> _$$StudioPieceImplToJson(_$StudioPieceImpl instance) =>
       'blocked': instance.blocked?.toJson(),
       'modified': instance.modified,
       'actions': instance.actions,
+      'use_lane': _$UseLaneEnumMap[instance.useLane],
+      'waiting_for': _$WaitingForEnumMap[instance.waitingFor],
       'route': _$ProdRouteEnumMap[instance.route],
       'lane': instance.lane,
       'batch': instance.batch,
@@ -1426,6 +1479,8 @@ _$InboxCountsImpl _$$InboxCountsImplFromJson(Map<String, dynamic> json) =>
       toRate: (json['to_rate'] as num).toInt(),
       unreadNotifications: (json['unread_notifications'] as num).toInt(),
       total: (json['total'] as num).toInt(),
+      waitingForMe: (json['waiting_for_me'] as num?)?.toInt(),
+      rateOpen: (json['rate_open'] as num?)?.toInt(),
     );
 
 Map<String, dynamic> _$$InboxCountsImplToJson(_$InboxCountsImpl instance) =>
@@ -1436,6 +1491,8 @@ Map<String, dynamic> _$$InboxCountsImplToJson(_$InboxCountsImpl instance) =>
       'to_rate': instance.toRate,
       'unread_notifications': instance.unreadNotifications,
       'total': instance.total,
+      if (instance.waitingForMe case final value?) 'waiting_for_me': value,
+      if (instance.rateOpen case final value?) 'rate_open': value,
     };
 
 _$BoardColumnImpl _$$BoardColumnImplFromJson(Map<String, dynamic> json) =>
@@ -1825,6 +1882,9 @@ _$PostSummaryImpl _$$PostSummaryImplFromJson(Map<String, dynamic> json) =>
         unknownValue: NoteLevel.unknown,
       ),
       modified: json['modified'] as String,
+      lang: json['lang'] as String?,
+      captionAr: json['caption_ar'] as String?,
+      captionEn: json['caption_en'] as String?,
     );
 
 Map<String, dynamic> _$$PostSummaryImplToJson(_$PostSummaryImpl instance) =>
@@ -1853,6 +1913,9 @@ Map<String, dynamic> _$$PostSummaryImplToJson(_$PostSummaryImpl instance) =>
       'waits_on': instance.waitsOn,
       'level': _$NoteLevelEnumMap[instance.level],
       'modified': instance.modified,
+      if (instance.lang case final value?) 'lang': value,
+      'caption_ar': instance.captionAr,
+      'caption_en': instance.captionEn,
     };
 
 const _$NoteLevelEnumMap = {
@@ -1956,6 +2019,9 @@ _$SocialPostImpl _$$SocialPostImplFromJson(Map<String, dynamic> json) =>
         unknownValue: NoteLevel.unknown,
       ),
       modified: json['modified'] as String,
+      lang: json['lang'] as String?,
+      captionAr: json['caption_ar'] as String?,
+      captionEn: json['caption_en'] as String?,
       caption: json['caption'] as String?,
       postHow: json['post_how'] as String?,
       skipReason: json['skip_reason'] as String?,
@@ -2018,6 +2084,9 @@ Map<String, dynamic> _$$SocialPostImplToJson(
   'waits_on': instance.waitsOn,
   'level': _$NoteLevelEnumMap[instance.level],
   'modified': instance.modified,
+  if (instance.lang case final value?) 'lang': value,
+  'caption_ar': instance.captionAr,
+  'caption_en': instance.captionEn,
   'caption': instance.caption,
   'post_how': instance.postHow,
   'skip_reason': instance.skipReason,
@@ -2146,6 +2215,7 @@ const _$ActualMatchEnumMap = {
   ActualMatch.auto: 'auto',
   ActualMatch.hand: 'hand',
   ActualMatch.ignored: 'ignored',
+  ActualMatch.history: 'history',
   ActualMatch.unknown: '__unknown__',
 };
 
@@ -4860,6 +4930,14 @@ _$TodayViewImpl _$$TodayViewImplFromJson(Map<String, dynamic> json) =>
       viewingAs: json['viewing_as'] == null
           ? null
           : PersonRef.fromJson(json['viewing_as'] as Map<String, dynamic>),
+      librarySnapshot: json['library_snapshot'] == null
+          ? null
+          : LibraryCounts.fromJson(
+              json['library_snapshot'] as Map<String, dynamic>,
+            ),
+      pipelineCounts: (json['pipeline_counts'] as Map<String, dynamic>?)?.map(
+        (k, e) => MapEntry(k, (e as num).toInt()),
+      ),
     );
 
 Map<String, dynamic> _$$TodayViewImplToJson(_$TodayViewImpl instance) =>
@@ -4870,6 +4948,9 @@ Map<String, dynamic> _$$TodayViewImplToJson(_$TodayViewImpl instance) =>
       'counts': instance.counts.toJson(),
       'blocks': instance.blocks.map((e) => e.toJson()).toList(),
       'viewing_as': instance.viewingAs?.toJson(),
+      if (instance.librarySnapshot?.toJson() case final value?)
+        'library_snapshot': value,
+      if (instance.pipelineCounts case final value?) 'pipeline_counts': value,
     };
 
 _$RuleValueImpl _$$RuleValueImplFromJson(Map<String, dynamic> json) =>
@@ -5341,6 +5422,270 @@ Map<String, dynamic> _$$PushExampleImplToJson(_$PushExampleImpl instance) =>
       'event': instance.event,
       'audience': instance.audience,
       'payload': instance.payload.toJson(),
+    };
+
+_$LibraryCountsImpl _$$LibraryCountsImplFromJson(Map<String, dynamic> json) =>
+    _$LibraryCountsImpl(
+      all: (json['all'] as num).toInt(),
+      posted: (json['posted'] as num).toInt(),
+      scheduled: (json['scheduled'] as num).toInt(),
+      inAds: (json['in_ads'] as num).toInt(),
+      ranBefore: (json['ran_before'] as num).toInt(),
+      ready: (json['ready'] as num).toInt(),
+      notUsed: (json['not_used'] as num).toInt(),
+    );
+
+Map<String, dynamic> _$$LibraryCountsImplToJson(_$LibraryCountsImpl instance) =>
+    <String, dynamic>{
+      'all': instance.all,
+      'posted': instance.posted,
+      'scheduled': instance.scheduled,
+      'in_ads': instance.inAds,
+      'ran_before': instance.ranBefore,
+      'ready': instance.ready,
+      'not_used': instance.notUsed,
+    };
+
+_$UsageFlagsImpl _$$UsageFlagsImplFromJson(Map<String, dynamic> json) =>
+    _$UsageFlagsImpl(
+      posted: json['posted'] as bool,
+      scheduled: json['scheduled'] as bool,
+      inAds: json['in_ads'] as bool,
+      ranBefore: json['ran_before'] as bool,
+      ready: json['ready'] as bool,
+      notUsed: json['not_used'] as bool,
+    );
+
+Map<String, dynamic> _$$UsageFlagsImplToJson(_$UsageFlagsImpl instance) =>
+    <String, dynamic>{
+      'posted': instance.posted,
+      'scheduled': instance.scheduled,
+      'in_ads': instance.inAds,
+      'ran_before': instance.ranBefore,
+      'ready': instance.ready,
+      'not_used': instance.notUsed,
+    };
+
+_$LibraryRowImpl _$$LibraryRowImplFromJson(Map<String, dynamic> json) =>
+    _$LibraryRowImpl(
+      piece: PieceSummary.fromJson(json['piece'] as Map<String, dynamic>),
+      usageFlags: UsageFlags.fromJson(
+        json['usage_flags'] as Map<String, dynamic>,
+      ),
+      unusedSince: json['unused_since'] as String?,
+      postedAt: json['posted_at'] as String?,
+    );
+
+Map<String, dynamic> _$$LibraryRowImplToJson(_$LibraryRowImpl instance) =>
+    <String, dynamic>{
+      'piece': instance.piece.toJson(),
+      'usage_flags': instance.usageFlags.toJson(),
+      'unused_since': instance.unusedSince,
+      'posted_at': instance.postedAt,
+    };
+
+_$LibraryPageImpl _$$LibraryPageImplFromJson(Map<String, dynamic> json) =>
+    _$LibraryPageImpl(
+      items: (json['items'] as List<dynamic>)
+          .map((e) => LibraryRow.fromJson(e as Map<String, dynamic>))
+          .toList(),
+      next: json['next'] as String?,
+      counts: LibraryCounts.fromJson(json['counts'] as Map<String, dynamic>),
+    );
+
+Map<String, dynamic> _$$LibraryPageImplToJson(_$LibraryPageImpl instance) =>
+    <String, dynamic>{
+      'items': instance.items.map((e) => e.toJson()).toList(),
+      'next': instance.next,
+      'counts': instance.counts.toJson(),
+    };
+
+_$ReviewCountsImpl _$$ReviewCountsImplFromJson(Map<String, dynamic> json) =>
+    _$ReviewCountsImpl(
+      approve: (json['approve'] as num).toInt(),
+      decisions: (json['decisions'] as num).toInt(),
+      ideas: (json['ideas'] as num).toInt(),
+      rate: (json['rate'] as num).toInt(),
+      rateParked: (json['rate_parked'] as num).toInt(),
+      waitingForMe: (json['waiting_for_me'] as num).toInt(),
+    );
+
+Map<String, dynamic> _$$ReviewCountsImplToJson(_$ReviewCountsImpl instance) =>
+    <String, dynamic>{
+      'approve': instance.approve,
+      'decisions': instance.decisions,
+      'ideas': instance.ideas,
+      'rate': instance.rate,
+      'rate_parked': instance.rateParked,
+      'waiting_for_me': instance.waitingForMe,
+    };
+
+_$ReviewRowImpl _$$ReviewRowImplFromJson(Map<String, dynamic> json) =>
+    _$ReviewRowImpl(
+      queue: $enumDecode(
+        _$ReviewQueueKeyEnumMap,
+        json['queue'],
+        unknownValue: ReviewQueueKey.unknown,
+      ),
+      kind: $enumDecode(
+        _$ReviewKindEnumMap,
+        json['kind'],
+        unknownValue: ReviewKind.unknown,
+      ),
+      id: json['id'] as String,
+      title: json['title'] as String,
+      piece: json['piece'] == null
+          ? null
+          : PieceSummary.fromJson(json['piece'] as Map<String, dynamic>),
+      version: json['version'] == null
+          ? null
+          : VersionBrief.fromJson(json['version'] as Map<String, dynamic>),
+      asset: json['asset'] == null
+          ? null
+          : AssetBrief.fromJson(json['asset'] as Map<String, dynamic>),
+      waitingFor: $enumDecodeNullable(
+        _$WaitingForEnumMap,
+        json['waiting_for'],
+        unknownValue: WaitingFor.unknown,
+      ),
+      sell: (json['sell'] as num?)?.toDouble(),
+      verdict: $enumDecodeNullable(
+        _$VerdictLabelEnumMap,
+        json['verdict'],
+        unknownValue: VerdictLabel.unknown,
+      ),
+      nextSlot: json['next_slot'] as String?,
+      waitingSince: json['waiting_since'] as String?,
+      waitHours: (json['wait_hours'] as num?)?.toInt(),
+      forAds: json['for_ads'] as bool,
+    );
+
+Map<String, dynamic> _$$ReviewRowImplToJson(_$ReviewRowImpl instance) =>
+    <String, dynamic>{
+      'queue': _$ReviewQueueKeyEnumMap[instance.queue]!,
+      'kind': _$ReviewKindEnumMap[instance.kind]!,
+      'id': instance.id,
+      'title': instance.title,
+      'piece': instance.piece?.toJson(),
+      'version': instance.version?.toJson(),
+      'asset': instance.asset?.toJson(),
+      'waiting_for': _$WaitingForEnumMap[instance.waitingFor],
+      'sell': instance.sell,
+      'verdict': _$VerdictLabelEnumMap[instance.verdict],
+      'next_slot': instance.nextSlot,
+      'waiting_since': instance.waitingSince,
+      'wait_hours': instance.waitHours,
+      'for_ads': instance.forAds,
+    };
+
+const _$ReviewQueueKeyEnumMap = {
+  ReviewQueueKey.approve: 'approve',
+  ReviewQueueKey.decisions: 'decisions',
+  ReviewQueueKey.ideas: 'ideas',
+  ReviewQueueKey.rate: 'rate',
+  ReviewQueueKey.unknown: '__unknown__',
+};
+
+const _$ReviewKindEnumMap = {
+  ReviewKind.version: 'version',
+  ReviewKind.decision: 'decision',
+  ReviewKind.idea: 'idea',
+  ReviewKind.asset: 'asset',
+  ReviewKind.unknown: '__unknown__',
+};
+
+_$ReviewQueueImpl _$$ReviewQueueImplFromJson(Map<String, dynamic> json) =>
+    _$ReviewQueueImpl(
+      queue: $enumDecode(
+        _$ReviewQueueKeyEnumMap,
+        json['queue'],
+        unknownValue: ReviewQueueKey.unknown,
+      ),
+      items: (json['items'] as List<dynamic>)
+          .map((e) => ReviewRow.fromJson(e as Map<String, dynamic>))
+          .toList(),
+      next: json['next'] as String?,
+      counts: ReviewCounts.fromJson(json['counts'] as Map<String, dynamic>),
+    );
+
+Map<String, dynamic> _$$ReviewQueueImplToJson(_$ReviewQueueImpl instance) =>
+    <String, dynamic>{
+      'queue': _$ReviewQueueKeyEnumMap[instance.queue]!,
+      'items': instance.items.map((e) => e.toJson()).toList(),
+      'next': instance.next,
+      'counts': instance.counts.toJson(),
+    };
+
+_$ReviewItemImpl _$$ReviewItemImplFromJson(Map<String, dynamic> json) =>
+    _$ReviewItemImpl(
+      queue: $enumDecode(
+        _$ReviewQueueKeyEnumMap,
+        json['queue'],
+        unknownValue: ReviewQueueKey.unknown,
+      ),
+      version: PieceVersion.fromJson(json['version'] as Map<String, dynamic>),
+      piece: PieceSummary.fromJson(json['piece'] as Map<String, dynamic>),
+      posts: (json['posts'] as List<dynamic>)
+          .map((e) => PostSummary.fromJson(e as Map<String, dynamic>))
+          .toList(),
+      caption: json['caption'] as String?,
+      verdict: json['verdict'] == null
+          ? null
+          : PieceVerdict.fromJson(json['verdict'] as Map<String, dynamic>),
+      gate: json['gate'] == null
+          ? null
+          : GateResult.fromJson(json['gate'] as Map<String, dynamic>),
+      commentsCount: (json['comments_count'] as num).toInt(),
+      waitingFor: $enumDecodeNullable(
+        _$WaitingForEnumMap,
+        json['waiting_for'],
+        unknownValue: WaitingFor.unknown,
+      ),
+      waitingSince: json['waiting_since'] as String?,
+      waitHours: (json['wait_hours'] as num?)?.toInt(),
+      nextSlot: json['next_slot'] as String?,
+      needsHardYes: json['needs_hard_yes'] as bool,
+      hardYesReason: json['hard_yes_reason'] as String?,
+      forAds: json['for_ads'] as bool,
+      position: (json['position'] as num?)?.toInt(),
+      total: (json['total'] as num).toInt(),
+      prevId: json['prev_id'] as String?,
+      nextId: json['next_id'] as String?,
+    );
+
+Map<String, dynamic> _$$ReviewItemImplToJson(_$ReviewItemImpl instance) =>
+    <String, dynamic>{
+      'queue': _$ReviewQueueKeyEnumMap[instance.queue]!,
+      'version': instance.version.toJson(),
+      'piece': instance.piece.toJson(),
+      'posts': instance.posts.map((e) => e.toJson()).toList(),
+      'caption': instance.caption,
+      'verdict': instance.verdict?.toJson(),
+      'gate': instance.gate?.toJson(),
+      'comments_count': instance.commentsCount,
+      'waiting_for': _$WaitingForEnumMap[instance.waitingFor],
+      'waiting_since': instance.waitingSince,
+      'wait_hours': instance.waitHours,
+      'next_slot': instance.nextSlot,
+      'needs_hard_yes': instance.needsHardYes,
+      'hard_yes_reason': instance.hardYesReason,
+      'for_ads': instance.forAds,
+      'position': instance.position,
+      'total': instance.total,
+      'prev_id': instance.prevId,
+      'next_id': instance.nextId,
+    };
+
+_$RateDeferredImpl _$$RateDeferredImplFromJson(Map<String, dynamic> json) =>
+    _$RateDeferredImpl(
+      versionId: json['version_id'] as String,
+      deferredValue: json['deferred'] as bool,
+    );
+
+Map<String, dynamic> _$$RateDeferredImplToJson(_$RateDeferredImpl instance) =>
+    <String, dynamic>{
+      'version_id': instance.versionId,
+      'deferred': instance.deferredValue,
     };
 
 _$ApproveCardPageImpl _$$ApproveCardPageImplFromJson(

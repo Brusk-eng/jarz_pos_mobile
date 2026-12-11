@@ -42,6 +42,8 @@ enum ActualMatch {
   hand,
   @JsonValue('ignored')
   ignored,
+  @JsonValue('history')
+  history,
   @JsonValue('__unknown__')
   unknown;
 
@@ -51,6 +53,7 @@ enum ActualMatch {
     ActualMatch.auto => 'auto',
     ActualMatch.hand => 'hand',
     ActualMatch.ignored => 'ignored',
+    ActualMatch.history => 'history',
     ActualMatch.unknown => '__unknown__',
   };
 
@@ -2052,6 +2055,35 @@ enum ReportKind {
   );
 }
 
+/// Contract enum `ReviewKind`. `unknown` stands in for a value this app does not know yet.
+enum ReviewKind {
+  @JsonValue('version')
+  version,
+  @JsonValue('decision')
+  decision,
+  @JsonValue('idea')
+  idea,
+  @JsonValue('asset')
+  asset,
+  @JsonValue('__unknown__')
+  unknown;
+
+  /// The exact string on the wire.
+  String get wire => switch (this) {
+    ReviewKind.version => 'version',
+    ReviewKind.decision => 'decision',
+    ReviewKind.idea => 'idea',
+    ReviewKind.asset => 'asset',
+    ReviewKind.unknown => '__unknown__',
+  };
+
+  /// Parses a wire string; anything not listed becomes `unknown`.
+  static ReviewKind parse(String? value) => ReviewKind.values.firstWhere(
+    (e) => e.wire == value,
+    orElse: () => ReviewKind.unknown,
+  );
+}
+
 /// Contract enum `ReviewOutcome`. `unknown` stands in for a value this app does not know yet.
 enum ReviewOutcome {
   @JsonValue('Approved')
@@ -2073,6 +2105,33 @@ enum ReviewOutcome {
     (e) => e.wire == value,
     orElse: () => ReviewOutcome.unknown,
   );
+}
+
+/// Contract enum `ReviewQueueKey`. `unknown` stands in for a value this app does not know yet.
+enum ReviewQueueKey {
+  @JsonValue('approve')
+  approve,
+  @JsonValue('decisions')
+  decisions,
+  @JsonValue('ideas')
+  ideas,
+  @JsonValue('rate')
+  rate,
+  @JsonValue('__unknown__')
+  unknown;
+
+  /// The exact string on the wire.
+  String get wire => switch (this) {
+    ReviewQueueKey.approve => 'approve',
+    ReviewQueueKey.decisions => 'decisions',
+    ReviewQueueKey.ideas => 'ideas',
+    ReviewQueueKey.rate => 'rate',
+    ReviewQueueKey.unknown => '__unknown__',
+  };
+
+  /// Parses a wire string; anything not listed becomes `unknown`.
+  static ReviewQueueKey parse(String? value) => ReviewQueueKey.values
+      .firstWhere((e) => e.wire == value, orElse: () => ReviewQueueKey.unknown);
 }
 
 /// Contract enum `ScoreSource`. `unknown` stands in for a value this app does not know yet.
@@ -2491,6 +2550,32 @@ enum UploadPurpose {
   );
 }
 
+/// Contract enum `UseLane`. `unknown` stands in for a value this app does not know yet.
+enum UseLane {
+  @JsonValue('organic')
+  organic,
+  @JsonValue('paid')
+  paid,
+  @JsonValue('both')
+  both,
+  @JsonValue('__unknown__')
+  unknown;
+
+  /// The exact string on the wire.
+  String get wire => switch (this) {
+    UseLane.organic => 'organic',
+    UseLane.paid => 'paid',
+    UseLane.both => 'both',
+    UseLane.unknown => '__unknown__',
+  };
+
+  /// Parses a wire string; anything not listed becomes `unknown`.
+  static UseLane parse(String? value) => UseLane.values.firstWhere(
+    (e) => e.wire == value,
+    orElse: () => UseLane.unknown,
+  );
+}
+
 /// Contract enum `VerdictLabel`. `unknown` stands in for a value this app does not know yet.
 enum VerdictLabel {
   @JsonValue('RUN')
@@ -2595,5 +2680,31 @@ enum ViewBy {
   static ViewBy parse(String? value) => ViewBy.values.firstWhere(
     (e) => e.wire == value,
     orElse: () => ViewBy.unknown,
+  );
+}
+
+/// Contract enum `WaitingFor`. `unknown` stands in for a value this app does not know yet.
+enum WaitingFor {
+  @JsonValue('founder')
+  founder,
+  @JsonValue('creator')
+  creator,
+  @JsonValue('ali')
+  ali,
+  @JsonValue('__unknown__')
+  unknown;
+
+  /// The exact string on the wire.
+  String get wire => switch (this) {
+    WaitingFor.founder => 'founder',
+    WaitingFor.creator => 'creator',
+    WaitingFor.ali => 'ali',
+    WaitingFor.unknown => '__unknown__',
+  };
+
+  /// Parses a wire string; anything not listed becomes `unknown`.
+  static WaitingFor parse(String? value) => WaitingFor.values.firstWhere(
+    (e) => e.wire == value,
+    orElse: () => WaitingFor.unknown,
   );
 }
