@@ -547,7 +547,11 @@ if ($Environment -eq 'staging' -or $App -eq 'studio' -or $App -eq 'staff') {
 }
 
 Write-Step 'Rebuilding pos-web container...'
-$null = Invoke-Remote "docker ps -aq --filter name=pos-web | xargs -r docker rm -f >/dev/null 2>&1 || true ; cd /home/ubuntu/pos-web && docker compose up -d --build --no-deps pos-web >/dev/null 2>&1 || docker-compose up -d --build --no-deps pos-web >/dev/null 2>&1"
+# One rebuild at a time per host: publish_apk.ps1 (POS, Studio and Staff release workflows)
+# runs this same rm -f + compose up, and two at once leave pos-web DOWN. Same lock file as
+# publish_apk.ps1; waits up to 15 min, then fails with exit 75 instead of racing.
+$rebuildCommand = "docker ps -aq --filter name=pos-web | xargs -r docker rm -f >/dev/null 2>&1 || true ; cd /home/ubuntu/pos-web && docker compose up -d --build --no-deps pos-web >/dev/null 2>&1 || docker-compose up -d --build --no-deps pos-web >/dev/null 2>&1"
+$null = Invoke-Remote "flock -w 900 -E 75 /home/ubuntu/pos-web/.rebuild.lock sh -c '$rebuildCommand'"
 Write-Info 'pos-web restarted'
 Write-Host ''
 

@@ -457,7 +457,13 @@ Write-Step 'Rebuilding pos-web container...'
 # apps' web bundles come from web/, studio-web/ and staff-web/ as they stand on the server.
 # Required: the Dockerfile COPYs web/ into the image, so a file on the host is not served
 # until the image is rebuilt.
-$null = Invoke-Remote "docker ps -aq --filter name=pos-web | xargs -r docker rm -f >/dev/null 2>&1 || true ; cd $remoteRoot && docker compose up -d --build --no-deps pos-web >/dev/null 2>&1 || docker-compose up -d --build --no-deps pos-web >/dev/null 2>&1"
+# One rebuild at a time per host. The POS, Studio and Staff release workflows and every local
+# deploy_web.ps1 run this same rm -f + compose up; two at once delete each other's fresh
+# container and leave pos-web DOWN (production, 2026-12-10 23:51 UTC: /pos /studio /staff 404).
+# flock on the host serialises every caller, CI or local. A caller waits up to 15 min, then
+# fails with exit 75 instead of racing. deploy_web.ps1 takes the same lock file.
+$rebuildCommand = "docker ps -aq --filter name=pos-web | xargs -r docker rm -f >/dev/null 2>&1 || true ; cd $remoteRoot && docker compose up -d --build --no-deps pos-web >/dev/null 2>&1 || docker-compose up -d --build --no-deps pos-web >/dev/null 2>&1"
+$null = Invoke-Remote "flock -w 900 -E 75 $remoteRoot/.rebuild.lock sh -c '$rebuildCommand'"
 Write-Info 'pos-web restarted'
 Write-Host ''
 
