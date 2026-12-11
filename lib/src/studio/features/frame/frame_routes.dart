@@ -10,10 +10,8 @@ import '../calendar/presentation/calendar_screen.dart';
 import '../calendar/presentation/drift_screen.dart';
 import '../calendar/presentation/post_screen.dart';
 import '../decisions/presentation/decision_screen.dart';
-import '../ideas/presentation/my_ideas_screen.dart';
 import '../notifications/presentation/notification_prefs_screen.dart';
 import '../notifications/presentation/notifications_screen.dart';
-import '../pieces/presentation/add_version_screen.dart';
 import '../pieces/presentation/piece_screen.dart';
 import '../pieces/presentation/pieces_screen.dart';
 import '../pieces/state/pieces_view_state.dart';
@@ -25,9 +23,7 @@ import '../shell/presentation/more_screen.dart';
 import '../shell/presentation/today_screen.dart';
 import '../shoots/presentation/on_set_screen.dart';
 import '../shoots/presentation/public_prep_screen.dart';
-import '../shoots/presentation/shoot_edit_screen.dart';
-import '../shoots/presentation/shoot_screen.dart';
-import '../shoots/presentation/shoots_list_screen.dart';
+import '../make/make_routes.dart';
 import 'frame_shell.dart';
 
 /// The route table of the new frame (spec section 2). Every tab mounts the
@@ -100,59 +96,8 @@ List<RouteBase> frameRoutes() => [
           ),
         ],
       ),
-      // 3 Make: the Pieces board, Shoots and My ideas.
-      StatefulShellBranch(
-        routes: [
-          GoRoute(
-            path: '/make',
-            builder: (_, _) =>
-                const PiecesScreen(forceView: PiecesView.board),
-            routes: [
-              GoRoute(
-                path: 'ideas',
-                builder: (_, _) => const MyIdeasScreen(),
-              ),
-              GoRoute(
-                path: 'piece/:id',
-                builder: (_, state) =>
-                    PieceScreen(pieceId: state.pathParameters['id']!),
-                routes: [
-                  GoRoute(
-                    path: 'add-version',
-                    builder: (_, state) => AddVersionScreen(
-                      pieceId: state.pathParameters['id']!,
-                    ),
-                  ),
-                ],
-              ),
-              GoRoute(
-                path: 'shoots',
-                builder: (_, _) => const ShootsListScreen(),
-                routes: [
-                  // Before ':id', so "new" is not read as a shoot id.
-                  GoRoute(
-                    path: 'new',
-                    builder: (_, _) => const ShootEditScreen(),
-                  ),
-                  GoRoute(
-                    path: ':id',
-                    builder: (_, state) =>
-                        ShootScreen(shootId: state.pathParameters['id']!),
-                    routes: [
-                      GoRoute(
-                        path: 'edit',
-                        builder: (_, state) => ShootEditScreen(
-                          shootId: state.pathParameters['id']!,
-                        ),
-                      ),
-                    ],
-                  ),
-                ],
-              ),
-            ],
-          ),
-        ],
-      ),
+      // 3 Make: the making pipeline (Idea to To edit), Shoots, My ideas.
+      StatefulShellBranch(routes: makeRoutes()),
       // 4 Library: every piece. The Pieces list already splits list | piece
       // on a wide window; the piece address stays under the tab.
       StatefulShellBranch(

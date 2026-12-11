@@ -22,6 +22,7 @@ class TabWorkspace extends StatelessWidget {
     required this.detailPath,
     this.selectedId,
     this.emptyDetail,
+    this.detailWidth,
   });
 
   /// The list. Call `open(id)` from a row.
@@ -43,6 +44,12 @@ class TabWorkspace extends StatelessWidget {
 
   final Widget? emptyDetail;
 
+  /// Board mode. When set, the list takes all the room and the opened item is
+  /// a side panel of this width (clamped so the list keeps room), shown only
+  /// while an item is open. The list stays in the same place in the tree, so
+  /// opening an item does not rebuild it. Null: the 360 px list column.
+  final double? detailWidth;
+
   static const double listWidth = 360;
 
   void _open(BuildContext context, String id) {
@@ -63,6 +70,33 @@ class TabWorkspace extends StatelessWidget {
       return id == null
           ? listBuilder(context, null, open)
           : detailBuilder(context, id);
+    }
+    final panelWidth = detailWidth;
+    if (panelWidth != null) {
+      return LayoutBuilder(
+        builder: (context, box) {
+          final id = selectedId;
+          final w = panelWidth.clamp(0.0, box.maxWidth * 0.6).toDouble();
+          return Row(
+            key: const ValueKey('tab-workspace-wide'),
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Expanded(child: listBuilder(context, id, open)),
+              if (id != null) ...[
+                const VerticalDivider(width: 1),
+                SizedBox(
+                  key: const ValueKey('tab-workspace-panel'),
+                  width: w,
+                  child: KeyedSubtree(
+                    key: ValueKey('panel-$id'),
+                    child: detailBuilder(context, id),
+                  ),
+                ),
+              ],
+            ],
+          );
+        },
+      );
     }
     return MasterDetail(
       masterWidth: listWidth,
