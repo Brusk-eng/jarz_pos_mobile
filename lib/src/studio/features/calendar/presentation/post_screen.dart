@@ -721,7 +721,11 @@ class _SlotBlock extends StatelessWidget {
             post.postState == PostState.missed)
           Padding(
             padding: const EdgeInsets.only(top: StudioSpacing.sm),
-            child: PostStateActions(postId: post.id, state: post.postState!),
+            child: PostStateActions(
+              postId: post.id,
+              state: post.postState!,
+              versionId: post.versionId,
+            ),
           ),
         const SizedBox(height: StudioSpacing.md),
         row(

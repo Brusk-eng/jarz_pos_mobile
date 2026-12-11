@@ -81,8 +81,9 @@ void main() {
         final json =
             jsonDecode(studioFixtures['inbox.to_approve']!)
                 as Map<String, dynamic>;
-        final first = (json['items'] as List).first as Map<String, dynamic>;
-        expect(first.containsKey('for_ads'), isFalse);
+        final first = Map<String, dynamic>.of(
+          (json['items'] as List).first as Map<String, dynamic>,
+        )..removeWhere((k, _) => k == 'for_ads' || k == 'group_label');
         final old = ApproveCard.fromJson(first);
         expect(old.forAds, isNull);
         expect(old.groupLabel, isNull);

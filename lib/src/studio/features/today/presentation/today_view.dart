@@ -1,6 +1,8 @@
 import '../../../shared/studio_chips.dart';
 import '../../../shared/layout/studio_layout.dart';
 import 'package:flutter/material.dart';
+import '../../../core/frame/studio_frame.dart';
+import '../../review_ws/waiting_for_review.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../shared/person_text.dart';
@@ -746,9 +748,16 @@ class _TodayLineTileState extends ConsumerState<TodayLineTile> {
     final doneNote = ref.watch(todayDoneNotesProvider)[line.id];
     // Only the actions a line can run in place or open its screen for, with a
     // label; a code this app does not know is left out, never shown raw.
+    // The new frame keeps Approve in Review only: the line says who waits
+    // and links to that exact item.
+    final frameOn = ref.watch(studioFrameOnProvider);
+    final approveInReview = frameOn && line.actions.contains('approve');
     final buttons = [
       for (final a in line.actions)
-        if (a != 'open' && _lineActions.contains(a) && t.actionLabel(a) != null)
+        if (a != 'open' &&
+            !(approveInReview && a == 'approve') &&
+            _lineActions.contains(a) &&
+            t.actionLabel(a) != null)
           a,
     ];
     final bar = levelColor(line.level);
@@ -874,6 +883,13 @@ class _TodayLineTileState extends ConsumerState<TodayLineTile> {
                     ),
                   ],
                 ),
+                if (approveInReview && doneNote == null)
+                  Padding(
+                    padding: const EdgeInsets.only(top: StudioSpacing.sm),
+                    child: WaitingForReview(
+                      versionId: line.ref?.name ?? line.id,
+                    ),
+                  ),
                 if (doneNote != null)
                   Padding(
                     padding: const EdgeInsets.only(top: StudioSpacing.sm),

@@ -14,6 +14,7 @@ import '../features/references/state/references_state.dart';
 import '../features/results/data/results_repository.dart';
 import '../features/results/state/results_state.dart';
 import '../features/review/data/review_repository.dart';
+import '../features/review_ws/review_ws_data.dart';
 import '../features/settings/data/settings_repository.dart';
 import '../features/shoots/data/shoots_repository.dart';
 import '../features/shoots/state/on_set_state.dart';
@@ -54,6 +55,7 @@ final Map<String, List<ProviderOrFamily>> studioWriteRefreshes = () {
     ...badges,
     toApproveProvider,
     approvedSoonProvider,
+    reviewQueueProvider,
     versionProvider,
     ...pieces,
     readyToPostProvider,
@@ -133,6 +135,8 @@ final Map<String, List<ProviderOrFamily>> studioWriteRefreshes = () {
     'versions.fix': reviewed,
     'versions.clear_review': reviewed,
     'versions.add': reviewed,
+    // Rate backlog: "not now" leaves the caller's own queue.
+    'versions.rate_defer': [...badges, reviewQueueProvider],
     'decisions.answer': [...badges, decisionProvider],
     'ideas.keep': idea,
     'ideas.drop': idea,

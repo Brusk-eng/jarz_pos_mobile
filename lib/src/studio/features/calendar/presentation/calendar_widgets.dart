@@ -164,6 +164,7 @@ class PostTile extends StatelessWidget {
                     child: PostStateActions(
                       postId: post.id,
                       state: post.postState!,
+                      versionId: post.versionId,
                     ),
                   ),
                 if (!dense && post.waitsOn != null && post.waitsOn!.isNotEmpty)
