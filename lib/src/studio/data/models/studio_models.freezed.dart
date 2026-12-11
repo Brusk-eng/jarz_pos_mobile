@@ -12512,6 +12512,14 @@ mixin _$ApproveCard {
   @JsonKey(name: 'ran_as_trial')
   bool? get ranAsTrial => throw _privateConstructorUsedError;
 
+  /// a card with no post (made for paid ads): its own group, after the days
+  @JsonKey(name: 'for_ads', includeIfNull: false)
+  bool? get forAds => throw _privateConstructorUsedError;
+
+  /// the group title, already in the reader's language; null on other cards
+  @JsonKey(name: 'group_label', includeIfNull: false)
+  String? get groupLabel => throw _privateConstructorUsedError;
+
   /// Serializes this ApproveCard to a JSON map.
   Map<String, dynamic> toJson() => throw _privateConstructorUsedError;
 
@@ -12541,6 +12549,8 @@ abstract class $ApproveCardCopyWith<$Res> {
     @JsonKey(name: 'needs_hard_yes') bool? needsHardYes,
     @JsonKey(name: 'hard_yes_reason') String? hardYesReason,
     @JsonKey(name: 'ran_as_trial') bool? ranAsTrial,
+    @JsonKey(name: 'for_ads', includeIfNull: false) bool? forAds,
+    @JsonKey(name: 'group_label', includeIfNull: false) String? groupLabel,
   });
 
   $PieceVersionCopyWith<$Res> get version;
@@ -12574,6 +12584,8 @@ class _$ApproveCardCopyWithImpl<$Res, $Val extends ApproveCard>
     Object? needsHardYes = freezed,
     Object? hardYesReason = freezed,
     Object? ranAsTrial = freezed,
+    Object? forAds = freezed,
+    Object? groupLabel = freezed,
   }) {
     return _then(
       _value.copyWith(
@@ -12621,6 +12633,14 @@ class _$ApproveCardCopyWithImpl<$Res, $Val extends ApproveCard>
                 ? _value.ranAsTrial
                 : ranAsTrial // ignore: cast_nullable_to_non_nullable
                       as bool?,
+            forAds: freezed == forAds
+                ? _value.forAds
+                : forAds // ignore: cast_nullable_to_non_nullable
+                      as bool?,
+            groupLabel: freezed == groupLabel
+                ? _value.groupLabel
+                : groupLabel // ignore: cast_nullable_to_non_nullable
+                      as String?,
           )
           as $Val,
     );
@@ -12678,6 +12698,8 @@ abstract class _$$ApproveCardImplCopyWith<$Res>
     @JsonKey(name: 'needs_hard_yes') bool? needsHardYes,
     @JsonKey(name: 'hard_yes_reason') String? hardYesReason,
     @JsonKey(name: 'ran_as_trial') bool? ranAsTrial,
+    @JsonKey(name: 'for_ads', includeIfNull: false) bool? forAds,
+    @JsonKey(name: 'group_label', includeIfNull: false) String? groupLabel,
   });
 
   @override
@@ -12713,6 +12735,8 @@ class __$$ApproveCardImplCopyWithImpl<$Res>
     Object? needsHardYes = freezed,
     Object? hardYesReason = freezed,
     Object? ranAsTrial = freezed,
+    Object? forAds = freezed,
+    Object? groupLabel = freezed,
   }) {
     return _then(
       _$ApproveCardImpl(
@@ -12760,6 +12784,14 @@ class __$$ApproveCardImplCopyWithImpl<$Res>
             ? _value.ranAsTrial
             : ranAsTrial // ignore: cast_nullable_to_non_nullable
                   as bool?,
+        forAds: freezed == forAds
+            ? _value.forAds
+            : forAds // ignore: cast_nullable_to_non_nullable
+                  as bool?,
+        groupLabel: freezed == groupLabel
+            ? _value.groupLabel
+            : groupLabel // ignore: cast_nullable_to_non_nullable
+                  as String?,
       ),
     );
   }
@@ -12781,6 +12813,8 @@ class _$ApproveCardImpl implements _ApproveCard {
     @JsonKey(name: 'needs_hard_yes') this.needsHardYes,
     @JsonKey(name: 'hard_yes_reason') this.hardYesReason,
     @JsonKey(name: 'ran_as_trial') this.ranAsTrial,
+    @JsonKey(name: 'for_ads', includeIfNull: false) this.forAds,
+    @JsonKey(name: 'group_label', includeIfNull: false) this.groupLabel,
   }) : _posts = posts;
 
   factory _$ApproveCardImpl.fromJson(Map<String, dynamic> json) =>
@@ -12833,9 +12867,19 @@ class _$ApproveCardImpl implements _ApproveCard {
   @JsonKey(name: 'ran_as_trial')
   final bool? ranAsTrial;
 
+  /// a card with no post (made for paid ads): its own group, after the days
+  @override
+  @JsonKey(name: 'for_ads', includeIfNull: false)
+  final bool? forAds;
+
+  /// the group title, already in the reader's language; null on other cards
+  @override
+  @JsonKey(name: 'group_label', includeIfNull: false)
+  final String? groupLabel;
+
   @override
   String toString() {
-    return 'ApproveCard(version: $version, piece: $piece, posts: $posts, caption: $caption, gate: $gate, waitingSince: $waitingSince, position: $position, total: $total, needsHardYes: $needsHardYes, hardYesReason: $hardYesReason, ranAsTrial: $ranAsTrial)';
+    return 'ApproveCard(version: $version, piece: $piece, posts: $posts, caption: $caption, gate: $gate, waitingSince: $waitingSince, position: $position, total: $total, needsHardYes: $needsHardYes, hardYesReason: $hardYesReason, ranAsTrial: $ranAsTrial, forAds: $forAds, groupLabel: $groupLabel)';
   }
 
   @override
@@ -12858,7 +12902,10 @@ class _$ApproveCardImpl implements _ApproveCard {
             (identical(other.hardYesReason, hardYesReason) ||
                 other.hardYesReason == hardYesReason) &&
             (identical(other.ranAsTrial, ranAsTrial) ||
-                other.ranAsTrial == ranAsTrial));
+                other.ranAsTrial == ranAsTrial) &&
+            (identical(other.forAds, forAds) || other.forAds == forAds) &&
+            (identical(other.groupLabel, groupLabel) ||
+                other.groupLabel == groupLabel));
   }
 
   @JsonKey(includeFromJson: false, includeToJson: false)
@@ -12876,6 +12923,8 @@ class _$ApproveCardImpl implements _ApproveCard {
     needsHardYes,
     hardYesReason,
     ranAsTrial,
+    forAds,
+    groupLabel,
   );
 
   /// Create a copy of ApproveCard
@@ -12905,6 +12954,9 @@ abstract class _ApproveCard implements ApproveCard {
     @JsonKey(name: 'needs_hard_yes') final bool? needsHardYes,
     @JsonKey(name: 'hard_yes_reason') final String? hardYesReason,
     @JsonKey(name: 'ran_as_trial') final bool? ranAsTrial,
+    @JsonKey(name: 'for_ads', includeIfNull: false) final bool? forAds,
+    @JsonKey(name: 'group_label', includeIfNull: false)
+    final String? groupLabel,
   }) = _$ApproveCardImpl;
 
   factory _ApproveCard.fromJson(Map<String, dynamic> json) =
@@ -12948,6 +13000,16 @@ abstract class _ApproveCard implements ApproveCard {
   @override
   @JsonKey(name: 'ran_as_trial')
   bool? get ranAsTrial;
+
+  /// a card with no post (made for paid ads): its own group, after the days
+  @override
+  @JsonKey(name: 'for_ads', includeIfNull: false)
+  bool? get forAds;
+
+  /// the group title, already in the reader's language; null on other cards
+  @override
+  @JsonKey(name: 'group_label', includeIfNull: false)
+  String? get groupLabel;
 
   /// Create a copy of ApproveCard
   /// with the given fields replaced by the non-null parameter values.
