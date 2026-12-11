@@ -40,10 +40,13 @@ import 'post_slot_form.dart';
 /// The Calendar tab: week by default, a month overview, a jump to today and a
 /// channel filter. Lead, founder and story lead can add a post to a slot.
 class CalendarScreen extends ConsumerWidget {
-  const CalendarScreen({super.key, this.selectedPostId});
+  const CalendarScreen({super.key, this.selectedPostId, this.selectedMomentId});
 
   /// The post open in the side panel (`/plan/post/:id`, the new frame).
   final String? selectedPostId;
+
+  /// The moment open in the side panel (`/plan/moment/:id`, wide windows).
+  final String? selectedMomentId;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -178,14 +181,27 @@ class CalendarScreen extends ConsumerWidget {
           Expanded(
             child: frame
                 ? TabWorkspace(
-                    selectedId: selectedPostId,
+                    selectedId: selectedPostId ?? selectedMomentId,
                     detailPath: (id) => '/plan/post/$id',
                     detailWidth: MediaQuery.sizeOf(context).width >= 1440
                         ? 520
                         : 440,
                     listBuilder: (context, selected, open) => weekBody(),
-                    detailBuilder: (context, id) =>
-                        PostPanel(postId: id, host: const PostPanelHost()),
+                    detailBuilder: (context, id) {
+                      if (id == selectedMomentId) {
+                        final m = range.valueOrNull?.moments
+                            .where((m) => m.id == id)
+                            .firstOrNull;
+                        return m == null
+                            ? const SizedBox.shrink()
+                            : MomentSheet(
+                                key: ValueKey('moment-$id'),
+                                moment: m,
+                                onClose: () => context.go('/plan'),
+                              );
+                      }
+                      return PostPanel(postId: id, host: const PostPanelHost());
+                    },
                   )
                 : weekBody(),
           ),
@@ -621,7 +637,9 @@ class _DayBlock extends StatelessWidget {
                       avatar: const Icon(Icons.star_outline, size: 16),
                       label: Text(m.title),
                       visualDensity: VisualDensity.compact,
-                      onPressed: () => MomentSheet.show(context, m),
+                      onPressed: () => column
+                          ? context.go('/plan/moment/${m.id}')
+                          : MomentSheet.show(context, m),
                     ),
                   for (final s in shoots)
                     StudioActionChip(
@@ -633,7 +651,11 @@ class _DayBlock extends StatelessWidget {
                 ],
               ),
             ),
-          if (showOrganic && posts.isEmpty && paid.isEmpty)
+          if (showOrganic &&
+              posts.isEmpty &&
+              paid.isEmpty &&
+              moments.isEmpty &&
+              shoots.isEmpty)
             Padding(
               padding: const EdgeInsets.symmetric(vertical: StudioSpacing.xs),
               child: Text(c.nothingPlanned, style: textTheme.bodySmall),

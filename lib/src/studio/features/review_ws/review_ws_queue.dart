@@ -123,6 +123,11 @@ class RateFilters extends StatelessWidget {
   }
 }
 
+/// A Paid only piece: the server flags it (`for_ads`); the piece's own `use`
+/// is the fallback, so the group never depends on one of the two being sent.
+bool reviewRowForAds(ReviewRow r) =>
+    r.forAds || r.piece?.use == PieceUse.paidOnly;
+
 /// The queue column: rows, grouped under "For ads" when a row is paid only.
 class ReviewQueueList extends ConsumerWidget {
   const ReviewQueueList({
@@ -146,34 +151,40 @@ class ReviewQueueList extends ConsumerWidget {
     final t = ReviewWsStrings.of(context);
     final now = ref.watch(studioNowProvider)();
     final children = <Widget>[];
-    var adsHeading = false;
-    for (final r in rows) {
-      if (r.forAds && !adsHeading) {
-        adsHeading = true;
-        children.add(
-          Padding(
-            key: const ValueKey('rq-group-ads'),
-            padding: const EdgeInsets.fromLTRB(
-              StudioSpacing.md,
-              StudioSpacing.md,
-              StudioSpacing.md,
-              StudioSpacing.xs,
-            ),
-            child: Text(
-              t.forAdsGroup,
-              style: Theme.of(context).textTheme.titleSmall,
-            ),
-          ),
-        );
-      }
+    // Dated rows first, then one "For ads (no date)" group: a paid only piece
+    // has no post, so it never belongs between two posting days.
+    final dated = [
+      for (final r in rows)
+        if (!reviewRowForAds(r)) r,
+    ];
+    final ads = [
+      for (final r in rows)
+        if (reviewRowForAds(r)) r,
+    ];
+    Widget row(ReviewRow r) => ReviewQueueRow(
+      row: r,
+      selected: r.id == selectedId,
+      now: now,
+      onTap: () => onOpen(r),
+    );
+    children.addAll(dated.map(row));
+    if (ads.isNotEmpty) {
       children.add(
-        ReviewQueueRow(
-          row: r,
-          selected: r.id == selectedId,
-          now: now,
-          onTap: () => onOpen(r),
+        Padding(
+          key: const ValueKey('rq-group-ads'),
+          padding: const EdgeInsets.fromLTRB(
+            StudioSpacing.md,
+            StudioSpacing.md,
+            StudioSpacing.md,
+            StudioSpacing.xs,
+          ),
+          child: Text(
+            t.forAdsGroup,
+            style: Theme.of(context).textTheme.titleSmall,
+          ),
         ),
       );
+      children.addAll(ads.map(row));
     }
     if (capped) {
       children.add(
@@ -271,10 +282,11 @@ class ReviewQueueRow extends StatelessWidget {
                           ),
                         if (use != null && use != PieceUse.unknown)
                           _UseChip(
-                            label: row.forAds || lane == UseLane.paid
+                            label: reviewRowForAds(row) || lane == UseLane.paid
                                 ? t.forAds
                                 : p.use(use),
-                            paid: row.forAds || lane != UseLane.organic,
+                            paid:
+                                reviewRowForAds(row) || lane != UseLane.organic,
                           ),
                         if (wait.isNotEmpty)
                           Text(

@@ -27,4 +27,13 @@ List<RouteBase> planRoutes() => [
       child: CalendarScreen(selectedPostId: state.pathParameters['id']),
     ),
   ),
+  GoRoute(
+    path: '/plan/moment/:id',
+    pageBuilder: (context, state) => tabWorkspacePage(
+      context,
+      state,
+      workspaceKey: 'plan',
+      child: CalendarScreen(selectedMomentId: state.pathParameters['id']),
+    ),
+  ),
 ];

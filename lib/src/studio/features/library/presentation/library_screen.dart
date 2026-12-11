@@ -106,7 +106,11 @@ class LibraryList extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final t = LibraryStrings.of(context);
-    final value = ref.watch(libraryListProvider(query));
+    final read = ref.watch(libraryListProvider(query));
+    // A read again behind a list already on screen keeps that list: no bars.
+    final value = read.isLoading && read.hasValue
+        ? AsyncData<LibraryState>(read.requireValue)
+        : read;
     final ads = query.view == LibraryView.ads;
     return StudioAsyncView<LibraryState>(
       value: value,
