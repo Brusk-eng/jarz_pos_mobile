@@ -843,6 +843,12 @@ abstract class ApproveCard with _$ApproveCard {
 
     /// the piece already ran as a trial reel
     @JsonKey(name: 'ran_as_trial') bool? ranAsTrial,
+
+    /// a card with no post (made for paid ads): its own group, after the days
+    @JsonKey(name: 'for_ads', includeIfNull: false) bool? forAds,
+
+    /// the group title, already in the reader's language; null on other cards
+    @JsonKey(name: 'group_label', includeIfNull: false) String? groupLabel,
   }) = _ApproveCard;
 
   factory ApproveCard.fromJson(Map<String, dynamic> json) =>

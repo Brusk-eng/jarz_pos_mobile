@@ -1371,6 +1371,8 @@ _$ApproveCardImpl _$$ApproveCardImplFromJson(Map<String, dynamic> json) =>
       needsHardYes: json['needs_hard_yes'] as bool?,
       hardYesReason: json['hard_yes_reason'] as String?,
       ranAsTrial: json['ran_as_trial'] as bool?,
+      forAds: json['for_ads'] as bool?,
+      groupLabel: json['group_label'] as String?,
     );
 
 Map<String, dynamic> _$$ApproveCardImplToJson(_$ApproveCardImpl instance) =>
@@ -1386,6 +1388,8 @@ Map<String, dynamic> _$$ApproveCardImplToJson(_$ApproveCardImpl instance) =>
       'needs_hard_yes': instance.needsHardYes,
       'hard_yes_reason': instance.hardYesReason,
       'ran_as_trial': instance.ranAsTrial,
+      if (instance.forAds case final value?) 'for_ads': value,
+      if (instance.groupLabel case final value?) 'group_label': value,
     };
 
 _$RateCardImpl _$$RateCardImplFromJson(Map<String, dynamic> json) =>
