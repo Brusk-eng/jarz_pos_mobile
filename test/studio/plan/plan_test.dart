@@ -219,7 +219,9 @@ void main() {
       );
       await _reveal(tester, _k('plan-waiting-text'));
       expect(_k('plan-waiting-text'), findsOneWidget);
-      expect(find.text('Waiting for: founder'), findsOneWidget);
+      // The panel banner plus the slot block and the week card (review's
+      // WaitingForReview) each word it; the banner key is the single one.
+      expect(find.text('Waiting for: founder'), findsWidgets);
       // No Approve anywhere: not in the panel, not on the cards.
       expect(
         find.byKey(const ValueKey('approve-post-SP-2026-00218')),
