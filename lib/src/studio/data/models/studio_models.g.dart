@@ -513,6 +513,22 @@ _$PieceSummaryImpl _$$PieceSummaryImplFromJson(
     json['waiting_for'],
     unknownValue: WaitingFor.unknown,
   ),
+  adDecision: json['ad_decision'] == null
+      ? null
+      : AdDecisionInfo.fromJson(json['ad_decision'] as Map<String, dynamic>),
+  paidResult: json['paid_result'] == null
+      ? null
+      : PaidResult.fromJson(json['paid_result'] as Map<String, dynamic>),
+  origin: $enumDecodeNullable(
+    _$PieceOriginEnumMap,
+    json['origin'],
+    unknownValue: PieceOrigin.unknown,
+  ),
+  parentPiece: json['parent_piece'] as String?,
+  reference: json['reference'] as String?,
+  whyItWon: json['why_it_won'] as String?,
+  angle: json['angle'] as String?,
+  hook: json['hook'] as String?,
 );
 
 Map<String, dynamic> _$$PieceSummaryImplToJson(_$PieceSummaryImpl instance) =>
@@ -546,6 +562,14 @@ Map<String, dynamic> _$$PieceSummaryImplToJson(_$PieceSummaryImpl instance) =>
       'actions': instance.actions,
       'use_lane': _$UseLaneEnumMap[instance.useLane],
       'waiting_for': _$WaitingForEnumMap[instance.waitingFor],
+      'ad_decision': instance.adDecision?.toJson(),
+      'paid_result': instance.paidResult?.toJson(),
+      'origin': _$PieceOriginEnumMap[instance.origin],
+      'parent_piece': instance.parentPiece,
+      'reference': instance.reference,
+      'why_it_won': instance.whyItWon,
+      'angle': instance.angle,
+      'hook': instance.hook,
     };
 
 const _$PieceUseEnumMap = {
@@ -597,8 +621,16 @@ const _$UseLaneEnumMap = {
 const _$WaitingForEnumMap = {
   WaitingFor.founder: 'founder',
   WaitingFor.creator: 'creator',
+  WaitingFor.maker: 'maker',
   WaitingFor.ali: 'ali',
   WaitingFor.unknown: '__unknown__',
+};
+
+const _$PieceOriginEnumMap = {
+  PieceOrigin.newValue: 'new',
+  PieceOrigin.variation: 'variation',
+  PieceOrigin.remake: 'remake',
+  PieceOrigin.unknown: '__unknown__',
 };
 
 _$ScriptLineImpl _$$ScriptLineImplFromJson(Map<String, dynamic> json) =>
@@ -1260,6 +1292,22 @@ _$StudioPieceImpl _$$StudioPieceImplFromJson(
     json['waiting_for'],
     unknownValue: WaitingFor.unknown,
   ),
+  adDecision: json['ad_decision'] == null
+      ? null
+      : AdDecisionInfo.fromJson(json['ad_decision'] as Map<String, dynamic>),
+  paidResult: json['paid_result'] == null
+      ? null
+      : PaidResult.fromJson(json['paid_result'] as Map<String, dynamic>),
+  origin: $enumDecodeNullable(
+    _$PieceOriginEnumMap,
+    json['origin'],
+    unknownValue: PieceOrigin.unknown,
+  ),
+  parentPiece: json['parent_piece'] as String?,
+  reference: json['reference'] as String?,
+  whyItWon: json['why_it_won'] as String?,
+  angle: json['angle'] as String?,
+  hook: json['hook'] as String?,
   route: $enumDecodeNullable(
     _$ProdRouteEnumMap,
     json['route'],
@@ -1313,67 +1361,81 @@ _$StudioPieceImpl _$$StudioPieceImplFromJson(
       .map((e) => HistoryItem.fromJson(e as Map<String, dynamic>))
       .toList(),
   historyTotal: (json['history_total'] as num).toInt(),
+  variations: (json['variations'] as List<dynamic>?)
+      ?.map((e) => VariationBrief.fromJson(e as Map<String, dynamic>))
+      .toList(),
 );
 
-Map<String, dynamic> _$$StudioPieceImplToJson(_$StudioPieceImpl instance) =>
-    <String, dynamic>{
-      'id': instance.id,
-      'legacy_id': instance.legacyId,
-      'title': instance.title,
-      'title_ar': instance.titleAr,
-      'format': _$PieceFormatEnumMap[instance.format]!,
-      'use': _$PieceUseEnumMap[instance.use],
-      'stage': _$PieceStageEnumMap[instance.stage]!,
-      'parked': instance.parked,
-      'rejected': instance.rejected,
-      'persona': _$PersonaEnumMap[instance.persona],
-      'situation': _$SituationEnumMap[instance.situation],
-      'layer': _$ContentLayerEnumMap[instance.layer],
-      'level': instance.level,
-      'series': instance.series,
-      'flavours': instance.flavours.map((e) => e.toJson()).toList(),
-      'no_flavour': instance.noFlavour,
-      'assignee': instance.assignee?.toJson(),
-      'assignee_team': _$OwnerTeamEnumMap[instance.assigneeTeam],
-      'due_date': instance.dueDate,
-      'picture': instance.picture?.toJson(),
-      'verdict': instance.verdict?.toJson(),
-      'current_version': instance.currentVersion?.toJson(),
-      'next_post': instance.nextPost?.toJson(),
-      'paid_state': instance.paidState,
-      'blocked': instance.blocked?.toJson(),
-      'modified': instance.modified,
-      'actions': instance.actions,
-      'use_lane': _$UseLaneEnumMap[instance.useLane],
-      'waiting_for': _$WaitingForEnumMap[instance.waitingFor],
-      'route': _$ProdRouteEnumMap[instance.route],
-      'lane': instance.lane,
-      'batch': instance.batch,
-      'skip_shoot_reason': instance.skipShootReason,
-      'script': instance.script.toJson(),
-      'own_text': instance.ownText,
-      'ad_copy': instance.adCopy,
-      'note': instance.note,
-      'why': instance.why,
-      'score': instance.score,
-      'source_key': instance.sourceKey,
-      'launch': instance.launch?.toJson(),
-      'parked_by': instance.parkedBy?.toJson(),
-      'parked_at': instance.parkedAt,
-      'rejected_by': instance.rejectedBy,
-      'rejected_at': instance.rejectedAt,
-      'created': instance.created,
-      'versions': instance.versions.map((e) => e.toJson()).toList(),
-      'posts': instance.posts.map((e) => e.toJson()).toList(),
-      'reads': instance.reads.map((e) => e.toJson()).toList(),
-      'ads': instance.ads.map((e) => e.toJson()).toList(),
-      'shots': instance.shots.map((e) => e.toJson()).toList(),
-      'verdicts': instance.verdicts.map((e) => e.toJson()).toList(),
-      'gate': instance.gate?.toJson(),
-      'next_moves': instance.nextMoves.map((e) => e.toJson()).toList(),
-      'history': instance.history.map((e) => e.toJson()).toList(),
-      'history_total': instance.historyTotal,
-    };
+Map<String, dynamic> _$$StudioPieceImplToJson(
+  _$StudioPieceImpl instance,
+) => <String, dynamic>{
+  'id': instance.id,
+  'legacy_id': instance.legacyId,
+  'title': instance.title,
+  'title_ar': instance.titleAr,
+  'format': _$PieceFormatEnumMap[instance.format]!,
+  'use': _$PieceUseEnumMap[instance.use],
+  'stage': _$PieceStageEnumMap[instance.stage]!,
+  'parked': instance.parked,
+  'rejected': instance.rejected,
+  'persona': _$PersonaEnumMap[instance.persona],
+  'situation': _$SituationEnumMap[instance.situation],
+  'layer': _$ContentLayerEnumMap[instance.layer],
+  'level': instance.level,
+  'series': instance.series,
+  'flavours': instance.flavours.map((e) => e.toJson()).toList(),
+  'no_flavour': instance.noFlavour,
+  'assignee': instance.assignee?.toJson(),
+  'assignee_team': _$OwnerTeamEnumMap[instance.assigneeTeam],
+  'due_date': instance.dueDate,
+  'picture': instance.picture?.toJson(),
+  'verdict': instance.verdict?.toJson(),
+  'current_version': instance.currentVersion?.toJson(),
+  'next_post': instance.nextPost?.toJson(),
+  'paid_state': instance.paidState,
+  'blocked': instance.blocked?.toJson(),
+  'modified': instance.modified,
+  'actions': instance.actions,
+  'use_lane': _$UseLaneEnumMap[instance.useLane],
+  'waiting_for': _$WaitingForEnumMap[instance.waitingFor],
+  'ad_decision': instance.adDecision?.toJson(),
+  'paid_result': instance.paidResult?.toJson(),
+  'origin': _$PieceOriginEnumMap[instance.origin],
+  'parent_piece': instance.parentPiece,
+  'reference': instance.reference,
+  'why_it_won': instance.whyItWon,
+  'angle': instance.angle,
+  'hook': instance.hook,
+  'route': _$ProdRouteEnumMap[instance.route],
+  'lane': instance.lane,
+  'batch': instance.batch,
+  'skip_shoot_reason': instance.skipShootReason,
+  'script': instance.script.toJson(),
+  'own_text': instance.ownText,
+  'ad_copy': instance.adCopy,
+  'note': instance.note,
+  'why': instance.why,
+  'score': instance.score,
+  'source_key': instance.sourceKey,
+  'launch': instance.launch?.toJson(),
+  'parked_by': instance.parkedBy?.toJson(),
+  'parked_at': instance.parkedAt,
+  'rejected_by': instance.rejectedBy,
+  'rejected_at': instance.rejectedAt,
+  'created': instance.created,
+  'versions': instance.versions.map((e) => e.toJson()).toList(),
+  'posts': instance.posts.map((e) => e.toJson()).toList(),
+  'reads': instance.reads.map((e) => e.toJson()).toList(),
+  'ads': instance.ads.map((e) => e.toJson()).toList(),
+  'shots': instance.shots.map((e) => e.toJson()).toList(),
+  'verdicts': instance.verdicts.map((e) => e.toJson()).toList(),
+  'gate': instance.gate?.toJson(),
+  'next_moves': instance.nextMoves.map((e) => e.toJson()).toList(),
+  'history': instance.history.map((e) => e.toJson()).toList(),
+  'history_total': instance.historyTotal,
+  if (instance.variations?.map((e) => e.toJson()).toList() case final value?)
+    'variations': value,
+};
 
 const _$ProdRouteEnumMap = {
   ProdRoute.realShoot: 'Real shoot',
@@ -5363,6 +5425,9 @@ const _$ErrorCodeEnumMap = {
   ErrorCode.sHADOWMODE: 'SHADOW_MODE',
   ErrorCode.rATELIMITED: 'RATE_LIMITED',
   ErrorCode.sERVERERROR: 'SERVER_ERROR',
+  ErrorCode.nOTFORADS: 'NOT_FOR_ADS',
+  ErrorCode.rEASONREQUIRED: 'REASON_REQUIRED',
+  ErrorCode.rEMAKEFROMORIGINAL: 'REMAKE_FROM_ORIGINAL',
   ErrorCode.unknown: '__unknown__',
 };
 
@@ -5433,6 +5498,7 @@ _$LibraryCountsImpl _$$LibraryCountsImplFromJson(Map<String, dynamic> json) =>
       ranBefore: (json['ran_before'] as num).toInt(),
       ready: (json['ready'] as num).toInt(),
       notUsed: (json['not_used'] as num).toInt(),
+      refused: (json['refused'] as num?)?.toInt(),
     );
 
 Map<String, dynamic> _$$LibraryCountsImplToJson(_$LibraryCountsImpl instance) =>
@@ -5444,6 +5510,7 @@ Map<String, dynamic> _$$LibraryCountsImplToJson(_$LibraryCountsImpl instance) =>
       'ran_before': instance.ranBefore,
       'ready': instance.ready,
       'not_used': instance.notUsed,
+      if (instance.refused case final value?) 'refused': value,
     };
 
 _$UsageFlagsImpl _$$UsageFlagsImplFromJson(Map<String, dynamic> json) =>
@@ -5454,6 +5521,7 @@ _$UsageFlagsImpl _$$UsageFlagsImplFromJson(Map<String, dynamic> json) =>
       ranBefore: json['ran_before'] as bool,
       ready: json['ready'] as bool,
       notUsed: json['not_used'] as bool,
+      refused: json['refused'] as bool?,
     );
 
 Map<String, dynamic> _$$UsageFlagsImplToJson(_$UsageFlagsImpl instance) =>
@@ -5464,6 +5532,7 @@ Map<String, dynamic> _$$UsageFlagsImplToJson(_$UsageFlagsImpl instance) =>
       'ran_before': instance.ranBefore,
       'ready': instance.ready,
       'not_used': instance.notUsed,
+      if (instance.refused case final value?) 'refused': value,
     };
 
 _$LibraryRowImpl _$$LibraryRowImplFromJson(Map<String, dynamic> json) =>
@@ -5687,6 +5756,191 @@ Map<String, dynamic> _$$RateDeferredImplToJson(_$RateDeferredImpl instance) =>
       'version_id': instance.versionId,
       'deferred': instance.deferredValue,
     };
+
+_$AdDecisionInfoImpl _$$AdDecisionInfoImplFromJson(Map<String, dynamic> json) =>
+    _$AdDecisionInfoImpl(
+      decision: $enumDecode(
+        _$AdDecisionEnumMap,
+        json['decision'],
+        unknownValue: AdDecision.unknown,
+      ),
+      reason: json['reason'] as String?,
+      by: json['by'] == null
+          ? null
+          : PersonRef.fromJson(json['by'] as Map<String, dynamic>),
+      at: json['at'] as String?,
+    );
+
+Map<String, dynamic> _$$AdDecisionInfoImplToJson(
+  _$AdDecisionInfoImpl instance,
+) => <String, dynamic>{
+  'decision': _$AdDecisionEnumMap[instance.decision]!,
+  'reason': instance.reason,
+  'by': instance.by?.toJson(),
+  'at': instance.at,
+};
+
+const _$AdDecisionEnumMap = {
+  AdDecision.taken: 'taken',
+  AdDecision.refused: 'refused',
+  AdDecision.editAsked: 'edit_asked',
+  AdDecision.unknown: '__unknown__',
+};
+
+_$PaidResultImpl _$$PaidResultImplFromJson(Map<String, dynamic> json) =>
+    _$PaidResultImpl(
+      adsCount: (json['ads_count'] as num).toInt(),
+      spend: (json['spend'] as num).toInt(),
+      purchases: (json['purchases'] as num).toInt(),
+      costPerPurchase: (json['cost_per_purchase'] as num?)?.toInt(),
+      firstRan: json['first_ran'] as String?,
+      lastRan: json['last_ran'] as String?,
+      inAdsNow: json['in_ads_now'] as bool,
+      verdict: $enumDecode(
+        _$PaidVerdictEnumMap,
+        json['verdict'],
+        unknownValue: PaidVerdict.unknown,
+      ),
+      verdictLine: json['verdict_line'] as String,
+    );
+
+Map<String, dynamic> _$$PaidResultImplToJson(_$PaidResultImpl instance) =>
+    <String, dynamic>{
+      'ads_count': instance.adsCount,
+      'spend': instance.spend,
+      'purchases': instance.purchases,
+      'cost_per_purchase': instance.costPerPurchase,
+      'first_ran': instance.firstRan,
+      'last_ran': instance.lastRan,
+      'in_ads_now': instance.inAdsNow,
+      'verdict': _$PaidVerdictEnumMap[instance.verdict]!,
+      'verdict_line': instance.verdictLine,
+    };
+
+const _$PaidVerdictEnumMap = {
+  PaidVerdict.winner: 'winner',
+  PaidVerdict.oneMore: 'one_more',
+  PaidVerdict.off: 'off',
+  PaidVerdict.tooEarly: 'too_early',
+  PaidVerdict.unknown: '__unknown__',
+};
+
+_$VariationBriefImpl _$$VariationBriefImplFromJson(Map<String, dynamic> json) =>
+    _$VariationBriefImpl(
+      id: json['id'] as String,
+      title: json['title'] as String,
+      stage: $enumDecode(
+        _$PieceStageEnumMap,
+        json['stage'],
+        unknownValue: PieceStage.unknown,
+      ),
+      format: $enumDecode(
+        _$PieceFormatEnumMap,
+        json['format'],
+        unknownValue: PieceFormat.unknown,
+      ),
+    );
+
+Map<String, dynamic> _$$VariationBriefImplToJson(
+  _$VariationBriefImpl instance,
+) => <String, dynamic>{
+  'id': instance.id,
+  'title': instance.title,
+  'stage': _$PieceStageEnumMap[instance.stage]!,
+  'format': _$PieceFormatEnumMap[instance.format]!,
+};
+
+_$LinkHealthImpl _$$LinkHealthImplFromJson(Map<String, dynamic> json) =>
+    _$LinkHealthImpl(
+      adsTotal: (json['ads_total'] as num).toInt(),
+      adsLinked: (json['ads_linked'] as num).toInt(),
+      unlinked: (json['unlinked'] as List<dynamic>)
+          .map((e) => e as String)
+          .toList(),
+    );
+
+Map<String, dynamic> _$$LinkHealthImplToJson(_$LinkHealthImpl instance) =>
+    <String, dynamic>{
+      'ads_total': instance.adsTotal,
+      'ads_linked': instance.adsLinked,
+      'unlinked': instance.unlinked,
+    };
+
+_$WinningTopImpl _$$WinningTopImplFromJson(Map<String, dynamic> json) =>
+    _$WinningTopImpl(
+      pieceId: json['piece_id'] as String,
+      title: json['title'] as String,
+      thumb: json['thumb'] as String?,
+      costPerPurchase: (json['cost_per_purchase'] as num).toInt(),
+    );
+
+Map<String, dynamic> _$$WinningTopImplToJson(_$WinningTopImpl instance) =>
+    <String, dynamic>{
+      'piece_id': instance.pieceId,
+      'title': instance.title,
+      'thumb': instance.thumb,
+      'cost_per_purchase': instance.costPerPurchase,
+    };
+
+_$WinningGroupImpl _$$WinningGroupImplFromJson(Map<String, dynamic> json) =>
+    _$WinningGroupImpl(
+      key: json['key'] as String,
+      label: json['label'] as String,
+      pieces: (json['pieces'] as num).toInt(),
+      spend: (json['spend'] as num).toInt(),
+      purchases: (json['purchases'] as num).toInt(),
+      costPerPurchase: (json['cost_per_purchase'] as num?)?.toInt(),
+      winners: (json['winners'] as num).toInt(),
+      topPieces: (json['top_pieces'] as List<dynamic>)
+          .map((e) => WinningTop.fromJson(e as Map<String, dynamic>))
+          .toList(),
+    );
+
+Map<String, dynamic> _$$WinningGroupImplToJson(_$WinningGroupImpl instance) =>
+    <String, dynamic>{
+      'key': instance.key,
+      'label': instance.label,
+      'pieces': instance.pieces,
+      'spend': instance.spend,
+      'purchases': instance.purchases,
+      'cost_per_purchase': instance.costPerPurchase,
+      'winners': instance.winners,
+      'top_pieces': instance.topPieces.map((e) => e.toJson()).toList(),
+    };
+
+_$WinningImpl _$$WinningImplFromJson(Map<String, dynamic> json) =>
+    _$WinningImpl(
+      days: (json['days'] as num).toInt(),
+      by: $enumDecode(
+        _$WinningByEnumMap,
+        json['by'],
+        unknownValue: WinningBy.unknown,
+      ),
+      since: json['since'] as String,
+      until: json['until'] as String,
+      groups: (json['groups'] as List<dynamic>)
+          .map((e) => WinningGroup.fromJson(e as Map<String, dynamic>))
+          .toList(),
+    );
+
+Map<String, dynamic> _$$WinningImplToJson(_$WinningImpl instance) =>
+    <String, dynamic>{
+      'days': instance.days,
+      'by': _$WinningByEnumMap[instance.by]!,
+      'since': instance.since,
+      'until': instance.until,
+      'groups': instance.groups.map((e) => e.toJson()).toList(),
+    };
+
+const _$WinningByEnumMap = {
+  WinningBy.angle: 'angle',
+  WinningBy.hook: 'hook',
+  WinningBy.format: 'format',
+  WinningBy.flavour: 'flavour',
+  WinningBy.persona: 'persona',
+  WinningBy.origin: 'origin',
+  WinningBy.unknown: '__unknown__',
+};
 
 _$ApproveCardPageImpl _$$ApproveCardPageImplFromJson(
   Map<String, dynamic> json,

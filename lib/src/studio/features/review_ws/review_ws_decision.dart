@@ -9,6 +9,12 @@ import '../../shared/person_text.dart';
 import '../../shared/stage_chip.dart';
 import '../inbox/presentation/inbox_strings.dart';
 import '../inbox/presentation/ui_helpers.dart';
+import '../paid_cycle/paid_cycle_data.dart' show PaidPiece;
+import '../paid_cycle/presentation/ad_decision_widgets.dart'
+    show AdDecisionLine;
+import '../paid_cycle/presentation/paid_result_strip.dart';
+import '../paid_cycle/presentation/variation_widgets.dart'
+    show PieceOriginLines;
 import '../pieces/pieces_strings.dart';
 import '../review/presentation/review_helpers.dart';
 import '../review/presentation/version_sections.dart';
@@ -223,6 +229,22 @@ class _ReviewDecisionBodyState extends ConsumerState<ReviewDecisionBody> {
             fontWeight: FontWeight.w600,
           ),
         ),
+      ],
+      if (d.piece?.paidResult != null) ...[
+        const SizedBox(height: StudioSpacing.sm),
+        PaidResultStrip(
+          pieceId: d.pieceId,
+          result: d.piece!.paidResult,
+          panel: true,
+        ),
+      ],
+      if (d.piece?.adDecision != null) ...[
+        const SizedBox(height: StudioSpacing.xs),
+        AdDecisionLine(piece: PaidPiece.fromSummary(d.piece!)),
+      ],
+      if (d.piece != null) ...[
+        const SizedBox(height: StudioSpacing.xs),
+        PieceOriginLines(piece: PaidPiece.fromSummary(d.piece!)),
       ],
       const Divider(height: StudioSpacing.xl),
       if (widget.embedded)

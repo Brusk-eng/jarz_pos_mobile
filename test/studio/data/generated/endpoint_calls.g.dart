@@ -40,6 +40,8 @@ final Map<String, Future<Object?> Function(StudioApi)> endpointCalls = {
   'pieces.move': (api) => api.piecesMove(pieceId: 'x', to: 'x'),
   'pieces.history': (api) => api.piecesHistory(pieceId: 'x'),
   'pieces.library': (api) => api.piecesLibrary(),
+  'pieces.variation_from': (api) =>
+      api.piecesVariationFrom(pieceId: 'x', brief: 'x'),
   'versions.get': (api) => api.versionsGet(versionId: 'x'),
   'versions.add': (api) => api.versionsAdd(pieceId: 'x', kind: 'x'),
   'versions.approve': (api) => api.versionsApprove(versionId: 'x'),
@@ -119,6 +121,8 @@ final Map<String, Future<Object?> Function(StudioApi)> endpointCalls = {
       api.referencesCompetitorRestore(key: 'x'),
   'references.set_feasibility': (api) =>
       api.referencesSetFeasibility(referenceId: 'x', feasibility: 'x'),
+  'references.remake': (api) =>
+      api.referencesRemake(referenceId: 'x', whyItWon: 'x'),
   'paid.overview': (api) => api.paidOverview(),
   'paid.round_get': (api) => api.paidRoundGet(roundCode: 'x'),
   'paid.round_set': (api) =>
@@ -129,6 +133,8 @@ final Map<String, Future<Object?> Function(StudioApi)> endpointCalls = {
   'paid.queue_reorder': (api) =>
       api.paidQueueReorder(adIds: <String, dynamic>{}),
   'paid.results': (api) => api.paidResults(),
+  'paid.creative_decide': (api) =>
+      api.paidCreativeDecide(pieceId: 'x', decision: 'x'),
   'results.scorecard': (api) => api.resultsScorecard(),
   'results.scorecard_note': (api) =>
       api.resultsScorecardNote(weekStart: '2026-11-25'),
@@ -137,6 +143,8 @@ final Map<String, Future<Object?> Function(StudioApi)> endpointCalls = {
       api.resultsSummary(from: '2026-11-25', to: '2026-11-25', groupBy: 'x'),
   'results.read_set': (api) => api.resultsReadSet(postId: 'x'),
   'results.ratings': (api) => api.resultsRatings(),
+  'results.link_health': (api) => api.resultsLinkHealth(),
+  'results.winning': (api) => api.resultsWinning(),
   'reports.list': (api) => api.reportsList(),
   'reports.get': (api) => api.reportsGet(reportId: 'x'),
   'decisions.list': (api) => api.decisionsList(),

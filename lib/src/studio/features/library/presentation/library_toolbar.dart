@@ -11,6 +11,8 @@ import '../../../data/models/studio_models.dart';
 import '../../../shared/hide_stories.dart';
 import '../../../shared/studio_chips.dart';
 import '../../frame/frame_search.dart';
+import '../../paid_cycle/paid_cycle_data.dart' show canDecideAdsProvider;
+import '../../paid_cycle/paid_cycle_strings.dart';
 import '../../pieces/pieces_strings.dart';
 import '../../settings/data/settings_repository.dart';
 import '../library_query.dart';
@@ -62,6 +64,9 @@ class _LibraryToolbarState extends ConsumerState<LibraryToolbar> {
     final t = LibraryStrings.of(context);
     final q = widget.query;
     final ads = q.view == LibraryView.ads;
+    final winning = q.view == LibraryView.winning;
+    final canWin = ref.watch(canDecideAdsProvider);
+    final pc = PaidCycleStrings.of(context);
     void go(LibraryQuery next) =>
         context.go(next.toLocation(pieceId: widget.selectedId));
 
@@ -110,12 +115,27 @@ class _LibraryToolbarState extends ConsumerState<LibraryToolbar> {
                     key: const ValueKey('library-view-ads'),
                   ),
                 ),
+                if (canWin || winning)
+                  ButtonSegment(
+                    value: LibraryView.winning,
+                    label: Text(
+                      pc.viewWinning,
+                      key: const ValueKey('library-view-winning'),
+                    ),
+                  ),
               ],
               selected: {q.view},
-              onSelectionChanged: (v) => go(q.copyWith(view: v.first)),
+              onSelectionChanged: (v) => go(
+                q.copyWith(
+                  view: v.first,
+                  flag: q.flag == LibraryFlag.refused ? LibraryFlag.all : null,
+                ),
+              ),
             ),
           ),
-          if (!ads) ...[
+          if (winning) ...[
+            const SizedBox(height: StudioSpacing.xs),
+          ] else if (!ads) ...[
             const SizedBox(height: StudioSpacing.sm),
             SingleChildScrollView(
               key: const ValueKey('library-chips'),
@@ -131,39 +151,59 @@ class _LibraryToolbarState extends ConsumerState<LibraryToolbar> {
                 style: Theme.of(context).textTheme.bodySmall,
               ),
             ),
-          const SizedBox(height: StudioSpacing.sm),
-          Wrap(
-            spacing: StudioSpacing.sm,
-            runSpacing: StudioSpacing.xs,
-            crossAxisAlignment: WrapCrossAlignment.center,
-            children: [
-              SizedBox(
-                width: 240,
-                child: LibrarySearchField(
-                  query: q.q,
-                  onSubmit: (v) => go(q.copyWith(q: v)),
+          if (winning)
+            const SizedBox.shrink()
+          else ...[
+            const SizedBox(height: StudioSpacing.sm),
+            Wrap(
+              spacing: StudioSpacing.sm,
+              runSpacing: StudioSpacing.xs,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              children: [
+                SizedBox(
+                  width: 240,
+                  child: LibrarySearchField(
+                    query: q.q,
+                    onSubmit: (v) => go(q.copyWith(q: v)),
+                  ),
                 ),
-              ),
-              if (!ads) _useMenu(context, q, go),
-              _formatMenu(context, q, go),
-              _flavourMenu(context, q, go),
-              _langMenu(context, q, go),
-              StudioChoiceChip(
-                key: const ValueKey('library-stories'),
-                label: Text(t.stories),
-                selected: !ref.watch(hideStoriesProvider),
-                onSelected: (on) =>
-                    ref.read(hideStoriesProvider.notifier).set(!on),
-              ),
-              if (q.hasFilters)
-                TextButton(
-                  key: const ValueKey('library-clear'),
-                  onPressed: () =>
-                      go(LibraryQuery(view: q.view, defaultAds: q.defaultAds)),
-                  child: Text(t.clearFilters),
+                if (!ads) _useMenu(context, q, go),
+                _formatMenu(context, q, go),
+                _flavourMenu(context, q, go),
+                _langMenu(context, q, go),
+                if (ads)
+                  StudioChoiceChip(
+                    key: const ValueKey('library-refused'),
+                    label: Text(
+                      _counts == null
+                          ? pc.refusedFilter
+                          : '${pc.refusedFilter} ${LibraryFlag.refused.count(_counts!)}',
+                    ),
+                    selected: q.flag == LibraryFlag.refused,
+                    onSelected: (on) => go(
+                      q.copyWith(
+                        flag: on ? LibraryFlag.refused : LibraryFlag.all,
+                      ),
+                    ),
+                  ),
+                StudioChoiceChip(
+                  key: const ValueKey('library-stories'),
+                  label: Text(t.stories),
+                  selected: !ref.watch(hideStoriesProvider),
+                  onSelected: (on) =>
+                      ref.read(hideStoriesProvider.notifier).set(!on),
                 ),
-            ],
-          ),
+                if (q.hasFilters)
+                  TextButton(
+                    key: const ValueKey('library-clear'),
+                    onPressed: () => go(
+                      LibraryQuery(view: q.view, defaultAds: q.defaultAds),
+                    ),
+                    child: Text(t.clearFilters),
+                  ),
+              ],
+            ),
+          ],
         ],
       ),
     );

@@ -1,5 +1,6 @@
 import '../../data/models/studio_enums.dart';
 import '../../data/models/studio_models.dart';
+import '../paid_cycle/paid_cycle_data.dart' show pieceCanGoToAds;
 
 /// The usage chips of the Library (spec 3.5). `wire` is what `pieces.library`
 /// takes as `flag` and what `/library?f=` carries.
@@ -10,7 +11,10 @@ enum LibraryFlag {
   inAds,
   ranBefore,
   ready,
-  notUsed;
+  notUsed,
+
+  /// Ali refused the creative for ads (contract 1.15): `flag=refused`.
+  refused;
 
   String? get wire => switch (this) {
     LibraryFlag.all => null,
@@ -20,6 +24,7 @@ enum LibraryFlag {
     LibraryFlag.ranBefore => 'ran_before',
     LibraryFlag.ready => 'ready',
     LibraryFlag.notUsed => 'not_used',
+    LibraryFlag.refused => 'refused',
   };
 
   static LibraryFlag parse(String? s) => LibraryFlag.values.firstWhere(
@@ -36,6 +41,7 @@ enum LibraryFlag {
     LibraryFlag.ranBefore => c.ranBefore,
     LibraryFlag.ready => c.ready,
     LibraryFlag.notUsed => c.notUsed,
+    LibraryFlag.refused => c.refused ?? 0,
   };
 
   bool matches(UsageFlags f) => switch (this) {
@@ -46,6 +52,7 @@ enum LibraryFlag {
     LibraryFlag.ranBefore => f.ranBefore,
     LibraryFlag.ready => f.ready,
     LibraryFlag.notUsed => f.notUsed,
+    LibraryFlag.refused => f.refused ?? false,
   };
 }
 
@@ -72,9 +79,10 @@ enum LibraryLang {
   };
 }
 
-/// The two views of the Library: every finished piece, or only what can go to
-/// ads ("For ads", `/library?view=ads`).
-enum LibraryView { all, ads }
+/// The views of the Library: every finished piece, only what can go to ads
+/// ("For ads", `/library?view=ads`), or what is winning
+/// (`/library?view=winning`, founder and lead).
+enum LibraryView { all, ads, winning }
 
 /// Everything that decides what the Library shows. It lives in the address,
 /// so any filtered list can be copied and sent: `/library?view=ads`,
@@ -88,6 +96,8 @@ class LibraryQuery {
     this.flavourId,
     this.lang = LibraryLang.any,
     this.q = '',
+    this.winningBy = WinningBy.angle,
+    this.winningDays = 60,
     this.defaultAds = false,
   });
 
@@ -99,6 +109,10 @@ class LibraryQuery {
   final LibraryLang lang;
   final String q;
 
+  /// What's winning: what the groups are made by, and how many days back.
+  final WinningBy winningBy;
+  final int winningDays;
+
   /// True for the marketing lead: with no `view` in the address Library opens
   /// on "For ads". Not part of the address, only how a bare `/library` reads.
   final bool defaultAds;
@@ -107,8 +121,14 @@ class LibraryQuery {
   Map<String, String> get params => {
     if (view == LibraryView.ads)
       'view': 'ads'
+    else if (view == LibraryView.winning)
+      'view': 'winning'
     else if (defaultAds)
       'view': 'all',
+    if (view == LibraryView.winning && winningBy != WinningBy.angle)
+      'by': winningBy.wire,
+    if (view == LibraryView.winning && winningDays != 60)
+      'days': '$winningDays',
     if (flag != LibraryFlag.all) 'f': flag.wire!,
     if (use != null) 'use': use!.wire,
     if (format != null) 'format': format!.wire,
@@ -133,6 +153,7 @@ class LibraryQuery {
   }) {
     final view = switch (p['view']) {
       'ads' => LibraryView.ads,
+      'winning' => LibraryView.winning,
       'all' => LibraryView.all,
       _ => defaultAds ? LibraryView.ads : LibraryView.all,
     };
@@ -143,6 +164,8 @@ class LibraryQuery {
         : PieceFormat.parse(p['format']);
     if (format == PieceFormat.unknown) format = null;
     final flavour = p['flavour'];
+    final by = p['by'] == null ? WinningBy.angle : WinningBy.parse(p['by']);
+    final days = int.tryParse(p['days'] ?? '');
     return LibraryQuery(
       view: view,
       flag: LibraryFlag.parse(p['f']),
@@ -151,6 +174,10 @@ class LibraryQuery {
       flavourId: flavour == null || flavour.isEmpty ? null : flavour,
       lang: LibraryLang.parse(p['lang']),
       q: (p['q'] ?? '').trim(),
+      winningBy: by == WinningBy.unknown ? WinningBy.angle : by,
+      winningDays: days != null && const [30, 60, 90].contains(days)
+          ? days
+          : 60,
       defaultAds: defaultAds,
     );
   }
@@ -166,6 +193,8 @@ class LibraryQuery {
     Object? flavourId = _keep,
     LibraryLang? lang,
     String? q,
+    WinningBy? winningBy,
+    int? winningDays,
   }) => LibraryQuery(
     view: view ?? this.view,
     flag: flag ?? this.flag,
@@ -176,6 +205,8 @@ class LibraryQuery {
         : flavourId as String?,
     lang: lang ?? this.lang,
     q: q ?? this.q,
+    winningBy: winningBy ?? this.winningBy,
+    winningDays: winningDays ?? this.winningDays,
     defaultAds: defaultAds,
   );
 
@@ -198,11 +229,23 @@ class LibraryQuery {
       other.flavourId == flavourId &&
       other.lang == lang &&
       other.q == q &&
+      other.winningBy == winningBy &&
+      other.winningDays == winningDays &&
       other.defaultAds == defaultAds;
 
   @override
-  int get hashCode =>
-      Object.hash(view, flag, use, format, flavourId, lang, q, defaultAds);
+  int get hashCode => Object.hash(
+    view,
+    flag,
+    use,
+    format,
+    flavourId,
+    lang,
+    q,
+    winningBy,
+    winningDays,
+    defaultAds,
+  );
 
   static const _keep = Object();
 }
@@ -218,26 +261,10 @@ class AdsGroup {
   final List<LibraryRow> rows;
 }
 
-/// Pieces that may go to ads: their use includes paid, they are Approved,
-/// Scheduled or Posted, and they are not Rejected.
-bool canGoToAds(LibraryRow r) {
-  final p = r.piece;
-  if (p.rejected != null || p.stage == PieceStage.rejected) return false;
-  if (p.stage != PieceStage.approved &&
-      p.stage != PieceStage.scheduled &&
-      p.stage != PieceStage.posted) {
-    return false;
-  }
-  final lane = p.useLane;
-  if (lane == UseLane.paid || lane == UseLane.both) return true;
-  // An older server sends no lane: read it from the use.
-  if (lane == null || lane == UseLane.unknown) {
-    return p.use == PieceUse.paidOnly ||
-        p.use == PieceUse.feedPaid ||
-        p.use == PieceUse.trialPaid;
-  }
-  return false;
-}
+/// Pieces that may go to ads (see [pieceCanGoToAds]): paid use, Approved,
+/// Scheduled or Posted, not Rejected, and not refused by Ali or waiting for an
+/// edit he asked for.
+bool canGoToAds(LibraryRow r) => pieceCanGoToAds(r.piece);
 
 AdsGroupKey adsGroupOf(LibraryRow r) {
   final f = r.usageFlags;
