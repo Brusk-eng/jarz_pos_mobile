@@ -346,6 +346,30 @@ abstract class PieceSummary with _$PieceSummary {
     /// additive 1.14: founder (In review, no outcome yet) | creator (sent back: To edit with outcome Fix) | null
     @JsonKey(name: 'waiting_for', unknownEnumValue: WaitingFor.unknown)
     WaitingFor? waitingFor,
+
+    /// additive 1.15: Ali's call on the creative; null while none
+    @JsonKey(name: 'ad_decision') AdDecisionInfo? adDecision,
+
+    /// additive 1.15: null = never ran. Present on pieces.get, pieces.library, pieces.paid_view, review.queue, review.item, inbox.to_approve; left out elsewhere
+    @JsonKey(name: 'paid_result') PaidResult? paidResult,
+
+    /// additive 1.15: how the piece began (always sent; an older piece is new)
+    @JsonKey(unknownEnumValue: PieceOrigin.unknown) PieceOrigin? origin,
+
+    /// additive 1.15: the piece a variation was made from
+    @JsonKey(name: 'parent_piece') String? parentPiece,
+
+    /// additive 1.15: the reference a remake was made from
+    String? reference,
+
+    /// additive 1.15: why the competitor original worked (remakes)
+    @JsonKey(name: 'why_it_won') String? whyItWon,
+
+    /// additive 1.15: optional label (the ad-creative hook angles)
+    String? angle,
+
+    /// additive 1.15: optional label (one of the 12 hook types)
+    String? hook,
   }) = _PieceSummary;
 
   factory PieceSummary.fromJson(Map<String, dynamic> json) =>
@@ -790,6 +814,30 @@ abstract class StudioPiece with _$StudioPiece {
     /// additive 1.14: founder (In review, no outcome yet) | creator (sent back: To edit with outcome Fix) | null
     @JsonKey(name: 'waiting_for', unknownEnumValue: WaitingFor.unknown)
     WaitingFor? waitingFor,
+
+    /// additive 1.15: Ali's call on the creative; null while none
+    @JsonKey(name: 'ad_decision') AdDecisionInfo? adDecision,
+
+    /// additive 1.15: null = never ran. Present on pieces.get, pieces.library, pieces.paid_view, review.queue, review.item, inbox.to_approve; left out elsewhere
+    @JsonKey(name: 'paid_result') PaidResult? paidResult,
+
+    /// additive 1.15: how the piece began (always sent; an older piece is new)
+    @JsonKey(unknownEnumValue: PieceOrigin.unknown) PieceOrigin? origin,
+
+    /// additive 1.15: the piece a variation was made from
+    @JsonKey(name: 'parent_piece') String? parentPiece,
+
+    /// additive 1.15: the reference a remake was made from
+    String? reference,
+
+    /// additive 1.15: why the competitor original worked (remakes)
+    @JsonKey(name: 'why_it_won') String? whyItWon,
+
+    /// additive 1.15: optional label (the ad-creative hook angles)
+    String? angle,
+
+    /// additive 1.15: optional label (one of the 12 hook types)
+    String? hook,
     @JsonKey(unknownEnumValue: ProdRoute.unknown) ProdRoute? route,
     String? lane,
     String? batch,
@@ -825,6 +873,9 @@ abstract class StudioPiece with _$StudioPiece {
     /// newest 20
     required List<HistoryItem> history,
     @JsonKey(name: 'history_total') required int historyTotal,
+
+    /// additive 1.15: the pieces made as variations of this one
+    @JsonKey(includeIfNull: false) List<VariationBrief>? variations,
   }) = _StudioPiece;
 
   factory StudioPiece.fromJson(Map<String, dynamic> json) =>
@@ -3470,6 +3521,9 @@ abstract class LibraryCounts with _$LibraryCounts {
     @JsonKey(name: 'ran_before') required int ranBefore,
     required int ready,
     @JsonKey(name: 'not_used') required int notUsed,
+
+    /// additive 1.15
+    @JsonKey(includeIfNull: false) int? refused,
   }) = _LibraryCounts;
 
   factory LibraryCounts.fromJson(Map<String, dynamic> json) =>
@@ -3498,6 +3552,9 @@ abstract class UsageFlags with _$UsageFlags {
 
     /// ready, no ad ever spent, approved more than library_not_used_days (14) days ago
     @JsonKey(name: 'not_used') required bool notUsed,
+
+    /// additive 1.15: Ali refused the creative for ads (the Library chip "Refused for ads")
+    @JsonKey(includeIfNull: false) bool? refused,
   }) = _UsageFlags;
 
   factory UsageFlags.fromJson(Map<String, dynamic> json) =>
@@ -3674,6 +3731,147 @@ abstract class RateDeferred with _$RateDeferred {
 
   factory RateDeferred.fromJson(Map<String, dynamic> json) =>
       _$RateDeferredFromJson(json);
+}
+
+/// Contract shape `AdDecisionInfo`.
+@freezed
+abstract class AdDecisionInfo with _$AdDecisionInfo {
+  @JsonSerializable(explicitToJson: true)
+  const factory AdDecisionInfo({
+    @JsonKey(unknownEnumValue: AdDecision.unknown) required AdDecision decision,
+
+    /// required for refused and edit_asked; optional for taken
+    String? reason,
+    PersonRef? by,
+    String? at,
+  }) = _AdDecisionInfo;
+
+  factory AdDecisionInfo.fromJson(Map<String, dynamic> json) =>
+      _$AdDecisionInfoFromJson(json);
+}
+
+/// Contract shape `PaidResult`.
+@freezed
+abstract class PaidResult with _$PaidResult {
+  @JsonSerializable(explicitToJson: true)
+  const factory PaidResult({
+    /// linked Meta ads that spent
+    @JsonKey(name: 'ads_count') required int adsCount,
+
+    /// EGP
+    required int spend,
+    required int purchases,
+
+    /// null with no purchase
+    @JsonKey(name: 'cost_per_purchase') int? costPerPurchase,
+    @JsonKey(name: 'first_ran') String? firstRan,
+    @JsonKey(name: 'last_ran') String? lastRan,
+
+    /// a linked ad spent in the last 7 days
+    @JsonKey(name: 'in_ads_now') required bool inAdsNow,
+
+    /// read from the live rule table (winner line, one-more-round line, off line, minimum spend)
+    @JsonKey(unknownEnumValue: PaidVerdict.unknown)
+    required PaidVerdict verdict,
+
+    /// the rule in words, e.g. 7+ purchases at 150 EGP or less
+    @JsonKey(name: 'verdict_line') required String verdictLine,
+  }) = _PaidResult;
+
+  factory PaidResult.fromJson(Map<String, dynamic> json) =>
+      _$PaidResultFromJson(json);
+}
+
+/// Contract shape `VariationBrief`.
+@freezed
+abstract class VariationBrief with _$VariationBrief {
+  @JsonSerializable(explicitToJson: true)
+  const factory VariationBrief({
+    required String id,
+    required String title,
+    @JsonKey(unknownEnumValue: PieceStage.unknown) required PieceStage stage,
+    @JsonKey(unknownEnumValue: PieceFormat.unknown) required PieceFormat format,
+  }) = _VariationBrief;
+
+  factory VariationBrief.fromJson(Map<String, dynamic> json) =>
+      _$VariationBriefFromJson(json);
+}
+
+/// Contract shape `LinkHealth`.
+@freezed
+abstract class LinkHealth with _$LinkHealth {
+  @JsonSerializable(explicitToJson: true)
+  const factory LinkHealth({
+    /// Meta ads that spent in the last 60 days
+    @JsonKey(name: 'ads_total') required int adsTotal,
+
+    /// of those, ads that carry a piece
+    @JsonKey(name: 'ads_linked') required int adsLinked,
+
+    /// ad names with no piece id (biggest spend first, at most 200)
+    required List<String> unlinked,
+  }) = _LinkHealth;
+
+  factory LinkHealth.fromJson(Map<String, dynamic> json) =>
+      _$LinkHealthFromJson(json);
+}
+
+/// Contract shape `WinningTop`.
+@freezed
+abstract class WinningTop with _$WinningTop {
+  @JsonSerializable(explicitToJson: true)
+  const factory WinningTop({
+    @JsonKey(name: 'piece_id') required String pieceId,
+    required String title,
+    String? thumb,
+    @JsonKey(name: 'cost_per_purchase') required int costPerPurchase,
+  }) = _WinningTop;
+
+  factory WinningTop.fromJson(Map<String, dynamic> json) =>
+      _$WinningTopFromJson(json);
+}
+
+/// Contract shape `WinningGroup`.
+@freezed
+abstract class WinningGroup with _$WinningGroup {
+  @JsonSerializable(explicitToJson: true)
+  const factory WinningGroup({
+    required String key,
+    required String label,
+
+    /// pieces with ad spend in the window
+    required int pieces,
+    required int spend,
+    required int purchases,
+    @JsonKey(name: 'cost_per_purchase') int? costPerPurchase,
+
+    /// pieces whose numbers of the window pass the winner rule
+    required int winners,
+
+    /// at most 3, cheapest cost per purchase first, pieces with a purchase only
+    @JsonKey(name: 'top_pieces') required List<WinningTop> topPieces,
+  }) = _WinningGroup;
+
+  factory WinningGroup.fromJson(Map<String, dynamic> json) =>
+      _$WinningGroupFromJson(json);
+}
+
+/// Contract shape `Winning`.
+@freezed
+abstract class Winning with _$Winning {
+  @JsonSerializable(explicitToJson: true)
+  const factory Winning({
+    required int days,
+    @JsonKey(unknownEnumValue: WinningBy.unknown) required WinningBy by,
+    required String since,
+    required String until,
+
+    /// groups with spend, cheapest cost per purchase first
+    required List<WinningGroup> groups,
+  }) = _Winning;
+
+  factory Winning.fromJson(Map<String, dynamic> json) =>
+      _$WinningFromJson(json);
 }
 
 /// `Page<ApproveCard>` from the contract (cursor paging).

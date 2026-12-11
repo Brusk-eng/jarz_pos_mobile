@@ -10,6 +10,9 @@ import '../../../shared/share/studio_share.dart';
 import '../../calendar/state/cairo_format.dart';
 import '../../calendar/state/cairo_time.dart';
 import '../../calendar/state/calendar_state.dart';
+import '../../paid_cycle/paid_cycle_data.dart' show PaidPiece;
+import '../../paid_cycle/presentation/ad_decision_widgets.dart';
+import '../../paid_cycle/presentation/paid_result_strip.dart';
 import '../../pieces/pieces_strings.dart';
 import '../../pieces/presentation/piece_panel.dart' show UseChip;
 import '../../pieces/presentation/piece_widgets.dart';
@@ -118,6 +121,29 @@ class LibraryCard extends ConsumerWidget {
                       ),
                       const SizedBox(height: StudioSpacing.xs),
                       FlagBadges(row: row),
+                      if (piece.paidResult != null)
+                        Padding(
+                          padding: const EdgeInsets.only(top: StudioSpacing.xs),
+                          child: PaidResultStrip(
+                            pieceId: piece.id,
+                            result: piece.paidResult,
+                          ),
+                        ),
+                      if (piece.adDecision != null)
+                        Padding(
+                          padding: const EdgeInsets.only(top: StudioSpacing.xs),
+                          child: AdDecisionLine(
+                            piece: PaidPiece.fromSummary(piece),
+                          ),
+                        ),
+                      if (forAds)
+                        Padding(
+                          padding: const EdgeInsets.only(top: StudioSpacing.xs),
+                          child: AdDecisionBar(
+                            piece: PaidPiece.fromSummary(piece),
+                            onDone: () => ref.invalidate(libraryListProvider),
+                          ),
+                        ),
                       if (sell != null || verdict != null)
                         Padding(
                           padding: const EdgeInsets.only(top: StudioSpacing.xs),

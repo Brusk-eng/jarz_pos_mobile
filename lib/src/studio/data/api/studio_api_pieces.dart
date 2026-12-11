@@ -377,4 +377,23 @@ mixin StudioApiPieces on StudioApiCore {
     );
     return LibraryPage.fromJson(Map<String, dynamic>.from(d as Map));
   }
+
+  /// `pieces.variation_from` (POST).
+  Future<StudioPiece> piecesVariationFrom({
+    required String pieceId,
+    required String brief,
+    String? use,
+    String? requestId,
+  }) async {
+    final d = await call(
+      'jarz_social.api.studio.pieces.variation_from',
+      params: {
+        'piece_id': pieceId,
+        'brief': brief,
+        if (use != null) 'use': use,
+        'request_id': requestId ?? newRequestId(),
+      },
+    );
+    return StudioPiece.fromJson(Map<String, dynamic>.from(d as Map));
+  }
 }

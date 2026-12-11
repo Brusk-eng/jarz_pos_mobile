@@ -55,7 +55,11 @@ class LibraryRepository {
   Future<LibraryPage> page(LibraryQuery q, {String? after, int? limit}) async {
     try {
       return await _api.piecesLibrary(
-        flag: q.view == LibraryView.ads ? null : q.flag.wire,
+        // "For ads" reads every finished piece and groups them here; its
+        // Refused for ads chip asks the server for the refused ones.
+        flag: q.view == LibraryView.ads && q.flag != LibraryFlag.refused
+            ? null
+            : q.flag.wire,
         use: q.view == LibraryView.ads ? null : q.use?.wire,
         format: q.format?.wire,
         flavourId: q.flavourId,
@@ -143,7 +147,9 @@ class LibraryRepository {
     );
     final kept = [
       for (final r in rows)
-        if (q.view == LibraryView.ads || q.flag.matches(r.usageFlags)) r,
+        if ((q.view == LibraryView.ads && q.flag != LibraryFlag.refused) ||
+            q.flag.matches(r.usageFlags))
+          r,
     ];
     return LibraryPage(items: kept, counts: counts);
   }
@@ -200,7 +206,7 @@ class LibraryNotifier
       return LibraryState(
         items: await _byLang(arg, [
           for (final r in rows)
-            if (canGoToAds(r)) r,
+            if (arg.flag == LibraryFlag.refused || canGoToAds(r)) r,
         ]),
         next: null,
         counts: page.counts,

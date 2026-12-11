@@ -30,6 +30,7 @@ class LibraryStrings {
     LibraryFlag.ranBefore => tr('Ran before', 'اتعمل إعلان قبل كده'),
     LibraryFlag.ready => tr('Ready', 'جاهز'),
     LibraryFlag.notUsed => tr('Not used', 'متستخدمش'),
+    LibraryFlag.refused => tr('Refused for ads', 'مرفوضة للإعلانات'),
   };
 
   // Badges on a card.

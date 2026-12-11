@@ -4,6 +4,8 @@ import 'package:go_router/go_router.dart';
 
 import '../../../core/theme/studio_tokens.dart';
 import '../../../data/models/studio_models.dart';
+import '../../paid_cycle/paid_cycle_data.dart' show canDecideAdsProvider;
+import '../../paid_cycle/paid_cycle_strings.dart';
 import '../../today/data/today_repository.dart';
 import '../library_query.dart';
 import '../library_strings.dart';
@@ -30,14 +32,16 @@ class LibrarySnapshotCard extends ConsumerWidget {
   }
 }
 
-class LibrarySnapshotRow extends StatelessWidget {
+class LibrarySnapshotRow extends ConsumerWidget {
   const LibrarySnapshotRow({super.key, required this.counts});
 
   final LibraryCounts counts;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final t = LibraryStrings.of(context);
+    final pc = PaidCycleStrings.of(context);
+    final canWin = ref.watch(canDecideAdsProvider);
     return Padding(
       padding: const EdgeInsets.symmetric(
         horizontal: StudioSpacing.gutter,
@@ -74,6 +78,12 @@ class LibrarySnapshotRow extends StatelessWidget {
                       key: ValueKey('library-snapshot-${f.name}'),
                       label: Text('${t.flag(f)} ${f.count(counts)}'),
                       onPressed: () => context.go('/library?f=${f.wire}'),
+                    ),
+                  if (canWin)
+                    ActionChip(
+                      key: const ValueKey('library-snapshot-winning'),
+                      label: Text(pc.viewWinning),
+                      onPressed: () => context.go('/library?view=winning'),
                     ),
                 ],
               ),

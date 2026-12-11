@@ -222,6 +222,14 @@ fixtureCodecs = {
     parse: (d) => PaidAd.fromJson(Map<String, dynamic>.from(d as Map)),
     toJson: (v) => (v as dynamic).toJson(),
   ),
+  'paid.creative_decide.edit_asked': (
+    parse: (d) => StudioPiece.fromJson(Map<String, dynamic>.from(d as Map)),
+    toJson: (v) => (v as dynamic).toJson(),
+  ),
+  'paid.creative_decide': (
+    parse: (d) => StudioPiece.fromJson(Map<String, dynamic>.from(d as Map)),
+    toJson: (v) => (v as dynamic).toJson(),
+  ),
   'paid.overview': (
     parse: (d) => PaidOverview.fromJson(Map<String, dynamic>.from(d as Map)),
     toJson: (v) => (v as dynamic).toJson(),
@@ -314,6 +322,10 @@ fixtureCodecs = {
     parse: (d) => StudioPiece.fromJson(Map<String, dynamic>.from(d as Map)),
     toJson: (v) => (v as dynamic).toJson(),
   ),
+  'pieces.variation_from': (
+    parse: (d) => StudioPiece.fromJson(Map<String, dynamic>.from(d as Map)),
+    toJson: (v) => (v as dynamic).toJson(),
+  ),
   'push.payloads': (
     parse: (d) => (d as List)
         .map(
@@ -371,6 +383,10 @@ fixtureCodecs = {
     parse: (d) => StudioReference.fromJson(Map<String, dynamic>.from(d as Map)),
     toJson: (v) => (v as dynamic).toJson(),
   ),
+  'references.remake': (
+    parse: (d) => StudioPiece.fromJson(Map<String, dynamic>.from(d as Map)),
+    toJson: (v) => (v as dynamic).toJson(),
+  ),
   'references.set_feasibility': (
     parse: (d) => StudioReference.fromJson(Map<String, dynamic>.from(d as Map)),
     toJson: (v) => (v as dynamic).toJson(),
@@ -392,6 +408,10 @@ fixtureCodecs = {
     parse: (d) => PieceResultPage.fromJson(Map<String, dynamic>.from(d as Map)),
     toJson: (v) => (v as dynamic).toJson(),
   ),
+  'results.link_health': (
+    parse: (d) => LinkHealth.fromJson(Map<String, dynamic>.from(d as Map)),
+    toJson: (v) => (v as dynamic).toJson(),
+  ),
   'results.ratings': (
     parse: (d) => RatingsRollup.fromJson(Map<String, dynamic>.from(d as Map)),
     toJson: (v) => (v as dynamic).toJson(),
@@ -410,6 +430,10 @@ fixtureCodecs = {
   ),
   'results.summary': (
     parse: (d) => ResultSummary.fromJson(Map<String, dynamic>.from(d as Map)),
+    toJson: (v) => (v as dynamic).toJson(),
+  ),
+  'results.winning': (
+    parse: (d) => Winning.fromJson(Map<String, dynamic>.from(d as Map)),
     toJson: (v) => (v as dynamic).toJson(),
   ),
   'review.item': (

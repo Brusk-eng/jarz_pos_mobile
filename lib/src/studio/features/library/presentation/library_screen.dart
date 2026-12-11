@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../../core/roles/studio_role.dart';
 import '../../../core/router/studio_screen.dart';
@@ -11,6 +12,8 @@ import '../../../data/models/studio_models.dart';
 import '../../../shared/studio_async_view.dart';
 import '../../../shared/studio_toast.dart';
 import '../../../shared/view_edit_scaffold.dart';
+import '../../paid_cycle/paid_cycle_strings.dart';
+import '../../paid_cycle/presentation/winning_pane.dart';
 import '../../pieces/presentation/piece_panel.dart';
 import '../../session/state/studio_session_notifier.dart';
 import '../library_data.dart';
@@ -61,7 +64,11 @@ class LibraryScreen extends ConsumerWidget {
       return Scaffold(body: SafeArea(child: workspace));
     }
 
-    final counts = ref.watch(libraryListProvider(query)).valueOrNull?.counts;
+    final winning = query.view == LibraryView.winning;
+    final loaded = winning
+        ? null
+        : ref.watch(libraryListProvider(query)).valueOrNull;
+    final counts = loaded?.counts;
     return ViewEditScaffold(
       contentWidth: StudioContentWidth.full,
       title: t.title,
@@ -106,6 +113,18 @@ class LibraryList extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final t = LibraryStrings.of(context);
+    if (query.view == LibraryView.winning) {
+      return WinningPane(
+        by: query.winningBy,
+        days: query.winningDays,
+        onChange: (by, days) => context.go(
+          query
+              .copyWith(winningBy: by, winningDays: days)
+              .toLocation(pieceId: selectedId),
+        ),
+        onOpenPiece: onOpen,
+      );
+    }
     final read = ref.watch(libraryListProvider(query));
     // A read again behind a list already on screen keeps that list: no bars.
     final value = read.isLoading && read.hasValue
@@ -140,6 +159,27 @@ class LibraryList extends ConsumerWidget {
             ),
           ),
         );
+        if (ads && query.flag == LibraryFlag.refused) {
+          final pc = PaidCycleStrings.of(context);
+          return ListView(
+            key: const ValueKey('library-list'),
+            padding: pad,
+            children: [
+              if (d.items.isEmpty)
+                Padding(
+                  padding: const EdgeInsets.all(StudioSpacing.xl),
+                  child: Center(
+                    child: Text(
+                      pc.refusedEmpty,
+                      key: const ValueKey('library-refused-empty'),
+                      textAlign: TextAlign.center,
+                    ),
+                  ),
+                ),
+              for (final r in d.items) card(r),
+            ],
+          );
+        }
         if (ads) {
           final groups = groupForAds(d.items);
           return ListView(

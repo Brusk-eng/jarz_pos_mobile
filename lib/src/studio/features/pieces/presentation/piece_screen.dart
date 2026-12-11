@@ -21,6 +21,7 @@ import '../../../shared/view_edit_scaffold.dart';
 import '../../calendar/presentation/calendar_widgets.dart';
 import '../../calendar/state/cairo_format.dart';
 import '../../calendar/state/cairo_time.dart';
+import '../../paid_cycle/presentation/panel_section.dart';
 import '../../review/presentation/review_helpers.dart' show versionMedia;
 import '../data/pieces_repository.dart';
 import '../pieces_strings.dart';
@@ -252,6 +253,17 @@ class _PieceScreenState extends ConsumerState<PieceScreen> {
               WaitingForBanner(piece: p, host: host),
             if (host == null && p.stage == PieceStage.inReview)
               _ReviewStrip(piece: p),
+            PaidCyclePanelSection(
+              piece: p,
+              onChanged: host?.onChanged,
+              openPiece: (id) {
+                final base = host?.closePath ?? '/pieces';
+                if (base.startsWith('/library')) return '/library/piece/$id';
+                if (base.startsWith('/make')) return '/make/piece/$id';
+                if (base.startsWith('/plan')) return '/library/piece/$id';
+                return '/pieces/$id';
+              },
+            ),
             _NextCard(
               piece: p,
               busy: _busy,

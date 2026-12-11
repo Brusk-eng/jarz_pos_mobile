@@ -9,6 +9,7 @@ import '../../shared/person_text.dart';
 import '../inbox/presentation/inbox_strings.dart';
 import '../inbox/presentation/ui_helpers.dart';
 import '../inbox/state/inbox_state.dart';
+import '../paid_cycle/presentation/paid_result_strip.dart';
 import '../pieces/pieces_strings.dart';
 import 'review_ws_data.dart';
 import 'review_ws_strings.dart';
@@ -295,6 +296,14 @@ class ReviewQueueRow extends StatelessWidget {
                           ),
                       ],
                     ),
+                    if (piece?.paidResult != null)
+                      Padding(
+                        padding: const EdgeInsets.only(top: 2),
+                        child: PaidResultStrip(
+                          pieceId: piece!.id,
+                          result: piece.paidResult,
+                        ),
+                      ),
                   ],
                 ),
               ),

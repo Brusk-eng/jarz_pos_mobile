@@ -3922,6 +3922,35 @@ mixin _$PieceSummary {
   @JsonKey(name: 'waiting_for', unknownEnumValue: WaitingFor.unknown)
   WaitingFor? get waitingFor => throw _privateConstructorUsedError;
 
+  /// additive 1.15: Ali's call on the creative; null while none
+  @JsonKey(name: 'ad_decision')
+  AdDecisionInfo? get adDecision => throw _privateConstructorUsedError;
+
+  /// additive 1.15: null = never ran. Present on pieces.get, pieces.library, pieces.paid_view, review.queue, review.item, inbox.to_approve; left out elsewhere
+  @JsonKey(name: 'paid_result')
+  PaidResult? get paidResult => throw _privateConstructorUsedError;
+
+  /// additive 1.15: how the piece began (always sent; an older piece is new)
+  @JsonKey(unknownEnumValue: PieceOrigin.unknown)
+  PieceOrigin? get origin => throw _privateConstructorUsedError;
+
+  /// additive 1.15: the piece a variation was made from
+  @JsonKey(name: 'parent_piece')
+  String? get parentPiece => throw _privateConstructorUsedError;
+
+  /// additive 1.15: the reference a remake was made from
+  String? get reference => throw _privateConstructorUsedError;
+
+  /// additive 1.15: why the competitor original worked (remakes)
+  @JsonKey(name: 'why_it_won')
+  String? get whyItWon => throw _privateConstructorUsedError;
+
+  /// additive 1.15: optional label (the ad-creative hook angles)
+  String? get angle => throw _privateConstructorUsedError;
+
+  /// additive 1.15: optional label (one of the 12 hook types)
+  String? get hook => throw _privateConstructorUsedError;
+
   /// Serializes this PieceSummary to a JSON map.
   Map<String, dynamic> toJson() => throw _privateConstructorUsedError;
 
@@ -3972,6 +4001,14 @@ abstract class $PieceSummaryCopyWith<$Res> {
     UseLane? useLane,
     @JsonKey(name: 'waiting_for', unknownEnumValue: WaitingFor.unknown)
     WaitingFor? waitingFor,
+    @JsonKey(name: 'ad_decision') AdDecisionInfo? adDecision,
+    @JsonKey(name: 'paid_result') PaidResult? paidResult,
+    @JsonKey(unknownEnumValue: PieceOrigin.unknown) PieceOrigin? origin,
+    @JsonKey(name: 'parent_piece') String? parentPiece,
+    String? reference,
+    @JsonKey(name: 'why_it_won') String? whyItWon,
+    String? angle,
+    String? hook,
   });
 
   $PersonRefCopyWith<$Res>? get assignee;
@@ -3980,6 +4017,8 @@ abstract class $PieceSummaryCopyWith<$Res> {
   $VersionBriefCopyWith<$Res>? get currentVersion;
   $PostBriefCopyWith<$Res>? get nextPost;
   $BlockedCopyWith<$Res>? get blocked;
+  $AdDecisionInfoCopyWith<$Res>? get adDecision;
+  $PaidResultCopyWith<$Res>? get paidResult;
 }
 
 /// @nodoc
@@ -4026,6 +4065,14 @@ class _$PieceSummaryCopyWithImpl<$Res, $Val extends PieceSummary>
     Object? actions = null,
     Object? useLane = freezed,
     Object? waitingFor = freezed,
+    Object? adDecision = freezed,
+    Object? paidResult = freezed,
+    Object? origin = freezed,
+    Object? parentPiece = freezed,
+    Object? reference = freezed,
+    Object? whyItWon = freezed,
+    Object? angle = freezed,
+    Object? hook = freezed,
   }) {
     return _then(
       _value.copyWith(
@@ -4145,6 +4192,38 @@ class _$PieceSummaryCopyWithImpl<$Res, $Val extends PieceSummary>
                 ? _value.waitingFor
                 : waitingFor // ignore: cast_nullable_to_non_nullable
                       as WaitingFor?,
+            adDecision: freezed == adDecision
+                ? _value.adDecision
+                : adDecision // ignore: cast_nullable_to_non_nullable
+                      as AdDecisionInfo?,
+            paidResult: freezed == paidResult
+                ? _value.paidResult
+                : paidResult // ignore: cast_nullable_to_non_nullable
+                      as PaidResult?,
+            origin: freezed == origin
+                ? _value.origin
+                : origin // ignore: cast_nullable_to_non_nullable
+                      as PieceOrigin?,
+            parentPiece: freezed == parentPiece
+                ? _value.parentPiece
+                : parentPiece // ignore: cast_nullable_to_non_nullable
+                      as String?,
+            reference: freezed == reference
+                ? _value.reference
+                : reference // ignore: cast_nullable_to_non_nullable
+                      as String?,
+            whyItWon: freezed == whyItWon
+                ? _value.whyItWon
+                : whyItWon // ignore: cast_nullable_to_non_nullable
+                      as String?,
+            angle: freezed == angle
+                ? _value.angle
+                : angle // ignore: cast_nullable_to_non_nullable
+                      as String?,
+            hook: freezed == hook
+                ? _value.hook
+                : hook // ignore: cast_nullable_to_non_nullable
+                      as String?,
           )
           as $Val,
     );
@@ -4233,6 +4312,34 @@ class _$PieceSummaryCopyWithImpl<$Res, $Val extends PieceSummary>
       return _then(_value.copyWith(blocked: value) as $Val);
     });
   }
+
+  /// Create a copy of PieceSummary
+  /// with the given fields replaced by the non-null parameter values.
+  @override
+  @pragma('vm:prefer-inline')
+  $AdDecisionInfoCopyWith<$Res>? get adDecision {
+    if (_value.adDecision == null) {
+      return null;
+    }
+
+    return $AdDecisionInfoCopyWith<$Res>(_value.adDecision!, (value) {
+      return _then(_value.copyWith(adDecision: value) as $Val);
+    });
+  }
+
+  /// Create a copy of PieceSummary
+  /// with the given fields replaced by the non-null parameter values.
+  @override
+  @pragma('vm:prefer-inline')
+  $PaidResultCopyWith<$Res>? get paidResult {
+    if (_value.paidResult == null) {
+      return null;
+    }
+
+    return $PaidResultCopyWith<$Res>(_value.paidResult!, (value) {
+      return _then(_value.copyWith(paidResult: value) as $Val);
+    });
+  }
 }
 
 /// @nodoc
@@ -4277,6 +4384,14 @@ abstract class _$$PieceSummaryImplCopyWith<$Res>
     UseLane? useLane,
     @JsonKey(name: 'waiting_for', unknownEnumValue: WaitingFor.unknown)
     WaitingFor? waitingFor,
+    @JsonKey(name: 'ad_decision') AdDecisionInfo? adDecision,
+    @JsonKey(name: 'paid_result') PaidResult? paidResult,
+    @JsonKey(unknownEnumValue: PieceOrigin.unknown) PieceOrigin? origin,
+    @JsonKey(name: 'parent_piece') String? parentPiece,
+    String? reference,
+    @JsonKey(name: 'why_it_won') String? whyItWon,
+    String? angle,
+    String? hook,
   });
 
   @override
@@ -4291,6 +4406,10 @@ abstract class _$$PieceSummaryImplCopyWith<$Res>
   $PostBriefCopyWith<$Res>? get nextPost;
   @override
   $BlockedCopyWith<$Res>? get blocked;
+  @override
+  $AdDecisionInfoCopyWith<$Res>? get adDecision;
+  @override
+  $PaidResultCopyWith<$Res>? get paidResult;
 }
 
 /// @nodoc
@@ -4336,6 +4455,14 @@ class __$$PieceSummaryImplCopyWithImpl<$Res>
     Object? actions = null,
     Object? useLane = freezed,
     Object? waitingFor = freezed,
+    Object? adDecision = freezed,
+    Object? paidResult = freezed,
+    Object? origin = freezed,
+    Object? parentPiece = freezed,
+    Object? reference = freezed,
+    Object? whyItWon = freezed,
+    Object? angle = freezed,
+    Object? hook = freezed,
   }) {
     return _then(
       _$PieceSummaryImpl(
@@ -4455,6 +4582,38 @@ class __$$PieceSummaryImplCopyWithImpl<$Res>
             ? _value.waitingFor
             : waitingFor // ignore: cast_nullable_to_non_nullable
                   as WaitingFor?,
+        adDecision: freezed == adDecision
+            ? _value.adDecision
+            : adDecision // ignore: cast_nullable_to_non_nullable
+                  as AdDecisionInfo?,
+        paidResult: freezed == paidResult
+            ? _value.paidResult
+            : paidResult // ignore: cast_nullable_to_non_nullable
+                  as PaidResult?,
+        origin: freezed == origin
+            ? _value.origin
+            : origin // ignore: cast_nullable_to_non_nullable
+                  as PieceOrigin?,
+        parentPiece: freezed == parentPiece
+            ? _value.parentPiece
+            : parentPiece // ignore: cast_nullable_to_non_nullable
+                  as String?,
+        reference: freezed == reference
+            ? _value.reference
+            : reference // ignore: cast_nullable_to_non_nullable
+                  as String?,
+        whyItWon: freezed == whyItWon
+            ? _value.whyItWon
+            : whyItWon // ignore: cast_nullable_to_non_nullable
+                  as String?,
+        angle: freezed == angle
+            ? _value.angle
+            : angle // ignore: cast_nullable_to_non_nullable
+                  as String?,
+        hook: freezed == hook
+            ? _value.hook
+            : hook // ignore: cast_nullable_to_non_nullable
+                  as String?,
       ),
     );
   }
@@ -4496,6 +4655,14 @@ class _$PieceSummaryImpl implements _PieceSummary {
     @JsonKey(name: 'use_lane', unknownEnumValue: UseLane.unknown) this.useLane,
     @JsonKey(name: 'waiting_for', unknownEnumValue: WaitingFor.unknown)
     this.waitingFor,
+    @JsonKey(name: 'ad_decision') this.adDecision,
+    @JsonKey(name: 'paid_result') this.paidResult,
+    @JsonKey(unknownEnumValue: PieceOrigin.unknown) this.origin,
+    @JsonKey(name: 'parent_piece') this.parentPiece,
+    this.reference,
+    @JsonKey(name: 'why_it_won') this.whyItWon,
+    this.angle,
+    this.hook,
   }) : _flavours = flavours,
        _actions = actions;
 
@@ -4606,9 +4773,46 @@ class _$PieceSummaryImpl implements _PieceSummary {
   @JsonKey(name: 'waiting_for', unknownEnumValue: WaitingFor.unknown)
   final WaitingFor? waitingFor;
 
+  /// additive 1.15: Ali's call on the creative; null while none
+  @override
+  @JsonKey(name: 'ad_decision')
+  final AdDecisionInfo? adDecision;
+
+  /// additive 1.15: null = never ran. Present on pieces.get, pieces.library, pieces.paid_view, review.queue, review.item, inbox.to_approve; left out elsewhere
+  @override
+  @JsonKey(name: 'paid_result')
+  final PaidResult? paidResult;
+
+  /// additive 1.15: how the piece began (always sent; an older piece is new)
+  @override
+  @JsonKey(unknownEnumValue: PieceOrigin.unknown)
+  final PieceOrigin? origin;
+
+  /// additive 1.15: the piece a variation was made from
+  @override
+  @JsonKey(name: 'parent_piece')
+  final String? parentPiece;
+
+  /// additive 1.15: the reference a remake was made from
+  @override
+  final String? reference;
+
+  /// additive 1.15: why the competitor original worked (remakes)
+  @override
+  @JsonKey(name: 'why_it_won')
+  final String? whyItWon;
+
+  /// additive 1.15: optional label (the ad-creative hook angles)
+  @override
+  final String? angle;
+
+  /// additive 1.15: optional label (one of the 12 hook types)
+  @override
+  final String? hook;
+
   @override
   String toString() {
-    return 'PieceSummary(id: $id, legacyId: $legacyId, title: $title, titleAr: $titleAr, format: $format, use: $use, stage: $stage, parked: $parked, rejected: $rejected, persona: $persona, situation: $situation, layer: $layer, level: $level, series: $series, flavours: $flavours, noFlavour: $noFlavour, assignee: $assignee, assigneeTeam: $assigneeTeam, dueDate: $dueDate, picture: $picture, verdict: $verdict, currentVersion: $currentVersion, nextPost: $nextPost, paidState: $paidState, blocked: $blocked, modified: $modified, actions: $actions, useLane: $useLane, waitingFor: $waitingFor)';
+    return 'PieceSummary(id: $id, legacyId: $legacyId, title: $title, titleAr: $titleAr, format: $format, use: $use, stage: $stage, parked: $parked, rejected: $rejected, persona: $persona, situation: $situation, layer: $layer, level: $level, series: $series, flavours: $flavours, noFlavour: $noFlavour, assignee: $assignee, assigneeTeam: $assigneeTeam, dueDate: $dueDate, picture: $picture, verdict: $verdict, currentVersion: $currentVersion, nextPost: $nextPost, paidState: $paidState, blocked: $blocked, modified: $modified, actions: $actions, useLane: $useLane, waitingFor: $waitingFor, adDecision: $adDecision, paidResult: $paidResult, origin: $origin, parentPiece: $parentPiece, reference: $reference, whyItWon: $whyItWon, angle: $angle, hook: $hook)';
   }
 
   @override
@@ -4655,7 +4859,20 @@ class _$PieceSummaryImpl implements _PieceSummary {
             const DeepCollectionEquality().equals(other._actions, _actions) &&
             (identical(other.useLane, useLane) || other.useLane == useLane) &&
             (identical(other.waitingFor, waitingFor) ||
-                other.waitingFor == waitingFor));
+                other.waitingFor == waitingFor) &&
+            (identical(other.adDecision, adDecision) ||
+                other.adDecision == adDecision) &&
+            (identical(other.paidResult, paidResult) ||
+                other.paidResult == paidResult) &&
+            (identical(other.origin, origin) || other.origin == origin) &&
+            (identical(other.parentPiece, parentPiece) ||
+                other.parentPiece == parentPiece) &&
+            (identical(other.reference, reference) ||
+                other.reference == reference) &&
+            (identical(other.whyItWon, whyItWon) ||
+                other.whyItWon == whyItWon) &&
+            (identical(other.angle, angle) || other.angle == angle) &&
+            (identical(other.hook, hook) || other.hook == hook));
   }
 
   @JsonKey(includeFromJson: false, includeToJson: false)
@@ -4691,6 +4908,14 @@ class _$PieceSummaryImpl implements _PieceSummary {
     const DeepCollectionEquality().hash(_actions),
     useLane,
     waitingFor,
+    adDecision,
+    paidResult,
+    origin,
+    parentPiece,
+    reference,
+    whyItWon,
+    angle,
+    hook,
   ]);
 
   /// Create a copy of PieceSummary
@@ -4743,6 +4968,14 @@ abstract class _PieceSummary implements PieceSummary {
     final UseLane? useLane,
     @JsonKey(name: 'waiting_for', unknownEnumValue: WaitingFor.unknown)
     final WaitingFor? waitingFor,
+    @JsonKey(name: 'ad_decision') final AdDecisionInfo? adDecision,
+    @JsonKey(name: 'paid_result') final PaidResult? paidResult,
+    @JsonKey(unknownEnumValue: PieceOrigin.unknown) final PieceOrigin? origin,
+    @JsonKey(name: 'parent_piece') final String? parentPiece,
+    final String? reference,
+    @JsonKey(name: 'why_it_won') final String? whyItWon,
+    final String? angle,
+    final String? hook,
   }) = _$PieceSummaryImpl;
 
   factory _PieceSummary.fromJson(Map<String, dynamic> json) =
@@ -4838,6 +5071,43 @@ abstract class _PieceSummary implements PieceSummary {
   @override
   @JsonKey(name: 'waiting_for', unknownEnumValue: WaitingFor.unknown)
   WaitingFor? get waitingFor;
+
+  /// additive 1.15: Ali's call on the creative; null while none
+  @override
+  @JsonKey(name: 'ad_decision')
+  AdDecisionInfo? get adDecision;
+
+  /// additive 1.15: null = never ran. Present on pieces.get, pieces.library, pieces.paid_view, review.queue, review.item, inbox.to_approve; left out elsewhere
+  @override
+  @JsonKey(name: 'paid_result')
+  PaidResult? get paidResult;
+
+  /// additive 1.15: how the piece began (always sent; an older piece is new)
+  @override
+  @JsonKey(unknownEnumValue: PieceOrigin.unknown)
+  PieceOrigin? get origin;
+
+  /// additive 1.15: the piece a variation was made from
+  @override
+  @JsonKey(name: 'parent_piece')
+  String? get parentPiece;
+
+  /// additive 1.15: the reference a remake was made from
+  @override
+  String? get reference;
+
+  /// additive 1.15: why the competitor original worked (remakes)
+  @override
+  @JsonKey(name: 'why_it_won')
+  String? get whyItWon;
+
+  /// additive 1.15: optional label (the ad-creative hook angles)
+  @override
+  String? get angle;
+
+  /// additive 1.15: optional label (one of the 12 hook types)
+  @override
+  String? get hook;
 
   /// Create a copy of PieceSummary
   /// with the given fields replaced by the non-null parameter values.
@@ -10903,6 +11173,35 @@ mixin _$StudioPiece {
   /// additive 1.14: founder (In review, no outcome yet) | creator (sent back: To edit with outcome Fix) | null
   @JsonKey(name: 'waiting_for', unknownEnumValue: WaitingFor.unknown)
   WaitingFor? get waitingFor => throw _privateConstructorUsedError;
+
+  /// additive 1.15: Ali's call on the creative; null while none
+  @JsonKey(name: 'ad_decision')
+  AdDecisionInfo? get adDecision => throw _privateConstructorUsedError;
+
+  /// additive 1.15: null = never ran. Present on pieces.get, pieces.library, pieces.paid_view, review.queue, review.item, inbox.to_approve; left out elsewhere
+  @JsonKey(name: 'paid_result')
+  PaidResult? get paidResult => throw _privateConstructorUsedError;
+
+  /// additive 1.15: how the piece began (always sent; an older piece is new)
+  @JsonKey(unknownEnumValue: PieceOrigin.unknown)
+  PieceOrigin? get origin => throw _privateConstructorUsedError;
+
+  /// additive 1.15: the piece a variation was made from
+  @JsonKey(name: 'parent_piece')
+  String? get parentPiece => throw _privateConstructorUsedError;
+
+  /// additive 1.15: the reference a remake was made from
+  String? get reference => throw _privateConstructorUsedError;
+
+  /// additive 1.15: why the competitor original worked (remakes)
+  @JsonKey(name: 'why_it_won')
+  String? get whyItWon => throw _privateConstructorUsedError;
+
+  /// additive 1.15: optional label (the ad-creative hook angles)
+  String? get angle => throw _privateConstructorUsedError;
+
+  /// additive 1.15: optional label (one of the 12 hook types)
+  String? get hook => throw _privateConstructorUsedError;
   @JsonKey(unknownEnumValue: ProdRoute.unknown)
   ProdRoute? get route => throw _privateConstructorUsedError;
   String? get lane => throw _privateConstructorUsedError;
@@ -10949,6 +11248,10 @@ mixin _$StudioPiece {
   List<HistoryItem> get history => throw _privateConstructorUsedError;
   @JsonKey(name: 'history_total')
   int get historyTotal => throw _privateConstructorUsedError;
+
+  /// additive 1.15: the pieces made as variations of this one
+  @JsonKey(includeIfNull: false)
+  List<VariationBrief>? get variations => throw _privateConstructorUsedError;
 
   /// Serializes this StudioPiece to a JSON map.
   Map<String, dynamic> toJson() => throw _privateConstructorUsedError;
@@ -11000,6 +11303,14 @@ abstract class $StudioPieceCopyWith<$Res> {
     UseLane? useLane,
     @JsonKey(name: 'waiting_for', unknownEnumValue: WaitingFor.unknown)
     WaitingFor? waitingFor,
+    @JsonKey(name: 'ad_decision') AdDecisionInfo? adDecision,
+    @JsonKey(name: 'paid_result') PaidResult? paidResult,
+    @JsonKey(unknownEnumValue: PieceOrigin.unknown) PieceOrigin? origin,
+    @JsonKey(name: 'parent_piece') String? parentPiece,
+    String? reference,
+    @JsonKey(name: 'why_it_won') String? whyItWon,
+    String? angle,
+    String? hook,
     @JsonKey(unknownEnumValue: ProdRoute.unknown) ProdRoute? route,
     String? lane,
     String? batch,
@@ -11027,6 +11338,7 @@ abstract class $StudioPieceCopyWith<$Res> {
     @JsonKey(name: 'next_moves') List<Move> nextMoves,
     List<HistoryItem> history,
     @JsonKey(name: 'history_total') int historyTotal,
+    @JsonKey(includeIfNull: false) List<VariationBrief>? variations,
   });
 
   $PersonRefCopyWith<$Res>? get assignee;
@@ -11035,6 +11347,8 @@ abstract class $StudioPieceCopyWith<$Res> {
   $VersionBriefCopyWith<$Res>? get currentVersion;
   $PostBriefCopyWith<$Res>? get nextPost;
   $BlockedCopyWith<$Res>? get blocked;
+  $AdDecisionInfoCopyWith<$Res>? get adDecision;
+  $PaidResultCopyWith<$Res>? get paidResult;
   $ScriptCopyWith<$Res> get script;
   $MomentRefCopyWith<$Res>? get launch;
   $PersonRefCopyWith<$Res>? get parkedBy;
@@ -11085,6 +11399,14 @@ class _$StudioPieceCopyWithImpl<$Res, $Val extends StudioPiece>
     Object? actions = null,
     Object? useLane = freezed,
     Object? waitingFor = freezed,
+    Object? adDecision = freezed,
+    Object? paidResult = freezed,
+    Object? origin = freezed,
+    Object? parentPiece = freezed,
+    Object? reference = freezed,
+    Object? whyItWon = freezed,
+    Object? angle = freezed,
+    Object? hook = freezed,
     Object? route = freezed,
     Object? lane = freezed,
     Object? batch = freezed,
@@ -11112,6 +11434,7 @@ class _$StudioPieceCopyWithImpl<$Res, $Val extends StudioPiece>
     Object? nextMoves = null,
     Object? history = null,
     Object? historyTotal = null,
+    Object? variations = freezed,
   }) {
     return _then(
       _value.copyWith(
@@ -11231,6 +11554,38 @@ class _$StudioPieceCopyWithImpl<$Res, $Val extends StudioPiece>
                 ? _value.waitingFor
                 : waitingFor // ignore: cast_nullable_to_non_nullable
                       as WaitingFor?,
+            adDecision: freezed == adDecision
+                ? _value.adDecision
+                : adDecision // ignore: cast_nullable_to_non_nullable
+                      as AdDecisionInfo?,
+            paidResult: freezed == paidResult
+                ? _value.paidResult
+                : paidResult // ignore: cast_nullable_to_non_nullable
+                      as PaidResult?,
+            origin: freezed == origin
+                ? _value.origin
+                : origin // ignore: cast_nullable_to_non_nullable
+                      as PieceOrigin?,
+            parentPiece: freezed == parentPiece
+                ? _value.parentPiece
+                : parentPiece // ignore: cast_nullable_to_non_nullable
+                      as String?,
+            reference: freezed == reference
+                ? _value.reference
+                : reference // ignore: cast_nullable_to_non_nullable
+                      as String?,
+            whyItWon: freezed == whyItWon
+                ? _value.whyItWon
+                : whyItWon // ignore: cast_nullable_to_non_nullable
+                      as String?,
+            angle: freezed == angle
+                ? _value.angle
+                : angle // ignore: cast_nullable_to_non_nullable
+                      as String?,
+            hook: freezed == hook
+                ? _value.hook
+                : hook // ignore: cast_nullable_to_non_nullable
+                      as String?,
             route: freezed == route
                 ? _value.route
                 : route // ignore: cast_nullable_to_non_nullable
@@ -11339,6 +11694,10 @@ class _$StudioPieceCopyWithImpl<$Res, $Val extends StudioPiece>
                 ? _value.historyTotal
                 : historyTotal // ignore: cast_nullable_to_non_nullable
                       as int,
+            variations: freezed == variations
+                ? _value.variations
+                : variations // ignore: cast_nullable_to_non_nullable
+                      as List<VariationBrief>?,
           )
           as $Val,
     );
@@ -11425,6 +11784,34 @@ class _$StudioPieceCopyWithImpl<$Res, $Val extends StudioPiece>
 
     return $BlockedCopyWith<$Res>(_value.blocked!, (value) {
       return _then(_value.copyWith(blocked: value) as $Val);
+    });
+  }
+
+  /// Create a copy of StudioPiece
+  /// with the given fields replaced by the non-null parameter values.
+  @override
+  @pragma('vm:prefer-inline')
+  $AdDecisionInfoCopyWith<$Res>? get adDecision {
+    if (_value.adDecision == null) {
+      return null;
+    }
+
+    return $AdDecisionInfoCopyWith<$Res>(_value.adDecision!, (value) {
+      return _then(_value.copyWith(adDecision: value) as $Val);
+    });
+  }
+
+  /// Create a copy of StudioPiece
+  /// with the given fields replaced by the non-null parameter values.
+  @override
+  @pragma('vm:prefer-inline')
+  $PaidResultCopyWith<$Res>? get paidResult {
+    if (_value.paidResult == null) {
+      return null;
+    }
+
+    return $PaidResultCopyWith<$Res>(_value.paidResult!, (value) {
+      return _then(_value.copyWith(paidResult: value) as $Val);
     });
   }
 
@@ -11523,6 +11910,14 @@ abstract class _$$StudioPieceImplCopyWith<$Res>
     UseLane? useLane,
     @JsonKey(name: 'waiting_for', unknownEnumValue: WaitingFor.unknown)
     WaitingFor? waitingFor,
+    @JsonKey(name: 'ad_decision') AdDecisionInfo? adDecision,
+    @JsonKey(name: 'paid_result') PaidResult? paidResult,
+    @JsonKey(unknownEnumValue: PieceOrigin.unknown) PieceOrigin? origin,
+    @JsonKey(name: 'parent_piece') String? parentPiece,
+    String? reference,
+    @JsonKey(name: 'why_it_won') String? whyItWon,
+    String? angle,
+    String? hook,
     @JsonKey(unknownEnumValue: ProdRoute.unknown) ProdRoute? route,
     String? lane,
     String? batch,
@@ -11550,6 +11945,7 @@ abstract class _$$StudioPieceImplCopyWith<$Res>
     @JsonKey(name: 'next_moves') List<Move> nextMoves,
     List<HistoryItem> history,
     @JsonKey(name: 'history_total') int historyTotal,
+    @JsonKey(includeIfNull: false) List<VariationBrief>? variations,
   });
 
   @override
@@ -11564,6 +11960,10 @@ abstract class _$$StudioPieceImplCopyWith<$Res>
   $PostBriefCopyWith<$Res>? get nextPost;
   @override
   $BlockedCopyWith<$Res>? get blocked;
+  @override
+  $AdDecisionInfoCopyWith<$Res>? get adDecision;
+  @override
+  $PaidResultCopyWith<$Res>? get paidResult;
   @override
   $ScriptCopyWith<$Res> get script;
   @override
@@ -11617,6 +12017,14 @@ class __$$StudioPieceImplCopyWithImpl<$Res>
     Object? actions = null,
     Object? useLane = freezed,
     Object? waitingFor = freezed,
+    Object? adDecision = freezed,
+    Object? paidResult = freezed,
+    Object? origin = freezed,
+    Object? parentPiece = freezed,
+    Object? reference = freezed,
+    Object? whyItWon = freezed,
+    Object? angle = freezed,
+    Object? hook = freezed,
     Object? route = freezed,
     Object? lane = freezed,
     Object? batch = freezed,
@@ -11644,6 +12052,7 @@ class __$$StudioPieceImplCopyWithImpl<$Res>
     Object? nextMoves = null,
     Object? history = null,
     Object? historyTotal = null,
+    Object? variations = freezed,
   }) {
     return _then(
       _$StudioPieceImpl(
@@ -11763,6 +12172,38 @@ class __$$StudioPieceImplCopyWithImpl<$Res>
             ? _value.waitingFor
             : waitingFor // ignore: cast_nullable_to_non_nullable
                   as WaitingFor?,
+        adDecision: freezed == adDecision
+            ? _value.adDecision
+            : adDecision // ignore: cast_nullable_to_non_nullable
+                  as AdDecisionInfo?,
+        paidResult: freezed == paidResult
+            ? _value.paidResult
+            : paidResult // ignore: cast_nullable_to_non_nullable
+                  as PaidResult?,
+        origin: freezed == origin
+            ? _value.origin
+            : origin // ignore: cast_nullable_to_non_nullable
+                  as PieceOrigin?,
+        parentPiece: freezed == parentPiece
+            ? _value.parentPiece
+            : parentPiece // ignore: cast_nullable_to_non_nullable
+                  as String?,
+        reference: freezed == reference
+            ? _value.reference
+            : reference // ignore: cast_nullable_to_non_nullable
+                  as String?,
+        whyItWon: freezed == whyItWon
+            ? _value.whyItWon
+            : whyItWon // ignore: cast_nullable_to_non_nullable
+                  as String?,
+        angle: freezed == angle
+            ? _value.angle
+            : angle // ignore: cast_nullable_to_non_nullable
+                  as String?,
+        hook: freezed == hook
+            ? _value.hook
+            : hook // ignore: cast_nullable_to_non_nullable
+                  as String?,
         route: freezed == route
             ? _value.route
             : route // ignore: cast_nullable_to_non_nullable
@@ -11871,6 +12312,10 @@ class __$$StudioPieceImplCopyWithImpl<$Res>
             ? _value.historyTotal
             : historyTotal // ignore: cast_nullable_to_non_nullable
                   as int,
+        variations: freezed == variations
+            ? _value._variations
+            : variations // ignore: cast_nullable_to_non_nullable
+                  as List<VariationBrief>?,
       ),
     );
   }
@@ -11912,6 +12357,14 @@ class _$StudioPieceImpl implements _StudioPiece {
     @JsonKey(name: 'use_lane', unknownEnumValue: UseLane.unknown) this.useLane,
     @JsonKey(name: 'waiting_for', unknownEnumValue: WaitingFor.unknown)
     this.waitingFor,
+    @JsonKey(name: 'ad_decision') this.adDecision,
+    @JsonKey(name: 'paid_result') this.paidResult,
+    @JsonKey(unknownEnumValue: PieceOrigin.unknown) this.origin,
+    @JsonKey(name: 'parent_piece') this.parentPiece,
+    this.reference,
+    @JsonKey(name: 'why_it_won') this.whyItWon,
+    this.angle,
+    this.hook,
     @JsonKey(unknownEnumValue: ProdRoute.unknown) this.route,
     this.lane,
     this.batch,
@@ -11939,6 +12392,7 @@ class _$StudioPieceImpl implements _StudioPiece {
     @JsonKey(name: 'next_moves') required final List<Move> nextMoves,
     required final List<HistoryItem> history,
     @JsonKey(name: 'history_total') required this.historyTotal,
+    @JsonKey(includeIfNull: false) final List<VariationBrief>? variations,
   }) : _flavours = flavours,
        _actions = actions,
        _versions = versions,
@@ -11948,7 +12402,8 @@ class _$StudioPieceImpl implements _StudioPiece {
        _shots = shots,
        _verdicts = verdicts,
        _nextMoves = nextMoves,
-       _history = history;
+       _history = history,
+       _variations = variations;
 
   factory _$StudioPieceImpl.fromJson(Map<String, dynamic> json) =>
       _$$StudioPieceImplFromJson(json);
@@ -12056,6 +12511,43 @@ class _$StudioPieceImpl implements _StudioPiece {
   @override
   @JsonKey(name: 'waiting_for', unknownEnumValue: WaitingFor.unknown)
   final WaitingFor? waitingFor;
+
+  /// additive 1.15: Ali's call on the creative; null while none
+  @override
+  @JsonKey(name: 'ad_decision')
+  final AdDecisionInfo? adDecision;
+
+  /// additive 1.15: null = never ran. Present on pieces.get, pieces.library, pieces.paid_view, review.queue, review.item, inbox.to_approve; left out elsewhere
+  @override
+  @JsonKey(name: 'paid_result')
+  final PaidResult? paidResult;
+
+  /// additive 1.15: how the piece began (always sent; an older piece is new)
+  @override
+  @JsonKey(unknownEnumValue: PieceOrigin.unknown)
+  final PieceOrigin? origin;
+
+  /// additive 1.15: the piece a variation was made from
+  @override
+  @JsonKey(name: 'parent_piece')
+  final String? parentPiece;
+
+  /// additive 1.15: the reference a remake was made from
+  @override
+  final String? reference;
+
+  /// additive 1.15: why the competitor original worked (remakes)
+  @override
+  @JsonKey(name: 'why_it_won')
+  final String? whyItWon;
+
+  /// additive 1.15: optional label (the ad-creative hook angles)
+  @override
+  final String? angle;
+
+  /// additive 1.15: optional label (one of the 12 hook types)
+  @override
+  final String? hook;
   @override
   @JsonKey(unknownEnumValue: ProdRoute.unknown)
   final ProdRoute? route;
@@ -12178,9 +12670,23 @@ class _$StudioPieceImpl implements _StudioPiece {
   @JsonKey(name: 'history_total')
   final int historyTotal;
 
+  /// additive 1.15: the pieces made as variations of this one
+  final List<VariationBrief>? _variations;
+
+  /// additive 1.15: the pieces made as variations of this one
+  @override
+  @JsonKey(includeIfNull: false)
+  List<VariationBrief>? get variations {
+    final value = _variations;
+    if (value == null) return null;
+    if (_variations is EqualUnmodifiableListView) return _variations;
+    // ignore: implicit_dynamic_type
+    return EqualUnmodifiableListView(value);
+  }
+
   @override
   String toString() {
-    return 'StudioPiece(id: $id, legacyId: $legacyId, title: $title, titleAr: $titleAr, format: $format, use: $use, stage: $stage, parked: $parked, rejected: $rejected, persona: $persona, situation: $situation, layer: $layer, level: $level, series: $series, flavours: $flavours, noFlavour: $noFlavour, assignee: $assignee, assigneeTeam: $assigneeTeam, dueDate: $dueDate, picture: $picture, verdict: $verdict, currentVersion: $currentVersion, nextPost: $nextPost, paidState: $paidState, blocked: $blocked, modified: $modified, actions: $actions, useLane: $useLane, waitingFor: $waitingFor, route: $route, lane: $lane, batch: $batch, skipShootReason: $skipShootReason, script: $script, ownText: $ownText, adCopy: $adCopy, note: $note, why: $why, score: $score, sourceKey: $sourceKey, launch: $launch, parkedBy: $parkedBy, parkedAt: $parkedAt, rejectedBy: $rejectedBy, rejectedAt: $rejectedAt, created: $created, versions: $versions, posts: $posts, reads: $reads, ads: $ads, shots: $shots, verdicts: $verdicts, gate: $gate, nextMoves: $nextMoves, history: $history, historyTotal: $historyTotal)';
+    return 'StudioPiece(id: $id, legacyId: $legacyId, title: $title, titleAr: $titleAr, format: $format, use: $use, stage: $stage, parked: $parked, rejected: $rejected, persona: $persona, situation: $situation, layer: $layer, level: $level, series: $series, flavours: $flavours, noFlavour: $noFlavour, assignee: $assignee, assigneeTeam: $assigneeTeam, dueDate: $dueDate, picture: $picture, verdict: $verdict, currentVersion: $currentVersion, nextPost: $nextPost, paidState: $paidState, blocked: $blocked, modified: $modified, actions: $actions, useLane: $useLane, waitingFor: $waitingFor, adDecision: $adDecision, paidResult: $paidResult, origin: $origin, parentPiece: $parentPiece, reference: $reference, whyItWon: $whyItWon, angle: $angle, hook: $hook, route: $route, lane: $lane, batch: $batch, skipShootReason: $skipShootReason, script: $script, ownText: $ownText, adCopy: $adCopy, note: $note, why: $why, score: $score, sourceKey: $sourceKey, launch: $launch, parkedBy: $parkedBy, parkedAt: $parkedAt, rejectedBy: $rejectedBy, rejectedAt: $rejectedAt, created: $created, versions: $versions, posts: $posts, reads: $reads, ads: $ads, shots: $shots, verdicts: $verdicts, gate: $gate, nextMoves: $nextMoves, history: $history, historyTotal: $historyTotal, variations: $variations)';
   }
 
   @override
@@ -12228,6 +12734,19 @@ class _$StudioPieceImpl implements _StudioPiece {
             (identical(other.useLane, useLane) || other.useLane == useLane) &&
             (identical(other.waitingFor, waitingFor) ||
                 other.waitingFor == waitingFor) &&
+            (identical(other.adDecision, adDecision) ||
+                other.adDecision == adDecision) &&
+            (identical(other.paidResult, paidResult) ||
+                other.paidResult == paidResult) &&
+            (identical(other.origin, origin) || other.origin == origin) &&
+            (identical(other.parentPiece, parentPiece) ||
+                other.parentPiece == parentPiece) &&
+            (identical(other.reference, reference) ||
+                other.reference == reference) &&
+            (identical(other.whyItWon, whyItWon) ||
+                other.whyItWon == whyItWon) &&
+            (identical(other.angle, angle) || other.angle == angle) &&
+            (identical(other.hook, hook) || other.hook == hook) &&
             (identical(other.route, route) || other.route == route) &&
             (identical(other.lane, lane) || other.lane == lane) &&
             (identical(other.batch, batch) || other.batch == batch) &&
@@ -12264,7 +12783,11 @@ class _$StudioPieceImpl implements _StudioPiece {
             ) &&
             const DeepCollectionEquality().equals(other._history, _history) &&
             (identical(other.historyTotal, historyTotal) ||
-                other.historyTotal == historyTotal));
+                other.historyTotal == historyTotal) &&
+            const DeepCollectionEquality().equals(
+              other._variations,
+              _variations,
+            ));
   }
 
   @JsonKey(includeFromJson: false, includeToJson: false)
@@ -12300,6 +12823,14 @@ class _$StudioPieceImpl implements _StudioPiece {
     const DeepCollectionEquality().hash(_actions),
     useLane,
     waitingFor,
+    adDecision,
+    paidResult,
+    origin,
+    parentPiece,
+    reference,
+    whyItWon,
+    angle,
+    hook,
     route,
     lane,
     batch,
@@ -12327,6 +12858,7 @@ class _$StudioPieceImpl implements _StudioPiece {
     const DeepCollectionEquality().hash(_nextMoves),
     const DeepCollectionEquality().hash(_history),
     historyTotal,
+    const DeepCollectionEquality().hash(_variations),
   ]);
 
   /// Create a copy of StudioPiece
@@ -12379,6 +12911,14 @@ abstract class _StudioPiece implements StudioPiece {
     final UseLane? useLane,
     @JsonKey(name: 'waiting_for', unknownEnumValue: WaitingFor.unknown)
     final WaitingFor? waitingFor,
+    @JsonKey(name: 'ad_decision') final AdDecisionInfo? adDecision,
+    @JsonKey(name: 'paid_result') final PaidResult? paidResult,
+    @JsonKey(unknownEnumValue: PieceOrigin.unknown) final PieceOrigin? origin,
+    @JsonKey(name: 'parent_piece') final String? parentPiece,
+    final String? reference,
+    @JsonKey(name: 'why_it_won') final String? whyItWon,
+    final String? angle,
+    final String? hook,
     @JsonKey(unknownEnumValue: ProdRoute.unknown) final ProdRoute? route,
     final String? lane,
     final String? batch,
@@ -12406,6 +12946,7 @@ abstract class _StudioPiece implements StudioPiece {
     @JsonKey(name: 'next_moves') required final List<Move> nextMoves,
     required final List<HistoryItem> history,
     @JsonKey(name: 'history_total') required final int historyTotal,
+    @JsonKey(includeIfNull: false) final List<VariationBrief>? variations,
   }) = _$StudioPieceImpl;
 
   factory _StudioPiece.fromJson(Map<String, dynamic> json) =
@@ -12501,6 +13042,43 @@ abstract class _StudioPiece implements StudioPiece {
   @override
   @JsonKey(name: 'waiting_for', unknownEnumValue: WaitingFor.unknown)
   WaitingFor? get waitingFor;
+
+  /// additive 1.15: Ali's call on the creative; null while none
+  @override
+  @JsonKey(name: 'ad_decision')
+  AdDecisionInfo? get adDecision;
+
+  /// additive 1.15: null = never ran. Present on pieces.get, pieces.library, pieces.paid_view, review.queue, review.item, inbox.to_approve; left out elsewhere
+  @override
+  @JsonKey(name: 'paid_result')
+  PaidResult? get paidResult;
+
+  /// additive 1.15: how the piece began (always sent; an older piece is new)
+  @override
+  @JsonKey(unknownEnumValue: PieceOrigin.unknown)
+  PieceOrigin? get origin;
+
+  /// additive 1.15: the piece a variation was made from
+  @override
+  @JsonKey(name: 'parent_piece')
+  String? get parentPiece;
+
+  /// additive 1.15: the reference a remake was made from
+  @override
+  String? get reference;
+
+  /// additive 1.15: why the competitor original worked (remakes)
+  @override
+  @JsonKey(name: 'why_it_won')
+  String? get whyItWon;
+
+  /// additive 1.15: optional label (the ad-creative hook angles)
+  @override
+  String? get angle;
+
+  /// additive 1.15: optional label (one of the 12 hook types)
+  @override
+  String? get hook;
   @override
   @JsonKey(unknownEnumValue: ProdRoute.unknown)
   ProdRoute? get route;
@@ -12574,6 +13152,11 @@ abstract class _StudioPiece implements StudioPiece {
   @override
   @JsonKey(name: 'history_total')
   int get historyTotal;
+
+  /// additive 1.15: the pieces made as variations of this one
+  @override
+  @JsonKey(includeIfNull: false)
+  List<VariationBrief>? get variations;
 
   /// Create a copy of StudioPiece
   /// with the given fields replaced by the non-null parameter values.
@@ -54118,6 +54701,10 @@ mixin _$LibraryCounts {
   @JsonKey(name: 'not_used')
   int get notUsed => throw _privateConstructorUsedError;
 
+  /// additive 1.15
+  @JsonKey(includeIfNull: false)
+  int? get refused => throw _privateConstructorUsedError;
+
   /// Serializes this LibraryCounts to a JSON map.
   Map<String, dynamic> toJson() => throw _privateConstructorUsedError;
 
@@ -54143,6 +54730,7 @@ abstract class $LibraryCountsCopyWith<$Res> {
     @JsonKey(name: 'ran_before') int ranBefore,
     int ready,
     @JsonKey(name: 'not_used') int notUsed,
+    @JsonKey(includeIfNull: false) int? refused,
   });
 }
 
@@ -54168,6 +54756,7 @@ class _$LibraryCountsCopyWithImpl<$Res, $Val extends LibraryCounts>
     Object? ranBefore = null,
     Object? ready = null,
     Object? notUsed = null,
+    Object? refused = freezed,
   }) {
     return _then(
       _value.copyWith(
@@ -54199,6 +54788,10 @@ class _$LibraryCountsCopyWithImpl<$Res, $Val extends LibraryCounts>
                 ? _value.notUsed
                 : notUsed // ignore: cast_nullable_to_non_nullable
                       as int,
+            refused: freezed == refused
+                ? _value.refused
+                : refused // ignore: cast_nullable_to_non_nullable
+                      as int?,
           )
           as $Val,
     );
@@ -54222,6 +54815,7 @@ abstract class _$$LibraryCountsImplCopyWith<$Res>
     @JsonKey(name: 'ran_before') int ranBefore,
     int ready,
     @JsonKey(name: 'not_used') int notUsed,
+    @JsonKey(includeIfNull: false) int? refused,
   });
 }
 
@@ -54246,6 +54840,7 @@ class __$$LibraryCountsImplCopyWithImpl<$Res>
     Object? ranBefore = null,
     Object? ready = null,
     Object? notUsed = null,
+    Object? refused = freezed,
   }) {
     return _then(
       _$LibraryCountsImpl(
@@ -54277,6 +54872,10 @@ class __$$LibraryCountsImplCopyWithImpl<$Res>
             ? _value.notUsed
             : notUsed // ignore: cast_nullable_to_non_nullable
                   as int,
+        refused: freezed == refused
+            ? _value.refused
+            : refused // ignore: cast_nullable_to_non_nullable
+                  as int?,
       ),
     );
   }
@@ -54294,6 +54893,7 @@ class _$LibraryCountsImpl implements _LibraryCounts {
     @JsonKey(name: 'ran_before') required this.ranBefore,
     required this.ready,
     @JsonKey(name: 'not_used') required this.notUsed,
+    @JsonKey(includeIfNull: false) this.refused,
   });
 
   factory _$LibraryCountsImpl.fromJson(Map<String, dynamic> json) =>
@@ -54317,9 +54917,14 @@ class _$LibraryCountsImpl implements _LibraryCounts {
   @JsonKey(name: 'not_used')
   final int notUsed;
 
+  /// additive 1.15
+  @override
+  @JsonKey(includeIfNull: false)
+  final int? refused;
+
   @override
   String toString() {
-    return 'LibraryCounts(all: $all, posted: $posted, scheduled: $scheduled, inAds: $inAds, ranBefore: $ranBefore, ready: $ready, notUsed: $notUsed)';
+    return 'LibraryCounts(all: $all, posted: $posted, scheduled: $scheduled, inAds: $inAds, ranBefore: $ranBefore, ready: $ready, notUsed: $notUsed, refused: $refused)';
   }
 
   @override
@@ -54335,7 +54940,8 @@ class _$LibraryCountsImpl implements _LibraryCounts {
             (identical(other.ranBefore, ranBefore) ||
                 other.ranBefore == ranBefore) &&
             (identical(other.ready, ready) || other.ready == ready) &&
-            (identical(other.notUsed, notUsed) || other.notUsed == notUsed));
+            (identical(other.notUsed, notUsed) || other.notUsed == notUsed) &&
+            (identical(other.refused, refused) || other.refused == refused));
   }
 
   @JsonKey(includeFromJson: false, includeToJson: false)
@@ -54349,6 +54955,7 @@ class _$LibraryCountsImpl implements _LibraryCounts {
     ranBefore,
     ready,
     notUsed,
+    refused,
   );
 
   /// Create a copy of LibraryCounts
@@ -54374,6 +54981,7 @@ abstract class _LibraryCounts implements LibraryCounts {
     @JsonKey(name: 'ran_before') required final int ranBefore,
     required final int ready,
     @JsonKey(name: 'not_used') required final int notUsed,
+    @JsonKey(includeIfNull: false) final int? refused,
   }) = _$LibraryCountsImpl;
 
   factory _LibraryCounts.fromJson(Map<String, dynamic> json) =
@@ -54396,6 +55004,11 @@ abstract class _LibraryCounts implements LibraryCounts {
   @override
   @JsonKey(name: 'not_used')
   int get notUsed;
+
+  /// additive 1.15
+  @override
+  @JsonKey(includeIfNull: false)
+  int? get refused;
 
   /// Create a copy of LibraryCounts
   /// with the given fields replaced by the non-null parameter values.
@@ -54432,6 +55045,10 @@ mixin _$UsageFlags {
   @JsonKey(name: 'not_used')
   bool get notUsed => throw _privateConstructorUsedError;
 
+  /// additive 1.15: Ali refused the creative for ads (the Library chip "Refused for ads")
+  @JsonKey(includeIfNull: false)
+  bool? get refused => throw _privateConstructorUsedError;
+
   /// Serializes this UsageFlags to a JSON map.
   Map<String, dynamic> toJson() => throw _privateConstructorUsedError;
 
@@ -54456,6 +55073,7 @@ abstract class $UsageFlagsCopyWith<$Res> {
     @JsonKey(name: 'ran_before') bool ranBefore,
     bool ready,
     @JsonKey(name: 'not_used') bool notUsed,
+    @JsonKey(includeIfNull: false) bool? refused,
   });
 }
 
@@ -54480,6 +55098,7 @@ class _$UsageFlagsCopyWithImpl<$Res, $Val extends UsageFlags>
     Object? ranBefore = null,
     Object? ready = null,
     Object? notUsed = null,
+    Object? refused = freezed,
   }) {
     return _then(
       _value.copyWith(
@@ -54507,6 +55126,10 @@ class _$UsageFlagsCopyWithImpl<$Res, $Val extends UsageFlags>
                 ? _value.notUsed
                 : notUsed // ignore: cast_nullable_to_non_nullable
                       as bool,
+            refused: freezed == refused
+                ? _value.refused
+                : refused // ignore: cast_nullable_to_non_nullable
+                      as bool?,
           )
           as $Val,
     );
@@ -54529,6 +55152,7 @@ abstract class _$$UsageFlagsImplCopyWith<$Res>
     @JsonKey(name: 'ran_before') bool ranBefore,
     bool ready,
     @JsonKey(name: 'not_used') bool notUsed,
+    @JsonKey(includeIfNull: false) bool? refused,
   });
 }
 
@@ -54552,6 +55176,7 @@ class __$$UsageFlagsImplCopyWithImpl<$Res>
     Object? ranBefore = null,
     Object? ready = null,
     Object? notUsed = null,
+    Object? refused = freezed,
   }) {
     return _then(
       _$UsageFlagsImpl(
@@ -54579,6 +55204,10 @@ class __$$UsageFlagsImplCopyWithImpl<$Res>
             ? _value.notUsed
             : notUsed // ignore: cast_nullable_to_non_nullable
                   as bool,
+        refused: freezed == refused
+            ? _value.refused
+            : refused // ignore: cast_nullable_to_non_nullable
+                  as bool?,
       ),
     );
   }
@@ -54595,6 +55224,7 @@ class _$UsageFlagsImpl implements _UsageFlags {
     @JsonKey(name: 'ran_before') required this.ranBefore,
     required this.ready,
     @JsonKey(name: 'not_used') required this.notUsed,
+    @JsonKey(includeIfNull: false) this.refused,
   });
 
   factory _$UsageFlagsImpl.fromJson(Map<String, dynamic> json) =>
@@ -54627,9 +55257,14 @@ class _$UsageFlagsImpl implements _UsageFlags {
   @JsonKey(name: 'not_used')
   final bool notUsed;
 
+  /// additive 1.15: Ali refused the creative for ads (the Library chip "Refused for ads")
+  @override
+  @JsonKey(includeIfNull: false)
+  final bool? refused;
+
   @override
   String toString() {
-    return 'UsageFlags(posted: $posted, scheduled: $scheduled, inAds: $inAds, ranBefore: $ranBefore, ready: $ready, notUsed: $notUsed)';
+    return 'UsageFlags(posted: $posted, scheduled: $scheduled, inAds: $inAds, ranBefore: $ranBefore, ready: $ready, notUsed: $notUsed, refused: $refused)';
   }
 
   @override
@@ -54644,7 +55279,8 @@ class _$UsageFlagsImpl implements _UsageFlags {
             (identical(other.ranBefore, ranBefore) ||
                 other.ranBefore == ranBefore) &&
             (identical(other.ready, ready) || other.ready == ready) &&
-            (identical(other.notUsed, notUsed) || other.notUsed == notUsed));
+            (identical(other.notUsed, notUsed) || other.notUsed == notUsed) &&
+            (identical(other.refused, refused) || other.refused == refused));
   }
 
   @JsonKey(includeFromJson: false, includeToJson: false)
@@ -54657,6 +55293,7 @@ class _$UsageFlagsImpl implements _UsageFlags {
     ranBefore,
     ready,
     notUsed,
+    refused,
   );
 
   /// Create a copy of UsageFlags
@@ -54681,6 +55318,7 @@ abstract class _UsageFlags implements UsageFlags {
     @JsonKey(name: 'ran_before') required final bool ranBefore,
     required final bool ready,
     @JsonKey(name: 'not_used') required final bool notUsed,
+    @JsonKey(includeIfNull: false) final bool? refused,
   }) = _$UsageFlagsImpl;
 
   factory _UsageFlags.fromJson(Map<String, dynamic> json) =
@@ -54712,6 +55350,11 @@ abstract class _UsageFlags implements UsageFlags {
   @override
   @JsonKey(name: 'not_used')
   bool get notUsed;
+
+  /// additive 1.15: Ali refused the creative for ads (the Library chip "Refused for ads")
+  @override
+  @JsonKey(includeIfNull: false)
+  bool? get refused;
 
   /// Create a copy of UsageFlags
   /// with the given fields replaced by the non-null parameter values.
@@ -57228,6 +57871,1977 @@ abstract class _RateDeferred implements RateDeferred {
   @override
   @JsonKey(includeFromJson: false, includeToJson: false)
   _$$RateDeferredImplCopyWith<_$RateDeferredImpl> get copyWith =>
+      throw _privateConstructorUsedError;
+}
+
+AdDecisionInfo _$AdDecisionInfoFromJson(Map<String, dynamic> json) {
+  return _AdDecisionInfo.fromJson(json);
+}
+
+/// @nodoc
+mixin _$AdDecisionInfo {
+  @JsonKey(unknownEnumValue: AdDecision.unknown)
+  AdDecision get decision => throw _privateConstructorUsedError;
+
+  /// required for refused and edit_asked; optional for taken
+  String? get reason => throw _privateConstructorUsedError;
+  PersonRef? get by => throw _privateConstructorUsedError;
+  String? get at => throw _privateConstructorUsedError;
+
+  /// Serializes this AdDecisionInfo to a JSON map.
+  Map<String, dynamic> toJson() => throw _privateConstructorUsedError;
+
+  /// Create a copy of AdDecisionInfo
+  /// with the given fields replaced by the non-null parameter values.
+  @JsonKey(includeFromJson: false, includeToJson: false)
+  $AdDecisionInfoCopyWith<AdDecisionInfo> get copyWith =>
+      throw _privateConstructorUsedError;
+}
+
+/// @nodoc
+abstract class $AdDecisionInfoCopyWith<$Res> {
+  factory $AdDecisionInfoCopyWith(
+    AdDecisionInfo value,
+    $Res Function(AdDecisionInfo) then,
+  ) = _$AdDecisionInfoCopyWithImpl<$Res, AdDecisionInfo>;
+  @useResult
+  $Res call({
+    @JsonKey(unknownEnumValue: AdDecision.unknown) AdDecision decision,
+    String? reason,
+    PersonRef? by,
+    String? at,
+  });
+
+  $PersonRefCopyWith<$Res>? get by;
+}
+
+/// @nodoc
+class _$AdDecisionInfoCopyWithImpl<$Res, $Val extends AdDecisionInfo>
+    implements $AdDecisionInfoCopyWith<$Res> {
+  _$AdDecisionInfoCopyWithImpl(this._value, this._then);
+
+  // ignore: unused_field
+  final $Val _value;
+  // ignore: unused_field
+  final $Res Function($Val) _then;
+
+  /// Create a copy of AdDecisionInfo
+  /// with the given fields replaced by the non-null parameter values.
+  @pragma('vm:prefer-inline')
+  @override
+  $Res call({
+    Object? decision = null,
+    Object? reason = freezed,
+    Object? by = freezed,
+    Object? at = freezed,
+  }) {
+    return _then(
+      _value.copyWith(
+            decision: null == decision
+                ? _value.decision
+                : decision // ignore: cast_nullable_to_non_nullable
+                      as AdDecision,
+            reason: freezed == reason
+                ? _value.reason
+                : reason // ignore: cast_nullable_to_non_nullable
+                      as String?,
+            by: freezed == by
+                ? _value.by
+                : by // ignore: cast_nullable_to_non_nullable
+                      as PersonRef?,
+            at: freezed == at
+                ? _value.at
+                : at // ignore: cast_nullable_to_non_nullable
+                      as String?,
+          )
+          as $Val,
+    );
+  }
+
+  /// Create a copy of AdDecisionInfo
+  /// with the given fields replaced by the non-null parameter values.
+  @override
+  @pragma('vm:prefer-inline')
+  $PersonRefCopyWith<$Res>? get by {
+    if (_value.by == null) {
+      return null;
+    }
+
+    return $PersonRefCopyWith<$Res>(_value.by!, (value) {
+      return _then(_value.copyWith(by: value) as $Val);
+    });
+  }
+}
+
+/// @nodoc
+abstract class _$$AdDecisionInfoImplCopyWith<$Res>
+    implements $AdDecisionInfoCopyWith<$Res> {
+  factory _$$AdDecisionInfoImplCopyWith(
+    _$AdDecisionInfoImpl value,
+    $Res Function(_$AdDecisionInfoImpl) then,
+  ) = __$$AdDecisionInfoImplCopyWithImpl<$Res>;
+  @override
+  @useResult
+  $Res call({
+    @JsonKey(unknownEnumValue: AdDecision.unknown) AdDecision decision,
+    String? reason,
+    PersonRef? by,
+    String? at,
+  });
+
+  @override
+  $PersonRefCopyWith<$Res>? get by;
+}
+
+/// @nodoc
+class __$$AdDecisionInfoImplCopyWithImpl<$Res>
+    extends _$AdDecisionInfoCopyWithImpl<$Res, _$AdDecisionInfoImpl>
+    implements _$$AdDecisionInfoImplCopyWith<$Res> {
+  __$$AdDecisionInfoImplCopyWithImpl(
+    _$AdDecisionInfoImpl _value,
+    $Res Function(_$AdDecisionInfoImpl) _then,
+  ) : super(_value, _then);
+
+  /// Create a copy of AdDecisionInfo
+  /// with the given fields replaced by the non-null parameter values.
+  @pragma('vm:prefer-inline')
+  @override
+  $Res call({
+    Object? decision = null,
+    Object? reason = freezed,
+    Object? by = freezed,
+    Object? at = freezed,
+  }) {
+    return _then(
+      _$AdDecisionInfoImpl(
+        decision: null == decision
+            ? _value.decision
+            : decision // ignore: cast_nullable_to_non_nullable
+                  as AdDecision,
+        reason: freezed == reason
+            ? _value.reason
+            : reason // ignore: cast_nullable_to_non_nullable
+                  as String?,
+        by: freezed == by
+            ? _value.by
+            : by // ignore: cast_nullable_to_non_nullable
+                  as PersonRef?,
+        at: freezed == at
+            ? _value.at
+            : at // ignore: cast_nullable_to_non_nullable
+                  as String?,
+      ),
+    );
+  }
+}
+
+/// @nodoc
+
+@JsonSerializable(explicitToJson: true)
+class _$AdDecisionInfoImpl implements _AdDecisionInfo {
+  const _$AdDecisionInfoImpl({
+    @JsonKey(unknownEnumValue: AdDecision.unknown) required this.decision,
+    this.reason,
+    this.by,
+    this.at,
+  });
+
+  factory _$AdDecisionInfoImpl.fromJson(Map<String, dynamic> json) =>
+      _$$AdDecisionInfoImplFromJson(json);
+
+  @override
+  @JsonKey(unknownEnumValue: AdDecision.unknown)
+  final AdDecision decision;
+
+  /// required for refused and edit_asked; optional for taken
+  @override
+  final String? reason;
+  @override
+  final PersonRef? by;
+  @override
+  final String? at;
+
+  @override
+  String toString() {
+    return 'AdDecisionInfo(decision: $decision, reason: $reason, by: $by, at: $at)';
+  }
+
+  @override
+  bool operator ==(Object other) {
+    return identical(this, other) ||
+        (other.runtimeType == runtimeType &&
+            other is _$AdDecisionInfoImpl &&
+            (identical(other.decision, decision) ||
+                other.decision == decision) &&
+            (identical(other.reason, reason) || other.reason == reason) &&
+            (identical(other.by, by) || other.by == by) &&
+            (identical(other.at, at) || other.at == at));
+  }
+
+  @JsonKey(includeFromJson: false, includeToJson: false)
+  @override
+  int get hashCode => Object.hash(runtimeType, decision, reason, by, at);
+
+  /// Create a copy of AdDecisionInfo
+  /// with the given fields replaced by the non-null parameter values.
+  @JsonKey(includeFromJson: false, includeToJson: false)
+  @override
+  @pragma('vm:prefer-inline')
+  _$$AdDecisionInfoImplCopyWith<_$AdDecisionInfoImpl> get copyWith =>
+      __$$AdDecisionInfoImplCopyWithImpl<_$AdDecisionInfoImpl>(
+        this,
+        _$identity,
+      );
+
+  @override
+  Map<String, dynamic> toJson() {
+    return _$$AdDecisionInfoImplToJson(this);
+  }
+}
+
+abstract class _AdDecisionInfo implements AdDecisionInfo {
+  const factory _AdDecisionInfo({
+    @JsonKey(unknownEnumValue: AdDecision.unknown)
+    required final AdDecision decision,
+    final String? reason,
+    final PersonRef? by,
+    final String? at,
+  }) = _$AdDecisionInfoImpl;
+
+  factory _AdDecisionInfo.fromJson(Map<String, dynamic> json) =
+      _$AdDecisionInfoImpl.fromJson;
+
+  @override
+  @JsonKey(unknownEnumValue: AdDecision.unknown)
+  AdDecision get decision;
+
+  /// required for refused and edit_asked; optional for taken
+  @override
+  String? get reason;
+  @override
+  PersonRef? get by;
+  @override
+  String? get at;
+
+  /// Create a copy of AdDecisionInfo
+  /// with the given fields replaced by the non-null parameter values.
+  @override
+  @JsonKey(includeFromJson: false, includeToJson: false)
+  _$$AdDecisionInfoImplCopyWith<_$AdDecisionInfoImpl> get copyWith =>
+      throw _privateConstructorUsedError;
+}
+
+PaidResult _$PaidResultFromJson(Map<String, dynamic> json) {
+  return _PaidResult.fromJson(json);
+}
+
+/// @nodoc
+mixin _$PaidResult {
+  /// linked Meta ads that spent
+  @JsonKey(name: 'ads_count')
+  int get adsCount => throw _privateConstructorUsedError;
+
+  /// EGP
+  int get spend => throw _privateConstructorUsedError;
+  int get purchases => throw _privateConstructorUsedError;
+
+  /// null with no purchase
+  @JsonKey(name: 'cost_per_purchase')
+  int? get costPerPurchase => throw _privateConstructorUsedError;
+  @JsonKey(name: 'first_ran')
+  String? get firstRan => throw _privateConstructorUsedError;
+  @JsonKey(name: 'last_ran')
+  String? get lastRan => throw _privateConstructorUsedError;
+
+  /// a linked ad spent in the last 7 days
+  @JsonKey(name: 'in_ads_now')
+  bool get inAdsNow => throw _privateConstructorUsedError;
+
+  /// read from the live rule table (winner line, one-more-round line, off line, minimum spend)
+  @JsonKey(unknownEnumValue: PaidVerdict.unknown)
+  PaidVerdict get verdict => throw _privateConstructorUsedError;
+
+  /// the rule in words, e.g. 7+ purchases at 150 EGP or less
+  @JsonKey(name: 'verdict_line')
+  String get verdictLine => throw _privateConstructorUsedError;
+
+  /// Serializes this PaidResult to a JSON map.
+  Map<String, dynamic> toJson() => throw _privateConstructorUsedError;
+
+  /// Create a copy of PaidResult
+  /// with the given fields replaced by the non-null parameter values.
+  @JsonKey(includeFromJson: false, includeToJson: false)
+  $PaidResultCopyWith<PaidResult> get copyWith =>
+      throw _privateConstructorUsedError;
+}
+
+/// @nodoc
+abstract class $PaidResultCopyWith<$Res> {
+  factory $PaidResultCopyWith(
+    PaidResult value,
+    $Res Function(PaidResult) then,
+  ) = _$PaidResultCopyWithImpl<$Res, PaidResult>;
+  @useResult
+  $Res call({
+    @JsonKey(name: 'ads_count') int adsCount,
+    int spend,
+    int purchases,
+    @JsonKey(name: 'cost_per_purchase') int? costPerPurchase,
+    @JsonKey(name: 'first_ran') String? firstRan,
+    @JsonKey(name: 'last_ran') String? lastRan,
+    @JsonKey(name: 'in_ads_now') bool inAdsNow,
+    @JsonKey(unknownEnumValue: PaidVerdict.unknown) PaidVerdict verdict,
+    @JsonKey(name: 'verdict_line') String verdictLine,
+  });
+}
+
+/// @nodoc
+class _$PaidResultCopyWithImpl<$Res, $Val extends PaidResult>
+    implements $PaidResultCopyWith<$Res> {
+  _$PaidResultCopyWithImpl(this._value, this._then);
+
+  // ignore: unused_field
+  final $Val _value;
+  // ignore: unused_field
+  final $Res Function($Val) _then;
+
+  /// Create a copy of PaidResult
+  /// with the given fields replaced by the non-null parameter values.
+  @pragma('vm:prefer-inline')
+  @override
+  $Res call({
+    Object? adsCount = null,
+    Object? spend = null,
+    Object? purchases = null,
+    Object? costPerPurchase = freezed,
+    Object? firstRan = freezed,
+    Object? lastRan = freezed,
+    Object? inAdsNow = null,
+    Object? verdict = null,
+    Object? verdictLine = null,
+  }) {
+    return _then(
+      _value.copyWith(
+            adsCount: null == adsCount
+                ? _value.adsCount
+                : adsCount // ignore: cast_nullable_to_non_nullable
+                      as int,
+            spend: null == spend
+                ? _value.spend
+                : spend // ignore: cast_nullable_to_non_nullable
+                      as int,
+            purchases: null == purchases
+                ? _value.purchases
+                : purchases // ignore: cast_nullable_to_non_nullable
+                      as int,
+            costPerPurchase: freezed == costPerPurchase
+                ? _value.costPerPurchase
+                : costPerPurchase // ignore: cast_nullable_to_non_nullable
+                      as int?,
+            firstRan: freezed == firstRan
+                ? _value.firstRan
+                : firstRan // ignore: cast_nullable_to_non_nullable
+                      as String?,
+            lastRan: freezed == lastRan
+                ? _value.lastRan
+                : lastRan // ignore: cast_nullable_to_non_nullable
+                      as String?,
+            inAdsNow: null == inAdsNow
+                ? _value.inAdsNow
+                : inAdsNow // ignore: cast_nullable_to_non_nullable
+                      as bool,
+            verdict: null == verdict
+                ? _value.verdict
+                : verdict // ignore: cast_nullable_to_non_nullable
+                      as PaidVerdict,
+            verdictLine: null == verdictLine
+                ? _value.verdictLine
+                : verdictLine // ignore: cast_nullable_to_non_nullable
+                      as String,
+          )
+          as $Val,
+    );
+  }
+}
+
+/// @nodoc
+abstract class _$$PaidResultImplCopyWith<$Res>
+    implements $PaidResultCopyWith<$Res> {
+  factory _$$PaidResultImplCopyWith(
+    _$PaidResultImpl value,
+    $Res Function(_$PaidResultImpl) then,
+  ) = __$$PaidResultImplCopyWithImpl<$Res>;
+  @override
+  @useResult
+  $Res call({
+    @JsonKey(name: 'ads_count') int adsCount,
+    int spend,
+    int purchases,
+    @JsonKey(name: 'cost_per_purchase') int? costPerPurchase,
+    @JsonKey(name: 'first_ran') String? firstRan,
+    @JsonKey(name: 'last_ran') String? lastRan,
+    @JsonKey(name: 'in_ads_now') bool inAdsNow,
+    @JsonKey(unknownEnumValue: PaidVerdict.unknown) PaidVerdict verdict,
+    @JsonKey(name: 'verdict_line') String verdictLine,
+  });
+}
+
+/// @nodoc
+class __$$PaidResultImplCopyWithImpl<$Res>
+    extends _$PaidResultCopyWithImpl<$Res, _$PaidResultImpl>
+    implements _$$PaidResultImplCopyWith<$Res> {
+  __$$PaidResultImplCopyWithImpl(
+    _$PaidResultImpl _value,
+    $Res Function(_$PaidResultImpl) _then,
+  ) : super(_value, _then);
+
+  /// Create a copy of PaidResult
+  /// with the given fields replaced by the non-null parameter values.
+  @pragma('vm:prefer-inline')
+  @override
+  $Res call({
+    Object? adsCount = null,
+    Object? spend = null,
+    Object? purchases = null,
+    Object? costPerPurchase = freezed,
+    Object? firstRan = freezed,
+    Object? lastRan = freezed,
+    Object? inAdsNow = null,
+    Object? verdict = null,
+    Object? verdictLine = null,
+  }) {
+    return _then(
+      _$PaidResultImpl(
+        adsCount: null == adsCount
+            ? _value.adsCount
+            : adsCount // ignore: cast_nullable_to_non_nullable
+                  as int,
+        spend: null == spend
+            ? _value.spend
+            : spend // ignore: cast_nullable_to_non_nullable
+                  as int,
+        purchases: null == purchases
+            ? _value.purchases
+            : purchases // ignore: cast_nullable_to_non_nullable
+                  as int,
+        costPerPurchase: freezed == costPerPurchase
+            ? _value.costPerPurchase
+            : costPerPurchase // ignore: cast_nullable_to_non_nullable
+                  as int?,
+        firstRan: freezed == firstRan
+            ? _value.firstRan
+            : firstRan // ignore: cast_nullable_to_non_nullable
+                  as String?,
+        lastRan: freezed == lastRan
+            ? _value.lastRan
+            : lastRan // ignore: cast_nullable_to_non_nullable
+                  as String?,
+        inAdsNow: null == inAdsNow
+            ? _value.inAdsNow
+            : inAdsNow // ignore: cast_nullable_to_non_nullable
+                  as bool,
+        verdict: null == verdict
+            ? _value.verdict
+            : verdict // ignore: cast_nullable_to_non_nullable
+                  as PaidVerdict,
+        verdictLine: null == verdictLine
+            ? _value.verdictLine
+            : verdictLine // ignore: cast_nullable_to_non_nullable
+                  as String,
+      ),
+    );
+  }
+}
+
+/// @nodoc
+
+@JsonSerializable(explicitToJson: true)
+class _$PaidResultImpl implements _PaidResult {
+  const _$PaidResultImpl({
+    @JsonKey(name: 'ads_count') required this.adsCount,
+    required this.spend,
+    required this.purchases,
+    @JsonKey(name: 'cost_per_purchase') this.costPerPurchase,
+    @JsonKey(name: 'first_ran') this.firstRan,
+    @JsonKey(name: 'last_ran') this.lastRan,
+    @JsonKey(name: 'in_ads_now') required this.inAdsNow,
+    @JsonKey(unknownEnumValue: PaidVerdict.unknown) required this.verdict,
+    @JsonKey(name: 'verdict_line') required this.verdictLine,
+  });
+
+  factory _$PaidResultImpl.fromJson(Map<String, dynamic> json) =>
+      _$$PaidResultImplFromJson(json);
+
+  /// linked Meta ads that spent
+  @override
+  @JsonKey(name: 'ads_count')
+  final int adsCount;
+
+  /// EGP
+  @override
+  final int spend;
+  @override
+  final int purchases;
+
+  /// null with no purchase
+  @override
+  @JsonKey(name: 'cost_per_purchase')
+  final int? costPerPurchase;
+  @override
+  @JsonKey(name: 'first_ran')
+  final String? firstRan;
+  @override
+  @JsonKey(name: 'last_ran')
+  final String? lastRan;
+
+  /// a linked ad spent in the last 7 days
+  @override
+  @JsonKey(name: 'in_ads_now')
+  final bool inAdsNow;
+
+  /// read from the live rule table (winner line, one-more-round line, off line, minimum spend)
+  @override
+  @JsonKey(unknownEnumValue: PaidVerdict.unknown)
+  final PaidVerdict verdict;
+
+  /// the rule in words, e.g. 7+ purchases at 150 EGP or less
+  @override
+  @JsonKey(name: 'verdict_line')
+  final String verdictLine;
+
+  @override
+  String toString() {
+    return 'PaidResult(adsCount: $adsCount, spend: $spend, purchases: $purchases, costPerPurchase: $costPerPurchase, firstRan: $firstRan, lastRan: $lastRan, inAdsNow: $inAdsNow, verdict: $verdict, verdictLine: $verdictLine)';
+  }
+
+  @override
+  bool operator ==(Object other) {
+    return identical(this, other) ||
+        (other.runtimeType == runtimeType &&
+            other is _$PaidResultImpl &&
+            (identical(other.adsCount, adsCount) ||
+                other.adsCount == adsCount) &&
+            (identical(other.spend, spend) || other.spend == spend) &&
+            (identical(other.purchases, purchases) ||
+                other.purchases == purchases) &&
+            (identical(other.costPerPurchase, costPerPurchase) ||
+                other.costPerPurchase == costPerPurchase) &&
+            (identical(other.firstRan, firstRan) ||
+                other.firstRan == firstRan) &&
+            (identical(other.lastRan, lastRan) || other.lastRan == lastRan) &&
+            (identical(other.inAdsNow, inAdsNow) ||
+                other.inAdsNow == inAdsNow) &&
+            (identical(other.verdict, verdict) || other.verdict == verdict) &&
+            (identical(other.verdictLine, verdictLine) ||
+                other.verdictLine == verdictLine));
+  }
+
+  @JsonKey(includeFromJson: false, includeToJson: false)
+  @override
+  int get hashCode => Object.hash(
+    runtimeType,
+    adsCount,
+    spend,
+    purchases,
+    costPerPurchase,
+    firstRan,
+    lastRan,
+    inAdsNow,
+    verdict,
+    verdictLine,
+  );
+
+  /// Create a copy of PaidResult
+  /// with the given fields replaced by the non-null parameter values.
+  @JsonKey(includeFromJson: false, includeToJson: false)
+  @override
+  @pragma('vm:prefer-inline')
+  _$$PaidResultImplCopyWith<_$PaidResultImpl> get copyWith =>
+      __$$PaidResultImplCopyWithImpl<_$PaidResultImpl>(this, _$identity);
+
+  @override
+  Map<String, dynamic> toJson() {
+    return _$$PaidResultImplToJson(this);
+  }
+}
+
+abstract class _PaidResult implements PaidResult {
+  const factory _PaidResult({
+    @JsonKey(name: 'ads_count') required final int adsCount,
+    required final int spend,
+    required final int purchases,
+    @JsonKey(name: 'cost_per_purchase') final int? costPerPurchase,
+    @JsonKey(name: 'first_ran') final String? firstRan,
+    @JsonKey(name: 'last_ran') final String? lastRan,
+    @JsonKey(name: 'in_ads_now') required final bool inAdsNow,
+    @JsonKey(unknownEnumValue: PaidVerdict.unknown)
+    required final PaidVerdict verdict,
+    @JsonKey(name: 'verdict_line') required final String verdictLine,
+  }) = _$PaidResultImpl;
+
+  factory _PaidResult.fromJson(Map<String, dynamic> json) =
+      _$PaidResultImpl.fromJson;
+
+  /// linked Meta ads that spent
+  @override
+  @JsonKey(name: 'ads_count')
+  int get adsCount;
+
+  /// EGP
+  @override
+  int get spend;
+  @override
+  int get purchases;
+
+  /// null with no purchase
+  @override
+  @JsonKey(name: 'cost_per_purchase')
+  int? get costPerPurchase;
+  @override
+  @JsonKey(name: 'first_ran')
+  String? get firstRan;
+  @override
+  @JsonKey(name: 'last_ran')
+  String? get lastRan;
+
+  /// a linked ad spent in the last 7 days
+  @override
+  @JsonKey(name: 'in_ads_now')
+  bool get inAdsNow;
+
+  /// read from the live rule table (winner line, one-more-round line, off line, minimum spend)
+  @override
+  @JsonKey(unknownEnumValue: PaidVerdict.unknown)
+  PaidVerdict get verdict;
+
+  /// the rule in words, e.g. 7+ purchases at 150 EGP or less
+  @override
+  @JsonKey(name: 'verdict_line')
+  String get verdictLine;
+
+  /// Create a copy of PaidResult
+  /// with the given fields replaced by the non-null parameter values.
+  @override
+  @JsonKey(includeFromJson: false, includeToJson: false)
+  _$$PaidResultImplCopyWith<_$PaidResultImpl> get copyWith =>
+      throw _privateConstructorUsedError;
+}
+
+VariationBrief _$VariationBriefFromJson(Map<String, dynamic> json) {
+  return _VariationBrief.fromJson(json);
+}
+
+/// @nodoc
+mixin _$VariationBrief {
+  String get id => throw _privateConstructorUsedError;
+  String get title => throw _privateConstructorUsedError;
+  @JsonKey(unknownEnumValue: PieceStage.unknown)
+  PieceStage get stage => throw _privateConstructorUsedError;
+  @JsonKey(unknownEnumValue: PieceFormat.unknown)
+  PieceFormat get format => throw _privateConstructorUsedError;
+
+  /// Serializes this VariationBrief to a JSON map.
+  Map<String, dynamic> toJson() => throw _privateConstructorUsedError;
+
+  /// Create a copy of VariationBrief
+  /// with the given fields replaced by the non-null parameter values.
+  @JsonKey(includeFromJson: false, includeToJson: false)
+  $VariationBriefCopyWith<VariationBrief> get copyWith =>
+      throw _privateConstructorUsedError;
+}
+
+/// @nodoc
+abstract class $VariationBriefCopyWith<$Res> {
+  factory $VariationBriefCopyWith(
+    VariationBrief value,
+    $Res Function(VariationBrief) then,
+  ) = _$VariationBriefCopyWithImpl<$Res, VariationBrief>;
+  @useResult
+  $Res call({
+    String id,
+    String title,
+    @JsonKey(unknownEnumValue: PieceStage.unknown) PieceStage stage,
+    @JsonKey(unknownEnumValue: PieceFormat.unknown) PieceFormat format,
+  });
+}
+
+/// @nodoc
+class _$VariationBriefCopyWithImpl<$Res, $Val extends VariationBrief>
+    implements $VariationBriefCopyWith<$Res> {
+  _$VariationBriefCopyWithImpl(this._value, this._then);
+
+  // ignore: unused_field
+  final $Val _value;
+  // ignore: unused_field
+  final $Res Function($Val) _then;
+
+  /// Create a copy of VariationBrief
+  /// with the given fields replaced by the non-null parameter values.
+  @pragma('vm:prefer-inline')
+  @override
+  $Res call({
+    Object? id = null,
+    Object? title = null,
+    Object? stage = null,
+    Object? format = null,
+  }) {
+    return _then(
+      _value.copyWith(
+            id: null == id
+                ? _value.id
+                : id // ignore: cast_nullable_to_non_nullable
+                      as String,
+            title: null == title
+                ? _value.title
+                : title // ignore: cast_nullable_to_non_nullable
+                      as String,
+            stage: null == stage
+                ? _value.stage
+                : stage // ignore: cast_nullable_to_non_nullable
+                      as PieceStage,
+            format: null == format
+                ? _value.format
+                : format // ignore: cast_nullable_to_non_nullable
+                      as PieceFormat,
+          )
+          as $Val,
+    );
+  }
+}
+
+/// @nodoc
+abstract class _$$VariationBriefImplCopyWith<$Res>
+    implements $VariationBriefCopyWith<$Res> {
+  factory _$$VariationBriefImplCopyWith(
+    _$VariationBriefImpl value,
+    $Res Function(_$VariationBriefImpl) then,
+  ) = __$$VariationBriefImplCopyWithImpl<$Res>;
+  @override
+  @useResult
+  $Res call({
+    String id,
+    String title,
+    @JsonKey(unknownEnumValue: PieceStage.unknown) PieceStage stage,
+    @JsonKey(unknownEnumValue: PieceFormat.unknown) PieceFormat format,
+  });
+}
+
+/// @nodoc
+class __$$VariationBriefImplCopyWithImpl<$Res>
+    extends _$VariationBriefCopyWithImpl<$Res, _$VariationBriefImpl>
+    implements _$$VariationBriefImplCopyWith<$Res> {
+  __$$VariationBriefImplCopyWithImpl(
+    _$VariationBriefImpl _value,
+    $Res Function(_$VariationBriefImpl) _then,
+  ) : super(_value, _then);
+
+  /// Create a copy of VariationBrief
+  /// with the given fields replaced by the non-null parameter values.
+  @pragma('vm:prefer-inline')
+  @override
+  $Res call({
+    Object? id = null,
+    Object? title = null,
+    Object? stage = null,
+    Object? format = null,
+  }) {
+    return _then(
+      _$VariationBriefImpl(
+        id: null == id
+            ? _value.id
+            : id // ignore: cast_nullable_to_non_nullable
+                  as String,
+        title: null == title
+            ? _value.title
+            : title // ignore: cast_nullable_to_non_nullable
+                  as String,
+        stage: null == stage
+            ? _value.stage
+            : stage // ignore: cast_nullable_to_non_nullable
+                  as PieceStage,
+        format: null == format
+            ? _value.format
+            : format // ignore: cast_nullable_to_non_nullable
+                  as PieceFormat,
+      ),
+    );
+  }
+}
+
+/// @nodoc
+
+@JsonSerializable(explicitToJson: true)
+class _$VariationBriefImpl implements _VariationBrief {
+  const _$VariationBriefImpl({
+    required this.id,
+    required this.title,
+    @JsonKey(unknownEnumValue: PieceStage.unknown) required this.stage,
+    @JsonKey(unknownEnumValue: PieceFormat.unknown) required this.format,
+  });
+
+  factory _$VariationBriefImpl.fromJson(Map<String, dynamic> json) =>
+      _$$VariationBriefImplFromJson(json);
+
+  @override
+  final String id;
+  @override
+  final String title;
+  @override
+  @JsonKey(unknownEnumValue: PieceStage.unknown)
+  final PieceStage stage;
+  @override
+  @JsonKey(unknownEnumValue: PieceFormat.unknown)
+  final PieceFormat format;
+
+  @override
+  String toString() {
+    return 'VariationBrief(id: $id, title: $title, stage: $stage, format: $format)';
+  }
+
+  @override
+  bool operator ==(Object other) {
+    return identical(this, other) ||
+        (other.runtimeType == runtimeType &&
+            other is _$VariationBriefImpl &&
+            (identical(other.id, id) || other.id == id) &&
+            (identical(other.title, title) || other.title == title) &&
+            (identical(other.stage, stage) || other.stage == stage) &&
+            (identical(other.format, format) || other.format == format));
+  }
+
+  @JsonKey(includeFromJson: false, includeToJson: false)
+  @override
+  int get hashCode => Object.hash(runtimeType, id, title, stage, format);
+
+  /// Create a copy of VariationBrief
+  /// with the given fields replaced by the non-null parameter values.
+  @JsonKey(includeFromJson: false, includeToJson: false)
+  @override
+  @pragma('vm:prefer-inline')
+  _$$VariationBriefImplCopyWith<_$VariationBriefImpl> get copyWith =>
+      __$$VariationBriefImplCopyWithImpl<_$VariationBriefImpl>(
+        this,
+        _$identity,
+      );
+
+  @override
+  Map<String, dynamic> toJson() {
+    return _$$VariationBriefImplToJson(this);
+  }
+}
+
+abstract class _VariationBrief implements VariationBrief {
+  const factory _VariationBrief({
+    required final String id,
+    required final String title,
+    @JsonKey(unknownEnumValue: PieceStage.unknown)
+    required final PieceStage stage,
+    @JsonKey(unknownEnumValue: PieceFormat.unknown)
+    required final PieceFormat format,
+  }) = _$VariationBriefImpl;
+
+  factory _VariationBrief.fromJson(Map<String, dynamic> json) =
+      _$VariationBriefImpl.fromJson;
+
+  @override
+  String get id;
+  @override
+  String get title;
+  @override
+  @JsonKey(unknownEnumValue: PieceStage.unknown)
+  PieceStage get stage;
+  @override
+  @JsonKey(unknownEnumValue: PieceFormat.unknown)
+  PieceFormat get format;
+
+  /// Create a copy of VariationBrief
+  /// with the given fields replaced by the non-null parameter values.
+  @override
+  @JsonKey(includeFromJson: false, includeToJson: false)
+  _$$VariationBriefImplCopyWith<_$VariationBriefImpl> get copyWith =>
+      throw _privateConstructorUsedError;
+}
+
+LinkHealth _$LinkHealthFromJson(Map<String, dynamic> json) {
+  return _LinkHealth.fromJson(json);
+}
+
+/// @nodoc
+mixin _$LinkHealth {
+  /// Meta ads that spent in the last 60 days
+  @JsonKey(name: 'ads_total')
+  int get adsTotal => throw _privateConstructorUsedError;
+
+  /// of those, ads that carry a piece
+  @JsonKey(name: 'ads_linked')
+  int get adsLinked => throw _privateConstructorUsedError;
+
+  /// ad names with no piece id (biggest spend first, at most 200)
+  List<String> get unlinked => throw _privateConstructorUsedError;
+
+  /// Serializes this LinkHealth to a JSON map.
+  Map<String, dynamic> toJson() => throw _privateConstructorUsedError;
+
+  /// Create a copy of LinkHealth
+  /// with the given fields replaced by the non-null parameter values.
+  @JsonKey(includeFromJson: false, includeToJson: false)
+  $LinkHealthCopyWith<LinkHealth> get copyWith =>
+      throw _privateConstructorUsedError;
+}
+
+/// @nodoc
+abstract class $LinkHealthCopyWith<$Res> {
+  factory $LinkHealthCopyWith(
+    LinkHealth value,
+    $Res Function(LinkHealth) then,
+  ) = _$LinkHealthCopyWithImpl<$Res, LinkHealth>;
+  @useResult
+  $Res call({
+    @JsonKey(name: 'ads_total') int adsTotal,
+    @JsonKey(name: 'ads_linked') int adsLinked,
+    List<String> unlinked,
+  });
+}
+
+/// @nodoc
+class _$LinkHealthCopyWithImpl<$Res, $Val extends LinkHealth>
+    implements $LinkHealthCopyWith<$Res> {
+  _$LinkHealthCopyWithImpl(this._value, this._then);
+
+  // ignore: unused_field
+  final $Val _value;
+  // ignore: unused_field
+  final $Res Function($Val) _then;
+
+  /// Create a copy of LinkHealth
+  /// with the given fields replaced by the non-null parameter values.
+  @pragma('vm:prefer-inline')
+  @override
+  $Res call({
+    Object? adsTotal = null,
+    Object? adsLinked = null,
+    Object? unlinked = null,
+  }) {
+    return _then(
+      _value.copyWith(
+            adsTotal: null == adsTotal
+                ? _value.adsTotal
+                : adsTotal // ignore: cast_nullable_to_non_nullable
+                      as int,
+            adsLinked: null == adsLinked
+                ? _value.adsLinked
+                : adsLinked // ignore: cast_nullable_to_non_nullable
+                      as int,
+            unlinked: null == unlinked
+                ? _value.unlinked
+                : unlinked // ignore: cast_nullable_to_non_nullable
+                      as List<String>,
+          )
+          as $Val,
+    );
+  }
+}
+
+/// @nodoc
+abstract class _$$LinkHealthImplCopyWith<$Res>
+    implements $LinkHealthCopyWith<$Res> {
+  factory _$$LinkHealthImplCopyWith(
+    _$LinkHealthImpl value,
+    $Res Function(_$LinkHealthImpl) then,
+  ) = __$$LinkHealthImplCopyWithImpl<$Res>;
+  @override
+  @useResult
+  $Res call({
+    @JsonKey(name: 'ads_total') int adsTotal,
+    @JsonKey(name: 'ads_linked') int adsLinked,
+    List<String> unlinked,
+  });
+}
+
+/// @nodoc
+class __$$LinkHealthImplCopyWithImpl<$Res>
+    extends _$LinkHealthCopyWithImpl<$Res, _$LinkHealthImpl>
+    implements _$$LinkHealthImplCopyWith<$Res> {
+  __$$LinkHealthImplCopyWithImpl(
+    _$LinkHealthImpl _value,
+    $Res Function(_$LinkHealthImpl) _then,
+  ) : super(_value, _then);
+
+  /// Create a copy of LinkHealth
+  /// with the given fields replaced by the non-null parameter values.
+  @pragma('vm:prefer-inline')
+  @override
+  $Res call({
+    Object? adsTotal = null,
+    Object? adsLinked = null,
+    Object? unlinked = null,
+  }) {
+    return _then(
+      _$LinkHealthImpl(
+        adsTotal: null == adsTotal
+            ? _value.adsTotal
+            : adsTotal // ignore: cast_nullable_to_non_nullable
+                  as int,
+        adsLinked: null == adsLinked
+            ? _value.adsLinked
+            : adsLinked // ignore: cast_nullable_to_non_nullable
+                  as int,
+        unlinked: null == unlinked
+            ? _value._unlinked
+            : unlinked // ignore: cast_nullable_to_non_nullable
+                  as List<String>,
+      ),
+    );
+  }
+}
+
+/// @nodoc
+
+@JsonSerializable(explicitToJson: true)
+class _$LinkHealthImpl implements _LinkHealth {
+  const _$LinkHealthImpl({
+    @JsonKey(name: 'ads_total') required this.adsTotal,
+    @JsonKey(name: 'ads_linked') required this.adsLinked,
+    required final List<String> unlinked,
+  }) : _unlinked = unlinked;
+
+  factory _$LinkHealthImpl.fromJson(Map<String, dynamic> json) =>
+      _$$LinkHealthImplFromJson(json);
+
+  /// Meta ads that spent in the last 60 days
+  @override
+  @JsonKey(name: 'ads_total')
+  final int adsTotal;
+
+  /// of those, ads that carry a piece
+  @override
+  @JsonKey(name: 'ads_linked')
+  final int adsLinked;
+
+  /// ad names with no piece id (biggest spend first, at most 200)
+  final List<String> _unlinked;
+
+  /// ad names with no piece id (biggest spend first, at most 200)
+  @override
+  List<String> get unlinked {
+    if (_unlinked is EqualUnmodifiableListView) return _unlinked;
+    // ignore: implicit_dynamic_type
+    return EqualUnmodifiableListView(_unlinked);
+  }
+
+  @override
+  String toString() {
+    return 'LinkHealth(adsTotal: $adsTotal, adsLinked: $adsLinked, unlinked: $unlinked)';
+  }
+
+  @override
+  bool operator ==(Object other) {
+    return identical(this, other) ||
+        (other.runtimeType == runtimeType &&
+            other is _$LinkHealthImpl &&
+            (identical(other.adsTotal, adsTotal) ||
+                other.adsTotal == adsTotal) &&
+            (identical(other.adsLinked, adsLinked) ||
+                other.adsLinked == adsLinked) &&
+            const DeepCollectionEquality().equals(other._unlinked, _unlinked));
+  }
+
+  @JsonKey(includeFromJson: false, includeToJson: false)
+  @override
+  int get hashCode => Object.hash(
+    runtimeType,
+    adsTotal,
+    adsLinked,
+    const DeepCollectionEquality().hash(_unlinked),
+  );
+
+  /// Create a copy of LinkHealth
+  /// with the given fields replaced by the non-null parameter values.
+  @JsonKey(includeFromJson: false, includeToJson: false)
+  @override
+  @pragma('vm:prefer-inline')
+  _$$LinkHealthImplCopyWith<_$LinkHealthImpl> get copyWith =>
+      __$$LinkHealthImplCopyWithImpl<_$LinkHealthImpl>(this, _$identity);
+
+  @override
+  Map<String, dynamic> toJson() {
+    return _$$LinkHealthImplToJson(this);
+  }
+}
+
+abstract class _LinkHealth implements LinkHealth {
+  const factory _LinkHealth({
+    @JsonKey(name: 'ads_total') required final int adsTotal,
+    @JsonKey(name: 'ads_linked') required final int adsLinked,
+    required final List<String> unlinked,
+  }) = _$LinkHealthImpl;
+
+  factory _LinkHealth.fromJson(Map<String, dynamic> json) =
+      _$LinkHealthImpl.fromJson;
+
+  /// Meta ads that spent in the last 60 days
+  @override
+  @JsonKey(name: 'ads_total')
+  int get adsTotal;
+
+  /// of those, ads that carry a piece
+  @override
+  @JsonKey(name: 'ads_linked')
+  int get adsLinked;
+
+  /// ad names with no piece id (biggest spend first, at most 200)
+  @override
+  List<String> get unlinked;
+
+  /// Create a copy of LinkHealth
+  /// with the given fields replaced by the non-null parameter values.
+  @override
+  @JsonKey(includeFromJson: false, includeToJson: false)
+  _$$LinkHealthImplCopyWith<_$LinkHealthImpl> get copyWith =>
+      throw _privateConstructorUsedError;
+}
+
+WinningTop _$WinningTopFromJson(Map<String, dynamic> json) {
+  return _WinningTop.fromJson(json);
+}
+
+/// @nodoc
+mixin _$WinningTop {
+  @JsonKey(name: 'piece_id')
+  String get pieceId => throw _privateConstructorUsedError;
+  String get title => throw _privateConstructorUsedError;
+  String? get thumb => throw _privateConstructorUsedError;
+  @JsonKey(name: 'cost_per_purchase')
+  int get costPerPurchase => throw _privateConstructorUsedError;
+
+  /// Serializes this WinningTop to a JSON map.
+  Map<String, dynamic> toJson() => throw _privateConstructorUsedError;
+
+  /// Create a copy of WinningTop
+  /// with the given fields replaced by the non-null parameter values.
+  @JsonKey(includeFromJson: false, includeToJson: false)
+  $WinningTopCopyWith<WinningTop> get copyWith =>
+      throw _privateConstructorUsedError;
+}
+
+/// @nodoc
+abstract class $WinningTopCopyWith<$Res> {
+  factory $WinningTopCopyWith(
+    WinningTop value,
+    $Res Function(WinningTop) then,
+  ) = _$WinningTopCopyWithImpl<$Res, WinningTop>;
+  @useResult
+  $Res call({
+    @JsonKey(name: 'piece_id') String pieceId,
+    String title,
+    String? thumb,
+    @JsonKey(name: 'cost_per_purchase') int costPerPurchase,
+  });
+}
+
+/// @nodoc
+class _$WinningTopCopyWithImpl<$Res, $Val extends WinningTop>
+    implements $WinningTopCopyWith<$Res> {
+  _$WinningTopCopyWithImpl(this._value, this._then);
+
+  // ignore: unused_field
+  final $Val _value;
+  // ignore: unused_field
+  final $Res Function($Val) _then;
+
+  /// Create a copy of WinningTop
+  /// with the given fields replaced by the non-null parameter values.
+  @pragma('vm:prefer-inline')
+  @override
+  $Res call({
+    Object? pieceId = null,
+    Object? title = null,
+    Object? thumb = freezed,
+    Object? costPerPurchase = null,
+  }) {
+    return _then(
+      _value.copyWith(
+            pieceId: null == pieceId
+                ? _value.pieceId
+                : pieceId // ignore: cast_nullable_to_non_nullable
+                      as String,
+            title: null == title
+                ? _value.title
+                : title // ignore: cast_nullable_to_non_nullable
+                      as String,
+            thumb: freezed == thumb
+                ? _value.thumb
+                : thumb // ignore: cast_nullable_to_non_nullable
+                      as String?,
+            costPerPurchase: null == costPerPurchase
+                ? _value.costPerPurchase
+                : costPerPurchase // ignore: cast_nullable_to_non_nullable
+                      as int,
+          )
+          as $Val,
+    );
+  }
+}
+
+/// @nodoc
+abstract class _$$WinningTopImplCopyWith<$Res>
+    implements $WinningTopCopyWith<$Res> {
+  factory _$$WinningTopImplCopyWith(
+    _$WinningTopImpl value,
+    $Res Function(_$WinningTopImpl) then,
+  ) = __$$WinningTopImplCopyWithImpl<$Res>;
+  @override
+  @useResult
+  $Res call({
+    @JsonKey(name: 'piece_id') String pieceId,
+    String title,
+    String? thumb,
+    @JsonKey(name: 'cost_per_purchase') int costPerPurchase,
+  });
+}
+
+/// @nodoc
+class __$$WinningTopImplCopyWithImpl<$Res>
+    extends _$WinningTopCopyWithImpl<$Res, _$WinningTopImpl>
+    implements _$$WinningTopImplCopyWith<$Res> {
+  __$$WinningTopImplCopyWithImpl(
+    _$WinningTopImpl _value,
+    $Res Function(_$WinningTopImpl) _then,
+  ) : super(_value, _then);
+
+  /// Create a copy of WinningTop
+  /// with the given fields replaced by the non-null parameter values.
+  @pragma('vm:prefer-inline')
+  @override
+  $Res call({
+    Object? pieceId = null,
+    Object? title = null,
+    Object? thumb = freezed,
+    Object? costPerPurchase = null,
+  }) {
+    return _then(
+      _$WinningTopImpl(
+        pieceId: null == pieceId
+            ? _value.pieceId
+            : pieceId // ignore: cast_nullable_to_non_nullable
+                  as String,
+        title: null == title
+            ? _value.title
+            : title // ignore: cast_nullable_to_non_nullable
+                  as String,
+        thumb: freezed == thumb
+            ? _value.thumb
+            : thumb // ignore: cast_nullable_to_non_nullable
+                  as String?,
+        costPerPurchase: null == costPerPurchase
+            ? _value.costPerPurchase
+            : costPerPurchase // ignore: cast_nullable_to_non_nullable
+                  as int,
+      ),
+    );
+  }
+}
+
+/// @nodoc
+
+@JsonSerializable(explicitToJson: true)
+class _$WinningTopImpl implements _WinningTop {
+  const _$WinningTopImpl({
+    @JsonKey(name: 'piece_id') required this.pieceId,
+    required this.title,
+    this.thumb,
+    @JsonKey(name: 'cost_per_purchase') required this.costPerPurchase,
+  });
+
+  factory _$WinningTopImpl.fromJson(Map<String, dynamic> json) =>
+      _$$WinningTopImplFromJson(json);
+
+  @override
+  @JsonKey(name: 'piece_id')
+  final String pieceId;
+  @override
+  final String title;
+  @override
+  final String? thumb;
+  @override
+  @JsonKey(name: 'cost_per_purchase')
+  final int costPerPurchase;
+
+  @override
+  String toString() {
+    return 'WinningTop(pieceId: $pieceId, title: $title, thumb: $thumb, costPerPurchase: $costPerPurchase)';
+  }
+
+  @override
+  bool operator ==(Object other) {
+    return identical(this, other) ||
+        (other.runtimeType == runtimeType &&
+            other is _$WinningTopImpl &&
+            (identical(other.pieceId, pieceId) || other.pieceId == pieceId) &&
+            (identical(other.title, title) || other.title == title) &&
+            (identical(other.thumb, thumb) || other.thumb == thumb) &&
+            (identical(other.costPerPurchase, costPerPurchase) ||
+                other.costPerPurchase == costPerPurchase));
+  }
+
+  @JsonKey(includeFromJson: false, includeToJson: false)
+  @override
+  int get hashCode =>
+      Object.hash(runtimeType, pieceId, title, thumb, costPerPurchase);
+
+  /// Create a copy of WinningTop
+  /// with the given fields replaced by the non-null parameter values.
+  @JsonKey(includeFromJson: false, includeToJson: false)
+  @override
+  @pragma('vm:prefer-inline')
+  _$$WinningTopImplCopyWith<_$WinningTopImpl> get copyWith =>
+      __$$WinningTopImplCopyWithImpl<_$WinningTopImpl>(this, _$identity);
+
+  @override
+  Map<String, dynamic> toJson() {
+    return _$$WinningTopImplToJson(this);
+  }
+}
+
+abstract class _WinningTop implements WinningTop {
+  const factory _WinningTop({
+    @JsonKey(name: 'piece_id') required final String pieceId,
+    required final String title,
+    final String? thumb,
+    @JsonKey(name: 'cost_per_purchase') required final int costPerPurchase,
+  }) = _$WinningTopImpl;
+
+  factory _WinningTop.fromJson(Map<String, dynamic> json) =
+      _$WinningTopImpl.fromJson;
+
+  @override
+  @JsonKey(name: 'piece_id')
+  String get pieceId;
+  @override
+  String get title;
+  @override
+  String? get thumb;
+  @override
+  @JsonKey(name: 'cost_per_purchase')
+  int get costPerPurchase;
+
+  /// Create a copy of WinningTop
+  /// with the given fields replaced by the non-null parameter values.
+  @override
+  @JsonKey(includeFromJson: false, includeToJson: false)
+  _$$WinningTopImplCopyWith<_$WinningTopImpl> get copyWith =>
+      throw _privateConstructorUsedError;
+}
+
+WinningGroup _$WinningGroupFromJson(Map<String, dynamic> json) {
+  return _WinningGroup.fromJson(json);
+}
+
+/// @nodoc
+mixin _$WinningGroup {
+  String get key => throw _privateConstructorUsedError;
+  String get label => throw _privateConstructorUsedError;
+
+  /// pieces with ad spend in the window
+  int get pieces => throw _privateConstructorUsedError;
+  int get spend => throw _privateConstructorUsedError;
+  int get purchases => throw _privateConstructorUsedError;
+  @JsonKey(name: 'cost_per_purchase')
+  int? get costPerPurchase => throw _privateConstructorUsedError;
+
+  /// pieces whose numbers of the window pass the winner rule
+  int get winners => throw _privateConstructorUsedError;
+
+  /// at most 3, cheapest cost per purchase first, pieces with a purchase only
+  @JsonKey(name: 'top_pieces')
+  List<WinningTop> get topPieces => throw _privateConstructorUsedError;
+
+  /// Serializes this WinningGroup to a JSON map.
+  Map<String, dynamic> toJson() => throw _privateConstructorUsedError;
+
+  /// Create a copy of WinningGroup
+  /// with the given fields replaced by the non-null parameter values.
+  @JsonKey(includeFromJson: false, includeToJson: false)
+  $WinningGroupCopyWith<WinningGroup> get copyWith =>
+      throw _privateConstructorUsedError;
+}
+
+/// @nodoc
+abstract class $WinningGroupCopyWith<$Res> {
+  factory $WinningGroupCopyWith(
+    WinningGroup value,
+    $Res Function(WinningGroup) then,
+  ) = _$WinningGroupCopyWithImpl<$Res, WinningGroup>;
+  @useResult
+  $Res call({
+    String key,
+    String label,
+    int pieces,
+    int spend,
+    int purchases,
+    @JsonKey(name: 'cost_per_purchase') int? costPerPurchase,
+    int winners,
+    @JsonKey(name: 'top_pieces') List<WinningTop> topPieces,
+  });
+}
+
+/// @nodoc
+class _$WinningGroupCopyWithImpl<$Res, $Val extends WinningGroup>
+    implements $WinningGroupCopyWith<$Res> {
+  _$WinningGroupCopyWithImpl(this._value, this._then);
+
+  // ignore: unused_field
+  final $Val _value;
+  // ignore: unused_field
+  final $Res Function($Val) _then;
+
+  /// Create a copy of WinningGroup
+  /// with the given fields replaced by the non-null parameter values.
+  @pragma('vm:prefer-inline')
+  @override
+  $Res call({
+    Object? key = null,
+    Object? label = null,
+    Object? pieces = null,
+    Object? spend = null,
+    Object? purchases = null,
+    Object? costPerPurchase = freezed,
+    Object? winners = null,
+    Object? topPieces = null,
+  }) {
+    return _then(
+      _value.copyWith(
+            key: null == key
+                ? _value.key
+                : key // ignore: cast_nullable_to_non_nullable
+                      as String,
+            label: null == label
+                ? _value.label
+                : label // ignore: cast_nullable_to_non_nullable
+                      as String,
+            pieces: null == pieces
+                ? _value.pieces
+                : pieces // ignore: cast_nullable_to_non_nullable
+                      as int,
+            spend: null == spend
+                ? _value.spend
+                : spend // ignore: cast_nullable_to_non_nullable
+                      as int,
+            purchases: null == purchases
+                ? _value.purchases
+                : purchases // ignore: cast_nullable_to_non_nullable
+                      as int,
+            costPerPurchase: freezed == costPerPurchase
+                ? _value.costPerPurchase
+                : costPerPurchase // ignore: cast_nullable_to_non_nullable
+                      as int?,
+            winners: null == winners
+                ? _value.winners
+                : winners // ignore: cast_nullable_to_non_nullable
+                      as int,
+            topPieces: null == topPieces
+                ? _value.topPieces
+                : topPieces // ignore: cast_nullable_to_non_nullable
+                      as List<WinningTop>,
+          )
+          as $Val,
+    );
+  }
+}
+
+/// @nodoc
+abstract class _$$WinningGroupImplCopyWith<$Res>
+    implements $WinningGroupCopyWith<$Res> {
+  factory _$$WinningGroupImplCopyWith(
+    _$WinningGroupImpl value,
+    $Res Function(_$WinningGroupImpl) then,
+  ) = __$$WinningGroupImplCopyWithImpl<$Res>;
+  @override
+  @useResult
+  $Res call({
+    String key,
+    String label,
+    int pieces,
+    int spend,
+    int purchases,
+    @JsonKey(name: 'cost_per_purchase') int? costPerPurchase,
+    int winners,
+    @JsonKey(name: 'top_pieces') List<WinningTop> topPieces,
+  });
+}
+
+/// @nodoc
+class __$$WinningGroupImplCopyWithImpl<$Res>
+    extends _$WinningGroupCopyWithImpl<$Res, _$WinningGroupImpl>
+    implements _$$WinningGroupImplCopyWith<$Res> {
+  __$$WinningGroupImplCopyWithImpl(
+    _$WinningGroupImpl _value,
+    $Res Function(_$WinningGroupImpl) _then,
+  ) : super(_value, _then);
+
+  /// Create a copy of WinningGroup
+  /// with the given fields replaced by the non-null parameter values.
+  @pragma('vm:prefer-inline')
+  @override
+  $Res call({
+    Object? key = null,
+    Object? label = null,
+    Object? pieces = null,
+    Object? spend = null,
+    Object? purchases = null,
+    Object? costPerPurchase = freezed,
+    Object? winners = null,
+    Object? topPieces = null,
+  }) {
+    return _then(
+      _$WinningGroupImpl(
+        key: null == key
+            ? _value.key
+            : key // ignore: cast_nullable_to_non_nullable
+                  as String,
+        label: null == label
+            ? _value.label
+            : label // ignore: cast_nullable_to_non_nullable
+                  as String,
+        pieces: null == pieces
+            ? _value.pieces
+            : pieces // ignore: cast_nullable_to_non_nullable
+                  as int,
+        spend: null == spend
+            ? _value.spend
+            : spend // ignore: cast_nullable_to_non_nullable
+                  as int,
+        purchases: null == purchases
+            ? _value.purchases
+            : purchases // ignore: cast_nullable_to_non_nullable
+                  as int,
+        costPerPurchase: freezed == costPerPurchase
+            ? _value.costPerPurchase
+            : costPerPurchase // ignore: cast_nullable_to_non_nullable
+                  as int?,
+        winners: null == winners
+            ? _value.winners
+            : winners // ignore: cast_nullable_to_non_nullable
+                  as int,
+        topPieces: null == topPieces
+            ? _value._topPieces
+            : topPieces // ignore: cast_nullable_to_non_nullable
+                  as List<WinningTop>,
+      ),
+    );
+  }
+}
+
+/// @nodoc
+
+@JsonSerializable(explicitToJson: true)
+class _$WinningGroupImpl implements _WinningGroup {
+  const _$WinningGroupImpl({
+    required this.key,
+    required this.label,
+    required this.pieces,
+    required this.spend,
+    required this.purchases,
+    @JsonKey(name: 'cost_per_purchase') this.costPerPurchase,
+    required this.winners,
+    @JsonKey(name: 'top_pieces') required final List<WinningTop> topPieces,
+  }) : _topPieces = topPieces;
+
+  factory _$WinningGroupImpl.fromJson(Map<String, dynamic> json) =>
+      _$$WinningGroupImplFromJson(json);
+
+  @override
+  final String key;
+  @override
+  final String label;
+
+  /// pieces with ad spend in the window
+  @override
+  final int pieces;
+  @override
+  final int spend;
+  @override
+  final int purchases;
+  @override
+  @JsonKey(name: 'cost_per_purchase')
+  final int? costPerPurchase;
+
+  /// pieces whose numbers of the window pass the winner rule
+  @override
+  final int winners;
+
+  /// at most 3, cheapest cost per purchase first, pieces with a purchase only
+  final List<WinningTop> _topPieces;
+
+  /// at most 3, cheapest cost per purchase first, pieces with a purchase only
+  @override
+  @JsonKey(name: 'top_pieces')
+  List<WinningTop> get topPieces {
+    if (_topPieces is EqualUnmodifiableListView) return _topPieces;
+    // ignore: implicit_dynamic_type
+    return EqualUnmodifiableListView(_topPieces);
+  }
+
+  @override
+  String toString() {
+    return 'WinningGroup(key: $key, label: $label, pieces: $pieces, spend: $spend, purchases: $purchases, costPerPurchase: $costPerPurchase, winners: $winners, topPieces: $topPieces)';
+  }
+
+  @override
+  bool operator ==(Object other) {
+    return identical(this, other) ||
+        (other.runtimeType == runtimeType &&
+            other is _$WinningGroupImpl &&
+            (identical(other.key, key) || other.key == key) &&
+            (identical(other.label, label) || other.label == label) &&
+            (identical(other.pieces, pieces) || other.pieces == pieces) &&
+            (identical(other.spend, spend) || other.spend == spend) &&
+            (identical(other.purchases, purchases) ||
+                other.purchases == purchases) &&
+            (identical(other.costPerPurchase, costPerPurchase) ||
+                other.costPerPurchase == costPerPurchase) &&
+            (identical(other.winners, winners) || other.winners == winners) &&
+            const DeepCollectionEquality().equals(
+              other._topPieces,
+              _topPieces,
+            ));
+  }
+
+  @JsonKey(includeFromJson: false, includeToJson: false)
+  @override
+  int get hashCode => Object.hash(
+    runtimeType,
+    key,
+    label,
+    pieces,
+    spend,
+    purchases,
+    costPerPurchase,
+    winners,
+    const DeepCollectionEquality().hash(_topPieces),
+  );
+
+  /// Create a copy of WinningGroup
+  /// with the given fields replaced by the non-null parameter values.
+  @JsonKey(includeFromJson: false, includeToJson: false)
+  @override
+  @pragma('vm:prefer-inline')
+  _$$WinningGroupImplCopyWith<_$WinningGroupImpl> get copyWith =>
+      __$$WinningGroupImplCopyWithImpl<_$WinningGroupImpl>(this, _$identity);
+
+  @override
+  Map<String, dynamic> toJson() {
+    return _$$WinningGroupImplToJson(this);
+  }
+}
+
+abstract class _WinningGroup implements WinningGroup {
+  const factory _WinningGroup({
+    required final String key,
+    required final String label,
+    required final int pieces,
+    required final int spend,
+    required final int purchases,
+    @JsonKey(name: 'cost_per_purchase') final int? costPerPurchase,
+    required final int winners,
+    @JsonKey(name: 'top_pieces') required final List<WinningTop> topPieces,
+  }) = _$WinningGroupImpl;
+
+  factory _WinningGroup.fromJson(Map<String, dynamic> json) =
+      _$WinningGroupImpl.fromJson;
+
+  @override
+  String get key;
+  @override
+  String get label;
+
+  /// pieces with ad spend in the window
+  @override
+  int get pieces;
+  @override
+  int get spend;
+  @override
+  int get purchases;
+  @override
+  @JsonKey(name: 'cost_per_purchase')
+  int? get costPerPurchase;
+
+  /// pieces whose numbers of the window pass the winner rule
+  @override
+  int get winners;
+
+  /// at most 3, cheapest cost per purchase first, pieces with a purchase only
+  @override
+  @JsonKey(name: 'top_pieces')
+  List<WinningTop> get topPieces;
+
+  /// Create a copy of WinningGroup
+  /// with the given fields replaced by the non-null parameter values.
+  @override
+  @JsonKey(includeFromJson: false, includeToJson: false)
+  _$$WinningGroupImplCopyWith<_$WinningGroupImpl> get copyWith =>
+      throw _privateConstructorUsedError;
+}
+
+Winning _$WinningFromJson(Map<String, dynamic> json) {
+  return _Winning.fromJson(json);
+}
+
+/// @nodoc
+mixin _$Winning {
+  int get days => throw _privateConstructorUsedError;
+  @JsonKey(unknownEnumValue: WinningBy.unknown)
+  WinningBy get by => throw _privateConstructorUsedError;
+  String get since => throw _privateConstructorUsedError;
+  String get until => throw _privateConstructorUsedError;
+
+  /// groups with spend, cheapest cost per purchase first
+  List<WinningGroup> get groups => throw _privateConstructorUsedError;
+
+  /// Serializes this Winning to a JSON map.
+  Map<String, dynamic> toJson() => throw _privateConstructorUsedError;
+
+  /// Create a copy of Winning
+  /// with the given fields replaced by the non-null parameter values.
+  @JsonKey(includeFromJson: false, includeToJson: false)
+  $WinningCopyWith<Winning> get copyWith => throw _privateConstructorUsedError;
+}
+
+/// @nodoc
+abstract class $WinningCopyWith<$Res> {
+  factory $WinningCopyWith(Winning value, $Res Function(Winning) then) =
+      _$WinningCopyWithImpl<$Res, Winning>;
+  @useResult
+  $Res call({
+    int days,
+    @JsonKey(unknownEnumValue: WinningBy.unknown) WinningBy by,
+    String since,
+    String until,
+    List<WinningGroup> groups,
+  });
+}
+
+/// @nodoc
+class _$WinningCopyWithImpl<$Res, $Val extends Winning>
+    implements $WinningCopyWith<$Res> {
+  _$WinningCopyWithImpl(this._value, this._then);
+
+  // ignore: unused_field
+  final $Val _value;
+  // ignore: unused_field
+  final $Res Function($Val) _then;
+
+  /// Create a copy of Winning
+  /// with the given fields replaced by the non-null parameter values.
+  @pragma('vm:prefer-inline')
+  @override
+  $Res call({
+    Object? days = null,
+    Object? by = null,
+    Object? since = null,
+    Object? until = null,
+    Object? groups = null,
+  }) {
+    return _then(
+      _value.copyWith(
+            days: null == days
+                ? _value.days
+                : days // ignore: cast_nullable_to_non_nullable
+                      as int,
+            by: null == by
+                ? _value.by
+                : by // ignore: cast_nullable_to_non_nullable
+                      as WinningBy,
+            since: null == since
+                ? _value.since
+                : since // ignore: cast_nullable_to_non_nullable
+                      as String,
+            until: null == until
+                ? _value.until
+                : until // ignore: cast_nullable_to_non_nullable
+                      as String,
+            groups: null == groups
+                ? _value.groups
+                : groups // ignore: cast_nullable_to_non_nullable
+                      as List<WinningGroup>,
+          )
+          as $Val,
+    );
+  }
+}
+
+/// @nodoc
+abstract class _$$WinningImplCopyWith<$Res> implements $WinningCopyWith<$Res> {
+  factory _$$WinningImplCopyWith(
+    _$WinningImpl value,
+    $Res Function(_$WinningImpl) then,
+  ) = __$$WinningImplCopyWithImpl<$Res>;
+  @override
+  @useResult
+  $Res call({
+    int days,
+    @JsonKey(unknownEnumValue: WinningBy.unknown) WinningBy by,
+    String since,
+    String until,
+    List<WinningGroup> groups,
+  });
+}
+
+/// @nodoc
+class __$$WinningImplCopyWithImpl<$Res>
+    extends _$WinningCopyWithImpl<$Res, _$WinningImpl>
+    implements _$$WinningImplCopyWith<$Res> {
+  __$$WinningImplCopyWithImpl(
+    _$WinningImpl _value,
+    $Res Function(_$WinningImpl) _then,
+  ) : super(_value, _then);
+
+  /// Create a copy of Winning
+  /// with the given fields replaced by the non-null parameter values.
+  @pragma('vm:prefer-inline')
+  @override
+  $Res call({
+    Object? days = null,
+    Object? by = null,
+    Object? since = null,
+    Object? until = null,
+    Object? groups = null,
+  }) {
+    return _then(
+      _$WinningImpl(
+        days: null == days
+            ? _value.days
+            : days // ignore: cast_nullable_to_non_nullable
+                  as int,
+        by: null == by
+            ? _value.by
+            : by // ignore: cast_nullable_to_non_nullable
+                  as WinningBy,
+        since: null == since
+            ? _value.since
+            : since // ignore: cast_nullable_to_non_nullable
+                  as String,
+        until: null == until
+            ? _value.until
+            : until // ignore: cast_nullable_to_non_nullable
+                  as String,
+        groups: null == groups
+            ? _value._groups
+            : groups // ignore: cast_nullable_to_non_nullable
+                  as List<WinningGroup>,
+      ),
+    );
+  }
+}
+
+/// @nodoc
+
+@JsonSerializable(explicitToJson: true)
+class _$WinningImpl implements _Winning {
+  const _$WinningImpl({
+    required this.days,
+    @JsonKey(unknownEnumValue: WinningBy.unknown) required this.by,
+    required this.since,
+    required this.until,
+    required final List<WinningGroup> groups,
+  }) : _groups = groups;
+
+  factory _$WinningImpl.fromJson(Map<String, dynamic> json) =>
+      _$$WinningImplFromJson(json);
+
+  @override
+  final int days;
+  @override
+  @JsonKey(unknownEnumValue: WinningBy.unknown)
+  final WinningBy by;
+  @override
+  final String since;
+  @override
+  final String until;
+
+  /// groups with spend, cheapest cost per purchase first
+  final List<WinningGroup> _groups;
+
+  /// groups with spend, cheapest cost per purchase first
+  @override
+  List<WinningGroup> get groups {
+    if (_groups is EqualUnmodifiableListView) return _groups;
+    // ignore: implicit_dynamic_type
+    return EqualUnmodifiableListView(_groups);
+  }
+
+  @override
+  String toString() {
+    return 'Winning(days: $days, by: $by, since: $since, until: $until, groups: $groups)';
+  }
+
+  @override
+  bool operator ==(Object other) {
+    return identical(this, other) ||
+        (other.runtimeType == runtimeType &&
+            other is _$WinningImpl &&
+            (identical(other.days, days) || other.days == days) &&
+            (identical(other.by, by) || other.by == by) &&
+            (identical(other.since, since) || other.since == since) &&
+            (identical(other.until, until) || other.until == until) &&
+            const DeepCollectionEquality().equals(other._groups, _groups));
+  }
+
+  @JsonKey(includeFromJson: false, includeToJson: false)
+  @override
+  int get hashCode => Object.hash(
+    runtimeType,
+    days,
+    by,
+    since,
+    until,
+    const DeepCollectionEquality().hash(_groups),
+  );
+
+  /// Create a copy of Winning
+  /// with the given fields replaced by the non-null parameter values.
+  @JsonKey(includeFromJson: false, includeToJson: false)
+  @override
+  @pragma('vm:prefer-inline')
+  _$$WinningImplCopyWith<_$WinningImpl> get copyWith =>
+      __$$WinningImplCopyWithImpl<_$WinningImpl>(this, _$identity);
+
+  @override
+  Map<String, dynamic> toJson() {
+    return _$$WinningImplToJson(this);
+  }
+}
+
+abstract class _Winning implements Winning {
+  const factory _Winning({
+    required final int days,
+    @JsonKey(unknownEnumValue: WinningBy.unknown) required final WinningBy by,
+    required final String since,
+    required final String until,
+    required final List<WinningGroup> groups,
+  }) = _$WinningImpl;
+
+  factory _Winning.fromJson(Map<String, dynamic> json) = _$WinningImpl.fromJson;
+
+  @override
+  int get days;
+  @override
+  @JsonKey(unknownEnumValue: WinningBy.unknown)
+  WinningBy get by;
+  @override
+  String get since;
+  @override
+  String get until;
+
+  /// groups with spend, cheapest cost per purchase first
+  @override
+  List<WinningGroup> get groups;
+
+  /// Create a copy of Winning
+  /// with the given fields replaced by the non-null parameter values.
+  @override
+  @JsonKey(includeFromJson: false, includeToJson: false)
+  _$$WinningImplCopyWith<_$WinningImpl> get copyWith =>
       throw _privateConstructorUsedError;
 }
 
