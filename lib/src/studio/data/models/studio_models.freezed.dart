@@ -1385,6 +1385,11 @@ mixin _$MeProfile {
   @JsonKey(name: 'csrf_token')
   String? get csrfToken => throw _privateConstructorUsedError;
 
+  /// feature switches the server turned on for this person
+  /// (`studio_restructure`); missing on an older server
+  @JsonKey(includeToJson: false)
+  List<String> get features => throw _privateConstructorUsedError;
+
   /// Serializes this MeProfile to a JSON map.
   Map<String, dynamic> toJson() => throw _privateConstructorUsedError;
 
@@ -1414,6 +1419,7 @@ abstract class $MeProfileCopyWith<$Res> {
     List<NavItem> nav,
     @JsonKey(name: 'seen_help') List<String> seenHelp,
     @JsonKey(name: 'csrf_token') String? csrfToken,
+    @JsonKey(includeToJson: false) List<String> features,
   });
 
   $PersonRefCopyWith<$Res>? get person;
@@ -1446,6 +1452,7 @@ class _$MeProfileCopyWithImpl<$Res, $Val extends MeProfile>
     Object? nav = null,
     Object? seenHelp = null,
     Object? csrfToken = freezed,
+    Object? features = null,
   }) {
     return _then(
       _value.copyWith(
@@ -1497,6 +1504,10 @@ class _$MeProfileCopyWithImpl<$Res, $Val extends MeProfile>
                 ? _value.csrfToken
                 : csrfToken // ignore: cast_nullable_to_non_nullable
                       as String?,
+            features: null == features
+                ? _value.features
+                : features // ignore: cast_nullable_to_non_nullable
+                      as List<String>,
           )
           as $Val,
     );
@@ -1540,6 +1551,7 @@ abstract class _$$MeProfileImplCopyWith<$Res>
     List<NavItem> nav,
     @JsonKey(name: 'seen_help') List<String> seenHelp,
     @JsonKey(name: 'csrf_token') String? csrfToken,
+    @JsonKey(includeToJson: false) List<String> features,
   });
 
   @override
@@ -1572,6 +1584,7 @@ class __$$MeProfileImplCopyWithImpl<$Res>
     Object? nav = null,
     Object? seenHelp = null,
     Object? csrfToken = freezed,
+    Object? features = null,
   }) {
     return _then(
       _$MeProfileImpl(
@@ -1623,6 +1636,10 @@ class __$$MeProfileImplCopyWithImpl<$Res>
             ? _value.csrfToken
             : csrfToken // ignore: cast_nullable_to_non_nullable
                   as String?,
+        features: null == features
+            ? _value._features
+            : features // ignore: cast_nullable_to_non_nullable
+                  as List<String>,
       ),
     );
   }
@@ -1646,9 +1663,12 @@ class _$MeProfileImpl implements _MeProfile {
     required final List<NavItem> nav,
     @JsonKey(name: 'seen_help') required final List<String> seenHelp,
     @JsonKey(name: 'csrf_token') this.csrfToken,
+    @JsonKey(includeToJson: false)
+    final List<String> features = const <String>[],
   }) : _roles = roles,
        _nav = nav,
-       _seenHelp = seenHelp;
+       _seenHelp = seenHelp,
+       _features = features;
 
   factory _$MeProfileImpl.fromJson(Map<String, dynamic> json) =>
       _$$MeProfileImplFromJson(json);
@@ -1720,9 +1740,23 @@ class _$MeProfileImpl implements _MeProfile {
   @JsonKey(name: 'csrf_token')
   final String? csrfToken;
 
+  /// feature switches the server turned on for this person
+  /// (`studio_restructure`); missing on an older server
+  final List<String> _features;
+
+  /// feature switches the server turned on for this person
+  /// (`studio_restructure`); missing on an older server
+  @override
+  @JsonKey(includeToJson: false)
+  List<String> get features {
+    if (_features is EqualUnmodifiableListView) return _features;
+    // ignore: implicit_dynamic_type
+    return EqualUnmodifiableListView(_features);
+  }
+
   @override
   String toString() {
-    return 'MeProfile(user: $user, fullName: $fullName, roles: $roles, isFounder: $isFounder, mode: $mode, serverTime: $serverTime, person: $person, studioRole: $studioRole, homeRoute: $homeRoute, nav: $nav, seenHelp: $seenHelp, csrfToken: $csrfToken)';
+    return 'MeProfile(user: $user, fullName: $fullName, roles: $roles, isFounder: $isFounder, mode: $mode, serverTime: $serverTime, person: $person, studioRole: $studioRole, homeRoute: $homeRoute, nav: $nav, seenHelp: $seenHelp, csrfToken: $csrfToken, features: $features)';
   }
 
   @override
@@ -1747,7 +1781,8 @@ class _$MeProfileImpl implements _MeProfile {
             const DeepCollectionEquality().equals(other._nav, _nav) &&
             const DeepCollectionEquality().equals(other._seenHelp, _seenHelp) &&
             (identical(other.csrfToken, csrfToken) ||
-                other.csrfToken == csrfToken));
+                other.csrfToken == csrfToken) &&
+            const DeepCollectionEquality().equals(other._features, _features));
   }
 
   @JsonKey(includeFromJson: false, includeToJson: false)
@@ -1766,6 +1801,7 @@ class _$MeProfileImpl implements _MeProfile {
     const DeepCollectionEquality().hash(_nav),
     const DeepCollectionEquality().hash(_seenHelp),
     csrfToken,
+    const DeepCollectionEquality().hash(_features),
   );
 
   /// Create a copy of MeProfile
@@ -1798,6 +1834,7 @@ abstract class _MeProfile implements MeProfile {
     required final List<NavItem> nav,
     @JsonKey(name: 'seen_help') required final List<String> seenHelp,
     @JsonKey(name: 'csrf_token') final String? csrfToken,
+    @JsonKey(includeToJson: false) final List<String> features,
   }) = _$MeProfileImpl;
 
   factory _MeProfile.fromJson(Map<String, dynamic> json) =
@@ -1847,6 +1884,12 @@ abstract class _MeProfile implements MeProfile {
   @override
   @JsonKey(name: 'csrf_token')
   String? get csrfToken;
+
+  /// feature switches the server turned on for this person
+  /// (`studio_restructure`); missing on an older server
+  @override
+  @JsonKey(includeToJson: false)
+  List<String> get features;
 
   /// Create a copy of MeProfile
   /// with the given fields replaced by the non-null parameter values.

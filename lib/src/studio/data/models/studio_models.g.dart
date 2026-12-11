@@ -121,6 +121,11 @@ _$MeProfileImpl _$$MeProfileImplFromJson(Map<String, dynamic> json) =>
           .map((e) => e as String)
           .toList(),
       csrfToken: json['csrf_token'] as String?,
+      features:
+          (json['features'] as List<dynamic>?)
+              ?.map((e) => e as String)
+              .toList() ??
+          const <String>[],
     );
 
 Map<String, dynamic> _$$MeProfileImplToJson(_$MeProfileImpl instance) =>

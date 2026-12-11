@@ -144,6 +144,10 @@ abstract class MeProfile with _$MeProfile {
 
     /// send as header X-Frappe-CSRF-Token on every POST; null for API-key requests and Guest
     @JsonKey(name: 'csrf_token') String? csrfToken,
+
+    /// feature switches the server turned on for this person
+    /// (`studio_restructure`); missing on an older server
+    @JsonKey(includeToJson: false) @Default(<String>[]) List<String> features,
   }) = _MeProfile;
 
   factory MeProfile.fromJson(Map<String, dynamic> json) =>
