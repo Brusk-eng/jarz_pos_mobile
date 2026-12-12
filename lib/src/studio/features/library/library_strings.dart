@@ -84,7 +84,6 @@ class LibraryStrings {
       'اتعمل إعلان قبل كده، ينفع يتعاد',
     ),
     AdsGroupKey.inAdsNow => tr('In ads now', 'في الإعلانات دلوقتي'),
-    AdsGroupKey.needsFix => tr('Needs a fix', 'محتاج تعديل'),
   };
   String get adsIntro => tr(
     'Every finished creative that can go to ads.',

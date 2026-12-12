@@ -252,17 +252,8 @@ class LibraryQuery {
 
 // ------------------------------------------------------------------ For ads
 
-/// The groups of "For ads", in the order they are shown. Every piece that can
-/// go to ads is in exactly one: in ads now, ran before, needs a fix (sell
-/// verdict FIX, DROP or BLOCKED), on the feed and never ran as an ad, else
-/// ready and never used.
-enum AdsGroupKey {
-  readyNeverUsed,
-  postedNeverRan,
-  ranBefore,
-  inAdsNow,
-  needsFix,
-}
+/// The four groups of "For ads", in the order they are shown.
+enum AdsGroupKey { readyNeverUsed, postedNeverRan, ranBefore, inAdsNow }
 
 class AdsGroup {
   const AdsGroup(this.key, this.rows);
@@ -271,33 +262,20 @@ class AdsGroup {
 }
 
 /// Pieces that may go to ads (see [pieceCanGoToAds]): paid use, Approved,
-/// Scheduled, Posted or Read, not Rejected, and not refused by Ali or waiting for an
+/// Scheduled or Posted, not Rejected, and not refused by Ali or waiting for an
 /// edit he asked for.
 bool canGoToAds(LibraryRow r) => pieceCanGoToAds(r.piece);
 
 AdsGroupKey adsGroupOf(LibraryRow r) {
   final f = r.usageFlags;
   if (f.inAds) return AdsGroupKey.inAdsNow;
+  if (f.ready || f.notUsed) return AdsGroupKey.readyNeverUsed;
   if (f.ranBefore) return AdsGroupKey.ranBefore;
-  final label = r.piece.verdict?.label;
-  if (!f.ready &&
-      (label == VerdictLabel.fIX ||
-          label == VerdictLabel.dROP ||
-          label == VerdictLabel.bLOCKED)) {
-    return AdsGroupKey.needsFix;
-  }
-  final stage = r.piece.stage;
-  if (f.posted ||
-      f.scheduled ||
-      stage == PieceStage.posted ||
-      stage == PieceStage.scheduled ||
-      stage == PieceStage.read) {
-    return AdsGroupKey.postedNeverRan;
-  }
+  if (f.posted || f.scheduled) return AdsGroupKey.postedNeverRan;
   return AdsGroupKey.readyNeverUsed;
 }
 
-/// "For ads": the rows that can go to ads, in groups. Inside Ready,
+/// "For ads": the rows that can go to ads, in four groups. Inside Ready,
 /// never used, Not used comes before Ready. Empty groups are left out.
 List<AdsGroup> groupForAds(Iterable<LibraryRow> rows) {
   final by = {for (final k in AdsGroupKey.values) k: <LibraryRow>[]};

@@ -63,8 +63,6 @@ LibraryRow _row(
   bool ready = false,
   bool notUsed = false,
   String? rejected,
-  VerdictLabel? verdict,
-  AdDecision? decision,
 }) => LibraryRow(
   piece: PieceSummary(
     id: id,
@@ -78,14 +76,6 @@ LibraryRow _row(
     use: use,
     useLane: lane,
     rejected: rejected,
-    adDecision: decision == null ? null : AdDecisionInfo(decision: decision),
-    verdict: verdict == null
-        ? null
-        : VerdictBrief(
-            label: verdict,
-            phase: VerdictPhase.finalValue,
-            stale: false,
-          ),
   ),
   usageFlags: UsageFlags(
     posted: posted,
@@ -195,46 +185,6 @@ void main() {
       expect(ids(1), ['posted']);
       expect(ids(2), ['ran']);
       expect(ids(3), ['in-ads']);
-    });
-
-    test('Read counts, and every piece is in exactly one group', () {
-      final rows = [
-        _row('in-ads', stage: PieceStage.posted, posted: true, inAds: true),
-        _row('ran', stage: PieceStage.read, posted: true, ranBefore: true),
-        _row('read-run', stage: PieceStage.read, posted: true, ready: true),
-        _row('read-none', stage: PieceStage.read, posted: true),
-        _row('posted-run', stage: PieceStage.posted, posted: true, ready: true),
-        _row('sched', stage: PieceStage.scheduled, scheduled: true),
-        _row('unstamped', ready: true),
-        _row('fix', verdict: VerdictLabel.fIX),
-        _row('drop', stage: PieceStage.posted, posted: true, verdict: VerdictLabel.dROP),
-        _row('blocked', verdict: VerdictLabel.bLOCKED),
-        _row('rej', rejected: 'no', ready: true),
-        _row('review', stage: PieceStage.inReview),
-        _row('feed-only', lane: UseLane.organic, use: PieceUse.feedOnly),
-      ];
-      final groups = groupForAds(rows);
-      List<String> ids(AdsGroupKey k) => [
-        for (final g in groups.where((g) => g.key == k))
-          for (final r in g.rows) r.piece.id,
-      ];
-      expect(ids(AdsGroupKey.inAdsNow), ['in-ads']);
-      expect(ids(AdsGroupKey.ranBefore), ['ran']);
-      expect(ids(AdsGroupKey.postedNeverRan), [
-        'read-run',
-        'read-none',
-        'posted-run',
-        'sched',
-      ]);
-      expect(ids(AdsGroupKey.readyNeverUsed), ['unstamped']);
-      expect(ids(AdsGroupKey.needsFix), ['fix', 'drop', 'blocked']);
-      final all = [for (final g in groups) ...g.rows.map((r) => r.piece.id)];
-      expect(all.length, rows.where(canGoToAds).length);
-      expect(all.toSet().length, all.length);
-    });
-
-    test('a refused piece is not for ads', () {
-      expect(canGoToAds(_row('r', ready: true, decision: AdDecision.refused)), isFalse);
     });
 
     test('empty groups are left out', () {

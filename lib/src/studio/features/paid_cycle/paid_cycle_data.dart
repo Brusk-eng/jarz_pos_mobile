@@ -171,15 +171,13 @@ bool leftForAds(PaidPiece p) {
 }
 
 /// Pieces that may go to ads: their use includes paid, they are Approved,
-/// Scheduled, Posted or Read (Read: it posted and its results were read, so it
-/// is still usable), they are not Rejected, and Ali has not refused them or
+/// Scheduled or Posted, they are not Rejected, and Ali has not refused them or
 /// asked for an edit ("For ads" leaves those out).
 bool paidPieceCanGoToAds(PaidPiece p) {
   if (p.rejected != null || p.stage == PieceStage.rejected) return false;
   if (p.stage != PieceStage.approved &&
       p.stage != PieceStage.scheduled &&
-      p.stage != PieceStage.posted &&
-      p.stage != PieceStage.read) {
+      p.stage != PieceStage.posted) {
     return false;
   }
   if (leftForAds(p)) return false;
