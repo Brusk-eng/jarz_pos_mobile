@@ -6,6 +6,9 @@ param(
     [switch]$PlanOnly,
     [switch]$SkipMigrate,
     [switch]$SkipBackup,
+    # Force the full pre-deploy backup (database + public/private files) even when a
+    # files backup newer than 24 h exists. Default: database only unless stale/missing.
+    [switch]$BackupWithFiles,
     [switch]$ForceReinstallApps,
     [switch]$ForceMigrate,
     [switch]$Yes,
@@ -1044,7 +1047,37 @@ if ($SkipMigrate -and $deployRequired) {
 
 if ($config.RequiresBackup -and -not $SkipBackup -and $deployRequired) {
     Write-Step 'Taking production backup before deployment...'
-    $backupOutput = Invoke-Remote "docker exec $backendContainer bench --site frontend backup --with-files"
+
+    # A deploy changes code, not uploaded files, and a rollback needs the database.
+    # So the database is dumped every time, and the files tars (~3 GB, most of the
+    # backup time) only when the newest public files tar is missing or older than
+    # 24 h, or when -BackupWithFiles forces it. Private files tar is written in the
+    # same --with-files run, so one check on the public tar covers both.
+    $backupWithFiles = $false
+    $backupModeReason = ''
+    if ($BackupWithFiles) {
+        $backupWithFiles = $true
+        $backupModeReason = '-BackupWithFiles was passed'
+    }
+    else {
+        $recentFilesTar = Invoke-Remote "docker exec $backendContainer find /home/frappe/frappe-bench/sites/frontend/private/backups -name '*-frontend-files.tar' -mmin -1440 2>/dev/null | head -1" -IgnoreExitCode
+        if ($recentFilesTar -and $recentFilesTar.Trim()) {
+            $backupModeReason = "a files backup newer than 24 h already exists ($($recentFilesTar.Trim() | Split-Path -Leaf))"
+        }
+        else {
+            $backupWithFiles = $true
+            $backupModeReason = 'no files backup newer than 24 h found (missing or older)'
+        }
+    }
+    if ($backupWithFiles) {
+        Write-Info "Backup mode: database + files ($backupModeReason)"
+        $backupCommand = "docker exec $backendContainer bench --site frontend backup --with-files"
+    }
+    else {
+        Write-Info "Backup mode: database only ($backupModeReason)"
+        $backupCommand = "docker exec $backendContainer bench --site frontend backup"
+    }
+    $backupOutput = Invoke-Remote $backupCommand
     if ($backupOutput) {
         $backupOutput -split "`r?`n" | Select-Object -Last 3 | ForEach-Object { Write-Host $_ }
     }
