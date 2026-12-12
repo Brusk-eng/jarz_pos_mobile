@@ -252,6 +252,30 @@ void main() {
     });
   });
 
+  group('board layout by width', () {
+    testWidgets('1536: four columns side by side, compact cards', (
+      tester,
+    ) async {
+      await pumpMake(tester);
+      final xs = [
+        for (final s in ['Idea', 'Script', 'To shoot', 'To edit'])
+          tester.getTopLeft(_k('make-column-$s')).dx,
+      ];
+      expect(xs[0] < xs[1] && xs[1] < xs[2] && xs[2] < xs[3], isTrue);
+      expect(_k('make-board-wide'), findsOneWidget);
+      final h = tester.getSize(_k('piece-card-PC-00331')).height;
+      expect(h, lessThan(130));
+      expect(tester.getSize(_k('make-column-Idea')).width, greaterThan(250));
+    });
+
+    testWidgets('1024: columns scroll sideways', (tester) async {
+      await pumpMake(tester, width: 1024);
+      final board = tester.widget<ListView>(_k('make-board-wide'));
+      expect(board.scrollDirection, Axis.horizontal);
+      expect(_k('make-column-Idea'), findsOneWidget);
+    });
+  });
+
   group('phone (390 px)', () {
     testWidgets('stage chips, one stage at a time', (tester) async {
       await pumpMake(tester, width: 390, height: 844);

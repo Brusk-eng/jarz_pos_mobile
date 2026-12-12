@@ -10,13 +10,18 @@ import '../../../shared/layout/studio_layout.dart';
 import '../../../shared/studio_async_view.dart';
 import '../../../shared/studio_chips.dart';
 import '../../pieces/pieces_strings.dart';
+import '../../../core/theme/studio_theme.dart';
+import '../../../shared/media/studio_media_widgets.dart';
+import '../../paid_cycle/paid_cycle_data.dart' show PaidPiece;
+import '../../paid_cycle/presentation/ad_decision_widgets.dart'
+    show AliEditBadge;
 import '../../pieces/presentation/piece_panel_parts.dart' show UseChip;
 import '../../pieces/presentation/piece_widgets.dart';
 import '../../pieces/state/piece_filters.dart';
 import '../make_strings.dart';
 import '../state/make_state.dart';
 
-const double _minColumnWidth = 220;
+const double _minColumnWidth = 250;
 
 /// A piece as a card of the Board or the List: the shared card plus its Use
 /// chip, outlined when its panel is open.
@@ -26,15 +31,22 @@ class MakePieceCard extends StatelessWidget {
     required this.piece,
     required this.selected,
     required this.onOpen,
+    this.compact = false,
   });
 
   final PieceSummary piece;
   final bool selected;
   final VoidCallback onOpen;
 
+  /// The kanban card of a wide board column: small thumbnail, title, id and
+  /// format, the Use chip, the edit badge and the waiting text.
+  final bool compact;
+
   @override
   Widget build(BuildContext context) {
-    final card = PieceCard(
+    final card = compact
+        ? _CompactPieceCard(piece: piece, onOpen: onOpen)
+        : PieceCard(
       piece: piece,
       onTap: onOpen,
       extra: piece.use == null || piece.use == PieceUse.unknown
@@ -53,6 +65,88 @@ class MakePieceCard extends StatelessWidget {
             : null,
       ),
       child: card,
+    );
+  }
+}
+
+class _CompactPieceCard extends StatelessWidget {
+  const _CompactPieceCard({required this.piece, required this.onOpen});
+
+  final PieceSummary piece;
+  final VoidCallback onOpen;
+
+  @override
+  Widget build(BuildContext context) {
+    final textTheme = Theme.of(context).textTheme;
+    final s = PiecesStrings.of(context);
+    final waiting = waitingText(context, piece);
+    return Card(
+      margin: const EdgeInsets.only(bottom: StudioSpacing.sm),
+      child: InkWell(
+        key: ValueKey('piece-card-${piece.id}'),
+        borderRadius: BorderRadius.circular(StudioRadii.md),
+        onTap: onOpen,
+        child: Padding(
+          padding: const EdgeInsets.all(StudioSpacing.sm),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              StudioThumb(
+                media: piece.picture ?? piece.currentVersion?.thumb,
+                width: 40,
+                height: 50,
+                radius: BorderRadius.circular(StudioRadii.sm),
+              ),
+              const SizedBox(width: StudioSpacing.sm),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      pieceTitle(context, piece),
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: textTheme.titleSmall,
+                    ),
+                    const SizedBox(height: StudioSpacing.xs),
+                    Text(
+                      '${piece.legacyId ?? piece.id} \u00b7 ${s.format(piece.format)}',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: StudioTextStyles.caption,
+                    ),
+                    if (piece.use != null && piece.use != PieceUse.unknown)
+                      Padding(
+                        padding: const EdgeInsets.only(top: StudioSpacing.xs),
+                        child: UseChip(use: piece.use!),
+                      ),
+                    if (waiting != null)
+                      Padding(
+                        padding: const EdgeInsets.only(top: StudioSpacing.xs),
+                        child: Text(
+                          waiting,
+                          key: ValueKey('piece-waiting-${piece.id}'),
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: textTheme.bodySmall?.copyWith(
+                            color: StudioColors.warning,
+                          ),
+                        ),
+                      ),
+                    if (piece.adDecision?.decision == AdDecision.editAsked)
+                      Padding(
+                        padding: const EdgeInsets.only(top: StudioSpacing.xs),
+                        child: AliEditBadge(
+                          piece: PaidPiece.fromSummary(piece),
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
     );
   }
 }
@@ -103,6 +197,7 @@ class _MakeBoardState extends ConsumerState<MakeBoard> {
           showHeader: header,
           selectedId: widget.selectedId,
           onOpen: widget.onOpen,
+          compact: context.isWideScreen,
         );
 
         if (context.isWideScreen) {
@@ -201,8 +296,10 @@ class _MakeColumn extends ConsumerStatefulWidget {
     required this.showHeader,
     required this.selectedId,
     required this.onOpen,
+    this.compact = false,
   });
 
+  final bool compact;
   final BoardColumn column;
   final MakeUse use;
   final bool showHeader;
@@ -317,6 +414,7 @@ class _MakeColumnState extends ConsumerState<_MakeColumn> {
                       MakePieceCard(
                         piece: p,
                         selected: p.id == widget.selectedId,
+                        compact: widget.compact,
                         onOpen: () => widget.onOpen(p.id),
                       ),
                     if (_cursor != null)
