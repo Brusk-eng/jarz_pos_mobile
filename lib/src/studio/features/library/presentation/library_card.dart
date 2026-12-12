@@ -30,12 +30,16 @@ class LibraryCard extends ConsumerWidget {
     required this.selected,
     required this.onOpen,
     this.forAds = false,
+    this.grid = false,
   });
 
   final LibraryRow row;
   final bool selected;
   final VoidCallback onOpen;
   final bool forAds;
+
+  /// One cell of the card grid: 4:5 thumbnail on top, details under it.
+  final bool grid;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -51,6 +55,142 @@ class LibraryCard extends ConsumerWidget {
         ? ref.watch(libraryCardVersionProvider(versionId)).valueOrNull
         : null;
     final langs = version?.langs;
+    final details = Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          '${piece.id}  ${pieceTitle(context, piece)}',
+          key: ValueKey('library-title-${piece.id}'),
+          maxLines: 2,
+          overflow: TextOverflow.ellipsis,
+          style: textTheme.titleSmall,
+        ),
+        const SizedBox(height: StudioSpacing.xs),
+        Wrap(
+          spacing: StudioSpacing.sm,
+          runSpacing: StudioSpacing.xs,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          children: [
+            Text(
+              s.format(piece.format),
+              key: ValueKey('library-format-${piece.id}'),
+              style: StudioTextStyles.caption,
+            ),
+            if (piece.use != null && piece.use != PieceUse.unknown)
+              UseChip(use: piece.use!),
+            if (forAds && piece.flavours.isNotEmpty)
+              Text(
+                piece.flavours.map((f) => f.name).join(', '),
+                key: ValueKey('library-flavour-${piece.id}'),
+                style: StudioTextStyles.caption,
+              ),
+            if (forAds && langs != null)
+              _Badge(
+                key: ValueKey('library-lang-${piece.id}'),
+                label: switch (langs) {
+                  'ar' => 'AR',
+                  'en' => 'EN',
+                  _ => 'AR + EN',
+                },
+              ),
+          ],
+        ),
+        const SizedBox(height: StudioSpacing.xs),
+        FlagBadges(row: row),
+        if (piece.paidResult != null)
+          Padding(
+            padding: const EdgeInsets.only(top: StudioSpacing.xs),
+            child: PaidResultStrip(pieceId: piece.id, result: piece.paidResult),
+          ),
+        if (piece.adDecision != null)
+          Padding(
+            padding: const EdgeInsets.only(top: StudioSpacing.xs),
+            child: AdDecisionLine(piece: PaidPiece.fromSummary(piece)),
+          ),
+        if (forAds)
+          Padding(
+            padding: const EdgeInsets.only(top: StudioSpacing.xs),
+            child: AdDecisionBar(
+              piece: PaidPiece.fromSummary(piece),
+              onDone: () => ref.invalidate(libraryListProvider),
+            ),
+          ),
+        if (sell != null || verdict != null)
+          Padding(
+            padding: const EdgeInsets.only(top: StudioSpacing.xs),
+            child: Text(
+              [
+                if (verdict != null && verdict.label != VerdictLabel.unknown)
+                  verdict.label.wire,
+                if (sell != null) t.sell(sell.toStringAsFixed(1)),
+              ].join(' · '),
+              key: ValueKey('library-sell-${piece.id}'),
+              style: textTheme.bodySmall,
+            ),
+          ),
+        if (waiting != null)
+          Padding(
+            padding: const EdgeInsets.only(top: StudioSpacing.xs),
+            child: Text(
+              waiting,
+              style: textTheme.bodySmall?.copyWith(color: StudioColors.warning),
+            ),
+          ),
+      ],
+    );
+    final shareButton = forAds && version != null
+        ? StudioShareButton(
+            key: ValueKey('library-share-${piece.id}'),
+            items: versionShareItems(version),
+            compact: true,
+          )
+        : null;
+    final Widget body;
+    if (grid) {
+      body = Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          AspectRatio(
+            aspectRatio: 4 / 5,
+            child: StudioThumb(
+              media: piece.picture ?? piece.currentVersion?.thumb,
+              width: double.infinity,
+              height: double.infinity,
+              radius: BorderRadius.circular(StudioRadii.sm),
+            ),
+          ),
+          const SizedBox(height: StudioSpacing.sm),
+          details,
+          if (shareButton != null)
+            Align(
+              alignment: AlignmentDirectional.centerEnd,
+              child: shareButton,
+            ),
+        ],
+      );
+    } else {
+      body = Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          StudioThumb(
+            media: piece.picture ?? piece.currentVersion?.thumb,
+            width: 56,
+            height: 70,
+            radius: BorderRadius.circular(StudioRadii.sm),
+          ),
+          const SizedBox(width: StudioSpacing.md),
+          Expanded(child: details),
+          if (shareButton != null)
+            Padding(
+              padding: const EdgeInsetsDirectional.only(
+                start: StudioSpacing.sm,
+              ),
+              child: shareButton,
+            ),
+        ],
+      );
+    }
     return DecoratedBox(
       key: ValueKey('library-card-${piece.id}'),
       decoration: BoxDecoration(
@@ -60,130 +200,16 @@ class LibraryCard extends ConsumerWidget {
             : null,
       ),
       child: Card(
-        margin: const EdgeInsets.only(bottom: StudioSpacing.sm),
+        margin: grid
+            ? EdgeInsets.zero
+            : const EdgeInsets.only(bottom: StudioSpacing.sm),
         child: InkWell(
           key: ValueKey('library-open-${piece.id}'),
           borderRadius: BorderRadius.circular(StudioRadii.md),
           onTap: onOpen,
           child: Padding(
-            padding: const EdgeInsets.all(StudioSpacing.md),
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                StudioThumb(
-                  media: piece.picture ?? piece.currentVersion?.thumb,
-                  width: 56,
-                  height: 70,
-                  radius: BorderRadius.circular(StudioRadii.sm),
-                ),
-                const SizedBox(width: StudioSpacing.md),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        '${piece.id}  ${pieceTitle(context, piece)}',
-                        key: ValueKey('library-title-${piece.id}'),
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                        style: textTheme.titleSmall,
-                      ),
-                      const SizedBox(height: StudioSpacing.xs),
-                      Wrap(
-                        spacing: StudioSpacing.sm,
-                        runSpacing: StudioSpacing.xs,
-                        crossAxisAlignment: WrapCrossAlignment.center,
-                        children: [
-                          Text(
-                            s.format(piece.format),
-                            key: ValueKey('library-format-${piece.id}'),
-                            style: StudioTextStyles.caption,
-                          ),
-                          if (piece.use != null &&
-                              piece.use != PieceUse.unknown)
-                            UseChip(use: piece.use!),
-                          if (forAds && piece.flavours.isNotEmpty)
-                            Text(
-                              piece.flavours.map((f) => f.name).join(', '),
-                              key: ValueKey('library-flavour-${piece.id}'),
-                              style: StudioTextStyles.caption,
-                            ),
-                          if (forAds && langs != null)
-                            _Badge(
-                              key: ValueKey('library-lang-${piece.id}'),
-                              label: switch (langs) {
-                                'ar' => 'AR',
-                                'en' => 'EN',
-                                _ => 'AR + EN',
-                              },
-                            ),
-                        ],
-                      ),
-                      const SizedBox(height: StudioSpacing.xs),
-                      FlagBadges(row: row),
-                      if (piece.paidResult != null)
-                        Padding(
-                          padding: const EdgeInsets.only(top: StudioSpacing.xs),
-                          child: PaidResultStrip(
-                            pieceId: piece.id,
-                            result: piece.paidResult,
-                          ),
-                        ),
-                      if (piece.adDecision != null)
-                        Padding(
-                          padding: const EdgeInsets.only(top: StudioSpacing.xs),
-                          child: AdDecisionLine(
-                            piece: PaidPiece.fromSummary(piece),
-                          ),
-                        ),
-                      if (forAds)
-                        Padding(
-                          padding: const EdgeInsets.only(top: StudioSpacing.xs),
-                          child: AdDecisionBar(
-                            piece: PaidPiece.fromSummary(piece),
-                            onDone: () => ref.invalidate(libraryListProvider),
-                          ),
-                        ),
-                      if (sell != null || verdict != null)
-                        Padding(
-                          padding: const EdgeInsets.only(top: StudioSpacing.xs),
-                          child: Text(
-                            [
-                              if (verdict != null &&
-                                  verdict.label != VerdictLabel.unknown)
-                                verdict.label.wire,
-                              if (sell != null) t.sell(sell.toStringAsFixed(1)),
-                            ].join(' · '),
-                            key: ValueKey('library-sell-${piece.id}'),
-                            style: textTheme.bodySmall,
-                          ),
-                        ),
-                      if (waiting != null)
-                        Padding(
-                          padding: const EdgeInsets.only(top: StudioSpacing.xs),
-                          child: Text(
-                            waiting,
-                            style: textTheme.bodySmall?.copyWith(
-                              color: StudioColors.warning,
-                            ),
-                          ),
-                        ),
-                    ],
-                  ),
-                ),
-                if (forAds && version != null)
-                  Padding(
-                    padding: const EdgeInsetsDirectional.only(
-                      start: StudioSpacing.sm,
-                    ),
-                    child: StudioShareButton(
-                      key: ValueKey('library-share-${piece.id}'),
-                      items: versionShareItems(version),
-                      compact: true,
-                    ),
-                  ),
-              ],
-            ),
+            padding: EdgeInsets.all(grid ? StudioSpacing.sm : StudioSpacing.md),
+            child: body,
           ),
         ),
       ),
