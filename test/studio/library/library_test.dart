@@ -16,6 +16,92 @@ import 'package:jarz_pos/src/studio/studio_app.dart';
 
 import '../helpers.dart';
 
+/// A server shaped like staging: ready 24, in_ads 0, ran_before 12,
+/// needs_fix 5 (what `pieces.paid_view` returned there). Records what the
+/// app asked of `paid_view`.
+class _StagingApi extends FakeStudioApi {
+  _StagingApi()
+    : super(role: 'founder', delay: Duration.zero, serverLang: 'en');
+  final paidViewParams = <Map<String, dynamic>>[];
+
+  static PaidViewItem _item(
+    String id,
+    PieceStage stage,
+    PieceFormat f, {
+    String? flavour,
+  }) => PaidViewItem(
+    ads: 0,
+    piece: _row(id, stage: stage).piece.copyWith(
+      format: f,
+      flavours: [if (flavour != null) FlavourRef(id: flavour, name: flavour)],
+    ),
+  );
+
+  static PaidView view() => PaidView(
+    since: '2026-11-01',
+    weekStart: '2026-12-06',
+    until: '2026-12-12',
+    excludeFormat: const ['story'],
+    // 10 Approved (4 mango reels), 8 Posted, 4 Scheduled, 2 Read = 24.
+    ready: PaidViewGroup(
+      count: 24,
+      items: [
+        for (var i = 0; i < 10; i++)
+          _item(
+            'R$i',
+            PieceStage.approved,
+            i < 4 ? PieceFormat.reel : PieceFormat.staticValue,
+            flavour: i < 4 ? 'mango' : 'pistachio',
+          ),
+        for (var i = 0; i < 8; i++)
+          _item('P$i', PieceStage.posted, PieceFormat.reel),
+        for (var i = 0; i < 4; i++)
+          _item('S$i', PieceStage.scheduled, PieceFormat.reel),
+        for (var i = 0; i < 2; i++)
+          _item('D$i', PieceStage.read, PieceFormat.reel),
+      ],
+    ),
+    inAds: const PaidViewGroup(count: 0, items: []),
+    ranBefore: PaidViewGroup(
+      count: 12,
+      items: [
+        for (var i = 0; i < 12; i++)
+          _item('B$i', PieceStage.posted, PieceFormat.reel),
+      ],
+    ),
+    needsFix: PaidViewGroup(
+      count: 5,
+      items: [
+        for (var i = 0; i < 5; i++)
+          _item('F$i', PieceStage.approved, PieceFormat.reel),
+      ],
+    ),
+  );
+
+  @override
+  Future<dynamic> call(
+    String method, {
+    Map<String, dynamic>? params,
+    bool get = false,
+  }) async {
+    if (method.endsWith('pieces.paid_view')) {
+      paidViewParams.add(Map.of(params ?? const {}));
+      return view().toJson();
+    }
+    return super.call(method, params: params, get: get);
+  }
+}
+
+/// Scrolls the lazy list until [text] is built, from the top.
+Future<void> _seeHeader(WidgetTester tester, String text) async {
+  final list = find
+      .descendant(of: _k('library-list'), matching: find.byType(Scrollable))
+      .first;
+  await tester.drag(list, const Offset(0, 20000));
+  await tester.pumpAndSettle();
+  await tester.scrollUntilVisible(find.text(text), 300, scrollable: list);
+}
+
 Future<ProviderContainer> pumpLibrary(
   WidgetTester tester, {
   double width = 1536,
@@ -24,6 +110,7 @@ Future<ProviderContainer> pumpLibrary(
   String role = 'founder',
   String location = '/library',
   bool frame = true,
+  FakeStudioApi? api,
 }) async {
   usePhone(tester, width: width, height: height);
   await tester.pumpWidget(
@@ -31,7 +118,8 @@ Future<ProviderContainer> pumpLibrary(
       overrides: [
         studioFakeProvider.overrideWithValue(true),
         studioApiProvider.overrideWithValue(
-          FakeStudioApi(role: role, delay: Duration.zero, serverLang: 'en'),
+          api ??
+              FakeStudioApi(role: role, delay: Duration.zero, serverLang: 'en'),
         ),
         studioKvStoreProvider.overrideWithValue(
           MemoryKvStore({'studio.lang.device': locale}),
@@ -207,7 +295,12 @@ void main() {
         _row('sched', stage: PieceStage.scheduled, scheduled: true),
         _row('unstamped', ready: true),
         _row('fix', verdict: VerdictLabel.fIX),
-        _row('drop', stage: PieceStage.posted, posted: true, verdict: VerdictLabel.dROP),
+        _row(
+          'drop',
+          stage: PieceStage.posted,
+          posted: true,
+          verdict: VerdictLabel.dROP,
+        ),
         _row('blocked', verdict: VerdictLabel.bLOCKED),
         _row('rej', rejected: 'no', ready: true),
         _row('review', stage: PieceStage.inReview),
@@ -234,7 +327,10 @@ void main() {
     });
 
     test('a refused piece is not for ads', () {
-      expect(canGoToAds(_row('r', ready: true, decision: AdDecision.refused)), isFalse);
+      expect(
+        canGoToAds(_row('r', ready: true, decision: AdDecision.refused)),
+        isFalse,
+      );
     });
 
     test('empty groups are left out', () {
@@ -251,6 +347,96 @@ void main() {
         usageFlags: _row('x', ready: true).usageFlags,
       );
       expect(canGoToAds(r), isTrue);
+    });
+  });
+
+  group('For ads from pieces.paid_view', () {
+    test('server groups map one to one; nothing is dropped', () {
+      final v = _StagingApi.view();
+      final g = adsGroupsFromPaidView(v);
+      expect(g.map((x) => x.key), [
+        AdsGroupKey.readyNeverUsed,
+        AdsGroupKey.postedNeverRan,
+        AdsGroupKey.ranBefore,
+        AdsGroupKey.needsFix,
+      ]);
+      expect(g.map((x) => x.total), [10, 14, 12, 5]);
+      expect(g.map((x) => x.rows.length), [10, 14, 12, 5]);
+      // ready 24 = never used 10 + on the feed 14.
+      expect(g[0].total + g[1].total, v.ready.count);
+    });
+
+    test('a filter keeps the matching rows; an empty group is hidden', () {
+      final g = adsGroupsFromPaidView(
+        _StagingApi.view(),
+        keep: (r) => r.piece.flavours.any((f) => f.id == 'mango'),
+      );
+      expect(g.length, 1);
+      expect(g.single.key, AdsGroupKey.readyNeverUsed);
+      expect(g.single.rows.length, 4);
+      expect(g.single.total, 10);
+    });
+
+    for (final w in [1536.0, 390.0]) {
+      testWidgets('every group shows with the server counts at ${w.toInt()}', (
+        tester,
+      ) async {
+        final api = _StagingApi();
+        await pumpLibrary(
+          tester,
+          width: w,
+          height: 4000,
+          location: '/library?view=ads',
+          api: api,
+        );
+        for (final h in [
+          'Ready, never used · 10',
+          'On the feed, never ran as an ad · 14',
+          'Ran before, can run again · 12',
+          'Needs a fix · 5',
+        ]) {
+          await _seeHeader(tester, h);
+          expect(find.text(h), findsOneWidget);
+        }
+        expect(find.textContaining('In ads now'), findsNothing);
+        expect(api.paidViewParams.last['exclude_format'], 'story');
+      });
+    }
+
+    testWidgets('a filter shows n of total and says it is filtered', (
+      tester,
+    ) async {
+      await pumpLibrary(
+        tester,
+        height: 4000,
+        location: '/library?view=ads&flavour=mango',
+        api: _StagingApi(),
+      );
+      expect(find.text('Ready, never used · 4 of 10'), findsOneWidget);
+      expect(find.textContaining('Ran before'), findsNothing);
+      expect(_k('library-ads-filtered'), findsOneWidget);
+    });
+
+    testWidgets('the Stories chip re-asks the server and keeps the groups', (
+      tester,
+    ) async {
+      final api = _StagingApi();
+      await pumpLibrary(
+        tester,
+        height: 4000,
+        location: '/library?view=ads',
+        api: api,
+      );
+      await tester.tap(_k('library-stories'));
+      await tester.pumpAndSettle();
+      expect(api.paidViewParams.last.containsKey('exclude_format'), isFalse);
+      await _seeHeader(tester, 'Needs a fix · 5');
+      await tester.drag(_k('library-list'), const Offset(0, 20000));
+      await tester.pumpAndSettle();
+      await tester.tap(_k('library-stories'));
+      await tester.pumpAndSettle();
+      expect(api.paidViewParams.last['exclude_format'], 'story');
+      expect(_k('library-group-readyNeverUsed'), findsOneWidget);
     });
   });
 
@@ -383,9 +569,9 @@ void main() {
       expect(_k('library-group-inAdsNow'), findsOneWidget);
       // The organic and in-review pieces of the fixture are not here.
       expect(_k('library-card-PC-00371'), findsNothing);
-      expect(_k('library-card-PC-00163'), findsNothing);
-      expect(_k('library-card-PC-00379'), findsOneWidget);
-      expect(_k('library-card-PC-00380'), findsOneWidget);
+      // The server's own groups (the paid_view fixture), not regrouped rows.
+      expect(_k('library-card-PC-00331'), findsOneWidget);
+      expect(_k('library-card-PC-00163'), findsOneWidget);
       final ready = tester.getTopLeft(_k('library-group-readyNeverUsed')).dy;
       final now = tester.getTopLeft(_k('library-group-inAdsNow')).dy;
       expect(ready, lessThan(now));

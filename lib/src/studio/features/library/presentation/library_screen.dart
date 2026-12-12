@@ -240,12 +240,21 @@ class LibraryList extends ConsumerWidget {
               );
             }
             if (ads) {
-              final groups = groupForAds(d.items);
+              final groups = d.adsGroups ?? groupForAds(d.items);
               return ListView(
                 key: const ValueKey('library-list'),
                 padding: pad,
                 children: [
                   if (groups.isEmpty) empty,
+                  if (d.adsGroups != null && query.hasFilters)
+                    Padding(
+                      padding: const EdgeInsets.only(top: StudioSpacing.xs),
+                      child: Text(
+                        t.adsFiltered,
+                        key: const ValueKey('library-ads-filtered'),
+                        style: Theme.of(context).textTheme.bodySmall,
+                      ),
+                    ),
                   for (final g in groups) ...[
                     Padding(
                       padding: const EdgeInsets.only(
@@ -253,7 +262,9 @@ class LibraryList extends ConsumerWidget {
                         bottom: StudioSpacing.sm,
                       ),
                       child: Text(
-                        '${t.adsGroup(g.key)} · ${g.rows.length}',
+                        d.adsGroups != null && query.hasFilters
+                            ? '${t.adsGroup(g.key)} · ${t.nOfTotal(g.rows.length, g.total)}'
+                            : '${t.adsGroup(g.key)} · ${d.adsGroups != null ? g.total : g.rows.length}',
                         key: ValueKey('library-group-${g.key.name}'),
                         style: Theme.of(context).textTheme.titleSmall,
                       ),

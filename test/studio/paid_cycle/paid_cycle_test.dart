@@ -79,6 +79,26 @@ Map<String, String> _fixtures() {
       }
     },
   });
+  // For ads reads pieces.paid_view: PC-00379 is ready there, PC-00380 ran.
+  final rows = (jsonDecode(out['pieces.library']!) as Map)['items'] as List;
+  Map<String, dynamic> item(String id) => {
+    'piece': rows.firstWhere((r) => r['piece']['id'] == id)['piece'],
+    'verdict': null,
+    'ads': 0,
+  };
+  out['pieces.paid_view'] = jsonEncode({
+    'since': '2026-11-01',
+    'week_start': '2026-12-06',
+    'until': '2026-12-12',
+    'exclude_format': ['story'],
+    'ready': {
+      'count': 1,
+      'items': [item('PC-00379')],
+    },
+    'in_ads': {'count': 0, 'items': []},
+    'ran_before': {'count': 0, 'items': []},
+    'needs_fix': {'count': 0, 'items': []},
+  });
   // The origin grouping has its own sample.
   final win = jsonDecode(out['results.winning']!) as Map<String, dynamic>;
   out['results.winning.origin'] = jsonEncode({

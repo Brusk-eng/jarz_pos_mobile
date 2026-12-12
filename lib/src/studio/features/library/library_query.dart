@@ -265,9 +265,13 @@ enum AdsGroupKey {
 }
 
 class AdsGroup {
-  const AdsGroup(this.key, this.rows);
+  const AdsGroup(this.key, this.rows, {int? total}) : _total = total;
   final AdsGroupKey key;
   final List<LibraryRow> rows;
+  final int? _total;
+
+  /// The server's count of this group (what the header shows with no filter).
+  int get total => _total ?? rows.length;
 }
 
 /// Pieces that may go to ads (see [pieceCanGoToAds]): paid use, Approved,
@@ -312,5 +316,85 @@ List<AdsGroup> groupForAds(Iterable<LibraryRow> rows) {
   return [
     for (final k in AdsGroupKey.values)
       if (by[k]!.isNotEmpty) AdsGroup(k, by[k]!),
+  ];
+}
+
+/// "For ads" from `pieces.paid_view`: the server's groups, never regrouped
+/// from a paged list. Server key to group: `ready` splits by stage into
+/// "on the feed, never ran" (Posted, Scheduled, Read) and "ready, never
+/// used" (the rest); `ran_before`, `in_ads` and `needs_fix` map one to one.
+/// Nothing is dropped: each item lands in exactly one group, so the group
+/// totals add up to the server's counts.
+///
+/// [keep] filters the rows (format, flavour, search, language); a group left
+/// empty is left out.
+List<AdsGroup> adsGroupsFromPaidView(
+  PaidView v, {
+  bool Function(LibraryRow row)? keep,
+}) {
+  LibraryRow row(PaidViewItem i, UsageFlags f) =>
+      LibraryRow(piece: i.piece, usageFlags: f);
+  const none = UsageFlags(
+    posted: false,
+    scheduled: false,
+    inAds: false,
+    ranBefore: false,
+    ready: false,
+    notUsed: false,
+  );
+  bool onFeed(PieceStage s) =>
+      s == PieceStage.posted ||
+      s == PieceStage.scheduled ||
+      s == PieceStage.read;
+  final feed = <LibraryRow>[];
+  final fresh = <LibraryRow>[];
+  for (final i in v.ready.items) {
+    final s = i.piece.stage;
+    if (onFeed(s)) {
+      feed.add(
+        row(
+          i,
+          UsageFlags(
+            posted: s != PieceStage.scheduled,
+            scheduled: s == PieceStage.scheduled,
+            inAds: false,
+            ranBefore: false,
+            ready: false,
+            notUsed: false,
+          ),
+        ),
+      );
+    } else {
+      fresh.add(row(i, none.copyWith(ready: true)));
+    }
+  }
+  // A capped list (the server holds back past 200) keeps its full count.
+  final freshTotal = v.ready.count - feed.length;
+  final by = <AdsGroupKey, (List<LibraryRow>, int)>{
+    AdsGroupKey.readyNeverUsed: (fresh, freshTotal),
+    AdsGroupKey.postedNeverRan: (feed, feed.length),
+    AdsGroupKey.ranBefore: (
+      [
+        for (final i in v.ranBefore.items)
+          row(i, none.copyWith(ranBefore: true)),
+      ],
+      v.ranBefore.count,
+    ),
+    AdsGroupKey.inAdsNow: (
+      [for (final i in v.inAds.items) row(i, none.copyWith(inAds: true))],
+      v.inAds.count,
+    ),
+    AdsGroupKey.needsFix: (
+      [for (final i in v.needsFix.items) row(i, none)],
+      v.needsFix.count,
+    ),
+  };
+  return [
+    for (final k in AdsGroupKey.values)
+      if (by[k]!.$1.where((r) => keep?.call(r) ?? true).isNotEmpty)
+        AdsGroup(k, [
+          for (final r in by[k]!.$1)
+            if (keep?.call(r) ?? true) r,
+        ], total: by[k]!.$2),
   ];
 }

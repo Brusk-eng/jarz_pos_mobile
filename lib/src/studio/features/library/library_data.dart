@@ -15,9 +15,14 @@ class LibraryState {
     required this.counts,
     this.loadingMore = false,
     this.fromFallback = false,
+    this.adsGroups,
   });
 
   final List<LibraryRow> items;
+
+  /// "For ads" from `pieces.paid_view`: the server's groups. Null for every
+  /// other list (and for a server or role without `paid_view`).
+  final List<AdsGroup>? adsGroups;
   final String? next;
   final LibraryCounts counts;
   final bool loadingMore;
@@ -39,6 +44,7 @@ class LibraryState {
     counts: counts,
     loadingMore: loadingMore ?? this.loadingMore,
     fromFallback: fromFallback,
+    adsGroups: adsGroups,
   );
 }
 
@@ -154,6 +160,12 @@ class LibraryRepository {
     return LibraryPage(items: kept, counts: counts);
   }
 
+  /// `pieces.paid_view`: the server's groups for "For ads". It has no cursor
+  /// (each group is whole up to 200 and carries its full count) and takes
+  /// only `exclude_format`; the other filters are applied to its rows.
+  Future<PaidView> paidView() =>
+      _api.piecesPaidView(excludeFormat: excludeFormat);
+
   final _versions = <String, Future<PieceVersion>>{};
 
   /// One version, read once (the language badge, the share files).
@@ -194,6 +206,10 @@ class LibraryNotifier
     // the list is read again behind it (see onResume) and replaces it.
     ref.keepAlive();
     ref.onResume(() => Future.microtask(ref.invalidateSelf));
+    if (arg.view == LibraryView.ads && arg.flag != LibraryFlag.refused) {
+      final fromServer = await _paidViewState();
+      if (fromServer != null) return fromServer;
+    }
     if (arg.view == LibraryView.ads) {
       var page = await _repo.page(arg);
       final rows = [...page.items];
@@ -218,6 +234,51 @@ class LibraryNotifier
       items: await _byLang(arg, page.items),
       next: page.next,
       counts: page.counts,
+    );
+  }
+
+  /// "For ads" as the server groups it. The chip counts (Refused) come from
+  /// one small `pieces.library` read. Null when this role or server has no
+  /// `paid_view`: the caller then groups the library rows instead.
+  Future<LibraryState?> _paidViewState() async {
+    final PaidView v;
+    try {
+      v = await _repo.paidView();
+    } on StudioError {
+      return null;
+    }
+    final counts = (await _repo.page(arg, limit: 1)).counts;
+    bool sync(LibraryRow r) {
+      final p = r.piece;
+      if (arg.format != null && p.format != arg.format) return false;
+      if (arg.flavourId != null &&
+          !p.flavours.any((f) => f.id == arg.flavourId)) {
+        return false;
+      }
+      final q = arg.q.toLowerCase();
+      if (q.isNotEmpty &&
+          !p.id.toLowerCase().contains(q) &&
+          !p.title.toLowerCase().contains(q)) {
+        return false;
+      }
+      return true;
+    }
+
+    final groups = adsGroupsFromPaidView(v, keep: sync);
+    final all = [for (final g in groups) ...g.rows];
+    final kept = (await _byLang(arg, all)).map((r) => r.piece.id).toSet();
+    final byLang = [
+      for (final g in groups)
+        if (g.rows.any((r) => kept.contains(r.piece.id)))
+          AdsGroup(g.key, [
+            for (final r in g.rows)
+              if (kept.contains(r.piece.id)) r,
+          ], total: g.total),
+    ];
+    return LibraryState(
+      items: [for (final g in byLang) ...g.rows],
+      counts: counts,
+      adsGroups: byLang,
     );
   }
 

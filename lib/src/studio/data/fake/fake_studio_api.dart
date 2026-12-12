@@ -675,7 +675,31 @@ class FakeStudioApi extends StudioApi {
     }
     final now = _overlay(data);
     if (key == 'pieces.library' && now is Map) return _libraryNow(now, p);
+    if (key == 'pieces.paid_view' && now is Map) return _paidViewNow(now);
     return now;
+  }
+
+  /// `pieces.paid_view` with Ali's calls applied, as the server does: a piece he
+  /// refused or sent back for an edit is not in `ready` or `needs_fix`.
+  Map<String, dynamic> _paidViewNow(Map data) {
+    bool out(dynamic i) {
+      final d = ((i['piece'] as Map)['ad_decision'] as Map?)?['decision'];
+      return d == 'refused' || d == 'edit_asked';
+    }
+
+    final r = Map<String, dynamic>.from(data);
+    for (final k in const ['ready', 'needs_fix']) {
+      final g = Map<String, dynamic>.from(r[k] as Map);
+      final items = g['items'] as List;
+      final kept = [
+        for (final i in items)
+          if (!out(i)) i,
+      ];
+      g['count'] = (g['count'] as int) - (items.length - kept.length);
+      g['items'] = kept;
+      r[k] = g;
+    }
+    return r;
   }
 
   /// `pieces.library` with Ali's refusals applied: a refused piece carries the

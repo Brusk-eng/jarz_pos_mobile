@@ -72,6 +72,12 @@ class LibraryStrings {
     'اللينك اتنسخ. بيفتح نفس القايمة.',
   );
 
+  String get adsFiltered => tr(
+    'Filtered: only the pieces that match are shown.',
+    'متفلتر: بنعرض بس القطع اللي مطابقة.',
+  );
+  String nOfTotal(int n, int total) => tr('$n of $total', '$n من $total');
+
   // Groups of "For ads".
   String adsGroup(AdsGroupKey k) => switch (k) {
     AdsGroupKey.readyNeverUsed => tr('Ready, never used', 'جاهز ولسه متستخدمش'),
