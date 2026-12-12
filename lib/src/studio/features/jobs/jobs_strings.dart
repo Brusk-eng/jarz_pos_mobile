@@ -64,6 +64,7 @@ class JobsStrings {
       'Set the language of versions and posts',
       'ضبط لغة النسخ والبوستات',
     ),
+    'restore_archived': ('Restore from archive', 'رجوع من الأرشيف'),
     'paid_only_restage': (
       'Move Paid only pieces to In review',
       'نقل قطع Paid only للريفيو',

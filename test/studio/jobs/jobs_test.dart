@@ -23,6 +23,7 @@ Future<(ProviderContainer, FakeStudioApi)> _pump(
   String locale = 'en',
   DateTime? now,
   double width = 1536,
+  bool restore = false,
 }) async {
   tester.view.devicePixelRatio = 1;
   tester.view.physicalSize = Size(width, 900);
@@ -40,6 +41,59 @@ Future<(ProviderContainer, FakeStudioApi)> _pump(
     'preview_run': _run,
     'counts': {'rows': 3, 'changed': 1, 'unchanged': 1, 'errors': 1},
   });
+  if (restore) {
+    final runs = jsonDecode(fixtures['jobs.runs']!) as Map<String, dynamic>;
+    final base = Map<String, dynamic>.from((runs['items'] as List).first);
+    fixtures['jobs.runs'] = jsonEncode({
+      ...runs,
+      'items': [
+        {
+          ...base,
+          'run_id': 'JOB-00020',
+          'job': 'restore_archived',
+          'job_title': 'Restore from archive',
+          'at': '2026-12-12T10:30:00+02:00',
+          'params': {},
+          'counts': {'rows': 2},
+          'item_count': 2,
+          'items': [
+            {
+              'piece_id': 'PC-00501',
+              'title': 'The Sunday tray',
+              'format': 'Reel',
+              'stage': 'Archived',
+              'use_was': 'Organic',
+              'use': 'Paid only',
+              'archived': true,
+              'verdict': 'RUN',
+              'thumb': 'https://example.test/thumb.jpg',
+              'changes': [
+                {
+                  'field': 'archived',
+                  'label': 'Archived',
+                  'was': 'yes',
+                  'now': 'no',
+                },
+                {
+                  'field': 'use',
+                  'label': 'Use',
+                  'was': null,
+                  'now': 'Paid only',
+                },
+              ],
+            },
+            {
+              'piece_id': 'PC-00502',
+              'title': 'Two jars at the door',
+              'angle': 'The cost decision',
+              'hook': 'The number',
+            },
+          ],
+        },
+        ...(runs['items'] as List),
+      ],
+    });
+  }
   final api = FakeStudioApi(
     role: role,
     delay: Duration.zero,
@@ -79,8 +133,8 @@ void main() {
         expect(find.byKey(const ValueKey('job-apply')), findsOneWidget);
         // The item: id, title, before -> after, evidence; the expiry line.
         expect(find.textContaining('Why one jar costs'), findsOneWidget);
-        expect(find.text('angle: — → The cost decision'), findsOneWidget);
-        expect(find.text('hook: — → The number'), findsOneWidget);
+        expect(find.text('Angle: — → The cost decision'), findsOneWidget);
+        expect(find.text('Hook: — → The number'), findsOneWidget);
         expect(find.textContaining('Priced against'), findsOneWidget);
         expect(find.text('Usable until 12:00'), findsOneWidget);
         // The row the preview refused is listed apart.
@@ -189,6 +243,38 @@ void main() {
       });
     });
   }
+
+  for (final width in [1536.0, 390.0]) {
+    testWidgets('restore_archived items at $width', (tester) async {
+      final (c, _) = await _pump(tester, width: width, restore: true);
+      await goTo(tester, c, '/more/jobs/JOB-00020');
+      expect(find.text('Restore from archive'), findsWidgets);
+      // changes: one line each, a missing was shows the dash.
+      expect(find.text('PC-00501  The Sunday tray'), findsOneWidget);
+      expect(find.text('Archived: yes → no'), findsOneWidget);
+      expect(find.text('Use: — → Paid only'), findsOneWidget);
+      // The other item fields are not turned into lines.
+      expect(find.textContaining('Reel'), findsNothing);
+      // The thumbnail is 56 px; an item without one has none.
+      final thumb = find.byKey(const ValueKey('job-thumb-PC-00501'));
+      expect(thumb, findsOneWidget);
+      expect(tester.getSize(thumb).width, 56);
+      expect(find.byKey(const ValueKey('job-thumb-PC-00502')), findsNothing);
+      // Without changes the angle/hook rendering stays.
+      expect(find.text('angle: — → The cost decision'), findsOneWidget);
+      expect(find.text('hook: — → The number'), findsOneWidget);
+      expect(find.text('Apply 2 changes?'), findsNothing);
+      await tester.tap(find.byKey(const ValueKey('job-apply')));
+      await tester.pumpAndSettle();
+      expect(find.text('Apply 2 changes?'), findsOneWidget);
+    });
+  }
+
+  testWidgets('restore_archived name in Arabic', (tester) async {
+    final (c, _) = await _pump(tester, locale: 'ar', restore: true);
+    await goTo(tester, c, '/more/jobs/JOB-00020');
+    expect(find.text('رجوع من الأرشيف'), findsWidgets);
+  });
 
   testWidgets('phone: the list opens a page', (tester) async {
     final (c, _) = await _pump(tester, width: 390);

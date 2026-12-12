@@ -139,8 +139,11 @@ final jobsWaitingCountProvider = Provider.autoDispose<int>((ref) {
 
 /// One changed field of one item: `angle: — → The standard`.
 class JobChange {
-  const JobChange(this.field, this.before, this.after);
+  const JobChange(this.field, this.before, this.after, {this.label});
   final String field;
+
+  /// The server's plain name of the field (`changes[].label`), when given.
+  final String? label;
   final String? before;
   final String? after;
 }
@@ -152,12 +155,16 @@ class JobItem {
     this.title,
     this.evidence,
     this.changes = const [],
+    this.thumb,
   });
 
   final String id;
   final String? title;
   final String? evidence;
   final List<JobChange> changes;
+
+  /// A picture of the piece (`thumb`, a URL), when the server sends one.
+  final String? thumb;
 
   static const _meta = {
     'id',
@@ -172,6 +179,7 @@ class JobItem {
     'after',
     'thumb',
     'thumb_url',
+    'changes',
     'url',
   };
 
@@ -208,6 +216,29 @@ class JobItem {
     final changes = <JobChange>[];
     final before = m['before'];
     final after = m['after'];
+    final generic = m['changes'];
+    if (generic is List) {
+      // The generic shape: [{field, label, was, now}]. When present it is the
+      // whole story; the older per-job shapes are not read.
+      for (final c in generic) {
+        if (c is! Map) continue;
+        changes.add(
+          JobChange(
+            '${c['field'] ?? ''}',
+            _text(c['was']),
+            _text(c['now']),
+            label: _text(c['label']),
+          ),
+        );
+      }
+      return JobItem(
+        id: _text(m['id'] ?? m['piece'] ?? m['piece_id']) ?? '',
+        title: _text(m['title']),
+        evidence: _text(m['evidence'] ?? m['why'] ?? m['reason'] ?? m['note']),
+        changes: changes,
+        thumb: _text(m['thumb'] ?? m['thumb_url']),
+      );
+    }
     if (after is Map) {
       for (final e in after.entries) {
         changes.add(
@@ -233,6 +264,7 @@ class JobItem {
       title: _text(m['title']),
       evidence: _text(m['evidence'] ?? m['why'] ?? m['reason'] ?? m['note']),
       changes: changes,
+      thumb: _text(m['thumb'] ?? m['thumb_url']),
     );
   }
 
