@@ -339,16 +339,37 @@ class _ReviewWorkspaceState extends ConsumerState<ReviewWorkspace> {
     if (out.failure == ActionFailure.gateFailed) {
       await showGateProblems(context, ReviewStrings.of(context), out.problems);
     } else {
-      showStudioToast(
-        failureText(context, out),
-        duration: studioErrorToastDuration,
-      );
+      _toast(failureText(context, out), duration: studioErrorToastDuration);
     }
   }
 
+  final _barKey = GlobalKey();
+
+  /// Every Review toast: bottom-left of the creative pane on a wide window
+  /// (right of the 360 queue in three columns), floated above the sticky bar
+  /// on a phone, so it never covers the decision buttons.
+  void _toast(String text, {Duration? duration, SnackBarAction? action}) {
+    final w = MediaQuery.sizeOf(context).width;
+    final bar = _barKey.currentContext?.size?.height ?? 0;
+    showStudioToast(
+      text,
+      duration: duration,
+      action: action,
+      leftInset: w >= 1440 ? 361 : 0,
+      bottomInset: w < studioToastWideBreakpoint ? bar : 0,
+    );
+  }
+
+  // Kept for an Undo tapped after this page is gone (the phone item page is
+  // replaced by the list or the next item while the toast is still up).
+  ProviderContainer? _container;
+  String _undoneText = '';
+
   void _toastWithUndo(String text, Future<void> Function() undo) {
     final t = ReviewWsStrings.of(context);
-    showStudioToast(
+    _container = ProviderScope.containerOf(context);
+    _undoneText = t.undone;
+    _toast(
       text,
       duration: const Duration(seconds: 8),
       action: SnackBarAction(label: t.undo, onPressed: undo),
@@ -356,6 +377,19 @@ class _ReviewWorkspaceState extends ConsumerState<ReviewWorkspace> {
   }
 
   Future<void> _undoReview(ReviewQueueKey q, String id) async {
+    if (!mounted) {
+      final c = _container;
+      if (c == null) return;
+      final out = await c.read(reviewWsActionsProvider).undo(id);
+      if (!out.ok) return;
+      c.read(reviewHiddenProvider.notifier).state = {
+        ...c.read(reviewHiddenProvider),
+      }..remove('${q.wire}:$id');
+      c.invalidate(reviewQueueProvider);
+      c.invalidate(inboxCountsProvider);
+      showStudioToast(_undoneText);
+      return;
+    }
     final t = ReviewWsStrings.of(context);
     final out = await ref.read(reviewWsActionsProvider).undo(id);
     if (!mounted) return;
@@ -373,7 +407,7 @@ class _ReviewWorkspaceState extends ConsumerState<ReviewWorkspace> {
         .where((r) => r.id == id)
         .firstOrNull;
     if (row != null) _go(row);
-    showStudioToast(t.undone);
+    _toast(t.undone);
   }
 
   Future<void> _approve() async {
@@ -443,7 +477,7 @@ class _ReviewWorkspaceState extends ConsumerState<ReviewWorkspace> {
       return;
     }
     _moveOn(ReviewQueueKey.approve, d.version.id);
-    showStudioToast(t.rejected);
+    _toast(t.rejected);
     _focus.requestFocus();
   }
 
@@ -477,14 +511,11 @@ class _ReviewWorkspaceState extends ConsumerState<ReviewWorkspace> {
     if (!out.ok) {
       _unhide(ReviewQueueKey.rate, id);
       _go(row);
-      showStudioToast(
-        failureText(context, out),
-        duration: studioErrorToastDuration,
-      );
+      _toast(failureText(context, out), duration: studioErrorToastDuration);
       return;
     }
     ref.invalidate(inboxCountsProvider);
-    showStudioToast(t.rated(score));
+    _toast(t.rated(score));
     _focus.requestFocus();
   }
 
@@ -1453,6 +1484,7 @@ class _ReviewWorkspaceState extends ConsumerState<ReviewWorkspace> {
             ),
             if (_queue == ReviewQueueKey.approve)
               ReviewActionBar(
+                key: _barKey,
                 sticky: true,
                 version: d.version,
                 busy: _busy,
