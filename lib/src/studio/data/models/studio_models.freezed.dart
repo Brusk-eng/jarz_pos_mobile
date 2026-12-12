@@ -53510,6 +53510,1205 @@ abstract class _ClaimsSynced implements ClaimsSynced {
       throw _privateConstructorUsedError;
 }
 
+JobParam _$JobParamFromJson(Map<String, dynamic> json) {
+  return _JobParam.fromJson(json);
+}
+
+/// @nodoc
+mixin _$JobParam {
+  String get name => throw _privateConstructorUsedError;
+
+  /// str int float bool date list (1.16: list = a JSON array, e.g. label_angle_hook rows)
+  String get type => throw _privateConstructorUsedError;
+  @JsonKey(name: 'required')
+  bool get requiredValue => throw _privateConstructorUsedError;
+
+  /// null when none
+  @JsonKey(name: 'default')
+  dynamic get defaultValue => throw _privateConstructorUsedError;
+
+  /// null, or the list of allowed values
+  List<dynamic>? get choices => throw _privateConstructorUsedError;
+
+  /// Serializes this JobParam to a JSON map.
+  Map<String, dynamic> toJson() => throw _privateConstructorUsedError;
+
+  /// Create a copy of JobParam
+  /// with the given fields replaced by the non-null parameter values.
+  @JsonKey(includeFromJson: false, includeToJson: false)
+  $JobParamCopyWith<JobParam> get copyWith =>
+      throw _privateConstructorUsedError;
+}
+
+/// @nodoc
+abstract class $JobParamCopyWith<$Res> {
+  factory $JobParamCopyWith(JobParam value, $Res Function(JobParam) then) =
+      _$JobParamCopyWithImpl<$Res, JobParam>;
+  @useResult
+  $Res call({
+    String name,
+    String type,
+    @JsonKey(name: 'required') bool requiredValue,
+    @JsonKey(name: 'default') dynamic defaultValue,
+    List<dynamic>? choices,
+  });
+}
+
+/// @nodoc
+class _$JobParamCopyWithImpl<$Res, $Val extends JobParam>
+    implements $JobParamCopyWith<$Res> {
+  _$JobParamCopyWithImpl(this._value, this._then);
+
+  // ignore: unused_field
+  final $Val _value;
+  // ignore: unused_field
+  final $Res Function($Val) _then;
+
+  /// Create a copy of JobParam
+  /// with the given fields replaced by the non-null parameter values.
+  @pragma('vm:prefer-inline')
+  @override
+  $Res call({
+    Object? name = null,
+    Object? type = null,
+    Object? requiredValue = null,
+    Object? defaultValue = freezed,
+    Object? choices = freezed,
+  }) {
+    return _then(
+      _value.copyWith(
+            name: null == name
+                ? _value.name
+                : name // ignore: cast_nullable_to_non_nullable
+                      as String,
+            type: null == type
+                ? _value.type
+                : type // ignore: cast_nullable_to_non_nullable
+                      as String,
+            requiredValue: null == requiredValue
+                ? _value.requiredValue
+                : requiredValue // ignore: cast_nullable_to_non_nullable
+                      as bool,
+            defaultValue: freezed == defaultValue
+                ? _value.defaultValue
+                : defaultValue // ignore: cast_nullable_to_non_nullable
+                      as dynamic,
+            choices: freezed == choices
+                ? _value.choices
+                : choices // ignore: cast_nullable_to_non_nullable
+                      as List<dynamic>?,
+          )
+          as $Val,
+    );
+  }
+}
+
+/// @nodoc
+abstract class _$$JobParamImplCopyWith<$Res>
+    implements $JobParamCopyWith<$Res> {
+  factory _$$JobParamImplCopyWith(
+    _$JobParamImpl value,
+    $Res Function(_$JobParamImpl) then,
+  ) = __$$JobParamImplCopyWithImpl<$Res>;
+  @override
+  @useResult
+  $Res call({
+    String name,
+    String type,
+    @JsonKey(name: 'required') bool requiredValue,
+    @JsonKey(name: 'default') dynamic defaultValue,
+    List<dynamic>? choices,
+  });
+}
+
+/// @nodoc
+class __$$JobParamImplCopyWithImpl<$Res>
+    extends _$JobParamCopyWithImpl<$Res, _$JobParamImpl>
+    implements _$$JobParamImplCopyWith<$Res> {
+  __$$JobParamImplCopyWithImpl(
+    _$JobParamImpl _value,
+    $Res Function(_$JobParamImpl) _then,
+  ) : super(_value, _then);
+
+  /// Create a copy of JobParam
+  /// with the given fields replaced by the non-null parameter values.
+  @pragma('vm:prefer-inline')
+  @override
+  $Res call({
+    Object? name = null,
+    Object? type = null,
+    Object? requiredValue = null,
+    Object? defaultValue = freezed,
+    Object? choices = freezed,
+  }) {
+    return _then(
+      _$JobParamImpl(
+        name: null == name
+            ? _value.name
+            : name // ignore: cast_nullable_to_non_nullable
+                  as String,
+        type: null == type
+            ? _value.type
+            : type // ignore: cast_nullable_to_non_nullable
+                  as String,
+        requiredValue: null == requiredValue
+            ? _value.requiredValue
+            : requiredValue // ignore: cast_nullable_to_non_nullable
+                  as bool,
+        defaultValue: freezed == defaultValue
+            ? _value.defaultValue
+            : defaultValue // ignore: cast_nullable_to_non_nullable
+                  as dynamic,
+        choices: freezed == choices
+            ? _value._choices
+            : choices // ignore: cast_nullable_to_non_nullable
+                  as List<dynamic>?,
+      ),
+    );
+  }
+}
+
+/// @nodoc
+
+@JsonSerializable(explicitToJson: true)
+class _$JobParamImpl implements _JobParam {
+  const _$JobParamImpl({
+    required this.name,
+    required this.type,
+    @JsonKey(name: 'required') required this.requiredValue,
+    @JsonKey(name: 'default') this.defaultValue,
+    final List<dynamic>? choices,
+  }) : _choices = choices;
+
+  factory _$JobParamImpl.fromJson(Map<String, dynamic> json) =>
+      _$$JobParamImplFromJson(json);
+
+  @override
+  final String name;
+
+  /// str int float bool date list (1.16: list = a JSON array, e.g. label_angle_hook rows)
+  @override
+  final String type;
+  @override
+  @JsonKey(name: 'required')
+  final bool requiredValue;
+
+  /// null when none
+  @override
+  @JsonKey(name: 'default')
+  final dynamic defaultValue;
+
+  /// null, or the list of allowed values
+  final List<dynamic>? _choices;
+
+  /// null, or the list of allowed values
+  @override
+  List<dynamic>? get choices {
+    final value = _choices;
+    if (value == null) return null;
+    if (_choices is EqualUnmodifiableListView) return _choices;
+    // ignore: implicit_dynamic_type
+    return EqualUnmodifiableListView(value);
+  }
+
+  @override
+  String toString() {
+    return 'JobParam(name: $name, type: $type, requiredValue: $requiredValue, defaultValue: $defaultValue, choices: $choices)';
+  }
+
+  @override
+  bool operator ==(Object other) {
+    return identical(this, other) ||
+        (other.runtimeType == runtimeType &&
+            other is _$JobParamImpl &&
+            (identical(other.name, name) || other.name == name) &&
+            (identical(other.type, type) || other.type == type) &&
+            (identical(other.requiredValue, requiredValue) ||
+                other.requiredValue == requiredValue) &&
+            const DeepCollectionEquality().equals(
+              other.defaultValue,
+              defaultValue,
+            ) &&
+            const DeepCollectionEquality().equals(other._choices, _choices));
+  }
+
+  @JsonKey(includeFromJson: false, includeToJson: false)
+  @override
+  int get hashCode => Object.hash(
+    runtimeType,
+    name,
+    type,
+    requiredValue,
+    const DeepCollectionEquality().hash(defaultValue),
+    const DeepCollectionEquality().hash(_choices),
+  );
+
+  /// Create a copy of JobParam
+  /// with the given fields replaced by the non-null parameter values.
+  @JsonKey(includeFromJson: false, includeToJson: false)
+  @override
+  @pragma('vm:prefer-inline')
+  _$$JobParamImplCopyWith<_$JobParamImpl> get copyWith =>
+      __$$JobParamImplCopyWithImpl<_$JobParamImpl>(this, _$identity);
+
+  @override
+  Map<String, dynamic> toJson() {
+    return _$$JobParamImplToJson(this);
+  }
+}
+
+abstract class _JobParam implements JobParam {
+  const factory _JobParam({
+    required final String name,
+    required final String type,
+    @JsonKey(name: 'required') required final bool requiredValue,
+    @JsonKey(name: 'default') final dynamic defaultValue,
+    final List<dynamic>? choices,
+  }) = _$JobParamImpl;
+
+  factory _JobParam.fromJson(Map<String, dynamic> json) =
+      _$JobParamImpl.fromJson;
+
+  @override
+  String get name;
+
+  /// str int float bool date list (1.16: list = a JSON array, e.g. label_angle_hook rows)
+  @override
+  String get type;
+  @override
+  @JsonKey(name: 'required')
+  bool get requiredValue;
+
+  /// null when none
+  @override
+  @JsonKey(name: 'default')
+  dynamic get defaultValue;
+
+  /// null, or the list of allowed values
+  @override
+  List<dynamic>? get choices;
+
+  /// Create a copy of JobParam
+  /// with the given fields replaced by the non-null parameter values.
+  @override
+  @JsonKey(includeFromJson: false, includeToJson: false)
+  _$$JobParamImplCopyWith<_$JobParamImpl> get copyWith =>
+      throw _privateConstructorUsedError;
+}
+
+Job _$JobFromJson(Map<String, dynamic> json) {
+  return _Job.fromJson(json);
+}
+
+/// @nodoc
+mixin _$Job {
+  String get key => throw _privateConstructorUsedError;
+  String get title => throw _privateConstructorUsedError;
+  String get description => throw _privateConstructorUsedError;
+
+  /// bot_after_preview: the studio-bot may apply after a matching preview; founder: only the founder
+  @JsonKey(name: 'apply_policy', unknownEnumValue: JobPolicy.unknown)
+  JobPolicy get applyPolicy => throw _privateConstructorUsedError;
+
+  /// a job that finds more is previewed but never applied
+  @JsonKey(name: 'max_items')
+  int get maxItems => throw _privateConstructorUsedError;
+  List<JobParam> get params => throw _privateConstructorUsedError;
+
+  /// Serializes this Job to a JSON map.
+  Map<String, dynamic> toJson() => throw _privateConstructorUsedError;
+
+  /// Create a copy of Job
+  /// with the given fields replaced by the non-null parameter values.
+  @JsonKey(includeFromJson: false, includeToJson: false)
+  $JobCopyWith<Job> get copyWith => throw _privateConstructorUsedError;
+}
+
+/// @nodoc
+abstract class $JobCopyWith<$Res> {
+  factory $JobCopyWith(Job value, $Res Function(Job) then) =
+      _$JobCopyWithImpl<$Res, Job>;
+  @useResult
+  $Res call({
+    String key,
+    String title,
+    String description,
+    @JsonKey(name: 'apply_policy', unknownEnumValue: JobPolicy.unknown)
+    JobPolicy applyPolicy,
+    @JsonKey(name: 'max_items') int maxItems,
+    List<JobParam> params,
+  });
+}
+
+/// @nodoc
+class _$JobCopyWithImpl<$Res, $Val extends Job> implements $JobCopyWith<$Res> {
+  _$JobCopyWithImpl(this._value, this._then);
+
+  // ignore: unused_field
+  final $Val _value;
+  // ignore: unused_field
+  final $Res Function($Val) _then;
+
+  /// Create a copy of Job
+  /// with the given fields replaced by the non-null parameter values.
+  @pragma('vm:prefer-inline')
+  @override
+  $Res call({
+    Object? key = null,
+    Object? title = null,
+    Object? description = null,
+    Object? applyPolicy = null,
+    Object? maxItems = null,
+    Object? params = null,
+  }) {
+    return _then(
+      _value.copyWith(
+            key: null == key
+                ? _value.key
+                : key // ignore: cast_nullable_to_non_nullable
+                      as String,
+            title: null == title
+                ? _value.title
+                : title // ignore: cast_nullable_to_non_nullable
+                      as String,
+            description: null == description
+                ? _value.description
+                : description // ignore: cast_nullable_to_non_nullable
+                      as String,
+            applyPolicy: null == applyPolicy
+                ? _value.applyPolicy
+                : applyPolicy // ignore: cast_nullable_to_non_nullable
+                      as JobPolicy,
+            maxItems: null == maxItems
+                ? _value.maxItems
+                : maxItems // ignore: cast_nullable_to_non_nullable
+                      as int,
+            params: null == params
+                ? _value.params
+                : params // ignore: cast_nullable_to_non_nullable
+                      as List<JobParam>,
+          )
+          as $Val,
+    );
+  }
+}
+
+/// @nodoc
+abstract class _$$JobImplCopyWith<$Res> implements $JobCopyWith<$Res> {
+  factory _$$JobImplCopyWith(_$JobImpl value, $Res Function(_$JobImpl) then) =
+      __$$JobImplCopyWithImpl<$Res>;
+  @override
+  @useResult
+  $Res call({
+    String key,
+    String title,
+    String description,
+    @JsonKey(name: 'apply_policy', unknownEnumValue: JobPolicy.unknown)
+    JobPolicy applyPolicy,
+    @JsonKey(name: 'max_items') int maxItems,
+    List<JobParam> params,
+  });
+}
+
+/// @nodoc
+class __$$JobImplCopyWithImpl<$Res> extends _$JobCopyWithImpl<$Res, _$JobImpl>
+    implements _$$JobImplCopyWith<$Res> {
+  __$$JobImplCopyWithImpl(_$JobImpl _value, $Res Function(_$JobImpl) _then)
+    : super(_value, _then);
+
+  /// Create a copy of Job
+  /// with the given fields replaced by the non-null parameter values.
+  @pragma('vm:prefer-inline')
+  @override
+  $Res call({
+    Object? key = null,
+    Object? title = null,
+    Object? description = null,
+    Object? applyPolicy = null,
+    Object? maxItems = null,
+    Object? params = null,
+  }) {
+    return _then(
+      _$JobImpl(
+        key: null == key
+            ? _value.key
+            : key // ignore: cast_nullable_to_non_nullable
+                  as String,
+        title: null == title
+            ? _value.title
+            : title // ignore: cast_nullable_to_non_nullable
+                  as String,
+        description: null == description
+            ? _value.description
+            : description // ignore: cast_nullable_to_non_nullable
+                  as String,
+        applyPolicy: null == applyPolicy
+            ? _value.applyPolicy
+            : applyPolicy // ignore: cast_nullable_to_non_nullable
+                  as JobPolicy,
+        maxItems: null == maxItems
+            ? _value.maxItems
+            : maxItems // ignore: cast_nullable_to_non_nullable
+                  as int,
+        params: null == params
+            ? _value._params
+            : params // ignore: cast_nullable_to_non_nullable
+                  as List<JobParam>,
+      ),
+    );
+  }
+}
+
+/// @nodoc
+
+@JsonSerializable(explicitToJson: true)
+class _$JobImpl implements _Job {
+  const _$JobImpl({
+    required this.key,
+    required this.title,
+    required this.description,
+    @JsonKey(name: 'apply_policy', unknownEnumValue: JobPolicy.unknown)
+    required this.applyPolicy,
+    @JsonKey(name: 'max_items') required this.maxItems,
+    required final List<JobParam> params,
+  }) : _params = params;
+
+  factory _$JobImpl.fromJson(Map<String, dynamic> json) =>
+      _$$JobImplFromJson(json);
+
+  @override
+  final String key;
+  @override
+  final String title;
+  @override
+  final String description;
+
+  /// bot_after_preview: the studio-bot may apply after a matching preview; founder: only the founder
+  @override
+  @JsonKey(name: 'apply_policy', unknownEnumValue: JobPolicy.unknown)
+  final JobPolicy applyPolicy;
+
+  /// a job that finds more is previewed but never applied
+  @override
+  @JsonKey(name: 'max_items')
+  final int maxItems;
+  final List<JobParam> _params;
+  @override
+  List<JobParam> get params {
+    if (_params is EqualUnmodifiableListView) return _params;
+    // ignore: implicit_dynamic_type
+    return EqualUnmodifiableListView(_params);
+  }
+
+  @override
+  String toString() {
+    return 'Job(key: $key, title: $title, description: $description, applyPolicy: $applyPolicy, maxItems: $maxItems, params: $params)';
+  }
+
+  @override
+  bool operator ==(Object other) {
+    return identical(this, other) ||
+        (other.runtimeType == runtimeType &&
+            other is _$JobImpl &&
+            (identical(other.key, key) || other.key == key) &&
+            (identical(other.title, title) || other.title == title) &&
+            (identical(other.description, description) ||
+                other.description == description) &&
+            (identical(other.applyPolicy, applyPolicy) ||
+                other.applyPolicy == applyPolicy) &&
+            (identical(other.maxItems, maxItems) ||
+                other.maxItems == maxItems) &&
+            const DeepCollectionEquality().equals(other._params, _params));
+  }
+
+  @JsonKey(includeFromJson: false, includeToJson: false)
+  @override
+  int get hashCode => Object.hash(
+    runtimeType,
+    key,
+    title,
+    description,
+    applyPolicy,
+    maxItems,
+    const DeepCollectionEquality().hash(_params),
+  );
+
+  /// Create a copy of Job
+  /// with the given fields replaced by the non-null parameter values.
+  @JsonKey(includeFromJson: false, includeToJson: false)
+  @override
+  @pragma('vm:prefer-inline')
+  _$$JobImplCopyWith<_$JobImpl> get copyWith =>
+      __$$JobImplCopyWithImpl<_$JobImpl>(this, _$identity);
+
+  @override
+  Map<String, dynamic> toJson() {
+    return _$$JobImplToJson(this);
+  }
+}
+
+abstract class _Job implements Job {
+  const factory _Job({
+    required final String key,
+    required final String title,
+    required final String description,
+    @JsonKey(name: 'apply_policy', unknownEnumValue: JobPolicy.unknown)
+    required final JobPolicy applyPolicy,
+    @JsonKey(name: 'max_items') required final int maxItems,
+    required final List<JobParam> params,
+  }) = _$JobImpl;
+
+  factory _Job.fromJson(Map<String, dynamic> json) = _$JobImpl.fromJson;
+
+  @override
+  String get key;
+  @override
+  String get title;
+  @override
+  String get description;
+
+  /// bot_after_preview: the studio-bot may apply after a matching preview; founder: only the founder
+  @override
+  @JsonKey(name: 'apply_policy', unknownEnumValue: JobPolicy.unknown)
+  JobPolicy get applyPolicy;
+
+  /// a job that finds more is previewed but never applied
+  @override
+  @JsonKey(name: 'max_items')
+  int get maxItems;
+  @override
+  List<JobParam> get params;
+
+  /// Create a copy of Job
+  /// with the given fields replaced by the non-null parameter values.
+  @override
+  @JsonKey(includeFromJson: false, includeToJson: false)
+  _$$JobImplCopyWith<_$JobImpl> get copyWith =>
+      throw _privateConstructorUsedError;
+}
+
+JobRun _$JobRunFromJson(Map<String, dynamic> json) {
+  return _JobRun.fromJson(json);
+}
+
+/// @nodoc
+mixin _$JobRun {
+  @JsonKey(name: 'run_id')
+  String get runId => throw _privateConstructorUsedError;
+  String get job => throw _privateConstructorUsedError;
+  @JsonKey(name: 'job_title')
+  String get jobTitle => throw _privateConstructorUsedError;
+  @JsonKey(unknownEnumValue: JobMode.unknown)
+  JobMode get mode => throw _privateConstructorUsedError;
+  @JsonKey(unknownEnumValue: JobStatus.unknown)
+  JobStatus get status => throw _privateConstructorUsedError;
+
+  /// the login that made the call
+  String get by => throw _privateConstructorUsedError;
+  String get at => throw _privateConstructorUsedError;
+  dynamic get params => throw _privateConstructorUsedError;
+  dynamic get counts => throw _privateConstructorUsedError;
+
+  /// found (preview) or changed (apply)
+  @JsonKey(name: 'item_count')
+  int get itemCount => throw _privateConstructorUsedError;
+
+  /// [{id, ...}] cut at max_items
+  dynamic get items => throw _privateConstructorUsedError;
+  bool get truncated => throw _privateConstructorUsedError;
+  @JsonKey(name: 'apply_policy', unknownEnumValue: JobPolicy.unknown)
+  JobPolicy get applyPolicy => throw _privateConstructorUsedError;
+  @JsonKey(name: 'max_items')
+  int get maxItems => throw _privateConstructorUsedError;
+
+  /// on an apply: the preview that allowed it
+  @JsonKey(name: 'preview_run')
+  String? get previewRun => throw _privateConstructorUsedError;
+
+  /// on a preview: until when an apply may use it (2 hours)
+  @JsonKey(name: 'valid_until')
+  String? get validUntil => throw _privateConstructorUsedError;
+
+  /// additive 1.16: on a preview, true once valid_until has passed (an apply would be refused); false on an apply
+  @JsonKey(includeIfNull: false)
+  bool? get expired => throw _privateConstructorUsedError;
+  @JsonKey(name: 'report_file')
+  String? get reportFile => throw _privateConstructorUsedError;
+  String? get error => throw _privateConstructorUsedError;
+
+  /// Serializes this JobRun to a JSON map.
+  Map<String, dynamic> toJson() => throw _privateConstructorUsedError;
+
+  /// Create a copy of JobRun
+  /// with the given fields replaced by the non-null parameter values.
+  @JsonKey(includeFromJson: false, includeToJson: false)
+  $JobRunCopyWith<JobRun> get copyWith => throw _privateConstructorUsedError;
+}
+
+/// @nodoc
+abstract class $JobRunCopyWith<$Res> {
+  factory $JobRunCopyWith(JobRun value, $Res Function(JobRun) then) =
+      _$JobRunCopyWithImpl<$Res, JobRun>;
+  @useResult
+  $Res call({
+    @JsonKey(name: 'run_id') String runId,
+    String job,
+    @JsonKey(name: 'job_title') String jobTitle,
+    @JsonKey(unknownEnumValue: JobMode.unknown) JobMode mode,
+    @JsonKey(unknownEnumValue: JobStatus.unknown) JobStatus status,
+    String by,
+    String at,
+    dynamic params,
+    dynamic counts,
+    @JsonKey(name: 'item_count') int itemCount,
+    dynamic items,
+    bool truncated,
+    @JsonKey(name: 'apply_policy', unknownEnumValue: JobPolicy.unknown)
+    JobPolicy applyPolicy,
+    @JsonKey(name: 'max_items') int maxItems,
+    @JsonKey(name: 'preview_run') String? previewRun,
+    @JsonKey(name: 'valid_until') String? validUntil,
+    @JsonKey(includeIfNull: false) bool? expired,
+    @JsonKey(name: 'report_file') String? reportFile,
+    String? error,
+  });
+}
+
+/// @nodoc
+class _$JobRunCopyWithImpl<$Res, $Val extends JobRun>
+    implements $JobRunCopyWith<$Res> {
+  _$JobRunCopyWithImpl(this._value, this._then);
+
+  // ignore: unused_field
+  final $Val _value;
+  // ignore: unused_field
+  final $Res Function($Val) _then;
+
+  /// Create a copy of JobRun
+  /// with the given fields replaced by the non-null parameter values.
+  @pragma('vm:prefer-inline')
+  @override
+  $Res call({
+    Object? runId = null,
+    Object? job = null,
+    Object? jobTitle = null,
+    Object? mode = null,
+    Object? status = null,
+    Object? by = null,
+    Object? at = null,
+    Object? params = freezed,
+    Object? counts = freezed,
+    Object? itemCount = null,
+    Object? items = freezed,
+    Object? truncated = null,
+    Object? applyPolicy = null,
+    Object? maxItems = null,
+    Object? previewRun = freezed,
+    Object? validUntil = freezed,
+    Object? expired = freezed,
+    Object? reportFile = freezed,
+    Object? error = freezed,
+  }) {
+    return _then(
+      _value.copyWith(
+            runId: null == runId
+                ? _value.runId
+                : runId // ignore: cast_nullable_to_non_nullable
+                      as String,
+            job: null == job
+                ? _value.job
+                : job // ignore: cast_nullable_to_non_nullable
+                      as String,
+            jobTitle: null == jobTitle
+                ? _value.jobTitle
+                : jobTitle // ignore: cast_nullable_to_non_nullable
+                      as String,
+            mode: null == mode
+                ? _value.mode
+                : mode // ignore: cast_nullable_to_non_nullable
+                      as JobMode,
+            status: null == status
+                ? _value.status
+                : status // ignore: cast_nullable_to_non_nullable
+                      as JobStatus,
+            by: null == by
+                ? _value.by
+                : by // ignore: cast_nullable_to_non_nullable
+                      as String,
+            at: null == at
+                ? _value.at
+                : at // ignore: cast_nullable_to_non_nullable
+                      as String,
+            params: freezed == params
+                ? _value.params
+                : params // ignore: cast_nullable_to_non_nullable
+                      as dynamic,
+            counts: freezed == counts
+                ? _value.counts
+                : counts // ignore: cast_nullable_to_non_nullable
+                      as dynamic,
+            itemCount: null == itemCount
+                ? _value.itemCount
+                : itemCount // ignore: cast_nullable_to_non_nullable
+                      as int,
+            items: freezed == items
+                ? _value.items
+                : items // ignore: cast_nullable_to_non_nullable
+                      as dynamic,
+            truncated: null == truncated
+                ? _value.truncated
+                : truncated // ignore: cast_nullable_to_non_nullable
+                      as bool,
+            applyPolicy: null == applyPolicy
+                ? _value.applyPolicy
+                : applyPolicy // ignore: cast_nullable_to_non_nullable
+                      as JobPolicy,
+            maxItems: null == maxItems
+                ? _value.maxItems
+                : maxItems // ignore: cast_nullable_to_non_nullable
+                      as int,
+            previewRun: freezed == previewRun
+                ? _value.previewRun
+                : previewRun // ignore: cast_nullable_to_non_nullable
+                      as String?,
+            validUntil: freezed == validUntil
+                ? _value.validUntil
+                : validUntil // ignore: cast_nullable_to_non_nullable
+                      as String?,
+            expired: freezed == expired
+                ? _value.expired
+                : expired // ignore: cast_nullable_to_non_nullable
+                      as bool?,
+            reportFile: freezed == reportFile
+                ? _value.reportFile
+                : reportFile // ignore: cast_nullable_to_non_nullable
+                      as String?,
+            error: freezed == error
+                ? _value.error
+                : error // ignore: cast_nullable_to_non_nullable
+                      as String?,
+          )
+          as $Val,
+    );
+  }
+}
+
+/// @nodoc
+abstract class _$$JobRunImplCopyWith<$Res> implements $JobRunCopyWith<$Res> {
+  factory _$$JobRunImplCopyWith(
+    _$JobRunImpl value,
+    $Res Function(_$JobRunImpl) then,
+  ) = __$$JobRunImplCopyWithImpl<$Res>;
+  @override
+  @useResult
+  $Res call({
+    @JsonKey(name: 'run_id') String runId,
+    String job,
+    @JsonKey(name: 'job_title') String jobTitle,
+    @JsonKey(unknownEnumValue: JobMode.unknown) JobMode mode,
+    @JsonKey(unknownEnumValue: JobStatus.unknown) JobStatus status,
+    String by,
+    String at,
+    dynamic params,
+    dynamic counts,
+    @JsonKey(name: 'item_count') int itemCount,
+    dynamic items,
+    bool truncated,
+    @JsonKey(name: 'apply_policy', unknownEnumValue: JobPolicy.unknown)
+    JobPolicy applyPolicy,
+    @JsonKey(name: 'max_items') int maxItems,
+    @JsonKey(name: 'preview_run') String? previewRun,
+    @JsonKey(name: 'valid_until') String? validUntil,
+    @JsonKey(includeIfNull: false) bool? expired,
+    @JsonKey(name: 'report_file') String? reportFile,
+    String? error,
+  });
+}
+
+/// @nodoc
+class __$$JobRunImplCopyWithImpl<$Res>
+    extends _$JobRunCopyWithImpl<$Res, _$JobRunImpl>
+    implements _$$JobRunImplCopyWith<$Res> {
+  __$$JobRunImplCopyWithImpl(
+    _$JobRunImpl _value,
+    $Res Function(_$JobRunImpl) _then,
+  ) : super(_value, _then);
+
+  /// Create a copy of JobRun
+  /// with the given fields replaced by the non-null parameter values.
+  @pragma('vm:prefer-inline')
+  @override
+  $Res call({
+    Object? runId = null,
+    Object? job = null,
+    Object? jobTitle = null,
+    Object? mode = null,
+    Object? status = null,
+    Object? by = null,
+    Object? at = null,
+    Object? params = freezed,
+    Object? counts = freezed,
+    Object? itemCount = null,
+    Object? items = freezed,
+    Object? truncated = null,
+    Object? applyPolicy = null,
+    Object? maxItems = null,
+    Object? previewRun = freezed,
+    Object? validUntil = freezed,
+    Object? expired = freezed,
+    Object? reportFile = freezed,
+    Object? error = freezed,
+  }) {
+    return _then(
+      _$JobRunImpl(
+        runId: null == runId
+            ? _value.runId
+            : runId // ignore: cast_nullable_to_non_nullable
+                  as String,
+        job: null == job
+            ? _value.job
+            : job // ignore: cast_nullable_to_non_nullable
+                  as String,
+        jobTitle: null == jobTitle
+            ? _value.jobTitle
+            : jobTitle // ignore: cast_nullable_to_non_nullable
+                  as String,
+        mode: null == mode
+            ? _value.mode
+            : mode // ignore: cast_nullable_to_non_nullable
+                  as JobMode,
+        status: null == status
+            ? _value.status
+            : status // ignore: cast_nullable_to_non_nullable
+                  as JobStatus,
+        by: null == by
+            ? _value.by
+            : by // ignore: cast_nullable_to_non_nullable
+                  as String,
+        at: null == at
+            ? _value.at
+            : at // ignore: cast_nullable_to_non_nullable
+                  as String,
+        params: freezed == params
+            ? _value.params
+            : params // ignore: cast_nullable_to_non_nullable
+                  as dynamic,
+        counts: freezed == counts
+            ? _value.counts
+            : counts // ignore: cast_nullable_to_non_nullable
+                  as dynamic,
+        itemCount: null == itemCount
+            ? _value.itemCount
+            : itemCount // ignore: cast_nullable_to_non_nullable
+                  as int,
+        items: freezed == items
+            ? _value.items
+            : items // ignore: cast_nullable_to_non_nullable
+                  as dynamic,
+        truncated: null == truncated
+            ? _value.truncated
+            : truncated // ignore: cast_nullable_to_non_nullable
+                  as bool,
+        applyPolicy: null == applyPolicy
+            ? _value.applyPolicy
+            : applyPolicy // ignore: cast_nullable_to_non_nullable
+                  as JobPolicy,
+        maxItems: null == maxItems
+            ? _value.maxItems
+            : maxItems // ignore: cast_nullable_to_non_nullable
+                  as int,
+        previewRun: freezed == previewRun
+            ? _value.previewRun
+            : previewRun // ignore: cast_nullable_to_non_nullable
+                  as String?,
+        validUntil: freezed == validUntil
+            ? _value.validUntil
+            : validUntil // ignore: cast_nullable_to_non_nullable
+                  as String?,
+        expired: freezed == expired
+            ? _value.expired
+            : expired // ignore: cast_nullable_to_non_nullable
+                  as bool?,
+        reportFile: freezed == reportFile
+            ? _value.reportFile
+            : reportFile // ignore: cast_nullable_to_non_nullable
+                  as String?,
+        error: freezed == error
+            ? _value.error
+            : error // ignore: cast_nullable_to_non_nullable
+                  as String?,
+      ),
+    );
+  }
+}
+
+/// @nodoc
+
+@JsonSerializable(explicitToJson: true)
+class _$JobRunImpl implements _JobRun {
+  const _$JobRunImpl({
+    @JsonKey(name: 'run_id') required this.runId,
+    required this.job,
+    @JsonKey(name: 'job_title') required this.jobTitle,
+    @JsonKey(unknownEnumValue: JobMode.unknown) required this.mode,
+    @JsonKey(unknownEnumValue: JobStatus.unknown) required this.status,
+    required this.by,
+    required this.at,
+    this.params,
+    this.counts,
+    @JsonKey(name: 'item_count') required this.itemCount,
+    this.items,
+    required this.truncated,
+    @JsonKey(name: 'apply_policy', unknownEnumValue: JobPolicy.unknown)
+    required this.applyPolicy,
+    @JsonKey(name: 'max_items') required this.maxItems,
+    @JsonKey(name: 'preview_run') this.previewRun,
+    @JsonKey(name: 'valid_until') this.validUntil,
+    @JsonKey(includeIfNull: false) this.expired,
+    @JsonKey(name: 'report_file') this.reportFile,
+    this.error,
+  });
+
+  factory _$JobRunImpl.fromJson(Map<String, dynamic> json) =>
+      _$$JobRunImplFromJson(json);
+
+  @override
+  @JsonKey(name: 'run_id')
+  final String runId;
+  @override
+  final String job;
+  @override
+  @JsonKey(name: 'job_title')
+  final String jobTitle;
+  @override
+  @JsonKey(unknownEnumValue: JobMode.unknown)
+  final JobMode mode;
+  @override
+  @JsonKey(unknownEnumValue: JobStatus.unknown)
+  final JobStatus status;
+
+  /// the login that made the call
+  @override
+  final String by;
+  @override
+  final String at;
+  @override
+  final dynamic params;
+  @override
+  final dynamic counts;
+
+  /// found (preview) or changed (apply)
+  @override
+  @JsonKey(name: 'item_count')
+  final int itemCount;
+
+  /// [{id, ...}] cut at max_items
+  @override
+  final dynamic items;
+  @override
+  final bool truncated;
+  @override
+  @JsonKey(name: 'apply_policy', unknownEnumValue: JobPolicy.unknown)
+  final JobPolicy applyPolicy;
+  @override
+  @JsonKey(name: 'max_items')
+  final int maxItems;
+
+  /// on an apply: the preview that allowed it
+  @override
+  @JsonKey(name: 'preview_run')
+  final String? previewRun;
+
+  /// on a preview: until when an apply may use it (2 hours)
+  @override
+  @JsonKey(name: 'valid_until')
+  final String? validUntil;
+
+  /// additive 1.16: on a preview, true once valid_until has passed (an apply would be refused); false on an apply
+  @override
+  @JsonKey(includeIfNull: false)
+  final bool? expired;
+  @override
+  @JsonKey(name: 'report_file')
+  final String? reportFile;
+  @override
+  final String? error;
+
+  @override
+  String toString() {
+    return 'JobRun(runId: $runId, job: $job, jobTitle: $jobTitle, mode: $mode, status: $status, by: $by, at: $at, params: $params, counts: $counts, itemCount: $itemCount, items: $items, truncated: $truncated, applyPolicy: $applyPolicy, maxItems: $maxItems, previewRun: $previewRun, validUntil: $validUntil, expired: $expired, reportFile: $reportFile, error: $error)';
+  }
+
+  @override
+  bool operator ==(Object other) {
+    return identical(this, other) ||
+        (other.runtimeType == runtimeType &&
+            other is _$JobRunImpl &&
+            (identical(other.runId, runId) || other.runId == runId) &&
+            (identical(other.job, job) || other.job == job) &&
+            (identical(other.jobTitle, jobTitle) ||
+                other.jobTitle == jobTitle) &&
+            (identical(other.mode, mode) || other.mode == mode) &&
+            (identical(other.status, status) || other.status == status) &&
+            (identical(other.by, by) || other.by == by) &&
+            (identical(other.at, at) || other.at == at) &&
+            const DeepCollectionEquality().equals(other.params, params) &&
+            const DeepCollectionEquality().equals(other.counts, counts) &&
+            (identical(other.itemCount, itemCount) ||
+                other.itemCount == itemCount) &&
+            const DeepCollectionEquality().equals(other.items, items) &&
+            (identical(other.truncated, truncated) ||
+                other.truncated == truncated) &&
+            (identical(other.applyPolicy, applyPolicy) ||
+                other.applyPolicy == applyPolicy) &&
+            (identical(other.maxItems, maxItems) ||
+                other.maxItems == maxItems) &&
+            (identical(other.previewRun, previewRun) ||
+                other.previewRun == previewRun) &&
+            (identical(other.validUntil, validUntil) ||
+                other.validUntil == validUntil) &&
+            (identical(other.expired, expired) || other.expired == expired) &&
+            (identical(other.reportFile, reportFile) ||
+                other.reportFile == reportFile) &&
+            (identical(other.error, error) || other.error == error));
+  }
+
+  @JsonKey(includeFromJson: false, includeToJson: false)
+  @override
+  int get hashCode => Object.hashAll([
+    runtimeType,
+    runId,
+    job,
+    jobTitle,
+    mode,
+    status,
+    by,
+    at,
+    const DeepCollectionEquality().hash(params),
+    const DeepCollectionEquality().hash(counts),
+    itemCount,
+    const DeepCollectionEquality().hash(items),
+    truncated,
+    applyPolicy,
+    maxItems,
+    previewRun,
+    validUntil,
+    expired,
+    reportFile,
+    error,
+  ]);
+
+  /// Create a copy of JobRun
+  /// with the given fields replaced by the non-null parameter values.
+  @JsonKey(includeFromJson: false, includeToJson: false)
+  @override
+  @pragma('vm:prefer-inline')
+  _$$JobRunImplCopyWith<_$JobRunImpl> get copyWith =>
+      __$$JobRunImplCopyWithImpl<_$JobRunImpl>(this, _$identity);
+
+  @override
+  Map<String, dynamic> toJson() {
+    return _$$JobRunImplToJson(this);
+  }
+}
+
+abstract class _JobRun implements JobRun {
+  const factory _JobRun({
+    @JsonKey(name: 'run_id') required final String runId,
+    required final String job,
+    @JsonKey(name: 'job_title') required final String jobTitle,
+    @JsonKey(unknownEnumValue: JobMode.unknown) required final JobMode mode,
+    @JsonKey(unknownEnumValue: JobStatus.unknown)
+    required final JobStatus status,
+    required final String by,
+    required final String at,
+    final dynamic params,
+    final dynamic counts,
+    @JsonKey(name: 'item_count') required final int itemCount,
+    final dynamic items,
+    required final bool truncated,
+    @JsonKey(name: 'apply_policy', unknownEnumValue: JobPolicy.unknown)
+    required final JobPolicy applyPolicy,
+    @JsonKey(name: 'max_items') required final int maxItems,
+    @JsonKey(name: 'preview_run') final String? previewRun,
+    @JsonKey(name: 'valid_until') final String? validUntil,
+    @JsonKey(includeIfNull: false) final bool? expired,
+    @JsonKey(name: 'report_file') final String? reportFile,
+    final String? error,
+  }) = _$JobRunImpl;
+
+  factory _JobRun.fromJson(Map<String, dynamic> json) = _$JobRunImpl.fromJson;
+
+  @override
+  @JsonKey(name: 'run_id')
+  String get runId;
+  @override
+  String get job;
+  @override
+  @JsonKey(name: 'job_title')
+  String get jobTitle;
+  @override
+  @JsonKey(unknownEnumValue: JobMode.unknown)
+  JobMode get mode;
+  @override
+  @JsonKey(unknownEnumValue: JobStatus.unknown)
+  JobStatus get status;
+
+  /// the login that made the call
+  @override
+  String get by;
+  @override
+  String get at;
+  @override
+  dynamic get params;
+  @override
+  dynamic get counts;
+
+  /// found (preview) or changed (apply)
+  @override
+  @JsonKey(name: 'item_count')
+  int get itemCount;
+
+  /// [{id, ...}] cut at max_items
+  @override
+  dynamic get items;
+  @override
+  bool get truncated;
+  @override
+  @JsonKey(name: 'apply_policy', unknownEnumValue: JobPolicy.unknown)
+  JobPolicy get applyPolicy;
+  @override
+  @JsonKey(name: 'max_items')
+  int get maxItems;
+
+  /// on an apply: the preview that allowed it
+  @override
+  @JsonKey(name: 'preview_run')
+  String? get previewRun;
+
+  /// on a preview: until when an apply may use it (2 hours)
+  @override
+  @JsonKey(name: 'valid_until')
+  String? get validUntil;
+
+  /// additive 1.16: on a preview, true once valid_until has passed (an apply would be refused); false on an apply
+  @override
+  @JsonKey(includeIfNull: false)
+  bool? get expired;
+  @override
+  @JsonKey(name: 'report_file')
+  String? get reportFile;
+  @override
+  String? get error;
+
+  /// Create a copy of JobRun
+  /// with the given fields replaced by the non-null parameter values.
+  @override
+  @JsonKey(includeFromJson: false, includeToJson: false)
+  _$$JobRunImplCopyWith<_$JobRunImpl> get copyWith =>
+      throw _privateConstructorUsedError;
+}
+
 ErrorBody _$ErrorBodyFromJson(Map<String, dynamic> json) {
   return _ErrorBody.fromJson(json);
 }
@@ -60212,6 +61411,186 @@ abstract class _HistoryItemPage implements HistoryItemPage {
   @override
   @JsonKey(includeFromJson: false, includeToJson: false)
   _$$HistoryItemPageImplCopyWith<_$HistoryItemPageImpl> get copyWith =>
+      throw _privateConstructorUsedError;
+}
+
+JobRunPage _$JobRunPageFromJson(Map<String, dynamic> json) {
+  return _JobRunPage.fromJson(json);
+}
+
+/// @nodoc
+mixin _$JobRunPage {
+  List<JobRun> get items => throw _privateConstructorUsedError;
+  String? get next => throw _privateConstructorUsedError;
+
+  /// Serializes this JobRunPage to a JSON map.
+  Map<String, dynamic> toJson() => throw _privateConstructorUsedError;
+
+  /// Create a copy of JobRunPage
+  /// with the given fields replaced by the non-null parameter values.
+  @JsonKey(includeFromJson: false, includeToJson: false)
+  $JobRunPageCopyWith<JobRunPage> get copyWith =>
+      throw _privateConstructorUsedError;
+}
+
+/// @nodoc
+abstract class $JobRunPageCopyWith<$Res> {
+  factory $JobRunPageCopyWith(
+    JobRunPage value,
+    $Res Function(JobRunPage) then,
+  ) = _$JobRunPageCopyWithImpl<$Res, JobRunPage>;
+  @useResult
+  $Res call({List<JobRun> items, String? next});
+}
+
+/// @nodoc
+class _$JobRunPageCopyWithImpl<$Res, $Val extends JobRunPage>
+    implements $JobRunPageCopyWith<$Res> {
+  _$JobRunPageCopyWithImpl(this._value, this._then);
+
+  // ignore: unused_field
+  final $Val _value;
+  // ignore: unused_field
+  final $Res Function($Val) _then;
+
+  /// Create a copy of JobRunPage
+  /// with the given fields replaced by the non-null parameter values.
+  @pragma('vm:prefer-inline')
+  @override
+  $Res call({Object? items = null, Object? next = freezed}) {
+    return _then(
+      _value.copyWith(
+            items: null == items
+                ? _value.items
+                : items // ignore: cast_nullable_to_non_nullable
+                      as List<JobRun>,
+            next: freezed == next
+                ? _value.next
+                : next // ignore: cast_nullable_to_non_nullable
+                      as String?,
+          )
+          as $Val,
+    );
+  }
+}
+
+/// @nodoc
+abstract class _$$JobRunPageImplCopyWith<$Res>
+    implements $JobRunPageCopyWith<$Res> {
+  factory _$$JobRunPageImplCopyWith(
+    _$JobRunPageImpl value,
+    $Res Function(_$JobRunPageImpl) then,
+  ) = __$$JobRunPageImplCopyWithImpl<$Res>;
+  @override
+  @useResult
+  $Res call({List<JobRun> items, String? next});
+}
+
+/// @nodoc
+class __$$JobRunPageImplCopyWithImpl<$Res>
+    extends _$JobRunPageCopyWithImpl<$Res, _$JobRunPageImpl>
+    implements _$$JobRunPageImplCopyWith<$Res> {
+  __$$JobRunPageImplCopyWithImpl(
+    _$JobRunPageImpl _value,
+    $Res Function(_$JobRunPageImpl) _then,
+  ) : super(_value, _then);
+
+  /// Create a copy of JobRunPage
+  /// with the given fields replaced by the non-null parameter values.
+  @pragma('vm:prefer-inline')
+  @override
+  $Res call({Object? items = null, Object? next = freezed}) {
+    return _then(
+      _$JobRunPageImpl(
+        items: null == items
+            ? _value._items
+            : items // ignore: cast_nullable_to_non_nullable
+                  as List<JobRun>,
+        next: freezed == next
+            ? _value.next
+            : next // ignore: cast_nullable_to_non_nullable
+                  as String?,
+      ),
+    );
+  }
+}
+
+/// @nodoc
+
+@JsonSerializable(explicitToJson: true, fieldRename: FieldRename.snake)
+class _$JobRunPageImpl implements _JobRunPage {
+  const _$JobRunPageImpl({required final List<JobRun> items, this.next})
+    : _items = items;
+
+  factory _$JobRunPageImpl.fromJson(Map<String, dynamic> json) =>
+      _$$JobRunPageImplFromJson(json);
+
+  final List<JobRun> _items;
+  @override
+  List<JobRun> get items {
+    if (_items is EqualUnmodifiableListView) return _items;
+    // ignore: implicit_dynamic_type
+    return EqualUnmodifiableListView(_items);
+  }
+
+  @override
+  final String? next;
+
+  @override
+  String toString() {
+    return 'JobRunPage(items: $items, next: $next)';
+  }
+
+  @override
+  bool operator ==(Object other) {
+    return identical(this, other) ||
+        (other.runtimeType == runtimeType &&
+            other is _$JobRunPageImpl &&
+            const DeepCollectionEquality().equals(other._items, _items) &&
+            (identical(other.next, next) || other.next == next));
+  }
+
+  @JsonKey(includeFromJson: false, includeToJson: false)
+  @override
+  int get hashCode => Object.hash(
+    runtimeType,
+    const DeepCollectionEquality().hash(_items),
+    next,
+  );
+
+  /// Create a copy of JobRunPage
+  /// with the given fields replaced by the non-null parameter values.
+  @JsonKey(includeFromJson: false, includeToJson: false)
+  @override
+  @pragma('vm:prefer-inline')
+  _$$JobRunPageImplCopyWith<_$JobRunPageImpl> get copyWith =>
+      __$$JobRunPageImplCopyWithImpl<_$JobRunPageImpl>(this, _$identity);
+
+  @override
+  Map<String, dynamic> toJson() {
+    return _$$JobRunPageImplToJson(this);
+  }
+}
+
+abstract class _JobRunPage implements JobRunPage {
+  const factory _JobRunPage({
+    required final List<JobRun> items,
+    final String? next,
+  }) = _$JobRunPageImpl;
+
+  factory _JobRunPage.fromJson(Map<String, dynamic> json) =
+      _$JobRunPageImpl.fromJson;
+
+  @override
+  List<JobRun> get items;
+  @override
+  String? get next;
+
+  /// Create a copy of JobRunPage
+  /// with the given fields replaced by the non-null parameter values.
+  @override
+  @JsonKey(includeFromJson: false, includeToJson: false)
+  _$$JobRunPageImplCopyWith<_$JobRunPageImpl> get copyWith =>
       throw _privateConstructorUsedError;
 }
 

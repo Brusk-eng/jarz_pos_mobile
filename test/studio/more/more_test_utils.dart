@@ -177,7 +177,7 @@ Future<({ProviderContainer container, GoRouter router})> pumpMoreRouter(
   String location = '/more',
   StudioApi? api,
   String locale = 'en',
-  Size size = const Size(360, 740),
+  Size size = const Size(360, 800),
   List<Uri>? opened,
   bool fake = true,
 }) async {

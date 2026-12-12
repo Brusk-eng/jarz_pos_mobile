@@ -42,6 +42,7 @@ import '../../paid/presentation/paid_results_screen.dart';
 import '../../library/presentation/library_snapshot_card.dart';
 import '../../pieces/presentation/ready_card.dart';
 import '../../../shared/posted_group.dart';
+import '../../jobs/presentation/jobs_waiting_line.dart';
 
 /// Whether the person may add tasks. The contract has no flag for it (only
 /// the founder and the marketing lead may call `today.task_create`), so this
@@ -186,6 +187,7 @@ class TodayBody extends ConsumerWidget {
                 : const ReadyCountCard(),
           ),
         if (!other && role == StudioRole.founder) const PaidWeekCard(),
+        if (!other && role == StudioRole.founder) const JobsWaitingLine(),
         Expanded(child: lines),
       ],
     );

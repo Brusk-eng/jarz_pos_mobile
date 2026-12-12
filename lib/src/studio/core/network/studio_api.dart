@@ -315,6 +315,7 @@ final studioApiProvider = Provider<StudioApi>((ref) {
       textDecisions: true,
       firstLogin: true,
       storyFrames: true,
+      jobsWaiting: true,
     );
   }
   return DioStudioApi(

@@ -5390,6 +5390,123 @@ Map<String, dynamic> _$$ClaimsSyncedImplToJson(_$ClaimsSyncedImpl instance) =>
       'deleted': instance.deleted,
     };
 
+_$JobParamImpl _$$JobParamImplFromJson(Map<String, dynamic> json) =>
+    _$JobParamImpl(
+      name: json['name'] as String,
+      type: json['type'] as String,
+      requiredValue: json['required'] as bool,
+      defaultValue: json['default'],
+      choices: json['choices'] as List<dynamic>?,
+    );
+
+Map<String, dynamic> _$$JobParamImplToJson(_$JobParamImpl instance) =>
+    <String, dynamic>{
+      'name': instance.name,
+      'type': instance.type,
+      'required': instance.requiredValue,
+      'default': instance.defaultValue,
+      'choices': instance.choices,
+    };
+
+_$JobImpl _$$JobImplFromJson(Map<String, dynamic> json) => _$JobImpl(
+  key: json['key'] as String,
+  title: json['title'] as String,
+  description: json['description'] as String,
+  applyPolicy: $enumDecode(
+    _$JobPolicyEnumMap,
+    json['apply_policy'],
+    unknownValue: JobPolicy.unknown,
+  ),
+  maxItems: (json['max_items'] as num).toInt(),
+  params: (json['params'] as List<dynamic>)
+      .map((e) => JobParam.fromJson(e as Map<String, dynamic>))
+      .toList(),
+);
+
+Map<String, dynamic> _$$JobImplToJson(_$JobImpl instance) => <String, dynamic>{
+  'key': instance.key,
+  'title': instance.title,
+  'description': instance.description,
+  'apply_policy': _$JobPolicyEnumMap[instance.applyPolicy]!,
+  'max_items': instance.maxItems,
+  'params': instance.params.map((e) => e.toJson()).toList(),
+};
+
+const _$JobPolicyEnumMap = {
+  JobPolicy.botAfterPreview: 'bot_after_preview',
+  JobPolicy.founder: 'founder',
+  JobPolicy.unknown: '__unknown__',
+};
+
+_$JobRunImpl _$$JobRunImplFromJson(Map<String, dynamic> json) => _$JobRunImpl(
+  runId: json['run_id'] as String,
+  job: json['job'] as String,
+  jobTitle: json['job_title'] as String,
+  mode: $enumDecode(
+    _$JobModeEnumMap,
+    json['mode'],
+    unknownValue: JobMode.unknown,
+  ),
+  status: $enumDecode(
+    _$JobStatusEnumMap,
+    json['status'],
+    unknownValue: JobStatus.unknown,
+  ),
+  by: json['by'] as String,
+  at: json['at'] as String,
+  params: json['params'],
+  counts: json['counts'],
+  itemCount: (json['item_count'] as num).toInt(),
+  items: json['items'],
+  truncated: json['truncated'] as bool,
+  applyPolicy: $enumDecode(
+    _$JobPolicyEnumMap,
+    json['apply_policy'],
+    unknownValue: JobPolicy.unknown,
+  ),
+  maxItems: (json['max_items'] as num).toInt(),
+  previewRun: json['preview_run'] as String?,
+  validUntil: json['valid_until'] as String?,
+  expired: json['expired'] as bool?,
+  reportFile: json['report_file'] as String?,
+  error: json['error'] as String?,
+);
+
+Map<String, dynamic> _$$JobRunImplToJson(_$JobRunImpl instance) =>
+    <String, dynamic>{
+      'run_id': instance.runId,
+      'job': instance.job,
+      'job_title': instance.jobTitle,
+      'mode': _$JobModeEnumMap[instance.mode]!,
+      'status': _$JobStatusEnumMap[instance.status]!,
+      'by': instance.by,
+      'at': instance.at,
+      'params': instance.params,
+      'counts': instance.counts,
+      'item_count': instance.itemCount,
+      'items': instance.items,
+      'truncated': instance.truncated,
+      'apply_policy': _$JobPolicyEnumMap[instance.applyPolicy]!,
+      'max_items': instance.maxItems,
+      'preview_run': instance.previewRun,
+      'valid_until': instance.validUntil,
+      if (instance.expired case final value?) 'expired': value,
+      'report_file': instance.reportFile,
+      'error': instance.error,
+    };
+
+const _$JobModeEnumMap = {
+  JobMode.preview: 'Preview',
+  JobMode.apply: 'Apply',
+  JobMode.unknown: '__unknown__',
+};
+
+const _$JobStatusEnumMap = {
+  JobStatus.done: 'Done',
+  JobStatus.failed: 'Failed',
+  JobStatus.unknown: '__unknown__',
+};
+
 _$ErrorBodyImpl _$$ErrorBodyImplFromJson(Map<String, dynamic> json) =>
     _$ErrorBodyImpl(
       code: $enumDecode(
@@ -5973,6 +6090,20 @@ Map<String, dynamic> _$$HistoryItemPageImplToJson(
   'items': instance.items.map((e) => e.toJson()).toList(),
   'next': instance.next,
 };
+
+_$JobRunPageImpl _$$JobRunPageImplFromJson(Map<String, dynamic> json) =>
+    _$JobRunPageImpl(
+      items: (json['items'] as List<dynamic>)
+          .map((e) => JobRun.fromJson(e as Map<String, dynamic>))
+          .toList(),
+      next: json['next'] as String?,
+    );
+
+Map<String, dynamic> _$$JobRunPageImplToJson(_$JobRunPageImpl instance) =>
+    <String, dynamic>{
+      'items': instance.items.map((e) => e.toJson()).toList(),
+      'next': instance.next,
+    };
 
 _$NotificationItemPageImpl _$$NotificationItemPageImplFromJson(
   Map<String, dynamic> json,

@@ -167,6 +167,10 @@ final Map<String, Future<Object?> Function(StudioApi)> endpointCalls = {
   'notifications.list': (api) => api.notificationsList(),
   'notifications.mark_read': (api) => api.notificationsMarkRead(),
   'notifications.unread_count': (api) => api.notificationsUnreadCount(),
+  'jobs.list': (api) => api.jobsList(),
+  'jobs.preview': (api) => api.jobsPreview(job: 'x'),
+  'jobs.apply': (api) => api.jobsApply(job: 'x', previewRunId: 'x'),
+  'jobs.runs': (api) => api.jobsRuns(),
   'review.queue': (api) => api.reviewQueue(),
   'review.item': (api) => api.reviewItem(versionId: 'x'),
 };

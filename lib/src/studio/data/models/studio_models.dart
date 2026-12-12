@@ -3434,6 +3434,91 @@ abstract class ClaimsSynced with _$ClaimsSynced {
       _$ClaimsSyncedFromJson(json);
 }
 
+/// Contract shape `JobParam`.
+@freezed
+abstract class JobParam with _$JobParam {
+  @JsonSerializable(explicitToJson: true)
+  const factory JobParam({
+    required String name,
+
+    /// str int float bool date list (1.16: list = a JSON array, e.g. label_angle_hook rows)
+    required String type,
+    @JsonKey(name: 'required') required bool requiredValue,
+
+    /// null when none
+    @JsonKey(name: 'default') dynamic defaultValue,
+
+    /// null, or the list of allowed values
+    List<dynamic>? choices,
+  }) = _JobParam;
+
+  factory JobParam.fromJson(Map<String, dynamic> json) =>
+      _$JobParamFromJson(json);
+}
+
+/// Contract shape `Job`.
+@freezed
+abstract class Job with _$Job {
+  @JsonSerializable(explicitToJson: true)
+  const factory Job({
+    required String key,
+    required String title,
+    required String description,
+
+    /// bot_after_preview: the studio-bot may apply after a matching preview; founder: only the founder
+    @JsonKey(name: 'apply_policy', unknownEnumValue: JobPolicy.unknown)
+    required JobPolicy applyPolicy,
+
+    /// a job that finds more is previewed but never applied
+    @JsonKey(name: 'max_items') required int maxItems,
+    required List<JobParam> params,
+  }) = _Job;
+
+  factory Job.fromJson(Map<String, dynamic> json) => _$JobFromJson(json);
+}
+
+/// Contract shape `JobRun`.
+@freezed
+abstract class JobRun with _$JobRun {
+  @JsonSerializable(explicitToJson: true)
+  const factory JobRun({
+    @JsonKey(name: 'run_id') required String runId,
+    required String job,
+    @JsonKey(name: 'job_title') required String jobTitle,
+    @JsonKey(unknownEnumValue: JobMode.unknown) required JobMode mode,
+    @JsonKey(unknownEnumValue: JobStatus.unknown) required JobStatus status,
+
+    /// the login that made the call
+    required String by,
+    required String at,
+    dynamic params,
+    dynamic counts,
+
+    /// found (preview) or changed (apply)
+    @JsonKey(name: 'item_count') required int itemCount,
+
+    /// [{id, ...}] cut at max_items
+    dynamic items,
+    required bool truncated,
+    @JsonKey(name: 'apply_policy', unknownEnumValue: JobPolicy.unknown)
+    required JobPolicy applyPolicy,
+    @JsonKey(name: 'max_items') required int maxItems,
+
+    /// on an apply: the preview that allowed it
+    @JsonKey(name: 'preview_run') String? previewRun,
+
+    /// on a preview: until when an apply may use it (2 hours)
+    @JsonKey(name: 'valid_until') String? validUntil,
+
+    /// additive 1.16: on a preview, true once valid_until has passed (an apply would be refused); false on an apply
+    @JsonKey(includeIfNull: false) bool? expired,
+    @JsonKey(name: 'report_file') String? reportFile,
+    String? error,
+  }) = _JobRun;
+
+  factory JobRun.fromJson(Map<String, dynamic> json) => _$JobRunFromJson(json);
+}
+
 /// Contract shape `ErrorBody`.
 @freezed
 abstract class ErrorBody with _$ErrorBody {
@@ -3902,6 +3987,17 @@ abstract class HistoryItemPage
 
   factory HistoryItemPage.fromJson(Map<String, dynamic> json) =>
       _$HistoryItemPageFromJson(json);
+}
+
+/// `Page<JobRun>` from the contract (cursor paging).
+@freezed
+abstract class JobRunPage with _$JobRunPage implements PageLike<JobRun> {
+  @JsonSerializable(explicitToJson: true, fieldRename: FieldRename.snake)
+  const factory JobRunPage({required List<JobRun> items, String? next}) =
+      _JobRunPage;
+
+  factory JobRunPage.fromJson(Map<String, dynamic> json) =>
+      _$JobRunPageFromJson(json);
 }
 
 /// `Page<NotificationItem>` from the contract (cursor paging).

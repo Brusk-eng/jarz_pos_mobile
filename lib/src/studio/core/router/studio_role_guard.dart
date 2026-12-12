@@ -1,5 +1,6 @@
 import '../../data/models/studio_models.dart';
 import '../../features/session/data/me_profile_x.dart';
+import '../../features/jobs/jobs_data.dart' show rolesSeeJobs;
 import '../roles/studio_role.dart';
 
 /// Which screen of the More section a typed address opens, as the nav key
@@ -13,7 +14,7 @@ String? _navKeyOf(String path, {bool frame = false}) {
     if (RegExp(r'^/library(?=$|/)').hasMatch(path)) return null;
   }
   final m = RegExp(
-    r'^/more/(references|paid|results|reports|settings)(?=$|/)',
+    r'^/more/(references|paid|results|reports|settings|jobs)(?=$|/)',
   ).firstMatch(path);
   if (m != null) return m.group(1);
   // Shoots and the Library sit at the contract's own paths, above the shell.
@@ -32,6 +33,9 @@ bool studioRoleBlocks(MeProfile me, String location, {bool frame = false}) {
   final key = _navKeyOf(path, frame: frame);
   if (key == null) return false;
   final role = me.primaryRole;
+  // Jobs is the founder's and the lead's by role; the server's menu does not
+  // list it.
+  if (key == 'jobs') return !rolesSeeJobs(role);
   final allowed = me.nav.isNotEmpty
       ? {for (final n in me.nav) n.key}
       : {

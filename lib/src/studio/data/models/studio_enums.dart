@@ -1041,6 +1041,75 @@ enum JarLabel {
   );
 }
 
+/// Contract enum `JobMode`. `unknown` stands in for a value this app does not know yet.
+enum JobMode {
+  @JsonValue('Preview')
+  preview,
+  @JsonValue('Apply')
+  apply,
+  @JsonValue('__unknown__')
+  unknown;
+
+  /// The exact string on the wire.
+  String get wire => switch (this) {
+    JobMode.preview => 'Preview',
+    JobMode.apply => 'Apply',
+    JobMode.unknown => '__unknown__',
+  };
+
+  /// Parses a wire string; anything not listed becomes `unknown`.
+  static JobMode parse(String? value) => JobMode.values.firstWhere(
+    (e) => e.wire == value,
+    orElse: () => JobMode.unknown,
+  );
+}
+
+/// Contract enum `JobPolicy`. `unknown` stands in for a value this app does not know yet.
+enum JobPolicy {
+  @JsonValue('bot_after_preview')
+  botAfterPreview,
+  @JsonValue('founder')
+  founder,
+  @JsonValue('__unknown__')
+  unknown;
+
+  /// The exact string on the wire.
+  String get wire => switch (this) {
+    JobPolicy.botAfterPreview => 'bot_after_preview',
+    JobPolicy.founder => 'founder',
+    JobPolicy.unknown => '__unknown__',
+  };
+
+  /// Parses a wire string; anything not listed becomes `unknown`.
+  static JobPolicy parse(String? value) => JobPolicy.values.firstWhere(
+    (e) => e.wire == value,
+    orElse: () => JobPolicy.unknown,
+  );
+}
+
+/// Contract enum `JobStatus`. `unknown` stands in for a value this app does not know yet.
+enum JobStatus {
+  @JsonValue('Done')
+  done,
+  @JsonValue('Failed')
+  failed,
+  @JsonValue('__unknown__')
+  unknown;
+
+  /// The exact string on the wire.
+  String get wire => switch (this) {
+    JobStatus.done => 'Done',
+    JobStatus.failed => 'Failed',
+    JobStatus.unknown => '__unknown__',
+  };
+
+  /// Parses a wire string; anything not listed becomes `unknown`.
+  static JobStatus parse(String? value) => JobStatus.values.firstWhere(
+    (e) => e.wire == value,
+    orElse: () => JobStatus.unknown,
+  );
+}
+
 /// Contract enum `LaunchStage`. `unknown` stands in for a value this app does not know yet.
 enum LaunchStage {
   @JsonValue('teasing')

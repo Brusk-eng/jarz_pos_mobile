@@ -39,6 +39,7 @@ class FakeStudioApi extends StudioApi {
     this.textDecisions = false,
     this.firstLogin = false,
     this.storyFrames = false,
+    this.jobsWaiting = false,
     this.features = const [],
     this.pageSize,
     String? serverLang,
@@ -63,6 +64,12 @@ class FakeStudioApi extends StudioApi {
   /// it. Off in tests (they open the app already walked through); the running
   /// fake app turns it on.
   final bool firstLogin;
+
+  /// Keeps the founder's sample preview (the label job) usable. The sample
+  /// carries a fixed expiry, so by default the fake serves it as expired and a
+  /// screen that counts waiting jobs does not change with the day a test runs.
+  /// The Jobs tests and the running fake app turn it on.
+  final bool jobsWaiting;
 
   /// Serves the story slot `SP-2026-00310` as four frames (photos and a clip)
   /// that [calendar.frame_set] decides one by one, instead of the contract's
@@ -407,6 +414,16 @@ class FakeStudioApi extends StudioApi {
   };
 
   dynamic _read(String key, Map<String, dynamic> p) {
+    if (key == 'jobs.runs' && !jobsWaiting) {
+      final base = Map<String, dynamic>.from(
+        jsonDecode(_fixtures[key]!) as Map,
+      );
+      base['items'] = [
+        for (final r in base['items'] as List)
+          (r as Map)['mode'] == 'Preview' ? {...r, 'expired': true} : r,
+      ];
+      return base;
+    }
     if (key == 'results.winning') {
       // One fixture per grouping that has its own (origin); the others read
       // the sample grouped by angle, with the asked grouping and days echoed.

@@ -161,3 +161,11 @@ A status says what happens next and who has it, by role.
 - Frame N posted / فريم N اتنشر (the button); the accessible name stays the full sentence
 - Flutter's own Arabic words (core/l10n/studio_material_localizations.dart): Dismiss إغلاق, Scrim الخلفية, OK تمام
 - Day counts in Arabic: arDay (يوم / يومين / أيام / يوم) everywhere
+
+## Jobs (More > Jobs)
+
+| English | Arabic | Notes |
+|---|---|---|
+| job | job | a registered data change Claude runs; stays English |
+| preview | preview | the dry run of a job; stays English |
+| Apply | طبّق | founder only, after a preview |

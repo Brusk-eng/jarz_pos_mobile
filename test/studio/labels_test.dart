@@ -273,6 +273,9 @@ const _notShownAsWords = {
   'PaidVerdict', // worded by PaidCycleStrings (the verdict chip)
   'PieceOrigin', // worded by PaidCycleStrings
   'WinningBy', // worded by PaidCycleStrings (the group-by chips)
+  'JobMode', // worded by JobsStrings (Preview or Applied)
+  'JobPolicy', // worded by JobsStrings (who may apply)
+  'JobStatus', // worded by JobsStrings (the run chip)
   'ReviewKind', // queue row kind, picks the row's icon
   'ReviewQueueKey', // queue name, worded by the Review tab strings
   'UseLane', // ads lane, worded by the Review tab strings

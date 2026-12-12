@@ -169,6 +169,27 @@ fixtureCodecs = {
     parse: (d) => RateCardPage.fromJson(Map<String, dynamic>.from(d as Map)),
     toJson: (v) => (v as dynamic).toJson(),
   ),
+  'jobs.apply': (
+    parse: (d) => JobRun.fromJson(Map<String, dynamic>.from(d as Map)),
+    toJson: (v) => (v as dynamic).toJson(),
+  ),
+  'jobs.list': (
+    parse: (d) => (d as List)
+        .map(
+          (e) => ((d) => Job.fromJson(Map<String, dynamic>.from(d as Map)))(e),
+        )
+        .toList(),
+    toJson: (v) =>
+        (v as List).map((e) => ((v) => (v as dynamic).toJson())(e)).toList(),
+  ),
+  'jobs.preview': (
+    parse: (d) => JobRun.fromJson(Map<String, dynamic>.from(d as Map)),
+    toJson: (v) => (v as dynamic).toJson(),
+  ),
+  'jobs.runs': (
+    parse: (d) => JobRunPage.fromJson(Map<String, dynamic>.from(d as Map)),
+    toJson: (v) => (v as dynamic).toJson(),
+  ),
   'me.creator': (
     parse: (d) => MeProfile.fromJson(Map<String, dynamic>.from(d as Map)),
     toJson: (v) => (v as dynamic).toJson(),
