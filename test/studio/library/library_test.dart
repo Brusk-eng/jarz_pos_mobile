@@ -319,7 +319,7 @@ void main() {
           null,
         ),
       );
-      await pumpLibrary(tester, location: '/library?view=ads');
+      await pumpLibrary(tester, height: 3000, location: '/library?view=ads');
       await tester.tap(_k('library-copy-link'));
       await tester.pumpAndSettle();
       expect(copied, '/library?view=ads');
@@ -328,7 +328,7 @@ void main() {
 
   group('For ads', () {
     testWidgets('groups, in ads last and marked', (tester) async {
-      await pumpLibrary(tester, location: '/library?view=ads');
+      await pumpLibrary(tester, height: 3000, location: '/library?view=ads');
       expect(_k('library-group-readyNeverUsed'), findsOneWidget);
       expect(_k('library-group-inAdsNow'), findsOneWidget);
       // The organic and in-review pieces of the fixture are not here.
@@ -346,7 +346,7 @@ void main() {
     testWidgets('the lead lands on For ads, and can switch to all', (
       tester,
     ) async {
-      final c = await pumpLibrary(tester, role: 'lead');
+      final c = await pumpLibrary(tester, role: 'lead', height: 3000);
       expect(_k('library-group-inAdsNow'), findsOneWidget);
       await tester.tap(_k('library-view-all'));
       await tester.pumpAndSettle();
@@ -392,6 +392,66 @@ void main() {
       await pumpLibrary(tester, frame: false, location: '/library');
       expect(_k('studio-mode-switch'), findsOneWidget);
       expect(_k('library-chips'), findsNothing);
+    });
+  });
+
+  group('Card grid', () {
+    int mostCardsInARow(WidgetTester tester) {
+      final tops = find
+          .byWidgetPredicate(
+            (w) =>
+                w.key is ValueKey &&
+                (w.key! as ValueKey).value.toString().startsWith(
+                  'library-card-',
+                ),
+          )
+          .evaluate()
+          .map(
+            (e) => (e.renderObject! as RenderBox).localToGlobal(Offset.zero).dy,
+          )
+          .toList();
+      return tops
+          .map((t) => tops.where((y) => y == t).length)
+          .reduce((a, b) => a > b ? a : b);
+    }
+
+    testWidgets('1536 wide: at least 4 columns', (tester) async {
+      await pumpLibrary(tester);
+      expect(mostCardsInARow(tester), greaterThanOrEqualTo(4));
+    });
+
+    testWidgets('1536 wide with the panel open: at least 3 columns', (
+      tester,
+    ) async {
+      await pumpLibrary(tester, location: '/library/piece/PC-00380');
+      expect(_k('tab-workspace-panel'), findsOneWidget);
+      expect(mostCardsInARow(tester), greaterThanOrEqualTo(3));
+    });
+
+    testWidgets('1024 wide with the panel open: one column', (tester) async {
+      await pumpLibrary(
+        tester,
+        width: 1024,
+        height: 768,
+        location: '/library/piece/PC-00380',
+      );
+      expect(mostCardsInARow(tester), 1);
+    });
+
+    testWidgets('1024 wide: several columns', (tester) async {
+      await pumpLibrary(tester, width: 1024, height: 768);
+      expect(mostCardsInARow(tester), greaterThanOrEqualTo(2));
+    });
+
+    testWidgets('390 wide: one column', (tester) async {
+      await pumpLibrary(tester, width: 390, height: 844);
+      expect(mostCardsInARow(tester), 1);
+    });
+
+    testWidgets('For ads keeps its group headers over a grid', (tester) async {
+      await pumpLibrary(tester, height: 3000, location: '/library?view=ads');
+      expect(_k('library-group-readyNeverUsed'), findsOneWidget);
+      expect(_k('library-group-inAdsNow'), findsOneWidget);
     });
   });
 }

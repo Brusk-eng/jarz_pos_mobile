@@ -97,6 +97,55 @@ class LibraryScreen extends ConsumerWidget {
   }
 }
 
+/// Cards a column should hold: one on a phone-width list (under 600 px), else
+/// as many as fit at about 230 px each, never fewer than 2 or more than 6.
+int libraryGridColumns(double width) {
+  if (width < 600 - 2 * StudioSpacing.gutter) return 1;
+  const gap = StudioSpacing.md;
+  return ((width + gap) / (230 + gap)).floor().clamp(2, 6);
+}
+
+/// Cards laid out in equal-height rows of [columns].
+class LibraryCardGrid extends StatelessWidget {
+  const LibraryCardGrid({
+    super.key,
+    required this.columns,
+    required this.children,
+  });
+
+  final int columns;
+  final List<Widget> children;
+
+  @override
+  Widget build(BuildContext context) {
+    const gap = StudioSpacing.md;
+    final rows = <Widget>[];
+    for (var i = 0; i < children.length; i += columns) {
+      rows.add(
+        Padding(
+          padding: const EdgeInsets.only(bottom: gap),
+          child: IntrinsicHeight(
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                for (var j = 0; j < columns; j++) ...[
+                  if (j > 0) const SizedBox(width: gap),
+                  Expanded(
+                    child: i + j < children.length
+                        ? children[i + j]
+                        : const SizedBox.shrink(),
+                  ),
+                ],
+              ],
+            ),
+          ),
+        ),
+      );
+    }
+    return Column(children: rows);
+  }
+}
+
 /// The list column: cards for "All pieces", four groups for "For ads".
 class LibraryList extends ConsumerWidget {
   const LibraryList({
@@ -143,86 +192,98 @@ class LibraryList extends ConsumerWidget {
           StudioSpacing.gutter,
           StudioSpacing.xl,
         );
-        Widget card(LibraryRow r) => LibraryCard(
-          row: r,
-          selected: r.piece.id == selectedId,
-          forAds: ads,
-          onOpen: () => onOpen(r.piece.id),
-        );
-        final empty = Padding(
-          padding: const EdgeInsets.all(StudioSpacing.xl),
-          child: Center(
-            child: Text(
-              t.emptyFor(query.flag, ads: ads, filtered: query.hasFilters),
-              key: const ValueKey('library-empty'),
-              textAlign: TextAlign.center,
-            ),
-          ),
-        );
-        if (ads && query.flag == LibraryFlag.refused) {
-          final pc = PaidCycleStrings.of(context);
-          return ListView(
-            key: const ValueKey('library-list'),
-            padding: pad,
-            children: [
-              if (d.items.isEmpty)
-                Padding(
-                  padding: const EdgeInsets.all(StudioSpacing.xl),
-                  child: Center(
-                    child: Text(
-                      pc.refusedEmpty,
-                      key: const ValueKey('library-refused-empty'),
-                      textAlign: TextAlign.center,
-                    ),
-                  ),
-                ),
-              for (final r in d.items) card(r),
-            ],
-          );
-        }
-        if (ads) {
-          final groups = groupForAds(d.items);
-          return ListView(
-            key: const ValueKey('library-list'),
-            padding: pad,
-            children: [
-              if (groups.isEmpty) empty,
-              for (final g in groups) ...[
-                Padding(
-                  padding: const EdgeInsets.only(
-                    top: StudioSpacing.md,
-                    bottom: StudioSpacing.sm,
-                  ),
-                  child: Text(
-                    '${t.adsGroup(g.key)} · ${g.rows.length}',
-                    key: ValueKey('library-group-${g.key.name}'),
-                    style: Theme.of(context).textTheme.titleSmall,
-                  ),
-                ),
-                for (final r in g.rows) card(r),
-              ],
-            ],
-          );
-        }
-        return ListView(
-          key: const ValueKey('library-list'),
-          padding: pad,
-          children: [
-            if (d.items.isEmpty) empty,
-            for (final r in d.items) card(r),
-            if (d.hasMore)
-              Center(
-                child: TextButton(
-                  key: const ValueKey('library-more'),
-                  onPressed: d.loadingMore
-                      ? null
-                      : () => ref
-                            .read(libraryListProvider(query).notifier)
-                            .loadMore(),
-                  child: Text(t.showMore),
+        return LayoutBuilder(
+          builder: (context, box) {
+            final cols = libraryGridColumns(box.maxWidth - pad.horizontal);
+            Widget card(LibraryRow r) => LibraryCard(
+              row: r,
+              selected: r.piece.id == selectedId,
+              forAds: ads,
+              grid: cols > 1,
+              onOpen: () => onOpen(r.piece.id),
+            );
+            Widget cards(List<LibraryRow> rows) => cols > 1
+                ? LibraryCardGrid(
+                    columns: cols,
+                    children: [for (final r in rows) card(r)],
+                  )
+                : Column(children: [for (final r in rows) card(r)]);
+            final empty = Padding(
+              padding: const EdgeInsets.all(StudioSpacing.xl),
+              child: Center(
+                child: Text(
+                  t.emptyFor(query.flag, ads: ads, filtered: query.hasFilters),
+                  key: const ValueKey('library-empty'),
+                  textAlign: TextAlign.center,
                 ),
               ),
-          ],
+            );
+            if (ads && query.flag == LibraryFlag.refused) {
+              final pc = PaidCycleStrings.of(context);
+              return ListView(
+                key: const ValueKey('library-list'),
+                padding: pad,
+                children: [
+                  if (d.items.isEmpty)
+                    Padding(
+                      padding: const EdgeInsets.all(StudioSpacing.xl),
+                      child: Center(
+                        child: Text(
+                          pc.refusedEmpty,
+                          key: const ValueKey('library-refused-empty'),
+                          textAlign: TextAlign.center,
+                        ),
+                      ),
+                    ),
+                  cards(d.items),
+                ],
+              );
+            }
+            if (ads) {
+              final groups = groupForAds(d.items);
+              return ListView(
+                key: const ValueKey('library-list'),
+                padding: pad,
+                children: [
+                  if (groups.isEmpty) empty,
+                  for (final g in groups) ...[
+                    Padding(
+                      padding: const EdgeInsets.only(
+                        top: StudioSpacing.md,
+                        bottom: StudioSpacing.sm,
+                      ),
+                      child: Text(
+                        '${t.adsGroup(g.key)} · ${g.rows.length}',
+                        key: ValueKey('library-group-${g.key.name}'),
+                        style: Theme.of(context).textTheme.titleSmall,
+                      ),
+                    ),
+                    cards(g.rows),
+                  ],
+                ],
+              );
+            }
+            return ListView(
+              key: const ValueKey('library-list'),
+              padding: pad,
+              children: [
+                if (d.items.isEmpty) empty,
+                cards(d.items),
+                if (d.hasMore)
+                  Center(
+                    child: TextButton(
+                      key: const ValueKey('library-more'),
+                      onPressed: d.loadingMore
+                          ? null
+                          : () => ref
+                                .read(libraryListProvider(query).notifier)
+                                .loadMore(),
+                      child: Text(t.showMore),
+                    ),
+                  ),
+              ],
+            );
+          },
         );
       },
     );
