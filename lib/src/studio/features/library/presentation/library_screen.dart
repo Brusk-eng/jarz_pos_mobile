@@ -116,8 +116,9 @@ class LibraryCardGrid extends StatelessWidget {
   final int columns;
   final List<Widget> children;
 
-  @override
-  Widget build(BuildContext context) {
+  /// The rows of the grid as separate widgets, so a lazy list can build only
+  /// the rows on (and just off) the screen.
+  static List<Widget> rowsOf(int columns, List<Widget> children) {
     const gap = StudioSpacing.md;
     final rows = <Widget>[];
     for (var i = 0; i < children.length; i += columns) {
@@ -142,8 +143,31 @@ class LibraryCardGrid extends StatelessWidget {
         ),
       );
     }
-    return Column(children: rows);
+    return rows;
   }
+
+  @override
+  Widget build(BuildContext context) =>
+      Column(children: rowsOf(columns, children));
+}
+
+/// A list that builds only what is near the screen. The Library holds up to
+/// hundreds of pieces; building every card at once made every thumbnail (and,
+/// in For ads, every Share button's files) load together, which is what an
+/// iPhone could not hold.
+class _LazyColumn extends StatelessWidget {
+  const _LazyColumn({required this.padding, required this.items});
+
+  final EdgeInsets padding;
+  final List<Widget> items;
+
+  @override
+  Widget build(BuildContext context) => ListView.builder(
+    key: const ValueKey('library-list'),
+    padding: padding,
+    itemCount: items.length,
+    itemBuilder: (context, i) => items[i],
+  );
 }
 
 /// The list column: cards for "All pieces", four groups for "For ads".
@@ -202,12 +226,9 @@ class LibraryList extends ConsumerWidget {
               grid: cols > 1,
               onOpen: () => onOpen(r.piece.id),
             );
-            Widget cards(List<LibraryRow> rows) => cols > 1
-                ? LibraryCardGrid(
-                    columns: cols,
-                    children: [for (final r in rows) card(r)],
-                  )
-                : Column(children: [for (final r in rows) card(r)]);
+            List<Widget> cards(List<LibraryRow> rows) => cols > 1
+                ? LibraryCardGrid.rowsOf(cols, [for (final r in rows) card(r)])
+                : [for (final r in rows) card(r)];
             final empty = Padding(
               padding: const EdgeInsets.all(StudioSpacing.xl),
               child: Center(
@@ -220,10 +241,9 @@ class LibraryList extends ConsumerWidget {
             );
             if (ads && query.flag == LibraryFlag.refused) {
               final pc = PaidCycleStrings.of(context);
-              return ListView(
-                key: const ValueKey('library-list'),
+              return _LazyColumn(
                 padding: pad,
-                children: [
+                items: [
                   if (d.items.isEmpty)
                     Padding(
                       padding: const EdgeInsets.all(StudioSpacing.xl),
@@ -235,16 +255,15 @@ class LibraryList extends ConsumerWidget {
                         ),
                       ),
                     ),
-                  cards(d.items),
+                  ...cards(d.items),
                 ],
               );
             }
             if (ads) {
               final groups = d.adsGroups ?? groupForAds(d.items);
-              return ListView(
-                key: const ValueKey('library-list'),
+              return _LazyColumn(
                 padding: pad,
-                children: [
+                items: [
                   if (groups.isEmpty) empty,
                   if (d.adsGroups != null && query.hasFilters)
                     Padding(
@@ -269,17 +288,16 @@ class LibraryList extends ConsumerWidget {
                         style: Theme.of(context).textTheme.titleSmall,
                       ),
                     ),
-                    cards(g.rows),
+                    ...cards(g.rows),
                   ],
                 ],
               );
             }
-            return ListView(
-              key: const ValueKey('library-list'),
+            return _LazyColumn(
               padding: pad,
-              children: [
+              items: [
                 if (d.items.isEmpty) empty,
-                cards(d.items),
+                ...cards(d.items),
                 if (d.hasMore)
                   Center(
                     child: TextButton(

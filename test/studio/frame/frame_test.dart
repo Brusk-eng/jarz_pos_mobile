@@ -14,6 +14,8 @@ import 'package:jarz_pos/src/studio/data/fake/fake_studio_api.dart';
 import 'package:jarz_pos/src/studio/data/fake/studio_fixtures.g.dart';
 import 'package:jarz_pos/src/studio/data/models/studio_models.dart';
 import 'package:jarz_pos/src/studio/features/frame/frame_search.dart';
+import 'package:jarz_pos/src/studio/features/frame/frame_shell.dart'
+    show frameTabIsAtRoot;
 import 'package:jarz_pos/src/studio/features/session/state/studio_session_notifier.dart';
 import 'package:jarz_pos/src/studio/shared/layout/tab_workspace.dart';
 import 'package:jarz_pos/src/studio/studio_app.dart';
@@ -54,6 +56,17 @@ final _rail = find.byKey(const ValueKey('frame-rail'));
 final _bar = find.byKey(const ValueKey('frame-bar'));
 
 void main() {
+  test('a tab tap on its own first screen has nowhere to go', () {
+    expect(frameTabIsAtRoot(2, Uri.parse('/plan')), isTrue);
+    expect(frameTabIsAtRoot(4, Uri.parse('/library')), isTrue);
+    // A filter or an opened item is not the first screen.
+    expect(frameTabIsAtRoot(4, Uri.parse('/library?view=ads')), isFalse);
+    expect(frameTabIsAtRoot(2, Uri.parse('/plan/post/SP-1')), isFalse);
+    // Another tab's address, and an index out of range, never match.
+    expect(frameTabIsAtRoot(3, Uri.parse('/plan')), isFalse);
+    expect(frameTabIsAtRoot(9, Uri.parse('/plan')), isFalse);
+  });
+
   group('feature switch', () {
     testWidgets('off: the old five tabs, no new frame', (tester) async {
       final c = await pumpFrame(tester, frame: false);

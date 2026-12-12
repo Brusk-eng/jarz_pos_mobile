@@ -11,6 +11,7 @@ import 'package:jarz_pos/src/studio/data/fake/fake_studio_api.dart';
 import 'package:jarz_pos/src/studio/data/models/studio_enums.dart';
 import 'package:jarz_pos/src/studio/data/models/studio_models.dart';
 import 'package:jarz_pos/src/studio/features/library/library_query.dart';
+import 'package:jarz_pos/src/studio/features/library/presentation/library_card.dart';
 import 'package:jarz_pos/src/studio/features/library/presentation/library_toolbar.dart';
 import 'package:jarz_pos/src/studio/studio_app.dart';
 
@@ -89,6 +90,30 @@ class _StagingApi extends FakeStudioApi {
       return view().toJson();
     }
     return super.call(method, params: params, get: get);
+  }
+}
+
+/// A Library of [n] pieces, so a test can count how many cards are built.
+class _ManyApi extends FakeStudioApi {
+  _ManyApi(this.n)
+    : super(role: 'founder', delay: Duration.zero, serverLang: 'en');
+  final int n;
+
+  @override
+  Future<dynamic> call(
+    String method, {
+    Map<String, dynamic>? params,
+    bool get = false,
+  }) async {
+    final out = await super.call(method, params: params, get: get);
+    if (method.endsWith('pieces.library') && out is Map) {
+      return {
+        ...Map<String, dynamic>.from(out),
+        'items': [for (var i = 0; i < n; i++) _row('PX$i').toJson()],
+        'next': null,
+      };
+    }
+    return out;
   }
 }
 
@@ -186,6 +211,28 @@ LibraryRow _row(
 );
 
 void main() {
+  testWidgets('a long Library builds only the cards near the screen', (
+    tester,
+  ) async {
+    await pumpLibrary(tester, width: 390, height: 844, api: _ManyApi(120));
+    final built = find.byType(LibraryCard).evaluate().length;
+    // 120 pieces in the list; a phone screen holds a handful of cards, never
+    // the whole list (every card would load its picture at once).
+    expect(built, greaterThan(0));
+    expect(built, lessThan(20));
+    // Scrolling builds the next ones and lets the first go.
+    final list = find
+        .descendant(of: _k('library-list'), matching: find.byType(Scrollable))
+        .first;
+    await tester.scrollUntilVisible(
+      find.byKey(const ValueKey('library-card-PX100')),
+      400,
+      scrollable: list,
+    );
+    expect(find.byKey(const ValueKey('library-card-PX0')), findsNothing);
+    expect(find.byType(LibraryCard).evaluate().length, lessThan(20));
+  });
+
   group('the address carries every filter', () {
     test('a query survives a round trip through its address', () {
       const q = LibraryQuery(

@@ -29,6 +29,25 @@ final frameWaitingProvider = Provider<int>((ref) {
   return sum;
 });
 
+/// The first screen of each tab, by branch index (Today, Review, Plan, Make,
+/// Library, More).
+const frameTabRoots = [
+  '/today',
+  '/review',
+  '/plan',
+  '/make',
+  '/library',
+  '/more',
+];
+
+/// True when [uri] is exactly the first screen of tab [branch]: same path, no
+/// filters in the query.
+bool frameTabIsAtRoot(int branch, Uri uri) =>
+    branch >= 0 &&
+    branch < frameTabRoots.length &&
+    uri.path == frameTabRoots[branch] &&
+    !uri.hasQuery;
+
 /// The six-tab frame: a rail that is always there from 1024 px up, a bottom
 /// bar with five items under it (Library sits inside More there).
 class FrameShellScaffold extends ConsumerStatefulWidget {
@@ -116,7 +135,20 @@ class _FrameShellScaffoldState extends ConsumerState<FrameShellScaffold> {
   /// A tab tap goes to that tab's root when it is the tab already open, or
   /// when a screen was pushed on top.
   void _select(int branch) {
-    final pushed = GoRouter.maybeOf(context)?.canPop() ?? false;
+    final router = GoRouter.maybeOf(context);
+    final pushed = router?.canPop() ?? false;
+    // Already on this tab's first screen with nothing on top: there is nowhere
+    // to go. A second `go` to the same address only adds a step to the
+    // browser's Back button.
+    if (branch == widget.navigationShell.currentIndex &&
+        !pushed &&
+        router != null &&
+        frameTabIsAtRoot(
+          branch,
+          router.routerDelegate.currentConfiguration.uri,
+        )) {
+      return;
+    }
     widget.navigationShell.goBranch(
       branch,
       initialLocation: branch == widget.navigationShell.currentIndex || pushed,
