@@ -9,6 +9,7 @@ import '../../../data/models/studio_enums.dart';
 import '../../../data/models/studio_models.dart';
 import '../../../shared/layout/studio_layout.dart';
 import '../../../shared/layout/tab_workspace.dart';
+import '../../../shared/media/studio_network_image.dart';
 import '../../../shared/person_name.dart';
 import '../../../shared/studio_async_view.dart';
 import '../../../shared/studio_error_text.dart';
@@ -449,14 +450,43 @@ class _ItemTile extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(
-            item.title == null ? item.id : '${item.id}  ${item.title}',
-            style: theme.textTheme.titleSmall,
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              if (item.thumb != null) ...[
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(StudioSpacing.xs),
+                  child: StudioNetworkImage(
+                    key: ValueKey('job-thumb-${item.id}'),
+                    url: item.thumb,
+                    width: 56,
+                    height: 56,
+                  ),
+                ),
+                const SizedBox(width: StudioSpacing.sm),
+              ],
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      item.title == null
+                          ? item.id
+                          : '${item.id}  ${item.title}',
+                      style: theme.textTheme.titleSmall,
+                    ),
+                    for (final c in item.changes)
+                      Text(
+                        '${c.label ?? t.field(c.field)}: '
+                        '${v(c.before)} → ${v(c.after)}',
+                      ),
+                    if (item.evidence != null)
+                      Text(item.evidence!, style: theme.textTheme.bodySmall),
+                  ],
+                ),
+              ),
+            ],
           ),
-          for (final c in item.changes)
-            Text('${t.field(c.field)}: ${v(c.before)} → ${v(c.after)}'),
-          if (item.evidence != null)
-            Text(item.evidence!, style: theme.textTheme.bodySmall),
           const Divider(height: StudioSpacing.md),
         ],
       ),
