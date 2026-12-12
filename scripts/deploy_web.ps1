@@ -15,8 +15,12 @@ param(
     # 'staff' builds lib/main_staff.dart (Jarz Staff) with --base-href /staff/ into
     # pos-web/staff-web. Its version comes from staff_version.txt, never from pubspec.yaml,
     # and a staff deploy touches only staff-web (POS and Studio directories are left alone).
-    [ValidateSet('pos', 'studio', 'staff')]
-    [string]$App = 'pos',
+    #
+    # Several apps may be given in one run: -App pos,studio,staff (or -App 'pos,studio'; parsed by
+    # hand because `powershell -File ... -App a,b` delivers ONE string "a,b" to a [string[]]).
+    # Every app is built and uploaded, then pos-web is rebuilt ONCE and each app is verified.
+    # A single value behaves exactly as before.
+    [string[]]$App = @('pos'),
 
     # Pin the deploy to a known commit; mirrors deploy_backend.ps1 -Commit so
     # "deploy commit X" means the same thing on both halves of a release.
@@ -74,19 +78,40 @@ $config = switch ($Environment) {
     }
 }
 
-if ($App -eq 'studio') {
-    # Metadata, hash check, upload and health probe all work on $remoteWebDir and
-    # $config.PosUrl, so pointing those at /studio/ reuses them unchanged.
-    $remoteWebDir = $remoteStudioDir
-    $remoteMetaPath = "$remoteWebDir/release-metadata.json"
-    $config.PosUrl = $config.PosUrl -replace '/pos/$', '/studio/'
+$validApps = @('pos', 'studio', 'staff')
+$selectedApps = @($App | ForEach-Object { "$_" -split '[,\s]+' } | Where-Object { $_ } | ForEach-Object { $_.ToLowerInvariant() } | Select-Object -Unique)
+foreach ($appName in $selectedApps) {
+    if ($validApps -notcontains $appName) {
+        throw "Unknown app '$appName' in -App. Valid: $($validApps -join ', ')."
+    }
 }
+if ($selectedApps.Count -eq 0) {
+    throw '-App selected nothing.'
+}
+$multiApp = $selectedApps.Count -gt 1
 
-if ($App -eq 'staff') {
-    $remoteWebDir = $remoteStaffDir
-    $remoteMetaPath = "$remoteWebDir/release-metadata.json"
-    $config.PosUrl = $config.PosUrl -replace '/pos/$', '/staff/'
+$posBaseUrl = $config.PosUrl
+
+# Points the per-app script variables at one app. Metadata, hash check, upload and health probe
+# all work on $remoteWebDir / $config.PosUrl, so switching these reuses them unchanged:
+# studio serves from studio-web at /studio/, staff from staff-web at /staff/.
+function Set-AppContext([string]$Name) {
+    $script:CurrentApp = $Name
+    switch ($Name) {
+        'studio' { $script:remoteWebDir = $remoteStudioDir }
+        'staff'  { $script:remoteWebDir = $remoteStaffDir }
+        default  { $script:remoteWebDir = '/home/ubuntu/pos-web/web' }
+    }
+    $script:remoteMetaPath = "$($script:remoteWebDir)/release-metadata.json"
+    $script:remoteServedDownloadDir = "$($script:remoteWebDir)/download"
+    if ($Name -eq 'pos') {
+        $config.PosUrl = $posBaseUrl
+    }
+    else {
+        $config.PosUrl = $posBaseUrl -replace '/pos/$', "/$Name/"
+    }
 }
+Set-AppContext $selectedApps[0]
 
 $sshTarget = "ubuntu@$($config.ServerIp)"
 
@@ -138,7 +163,7 @@ function Invoke-Git {
 function Test-WebRuntimeImpact([string[]]$Paths) {
     foreach ($path in $Paths) {
         # Jarz Staff-only files never make the POS (or Studio) web bundle stale.
-        if ($App -ne 'staff' -and (
+        if ($CurrentApp -ne 'staff' -and (
             $path -eq 'lib/main_staff.dart' -or
             $path -eq 'staff_version.txt' -or
             $path.StartsWith('lib/src/staff/') -or
@@ -330,31 +355,79 @@ Write-Info 'SSH connected'
 Write-Host ''
 
 $localNginxConfigHash = (Get-FileHash $localNginxConfigPath -Algorithm SHA256).Hash.ToLowerInvariant()
-$remoteMetadata = Get-RemoteReleaseMetadata
-$webDecision = Test-WebDeployRequired -LocalHead $localHead -LocalNginxConfigHash $localNginxConfigHash -RemoteMetadata $remoteMetadata
+
+# One deploy decision per app (each app has its own remote release-metadata.json).
+$remoteMetadataByApp = @{}
+$webDecisionByApp = @{}
+foreach ($appName in $selectedApps) {
+    Set-AppContext $appName
+    $remoteMetadataByApp[$appName] = Get-RemoteReleaseMetadata
+    $webDecisionByApp[$appName] = Test-WebDeployRequired -LocalHead $localHead -LocalNginxConfigHash $localNginxConfigHash -RemoteMetadata $remoteMetadataByApp[$appName]
+}
+$appsToDeploy = @($selectedApps | Where-Object { $webDecisionByApp[$_].Required })
 
 if ($PlanOnly) {
     Write-Step 'Web deploy plan'
     Write-Info "local_head=$localHead"
     Write-Info "local_pos_web_nginx_conf_sha256=$localNginxConfigHash"
-    if ($remoteMetadata) {
-        Write-Info "remote_web_commit=$($remoteMetadata.commit_sha)"
-        Write-Info "remote_web_environment=$($remoteMetadata.environment)"
-        Write-Info "remote_pos_web_nginx_conf_sha256=$($remoteMetadata.pos_web_nginx_conf_sha256)"
+    foreach ($appName in $selectedApps) {
+        $remoteMetadata = $remoteMetadataByApp[$appName]
+        if ($multiApp) { Write-Info "app=$appName" }
+        if ($remoteMetadata) {
+            Write-Info "remote_web_commit=$($remoteMetadata.commit_sha)"
+            Write-Info "remote_web_environment=$($remoteMetadata.environment)"
+            Write-Info "remote_pos_web_nginx_conf_sha256=$($remoteMetadata.pos_web_nginx_conf_sha256)"
+        }
+        else {
+            Write-Info 'remote_web_commit=unknown'
+        }
+        Write-Info "web_reason=$($webDecisionByApp[$appName].Reason)"
+        if ($multiApp) {
+            Write-Output "WEB_DEPLOY_REQUIRED_$($appName.ToUpperInvariant())=$($webDecisionByApp[$appName].Required.ToString().ToLowerInvariant())"
+        }
     }
-    else {
-        Write-Info 'remote_web_commit=unknown'
-    }
-    Write-Info "web_reason=$($webDecision.Reason)"
-    Write-Output "WEB_DEPLOY_REQUIRED=$($webDecision.Required.ToString().ToLowerInvariant())"
+    # Overall flag (what release_router.ps1 reads): true when any selected app needs a deploy.
+    Write-Output "WEB_DEPLOY_REQUIRED=$(($appsToDeploy.Count -gt 0).ToString().ToLowerInvariant())"
     exit 0
 }
 
-if (-not $webDecision.Required) {
-    Write-Info "Skipping web deploy: $($webDecision.Reason)"
+if ($appsToDeploy.Count -eq 0) {
+    foreach ($appName in $selectedApps) {
+        $prefix = if ($multiApp) { "$appName`: " } else { '' }
+        Write-Info "Skipping web deploy: $prefix$($webDecisionByApp[$appName].Reason)"
+    }
     Write-Host ''
     exit 0
 }
+if ($multiApp) {
+    foreach ($appName in $selectedApps) {
+        if ($appsToDeploy -notcontains $appName) {
+            Write-Info "Skipping $appName`: $($webDecisionByApp[$appName].Reason)"
+        }
+    }
+    Write-Info "Deploying apps: $($appsToDeploy -join ', ')"
+}
+
+# ---------------------------------------------------------------------------------------------
+# Phase 1+2: build and pack every app, then upload them all. Builds run first, so a build failure
+# in app N never leaves apps 1..N-1 swapped into place on the server without a pos-web rebuild
+# (their release-metadata.json would then claim a deploy that never reached the container).
+# ---------------------------------------------------------------------------------------------
+$tarExe = Join-Path $env:SystemRoot 'System32\tar.exe'
+if (-not (Test-Path $tarExe)) {
+    throw "tar.exe not found at $tarExe (ships with Windows 10+)."
+}
+$packDir = Join-Path ([System.IO.Path]::GetTempPath()) ("jarz-web-" + [guid]::NewGuid().ToString('N'))
+$null = New-Item -ItemType Directory -Path $packDir
+$built = [ordered]@{}
+
+try {
+    foreach ($appName in $appsToDeploy) {
+        Set-AppContext $appName
+        if ($multiApp) {
+            Write-Host ''
+            Write-Info "---------- $appName ----------"
+        }
 
 Write-Step 'Resolving Sentry release id...'
 # Web builds shipped without SENTRY_RELEASE, so every web event landed in Sentry as
@@ -364,7 +437,7 @@ Write-Step 'Resolving Sentry release id...'
 # (e.g. staging-v1.0.0+327-c994c5f). build_release.bat forwards these as
 # --dart-define when they are present in the environment.
 $staffVersion = ''
-if ($App -eq 'staff') {
+if ($CurrentApp -eq 'staff') {
     # Staff owns its version: staff_version.txt, not pubspec.yaml (POS-owned). The build number is the
     # commit count, a counter of its own that no POS or Studio release moves.
     $staffVersionPath = Join-Path $repoRoot 'staff_version.txt'
@@ -376,7 +449,7 @@ if ($App -eq 'staff') {
 }
 Push-Location $repoRoot
 try {
-    if ($App -ne 'staff') {
+    if ($CurrentApp -ne 'staff') {
     $releaseMetaRaw = & dart run tool/release_metadata.dart --channel $Environment 2>&1
     if ($LASTEXITCODE -ne 0) {
         throw "Failed to resolve release metadata:`n$($releaseMetaRaw -join "`n")"
@@ -407,13 +480,13 @@ $buildStdoutPath = [System.IO.Path]::GetTempFileName()
 $buildStderrPath = [System.IO.Path]::GetTempFileName()
 try {
     $buildCommand = """$repoRoot\scripts\build_release.bat"" $Environment web"
-    if ($App -eq 'studio') {
+    if ($CurrentApp -eq 'studio') {
         # The Studio app reads the POS env file and logs in against the Frappe site.
         # Same names build_release.bat uses: production builds with ENV=prod and the .env.prod file.
         $studioEnvDefine = if ($Environment -eq 'production') { 'prod' } else { $Environment }
         $buildCommand = "flutter build web --release -t lib/main_studio.dart --base-href /studio/ --dart-define=ENV=$studioEnvDefine --dart-define=SENTRY_ENVIRONMENT=$Environment --dart-define=SENTRY_RELEASE=$sentryRelease --dart-define=SENTRY_DIST=$sentryDist --dart-define-from-file=.env.$studioEnvDefine"
     }
-    if ($App -eq 'staff') {
+    if ($CurrentApp -eq 'staff') {
         $staffEnvDefine = if ($Environment -eq 'production') { 'prod' } else { $Environment }
         $buildCommand = "flutter build web --release -t lib/main_staff.dart --base-href /staff/ --build-name=$staffVersion --build-number=$sentryDist --dart-define=ENV=$staffEnvDefine --dart-define=STAFF_VERSION=$staffVersion --dart-define=SENTRY_ENVIRONMENT=$Environment --dart-define=SENTRY_RELEASE=$sentryRelease --dart-define=SENTRY_DIST=$sentryDist --dart-define-from-file=.env.$staffEnvDefine"
     }
@@ -450,7 +523,7 @@ Write-Host ''
 # Per app+environment web branding (favicon, PWA icons, manifest names). web/ holds the POS
 # production defaults; web_branding/<app>_<env>/ overrides them in the build output.
 Write-Step 'Applying web branding...'
-& (Join-Path $PSScriptRoot 'apply_web_branding.ps1') -App $App -Environment $Environment -RepoRoot $repoRoot -BuildDir (Join-Path $repoRoot 'build\web')
+& (Join-Path $PSScriptRoot 'apply_web_branding.ps1') -App $CurrentApp -Environment $Environment -RepoRoot $repoRoot -BuildDir (Join-Path $repoRoot 'build\web')
 Write-Host ''
 
 $localMainPath = Join-Path $repoRoot 'build\web\main.dart.js'
@@ -466,7 +539,7 @@ $releaseMetadata = [ordered]@{
     main_dart_js_sha256 = $localHash
     pos_web_nginx_conf_sha256 = $localNginxConfigHash
 }
-if ($App -eq 'staff') {
+if ($CurrentApp -eq 'staff') {
     $releaseMetadata['app'] = 'staff'
     $releaseMetadata['staff_version'] = $staffVersion
     $releaseMetadata['staff_build'] = $sentryDist
@@ -474,45 +547,111 @@ if ($App -eq 'staff') {
 $localMetaPath = Join-Path $repoRoot 'build\web\release-metadata.json'
 $releaseMetadata | ConvertTo-Json | Set-Content -Path $localMetaPath -Encoding UTF8
 
-Write-Step 'Uploading web bundle to server...'
-# Compute Linux parent path without PowerShell path manipulation (which converts / to \)
-$remoteWebParentDir = $remoteWebDir.Substring(0, $remoteWebDir.TrimEnd('/').LastIndexOf('/' ))
-$null = Invoke-Remote "rm -rf $remoteWebDir"
-# scp -r of build\web into a path that no longer exists names the copy after that path:
-# the POS build lands as pos-web/web, the Studio build as pos-web/studio-web.
-$scpTarget = if ($App -eq 'studio' -or $App -eq 'staff') { $remoteWebDir } else { "$remoteWebParentDir/" }
-& scp -o StrictHostKeyChecking=no -i $SshKeyPath -r "$repoRoot\build\web" "${sshTarget}:$scpTarget" 2>&1 | ForEach-Object { Write-Host $_ }
-if ($LASTEXITCODE -ne 0) {
-    throw 'Web bundle upload failed'
+# Pack the finished bundle NOW: the next app's build overwrites build\web. Flutter's output has no
+# pre-compressed files, so a .tar.gz shrinks the single-stream upload (this link is throttled per
+# stream) from ~47 MB to ~16 MB. The server still gzip -9's each file for nginx gzip_static below.
+Write-Step 'Packing web bundle (tar.gz)...'
+$localTarPath = Join-Path $packDir "$CurrentApp.tar.gz"
+& $tarExe -czf $localTarPath -C (Join-Path $repoRoot 'build\web') .
+if ($LASTEXITCODE -ne 0 -or -not (Test-Path $localTarPath)) {
+    throw "tar.exe failed to pack build\web ($LASTEXITCODE)"
 }
+Write-Info ("packed {0}: {1:N1} MB" -f $CurrentApp, ((Get-Item $localTarPath).Length / 1MB))
 Write-Host ''
 
-if ($App -eq 'pos') {
-Write-Step 'Restoring the APK download bundle...'
-# The web upload above wipes $remoteWebDir, so the internal APK download page is re-mirrored
-# from its durable store (populated by scripts/publish_apk.ps1). Missing store is not an
-# error: it just means no APK has been published to this server yet.
-$restoreResult = Invoke-Remote "if [ -d $remoteDownloadStore ]; then mkdir -p $remoteServedDownloadDir && cp -a $remoteDownloadStore/. $remoteServedDownloadDir/ && echo restored; else echo absent; fi"
-if ($restoreResult -eq 'restored') {
-    Write-Info "APK download bundle restored to $remoteServedDownloadDir"
+        $built[$appName] = @{
+            Name = $appName
+            LocalTar = $localTarPath
+            LocalHash = $localHash
+            RemoteWebDir = $remoteWebDir
+            Url = $config.PosUrl
+        }
+    }
+
+    Write-Step 'Uploading web bundle(s) to server...'
+    # One scp per app, all at the same time (each is its own stream). Extraction happens below into a
+    # staging dir beside the live one; the live dir is only replaced by a rename, so it is never
+    # empty or half-written while the upload runs.
+    $uploads = @()
+    foreach ($appName in $built.Keys) {
+        $remoteTar = "/home/ubuntu/.web-upload-$appName.tar.gz"
+        $built[$appName].RemoteTar = $remoteTar
+        $scpArgs = @('-o', 'StrictHostKeyChecking=no', '-i', "`"$SshKeyPath`"", "`"$($built[$appName].LocalTar)`"", "${sshTarget}:$remoteTar")
+        $scpProcess = Start-Process -FilePath 'scp' -ArgumentList $scpArgs -NoNewWindow -PassThru
+        $null = $scpProcess.Handle   # cache the handle so ExitCode is readable after WaitForExit
+        $uploads += [pscustomobject]@{
+            App = $appName
+            Process = $scpProcess
+        }
+        Start-Sleep -Milliseconds 700
+    }
+    foreach ($upload in $uploads) {
+        $upload.Process.WaitForExit()
+    }
+    foreach ($upload in $uploads) {
+        if ($upload.Process.ExitCode -ne 0) {
+            throw "Web bundle upload failed for $($upload.App) (scp exit $($upload.Process.ExitCode))"
+        }
+    }
+    Write-Host ''
 }
-else {
-    Write-Info 'No APK download store on this server yet; skipping'
-}
-Write-Host ''
+finally {
+    Remove-Item -Path $packDir -Recurse -Force -ErrorAction SilentlyContinue
 }
 
-Write-Step 'Pre-compressing the web bundle (gzip -9)...'
-# nginx serves these .gz copies through `gzip_static on` (nginx.conf). Compressing once here at
-# level 9 sends main.dart.js as ~3.0 MB instead of the 3.7 MB that on-the-fly gzip (level 1)
-# produced, costs the server no CPU per request, and also compresses the Inter fonts, which nginx
-# labels application/octet-stream and so never gzipped (830 KB -> ~400 KB). The upload above wiped
-# this directory, so every .gz here is made from the files just uploaded and cannot be stale.
-# download/ (the APK) is skipped.
-$precompressCommand = "cd $remoteWebDir && find . -path ./download -prune -o -type f -size +1k \( -name '*.js' -o -name '*.mjs' -o -name '*.json' -o -name '*.wasm' -o -name '*.ttf' -o -name '*.otf' -o -name '*.css' -o -name '*.html' -o -name '*.svg' -o -name 'NOTICES' \) -print0 | xargs -0 -r gzip -9 -k -f && find . -name '*.gz' | wc -l"
-$gzCount = Invoke-Remote $precompressCommand
-Write-Info "precompressed_files=$gzCount"
-Write-Host ''
+foreach ($appName in $built.Keys) {
+    Set-AppContext $appName
+    if ($multiApp) { Write-Info "---------- $appName ----------" }
+    $item = $built[$appName]
+    $stageDir = "/home/ubuntu/.web-stage-$appName"
+
+    Write-Step 'Extracting bundle on the server...'
+    # Extract into $stageDir, restore the APK bundle (POS), pre-compress, and only then swap the
+    # finished directory into the live path with mv. The previous flow ran `rm -rf <live>` first and
+    # then scp'd into it, so the live dir was empty for the whole upload.
+    $remoteSteps = @(
+        'set -e',
+        # All remote stderr goes to stdout. Invoke-Remote runs ssh with 2>&1 under
+        # ErrorActionPreference=Stop, and Windows PowerShell 5.1 turns the first stderr line into a
+        # terminating error, which would abort this step halfway through the swap. Failures are
+        # still caught through set -e and ssh's exit code.
+        'exec 2>&1',
+        "rm -rf $stageDir $stageDir.old",
+        "mkdir -p $stageDir",
+        # The archive comes from Windows tar.exe (bsdtar); GNU tar warns about its extended
+        # header keywords, which is harmless noise.
+        "tar --warning=no-unknown-keyword -xzf $($item.RemoteTar) -C $stageDir",
+        "rm -f $($item.RemoteTar)"
+    )
+    if ($CurrentApp -eq 'pos') {
+        # The swap replaces the whole live dir, so the internal APK download page is re-mirrored
+        # from its durable store (populated by scripts/publish_apk.ps1). Missing store is not an
+        # error: it just means no APK has been published to this server yet.
+        $remoteSteps += "if [ -d $remoteDownloadStore ]; then mkdir -p $stageDir/download && cp -a $remoteDownloadStore/. $stageDir/download/ && echo restored; else echo absent; fi"
+    }
+    # nginx serves these .gz copies through `gzip_static on` (nginx.conf). Compressing once here at
+    # level 9 sends main.dart.js as ~3.0 MB instead of the 3.7 MB that on-the-fly gzip (level 1)
+    # produced, costs the server no CPU per request, and also compresses the Inter fonts, which nginx
+    # labels application/octet-stream and so never gzipped (830 KB -> ~400 KB). The stage dir is
+    # freshly extracted, so every .gz here is made from the files just uploaded and cannot be stale.
+    # download/ (the APK) is skipped.
+    $remoteSteps += "cd $stageDir && find . -path ./download -prune -o -type f -size +1k \( -name '*.js' -o -name '*.mjs' -o -name '*.json' -o -name '*.wasm' -o -name '*.ttf' -o -name '*.otf' -o -name '*.css' -o -name '*.html' -o -name '*.svg' -o -name 'NOTICES' \) -print0 | xargs -0 -r gzip -9 -k -f"
+    $remoteSteps += "gzcount=`$(find $stageDir -name '*.gz' | wc -l)"
+    # Swap: both mv's are same-filesystem renames; the old tree is removed only after the new one is live.
+    $remoteSteps += "if [ -d $($item.RemoteWebDir) ]; then mv $($item.RemoteWebDir) $stageDir.old; fi"
+    $remoteSteps += "mv $stageDir $($item.RemoteWebDir)"
+    $remoteSteps += "rm -rf $stageDir.old"
+    # No double quotes in the remote command: Windows PowerShell 5.1 does not escape them for ssh.
+    $remoteSteps += 'echo precompressed_files=$gzcount'
+    $extractOutput = Invoke-Remote ($remoteSteps -join ' ; ')
+    foreach ($outLine in ($extractOutput -split "`r?`n")) {
+        if ($outLine -eq 'restored') { Write-Info "APK download bundle restored to $remoteServedDownloadDir" }
+        elseif ($outLine -eq 'absent') { Write-Info 'No APK download store on this server yet; skipping' }
+        elseif ($outLine -match '^precompressed_files=') { Write-Info $outLine }
+    }
+    Write-Host ''
+}
+Set-AppContext $selectedApps[0]
 
 Write-Step 'Uploading POS web server config...'
 & scp -o StrictHostKeyChecking=no -i $SshKeyPath "$localNginxConfigPath" "${sshTarget}:$remoteNginxConfigPath" 2>&1 | ForEach-Object { Write-Host $_ }
@@ -521,7 +660,7 @@ if ($LASTEXITCODE -ne 0) {
 }
 Write-Host ''
 
-if ($Environment -eq 'staging' -or $App -eq 'studio' -or $App -eq 'staff') {
+if ($Environment -eq 'staging' -or $built.Contains('studio') -or $built.Contains('staff')) {
     Write-Step "Applying the tracked pos-web Dockerfile and compose file ($Environment)..."
     # The compose file is staged with LF endings whatever the checkout's autocrlf did.
     $composeTmp = [System.IO.Path]::GetTempFileName()
@@ -550,6 +689,7 @@ Write-Step 'Rebuilding pos-web container...'
 # One rebuild at a time per host: publish_apk.ps1 (POS, Studio and Staff release workflows)
 # runs this same rm -f + compose up, and two at once leave pos-web DOWN. Same lock file as
 # publish_apk.ps1; waits up to 15 min, then fails with exit 75 instead of racing.
+# With several apps this runs ONCE for all of them (the container copies every app dir).
 $rebuildCommand = "docker ps -aq --filter name=pos-web | xargs -r docker rm -f >/dev/null 2>&1 || true ; cd /home/ubuntu/pos-web && docker compose up -d --build --no-deps pos-web >/dev/null 2>&1 || docker-compose up -d --build --no-deps pos-web >/dev/null 2>&1"
 $null = Invoke-Remote "flock -w 900 -E 75 /home/ubuntu/pos-web/.rebuild.lock sh -c '$rebuildCommand'"
 Write-Info 'pos-web restarted'
@@ -569,44 +709,50 @@ Write-Step 'Verifying deployed web artifact...'
 # The failure mode this prevents is worse than a slow deploy: a green deploy
 # reported as a failure invites someone to "recover" a production POS that was
 # never broken.
-$remoteHash = $null
-$hashDeadline = (Get-Date).AddSeconds(60)
-do {
-    $remoteHash = Get-RemoteMainHash
-    if ($remoteHash) { break }
-    Start-Sleep -Seconds 3
-} while ((Get-Date) -lt $hashDeadline)
+foreach ($appName in $built.Keys) {
+    Set-AppContext $appName
+    $localHash = $built[$appName].LocalHash
+    if ($multiApp) { Write-Info "---------- verify $appName ----------" }
 
-if (-not $remoteHash) {
-    throw 'Could not read remote main.dart.js hash after web deploy (polled 60s)'
-}
-if ($remoteHash -ne $localHash) {
-    throw "Remote web hash mismatch. local=$localHash remote=$remoteHash"
-}
-# The container was recreated seconds ago, so the first probe can land while
-# nginx is still coming up and 404 on a deploy that is already correct — the
-# byte-for-byte hash check above has passed by this point. That false failure
-# has aborted a production deploy mid-chain, so poll instead of trusting one
-# request. A genuinely broken deploy still fails, just 60s later.
-$httpResponse = $null
-$probeDeadline = (Get-Date).AddSeconds(60)
-$probeError = $null
-do {
-    try {
-        $httpResponse = Invoke-WebRequest -UseBasicParsing -Uri $config.PosUrl -TimeoutSec 30
-    } catch {
-        $probeError = $_
-        if ((Get-Date) -lt $probeDeadline) {
-            Write-Warn "POS web not answering yet; retrying..."
-            Start-Sleep -Seconds 5
-        }
+    $remoteHash = $null
+    $hashDeadline = (Get-Date).AddSeconds(60)
+    do {
+        $remoteHash = Get-RemoteMainHash
+        if ($remoteHash) { break }
+        Start-Sleep -Seconds 3
+    } while ((Get-Date) -lt $hashDeadline)
+
+    if (-not $remoteHash) {
+        throw "Could not read remote main.dart.js hash after web deploy (polled 60s) [$appName]"
     }
-} while (-not $httpResponse -and (Get-Date) -lt $probeDeadline)
+    if ($remoteHash -ne $localHash) {
+        throw "Remote web hash mismatch [$appName]. local=$localHash remote=$remoteHash"
+    }
+    # The container was recreated seconds ago, so the first probe can land while
+    # nginx is still coming up and 404 on a deploy that is already correct — the
+    # byte-for-byte hash check above has passed by this point. That false failure
+    # has aborted a production deploy mid-chain, so poll instead of trusting one
+    # request. A genuinely broken deploy still fails, just 60s later.
+    $httpResponse = $null
+    $probeDeadline = (Get-Date).AddSeconds(60)
+    $probeError = $null
+    do {
+        try {
+            $httpResponse = Invoke-WebRequest -UseBasicParsing -Uri $config.PosUrl -TimeoutSec 30
+        } catch {
+            $probeError = $_
+            if ((Get-Date) -lt $probeDeadline) {
+                Write-Warn "POS web not answering yet; retrying..."
+                Start-Sleep -Seconds 5
+            }
+        }
+    } while (-not $httpResponse -and (Get-Date) -lt $probeDeadline)
 
-if (-not $httpResponse) {
-    throw "POS web did not answer at $($config.PosUrl) within 60s after restart: $probeError"
+    if (-not $httpResponse) {
+        throw "POS web did not answer at $($config.PosUrl) within 60s after restart: $probeError"
+    }
+    Write-Info "Local main.dart.js hash: $localHash"
+    Write-Info "Remote main.dart.js hash: $remoteHash"
+    Write-Info "POS web HTTP status: $($httpResponse.StatusCode)"
+    Write-Host ''
 }
-Write-Info "Local main.dart.js hash: $localHash"
-Write-Info "Remote main.dart.js hash: $remoteHash"
-Write-Info "POS web HTTP status: $($httpResponse.StatusCode)"
-Write-Host ''
