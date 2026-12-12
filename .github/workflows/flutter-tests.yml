@@ -44,7 +44,22 @@ jobs:
         run: flutter pub get
 
       - name: Run unit tests with coverage (shard ${{ matrix.shard }}/4)
-        run: flutter test test/core test/features test/integration test/widget_test.dart --coverage --total-shards 4 --shard-index ${{ matrix.shard }}
+        # Split by FILE, not with --total-shards. --total-shards splits test cases, so
+        # every shard still compiled and loaded all ~440 files (compiling is most of the
+        # time: shards took 10-14 min against 15 for the single job). It also cut a file's
+        # tests apart, which broke tests that depend on their file's order (login_notifier
+        # "logout wipes the per-user Hive caches", 2026-12-12). Here each shard gets every
+        # 4th file of the same sorted list the single job ran, and runs each file whole.
+        shell: bash
+        run: |
+          set -euo pipefail
+          mapfile -t all < <( { find test/core test/features test/integration -name '*_test.dart'; echo test/widget_test.dart; } | LC_ALL=C sort )
+          files=()
+          for i in "${!all[@]}"; do
+            if [ $(( i % 4 )) -eq ${{ matrix.shard }} ]; then files+=("${all[$i]}"); fi
+          done
+          echo "shard ${{ matrix.shard }}: ${#files[@]} of ${#all[@]} test files"
+          flutter test "${files[@]}" --coverage
         env:
           # Contract tests: fixtures are loaded from disk (no network call needed)
           CI: "true"
