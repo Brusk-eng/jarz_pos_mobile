@@ -15,10 +15,17 @@ env:
   FLUTTER_VERSION: "3.44.6"
 
 jobs:
-  # ── Unit + Contract tests ────────────────────────────────────────────────────
-  unit-and-contract:
-    name: Unit & Contract Tests
+  # ── Unit + Contract tests (4 parallel shards) ───────────────────────────────
+  # `flutter test --total-shards/--shard-index` splits the same file list, so
+  # every test runs in exactly one shard. The aggregate job below keeps the
+  # original name "Unit & Contract Tests" for anything that refers to it.
+  unit-shards:
+    name: Unit Tests (shard ${{ matrix.shard }}/4)
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [0, 1, 2, 3]
     defaults:
       run:
         working-directory: .
@@ -36,11 +43,49 @@ jobs:
       - name: Install dependencies
         run: flutter pub get
 
-      - name: Run unit tests with coverage
-        run: flutter test test/core test/features test/integration test/widget_test.dart --coverage
+      - name: Run unit tests with coverage (shard ${{ matrix.shard }}/4)
+        run: flutter test test/core test/features test/integration test/widget_test.dart --coverage --total-shards 4 --shard-index ${{ matrix.shard }}
         env:
           # Contract tests: fixtures are loaded from disk (no network call needed)
           CI: "true"
+
+      - name: Upload shard coverage
+        uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: coverage-shard-${{ matrix.shard }}
+          path: coverage/lcov.info
+          retention-days: 1
+          if-no-files-found: ignore
+
+  # Aggregate: same name as the former single job. Fails if any shard failed,
+  # and merges the shard lcov files into the original `coverage-report` artifact.
+  unit-and-contract:
+    name: Unit & Contract Tests
+    runs-on: ubuntu-latest
+    needs: unit-shards
+    if: always()
+
+    steps:
+      - name: Require every shard to pass
+        run: |
+          echo "unit-shards result: ${{ needs.unit-shards.result }}"
+          test "${{ needs.unit-shards.result }}" = "success"
+
+      - name: Download shard coverage
+        if: always()
+        uses: actions/download-artifact@v4
+        with:
+          pattern: coverage-shard-*
+          path: shard-coverage
+
+      - name: Merge lcov files
+        if: always()
+        run: |
+          mkdir -p coverage
+          # Concatenated lcov tracefiles are valid; consumers sum duplicate records.
+          find shard-coverage -name lcov.info -exec cat {} + > coverage/lcov.info
+          echo "merged $(find shard-coverage -name lcov.info | wc -l) shard files, $(wc -c < coverage/lcov.info) bytes"
 
       - name: Upload coverage report
         uses: actions/upload-artifact@v4
