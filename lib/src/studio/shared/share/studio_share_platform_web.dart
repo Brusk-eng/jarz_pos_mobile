@@ -5,6 +5,7 @@ import 'dart:js_interop_unsafe';
 import 'package:web/web.dart' as web;
 
 import '../../data/studio_file.dart';
+import '../studio_clipboard.dart';
 import 'studio_share_platform.dart';
 
 StudioSharePlatform createSharePlatform() => _WebSharePlatform();
@@ -56,11 +57,8 @@ class _WebSharePlatform implements StudioSharePlatform {
 
   @override
   Future<void> copyText(String text) async {
-    try {
-      await web.window.navigator.clipboard.writeText(text).toDart;
-    } catch (_) {
-      // A blocked clipboard must not stop the share.
-    }
+    // A blocked clipboard must not stop the share; it only returns false.
+    await writeClipboardText(text);
   }
 
   @override

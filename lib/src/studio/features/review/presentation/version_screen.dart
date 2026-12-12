@@ -8,6 +8,7 @@ import 'package:go_router/go_router.dart';
 import '../../../core/theme/studio_tokens.dart';
 import '../../../data/models/studio_enums.dart';
 import '../../../data/models/studio_models.dart';
+import '../../../shared/caption_copy.dart';
 import '../../../shared/how_this_works_sheet.dart';
 import '../../../shared/save_files.dart';
 import '../../../shared/share/studio_share.dart' show versionShareItems;
@@ -208,6 +209,13 @@ class _VersionScreenState extends ConsumerState<VersionScreen> {
           files: versionFiles(v),
           caption: v.caption,
           shareItems: versionShareItems(v),
+        ),
+      ],
+      if ((v.caption ?? '').trim().isNotEmpty) ...[
+        const SizedBox(height: StudioSpacing.md),
+        CaptionBlock(
+          key: const ValueKey('version-caption'),
+          caption: v.caption,
         ),
       ],
       const SizedBox(height: StudioSpacing.lg),

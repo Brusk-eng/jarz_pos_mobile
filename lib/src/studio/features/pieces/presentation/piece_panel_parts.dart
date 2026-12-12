@@ -5,7 +5,10 @@ import '../../../core/theme/studio_theme.dart';
 import '../../../core/theme/studio_tokens.dart';
 import '../../../data/models/studio_enums.dart';
 import '../../../data/models/studio_models.dart';
+import '../../../shared/caption_copy.dart';
 import '../../../shared/media/studio_media_widgets.dart';
+import '../../../shared/save_files.dart';
+import '../../../shared/share/studio_share.dart' show versionShareItems;
 import '../../../shared/studio_chips.dart';
 import '../../review/presentation/review_helpers.dart' show versionMedia;
 import '../pieces_strings.dart';
@@ -305,6 +308,26 @@ class _VersionPagerState extends State<VersionPager> {
                 ),
               );
             },
+          ),
+        ),
+      if (media.isNotEmpty)
+        Padding(
+          padding: const EdgeInsets.only(top: StudioSpacing.sm),
+          // Share sends the files and puts the caption on the clipboard; a
+          // piece with an Arabic and an English version offers both together.
+          child: SaveFilesBar(
+            key: ValueKey('panel-save-${v.id}'),
+            files: media,
+            caption: v.caption,
+            shareItems: versionShareItems(v),
+          ),
+        ),
+      if ((v.caption ?? '').trim().isNotEmpty)
+        Padding(
+          padding: const EdgeInsets.only(top: StudioSpacing.sm),
+          child: CaptionBlock(
+            key: ValueKey('panel-caption-${v.id}'),
+            caption: v.caption,
           ),
         ),
       Align(

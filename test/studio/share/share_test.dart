@@ -136,6 +136,58 @@ void main() {
       expect(p.shares.single, ['AR-1.png', 'AR-2.png']);
     });
 
+    testWidgets('Both languages go in one share, Arabic slides first', (
+      tester,
+    ) async {
+      final p = _Platform();
+      final items = [
+        ShareItem(_media('EN-1'), lang: StudioLang.en),
+        ShareItem(_media('AR-1'), lang: StudioLang.ar),
+      ];
+      await _pump(
+        tester,
+        SaveFilesBar(
+          files: [for (final i in items) i.media],
+          caption: 'c',
+          shareItems: items,
+        ),
+        p,
+      );
+      await tester.tap(find.byKey(const ValueKey('share-button')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('share-lang-both')));
+      await tester.pumpAndSettle();
+      expect(p.shares.single, ['AR-1.png', 'EN-1.png']);
+      expect(p.captions.single, 'c');
+    });
+
+    test('shareMedia: one language, or both with Arabic first', () {
+      final items = [
+        ShareItem(_media('EN-1'), lang: StudioLang.en),
+        ShareItem(_media('ANY'), lang: null),
+        ShareItem(_media('AR-1'), lang: StudioLang.ar),
+        ShareItem(_media('EN-2'), lang: StudioLang.en),
+        ShareItem(_media('AR-2'), lang: StudioLang.ar),
+      ];
+      List<String> ids(List<StudioMedia> m) => [for (final x in m) x.id];
+      expect(shareHasLanguages(items), isTrue);
+      expect(
+        shareHasLanguages([ShareItem(_media('a'), lang: StudioLang.en)]),
+        isFalse,
+      );
+      expect(ids(shareMedia(items)), ['ANY', 'AR-1', 'AR-2', 'EN-1', 'EN-2']);
+      expect(ids(shareMedia(items, only: StudioLang.en)), [
+        'EN-1',
+        'ANY',
+        'EN-2',
+      ]);
+      expect(ids(shareMedia(items, only: StudioLang.ar)), [
+        'ANY',
+        'AR-1',
+        'AR-2',
+      ]);
+    });
+
     testWidgets('a browser that refuses the late share gets a Share now tap', (
       tester,
     ) async {

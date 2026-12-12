@@ -6,6 +6,7 @@ import '../../core/theme/studio_theme.dart';
 import '../../core/theme/studio_tokens.dart';
 import '../../data/models/studio_enums.dart';
 import '../../data/models/studio_models.dart';
+import '../../shared/caption_copy.dart';
 import '../../shared/media/studio_media_widgets.dart';
 import '../../shared/media/studio_pager.dart';
 import '../calendar/calendar_strings.dart';
@@ -334,6 +335,18 @@ bool _isLetter(int c) =>
   return splitCaption(post.caption ?? '');
 }
 
+/// The caption as stored: the post's own `caption`, else its Arabic and
+/// English parts one under the other with a blank line between.
+String? _wholeCaption(SocialPost post) {
+  final stored = post.caption;
+  if (stored != null && stored.trim().isNotEmpty) return stored;
+  final parts = [
+    for (final p in [post.captionAr, post.captionEn])
+      if (p != null && p.trim().isNotEmpty) p,
+  ];
+  return parts.isEmpty ? null : parts.join('\n\n');
+}
+
 class PostCaptionTabs extends StatefulWidget {
   const PostCaptionTabs({
     super.key,
@@ -397,6 +410,12 @@ class _PostCaptionTabsState extends State<PostCaptionTabs> {
               textDirection: _english ? TextDirection.ltr : TextDirection.rtl,
             ),
           ),
+        // One tap copies the whole caption (both languages and the hashtags),
+        // whichever tab is open.
+        Align(
+          alignment: AlignmentDirectional.centerStart,
+          child: CaptionCopyButton(caption: _wholeCaption(widget.post)),
+        ),
         if (widget.post.captionProblems.isNotEmpty) ...[
           const SizedBox(height: StudioSpacing.sm),
           ProblemChecklist(problems: widget.post.captionProblems),

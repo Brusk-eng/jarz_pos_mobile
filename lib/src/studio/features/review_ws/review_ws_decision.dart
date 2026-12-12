@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import '../../core/theme/studio_tokens.dart';
 import '../../data/models/studio_enums.dart';
 import '../../data/models/studio_models.dart';
+import '../../shared/caption_copy.dart';
 import '../../shared/person_text.dart';
 import '../../shared/stage_chip.dart';
 import '../inbox/presentation/inbox_strings.dart';
@@ -140,9 +141,20 @@ class _ReviewDecisionBodyState extends ConsumerState<ReviewDecisionBody> {
           c.detail == null ? c.label : '${c.label}: ${c.detail}',
     ];
 
+    // One tap copies the whole caption (Arabic, English and hashtags as stored).
+    final captionCopy = CaptionCopyButton(
+      iconOnly: true,
+      caption: (d.caption ?? '').trim().isNotEmpty
+          ? d.caption
+          : [
+              for (final p in [caps.ar, caps.en])
+                if ((p ?? '').trim().isNotEmpty) p!,
+            ].join('\n\n'),
+    );
     final captionTitle = Row(
       children: [
         Expanded(child: Text(t.caption, style: theme.textTheme.titleSmall)),
+        captionCopy,
         if (caps.hasBoth)
           SegmentedButton<LangMode>(
             key: const ValueKey('rv-caption-toggle'),
@@ -256,7 +268,13 @@ class _ReviewDecisionBodyState extends ConsumerState<ReviewDecisionBody> {
           childrenPadding: const EdgeInsets.only(bottom: StudioSpacing.md),
           expandedCrossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            if (caps.hasBoth) captionTitle,
+            if (caps.hasBoth)
+              captionTitle
+            else
+              Align(
+                alignment: AlignmentDirectional.centerEnd,
+                child: captionCopy,
+              ),
             const SizedBox(height: StudioSpacing.xs),
             captionBody,
           ],

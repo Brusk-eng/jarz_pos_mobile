@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -19,10 +21,47 @@ class ShareItem {
   final StudioLang? lang;
 }
 
-/// The files of a version as share items (each keeps its language).
+/// The files of a version as share items (each keeps its language), in the
+/// order the version shows them.
 List<ShareItem> versionShareItems(PieceVersion v) => v.files.isNotEmpty
-    ? [for (final f in v.files) ShareItem(f.media, lang: f.lang)]
+    ? [
+        for (final f in ([...v.files]..sort((a, b) => a.position - b.position)))
+          ShareItem(f.media, lang: f.lang),
+      ]
     : [for (final f in v.frames) ?f.asset.media].map(ShareItem.new).toList();
+
+/// Whether [items] carry more than one language (an Arabic and an English
+/// version of the same piece).
+bool shareHasLanguages(List<ShareItem> items) =>
+    {for (final i in items) ?i.lang}.length > 1;
+
+/// The files one share sends. [only] picks one language (files with no
+/// language go with it); null sends both languages together: the files with no
+/// language first, then every Arabic file, then every English one, so the
+/// post opens on the Arabic slide (a carousel on Instagram, photo mode on
+/// TikTok). Order inside a language is kept.
+List<StudioMedia> shareMedia(List<ShareItem> items, {StudioLang? only}) {
+  if (only != null) {
+    return [
+      for (final i in items)
+        if (i.lang == null || i.lang == only) i.media,
+    ];
+  }
+  int rank(StudioLang? l) => switch (l) {
+    StudioLang.ar => 1,
+    StudioLang.en => 2,
+    _ => 0,
+  };
+  final order = [for (var i = 0; i < items.length; i++) i]
+    ..sort((a, b) {
+      final r = rank(items[a].lang) - rank(items[b].lang);
+      return r != 0 ? r : a - b;
+    });
+  return [for (final i in order) items[i].media];
+}
+
+/// What the language question answers.
+enum _LangChoice { both, en, ar }
 
 /// Reads files through `share.file` (same origin) and keeps what it read for
 /// the life of the owner, so a second tap needs no wait and, in Safari, runs
@@ -98,6 +137,8 @@ class StudioShareButton extends ConsumerStatefulWidget {
     required this.items,
     this.caption,
     this.compact = false,
+    this.onDark = true,
+    this.prefetchDelay = Duration.zero,
   });
 
   final List<ShareItem> items;
@@ -107,6 +148,15 @@ class StudioShareButton extends ConsumerStatefulWidget {
 
   /// An icon-only button (the full-screen viewer).
   final bool compact;
+
+  /// The compact icon is white, for the dark viewer; false draws it in the
+  /// normal icon colour (a card on a light page).
+  final bool onDark;
+
+  /// How long to wait before the pictures are read ahead on the web. A card
+  /// in a long list passes a short wait, so a fast scroll past it reads
+  /// nothing; zero reads at once (the screen that is open for sharing).
+  final Duration prefetchDelay;
 
   @override
   ConsumerState<StudioShareButton> createState() => _StudioShareButtonState();
@@ -121,22 +171,38 @@ class _StudioShareButtonState extends ConsumerState<StudioShareButton> {
 
   bool get _hasCaption => (widget.caption ?? '').trim().isNotEmpty;
 
+  Timer? _prefetch;
+
   @override
   void initState() {
     super.initState();
     // Web only: read the pictures now so the tap can share at once. Videos
     // are large; they wait for the tap.
     if (ref.read(studioSharePlatformProvider).isWeb) {
-      for (final i in widget.items) {
-        if (i.media.kind == MediaKind.image) {
-          _cache.get(i.media).then((_) {}, onError: (Object _) {});
+      void readAhead() {
+        for (final i in widget.items) {
+          if (i.media.kind == MediaKind.image) {
+            _cache.get(i.media).then((_) {}, onError: (Object _) {});
+          }
         }
+      }
+
+      if (widget.prefetchDelay == Duration.zero) {
+        readAhead();
+      } else {
+        _prefetch = Timer(widget.prefetchDelay, readAhead);
       }
     }
   }
 
-  Future<StudioLang?> _askLanguage() {
-    return showModalBottomSheet<StudioLang>(
+  @override
+  void dispose() {
+    _prefetch?.cancel();
+    super.dispose();
+  }
+
+  Future<_LangChoice?> _askLanguage() {
+    return showModalBottomSheet<_LangChoice>(
       context: context,
       showDragHandle: true,
       builder: (ctx) => SafeArea(
@@ -152,14 +218,22 @@ class _StudioShareButtonState extends ConsumerState<StudioShareButton> {
               ),
               const SizedBox(height: StudioSpacing.md),
               FilledButton(
+                key: const ValueKey('share-lang-both'),
+                onPressed: () => Navigator.of(ctx).pop(_LangChoice.both),
+                child: Text(
+                  ctx.tr('Both: Arabic and English', 'الاتنين: عربي وإنجليزي'),
+                ),
+              ),
+              const SizedBox(height: StudioSpacing.sm),
+              OutlinedButton(
                 key: const ValueKey('share-lang-en'),
-                onPressed: () => Navigator.of(ctx).pop(StudioLang.en),
+                onPressed: () => Navigator.of(ctx).pop(_LangChoice.en),
                 child: const Text('English'),
               ),
               const SizedBox(height: StudioSpacing.sm),
-              FilledButton(
+              OutlinedButton(
                 key: const ValueKey('share-lang-ar'),
-                onPressed: () => Navigator.of(ctx).pop(StudioLang.ar),
+                onPressed: () => Navigator.of(ctx).pop(_LangChoice.ar),
                 child: const Text('العربية'),
               ),
             ],
@@ -172,18 +246,22 @@ class _StudioShareButtonState extends ConsumerState<StudioShareButton> {
   Future<void> _onTap() async {
     if (_phase == _Phase.preparing || _phase == _Phase.sharing) return;
     final platform = ref.read(studioSharePlatformProvider);
-    // 1. Which files: a pair asks which language, anything else is all of it.
+    // 1. Which files: a pair asks which language (or both together, one
+    // share), anything else is all of it.
     var media = [for (final i in widget.items) i.media];
-    final langs = {for (final i in widget.items) ?i.lang};
     if (_phase == _Phase.ready && _pending.isNotEmpty) {
       media = _pending;
-    } else if (langs.length > 1) {
+    } else if (shareHasLanguages(widget.items)) {
       final pick = await _askLanguage();
       if (pick == null || !mounted) return;
-      media = [
-        for (final i in widget.items)
-          if (i.lang == null || i.lang == pick) i.media,
-      ];
+      media = shareMedia(
+        widget.items,
+        only: switch (pick) {
+          _LangChoice.both => null,
+          _LangChoice.en => StudioLang.en,
+          _LangChoice.ar => StudioLang.ar,
+        },
+      );
     }
     if (media.isEmpty) return;
     final hasVideo = media.any((m) => m.kind == MediaKind.video);
@@ -313,7 +391,7 @@ class _StudioShareButtonState extends ConsumerState<StudioShareButton> {
       return IconButton(
         key: const ValueKey('share-button'),
         tooltip: label,
-        color: Colors.white,
+        color: widget.onDark ? Colors.white : null,
         icon: icon,
         onPressed: busy ? null : _onTap,
       );

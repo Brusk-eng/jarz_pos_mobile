@@ -1,5 +1,6 @@
 import '../../../core/l10n/studio_labels.dart';
 import '../../../shared/bidi_text.dart';
+import '../../../shared/caption_copy.dart';
 import '../../../shared/person_name.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -667,9 +668,14 @@ class _CaptionBlock extends StatelessWidget {
         SectionTitle(c.sectionCaption),
         if (caption.isEmpty)
           Text(c.noCaption, style: Theme.of(context).textTheme.bodySmall)
-        else
+        else ...[
           // Arabic first: the caption is shown in its own direction.
           _CaptionText(caption),
+          Align(
+            alignment: AlignmentDirectional.centerStart,
+            child: CaptionCopyButton(caption: caption),
+          ),
+        ],
         if (post.captionProblems.isNotEmpty) ...[
           const SizedBox(height: StudioSpacing.sm),
           ProblemChecklist(problems: post.captionProblems),

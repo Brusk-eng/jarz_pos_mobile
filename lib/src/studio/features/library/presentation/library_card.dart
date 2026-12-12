@@ -143,6 +143,10 @@ class LibraryCard extends ConsumerWidget {
             key: ValueKey('library-share-${piece.id}'),
             items: versionShareItems(version),
             compact: true,
+            // The card sits on a light page, and a list holds many of them:
+            // read the files only for a card that stays on screen a moment.
+            onDark: false,
+            prefetchDelay: const Duration(milliseconds: 700),
           )
         : null;
     final Widget body;
