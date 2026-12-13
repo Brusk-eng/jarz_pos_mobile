@@ -159,7 +159,7 @@ function Invoke-Remote {
         [switch]$IgnoreExitCode
     )
 
-    $output = ssh -q -o StrictHostKeyChecking=no -o ConnectTimeout=10 -i $SshKeyPath $sshTarget $Command 2>&1
+    $output = ssh -n -q -o BatchMode=yes -o StrictHostKeyChecking=no -o ConnectTimeout=10 -o ServerAliveInterval=15 -o ServerAliveCountMax=3 -i $SshKeyPath $sshTarget $Command 2>&1
     $exitCode = $LASTEXITCODE
     if ($exitCode -ne 0 -and -not $IgnoreExitCode) {
         throw "Remote command failed ($exitCode): $Command`n$($output -join "`n")"
@@ -447,6 +447,29 @@ Write-Info "  Deploying Web to $($Environment.ToUpperInvariant())"
 Write-Info "============================================"
 Write-Host ''
 
+function Test-DeployedWebEnvAssets {
+    param(
+        [Parameter(Mandatory = $true)][string]$BaseUrl,
+        [Parameter(Mandatory = $true)][string]$AppName
+    )
+
+    $envFile = if ($Environment -eq 'production') { '.env.prod' } else { '.env.staging' }
+    $normalizedBase = if ($BaseUrl.EndsWith('/')) { $BaseUrl } else { "$BaseUrl/" }
+    foreach ($assetName in @('.env', $envFile)) {
+        $assetUrl = "${normalizedBase}assets/$assetName"
+        try {
+            $resp = Invoke-WebRequest -UseBasicParsing -Uri $assetUrl -TimeoutSec 30
+        }
+        catch {
+            throw "Deployed web env asset failed [$AppName]: $assetUrl -> $($_.Exception.Message)"
+        }
+        if ([int]$resp.StatusCode -ne 200 -or -not $resp.Content -or $resp.Content.Length -le 0) {
+            throw "Deployed web env asset missing or empty [$AppName]: $assetUrl (status=$($resp.StatusCode), length=$($resp.Content.Length))"
+        }
+    }
+    Write-Info "$AppName env assets HTTP 200 (.env, $envFile)"
+}
+
 if ($Rollback) {
     # Swap each app back to its previous kept release. Touches nothing but the live symlinks: no
     # build, no upload, no git state needed (so no -Commit / dirty-tree checks).
@@ -462,6 +485,7 @@ if ($Rollback) {
         if ($rbMeta) { Write-Info "$appName now serves commit $($rbMeta.commit_sha)" }
         $rbResponse = Invoke-WebRequest -UseBasicParsing -Uri $config.PosUrl -TimeoutSec 30
         Write-Info "$appName HTTP status: $($rbResponse.StatusCode)"
+        Test-DeployedWebEnvAssets -BaseUrl $config.PosUrl -AppName $appName
     }
     Write-Host ''
     exit 0
@@ -770,7 +794,7 @@ Write-Host ''
     foreach ($appName in $built.Keys) {
         $remoteTar = "/home/ubuntu/.web-upload-$appName.tar.gz"
         $built[$appName].RemoteTar = $remoteTar
-        $scpArgs = @('-o', 'StrictHostKeyChecking=no', '-i', "`"$SshKeyPath`"", "`"$($built[$appName].LocalTar)`"", "${sshTarget}:$remoteTar")
+        $scpArgs = @('-o', 'BatchMode=yes', '-o', 'StrictHostKeyChecking=no', '-o', 'ConnectTimeout=15', '-o', 'ServerAliveInterval=15', '-o', 'ServerAliveCountMax=3', '-i', "`"$SshKeyPath`"", "`"$($built[$appName].LocalTar)`"", "${sshTarget}:$remoteTar")
         $scpProcess = Start-Process -FilePath 'scp' -ArgumentList $scpArgs -NoNewWindow -PassThru
         $null = $scpProcess.Handle   # cache the handle so ExitCode is readable after WaitForExit
         $uploads += [pscustomobject]@{
@@ -878,5 +902,6 @@ foreach ($appName in $built.Keys) {
     Write-Info "Local main.dart.js hash: $localHash"
     Write-Info "Remote main.dart.js hash: $remoteHash"
     Write-Info "POS web HTTP status: $($httpResponse.StatusCode)"
+    Test-DeployedWebEnvAssets -BaseUrl $config.PosUrl -AppName $appName
     Write-Host ''
 }

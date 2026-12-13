@@ -356,7 +356,8 @@ function Write-ReleaseTiming {
 function Invoke-HttpSmoke {
     param(
         [Parameter(Mandatory = $true)][string]$Url,
-        [string]$MustContain
+        [string]$MustContain,
+        [switch]$RequireNonEmpty
     )
     try { [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12 } catch { }
     $lastError = ''
@@ -364,10 +365,16 @@ function Invoke-HttpSmoke {
         try {
             $response = Invoke-WebRequest -Uri $Url -UseBasicParsing -TimeoutSec 20
             if ([int]$response.StatusCode -eq 200) {
-                if (-not $MustContain -or ([string]$response.Content) -match [regex]::Escape($MustContain)) {
+                $body = [string]$response.Content
+                if ($RequireNonEmpty -and [string]::IsNullOrEmpty($body)) {
+                    $lastError = '200 but body is empty'
+                }
+                elseif (-not $MustContain -or $body -match [regex]::Escape($MustContain)) {
                     return $null
                 }
-                $lastError = "200 but body lacks '$MustContain'"
+                else {
+                    $lastError = "200 but body lacks '$MustContain'"
+                }
             }
             else {
                 $lastError = "status $($response.StatusCode)"
@@ -397,11 +404,25 @@ function Invoke-StagingGate {
         }
     }
 
-    Write-Step 'Staging gate: HTTP smoke (ping, /pos/)'
+    Write-Step 'Staging gate: HTTP smoke (ping, web entrypoints & .env assets)'
     $pingFailure = Invoke-HttpSmoke -Url "$stagingBase/api/method/ping" -MustContain 'pong'
     if ($pingFailure) { $failures += $pingFailure }
-    $posFailure = Invoke-HttpSmoke -Url "$stagingBase/pos/"
+    $posFailure = Invoke-HttpSmoke -Url "$stagingBase/pos/" -RequireNonEmpty
     if ($posFailure) { $failures += $posFailure }
+    foreach ($assetName in @('.env', '.env.staging')) {
+        $assetFailure = Invoke-HttpSmoke -Url "$stagingBase/pos/assets/$assetName" -RequireNonEmpty
+        if ($assetFailure) { $failures += $assetFailure }
+    }
+    foreach ($webApp in @('studio', 'staff')) {
+        if ($selectedApps -contains $webApp) {
+            $appFailure = Invoke-HttpSmoke -Url "$stagingBase/$webApp/" -RequireNonEmpty
+            if ($appFailure) { $failures += $appFailure }
+            foreach ($assetName in @('.env', '.env.staging')) {
+                $appAssetFailure = Invoke-HttpSmoke -Url "$stagingBase/$webApp/assets/$assetName" -RequireNonEmpty
+                if ($appAssetFailure) { $failures += $appAssetFailure }
+            }
+        }
+    }
 
     if ($failures.Count -gt 0) {
         foreach ($failure in $failures) { Write-Warn "gate: $failure" }

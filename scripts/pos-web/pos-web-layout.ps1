@@ -32,7 +32,7 @@ function Invoke-PosWebRemoteScript {
     $b64 = [Convert]::ToBase64String([System.Text.Encoding]::UTF8.GetBytes($text))
     $runner = if ($Lock) { "flock -w 900 -E 75 $($script:PosWebLock) sh `$f" } else { 'sh $f' }
     $command = 'f=$(mktemp) ; echo ' + $b64 + ' | base64 -d > $f ; ' + $runner + ' ; rc=$? ; rm -f $f ; exit $rc'
-    $output = ssh -q -o StrictHostKeyChecking=no -o ConnectTimeout=10 -i $SshKeyPath $SshTarget $command 2>&1
+    $output = ssh -n -q -o BatchMode=yes -o StrictHostKeyChecking=no -o ConnectTimeout=10 -o ServerAliveInterval=15 -o ServerAliveCountMax=3 -i $SshKeyPath $SshTarget $command 2>&1
     $exitCode = $LASTEXITCODE
     if ($exitCode -ne 0 -and -not $IgnoreExitCode) {
         throw "Remote script failed ($exitCode):`n$($output -join "`n")"
@@ -64,7 +64,7 @@ function Get-PosWebTextSha256([string]$Text) {
 
 function Send-PosWebFile {
     param([string]$SshTarget, [string]$SshKeyPath, [string]$LocalPath, [string]$RemotePath)
-    & scp -o StrictHostKeyChecking=no -i $SshKeyPath $LocalPath "${SshTarget}:$RemotePath" 2>&1 | ForEach-Object { Write-Host $_ }
+    & scp -o BatchMode=yes -o StrictHostKeyChecking=no -o ConnectTimeout=15 -o ServerAliveInterval=15 -o ServerAliveCountMax=3 -i $SshKeyPath $LocalPath "${SshTarget}:$RemotePath" 2>&1 | ForEach-Object { Write-Host $_ }
     if ($LASTEXITCODE -ne 0) { throw "Upload failed: $LocalPath -> $RemotePath" }
 }
 
