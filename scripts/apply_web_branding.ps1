@@ -8,7 +8,7 @@ param(
 )
 $ErrorActionPreference = 'Stop'
 
-$brandDir = Join-Path $RepoRoot "web_branding\${App}_${Environment}"
+$brandDir = Join-Path (Join-Path $RepoRoot 'web_branding') "${App}_${Environment}"
 if (-not (Test-Path $brandDir)) { throw "Web branding folder not found: $brandDir" }
 if (-not (Test-Path $BuildDir)) { throw "Build dir not found: $BuildDir" }
 
@@ -18,7 +18,7 @@ if ($Environment -eq 'staging') { $title = "$title STG" }
 Copy-Item -Path (Join-Path $brandDir 'favicon.png') -Destination (Join-Path $BuildDir 'favicon.png') -Force
 $iconsOut = Join-Path $BuildDir 'icons'
 if (-not (Test-Path $iconsOut)) { New-Item -ItemType Directory -Path $iconsOut | Out-Null }
-Copy-Item -Path (Join-Path $brandDir 'icons\*.png') -Destination $iconsOut -Force
+Copy-Item -Path (Join-Path (Join-Path $brandDir 'icons') '*.png') -Destination $iconsOut -Force
 
 $utf8NoBom = New-Object System.Text.UTF8Encoding($false)
 

@@ -1,0 +1,97 @@
+name: Web prebuild
+
+run-name: Web prebuild / ${{ inputs.ref || github.sha }}
+
+# Builds every Flutter web app (pos, studio, staff) for every environment (staging, production)
+# on each push to main, so scripts/deploy_web.ps1 can download the finished build for the pinned
+# commit instead of compiling it on the release PC. The build itself lives in
+# scripts/build_web_ci.sh, which mirrors the local-build branch of deploy_web.ps1.
+# Artifact: web-<app>-<env>-<full sha> (the contents of build/web, branding already applied).
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'lib/**'
+      - 'web/**'
+      - 'web_branding/**'
+      - 'assets/**'
+      - 'tool/**'
+      - 'pubspec.*'
+      - 'l10n.yaml'
+      - 'staff_version.txt'
+      - '.env.staging'
+      - '.env.prod'
+      - 'scripts/build_release.sh'
+      - 'scripts/build_web_ci.sh'
+      - 'scripts/apply_web_branding.ps1'
+      - '.github/workflows/web-prebuild.yml'
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: Commit SHA (or branch) to build; empty means the selected ref
+        required: false
+        default: ''
+
+permissions:
+  contents: read
+
+env:
+  FLUTTER_VERSION: "3.44.6"
+
+concurrency:
+  group: web-prebuild-${{ inputs.ref || github.sha }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    name: ${{ matrix.app }} / ${{ matrix.env }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        app: [pos, studio, staff]
+        env: [staging, production]
+
+    steps:
+      # Full history: tool/release_metadata.dart and the staff build number count commits.
+      - name: Checkout source revision
+        uses: actions/checkout@v6
+        with:
+          ref: ${{ inputs.ref || github.sha }}
+          fetch-depth: 0
+
+      - name: Resolve commit
+        id: sha
+        shell: bash
+        run: echo "full=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          channel: stable
+          cache: true
+
+      - name: Restore pub cache
+        uses: actions/cache@v5
+        with:
+          path: ~/.pub-cache
+          key: ${{ runner.os }}-pub-${{ hashFiles('pubspec.lock') }}
+          restore-keys: |
+            ${{ runner.os }}-pub-
+
+      - name: Install dependencies
+        run: flutter pub get
+
+      - name: Build web (${{ matrix.app }} / ${{ matrix.env }})
+        shell: bash
+        run: bash scripts/build_web_ci.sh "${{ matrix.app }}" "${{ matrix.env }}"
+
+      - name: Upload web build
+        uses: actions/upload-artifact@v7
+        with:
+          name: web-${{ matrix.app }}-${{ matrix.env }}-${{ steps.sha.outputs.full }}
+          path: build/web
+          if-no-files-found: error
+          retention-days: 14

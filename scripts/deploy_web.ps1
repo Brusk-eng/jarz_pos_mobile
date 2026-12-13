@@ -28,7 +28,12 @@ param(
     # builds the working tree rather than pulling on the server. Several chats
     # share this checkout, so the HEAD you reasoned about and the HEAD that
     # gets stamped into release-metadata.json are not necessarily the same one.
-    [string]$Commit
+    [string]$Commit,
+
+    # Force the old path: build Flutter web on this PC. By default the build made by the
+    # web-prebuild.yml workflow for the pinned commit is downloaded instead, and the local
+    # build only runs when no such build can be fetched.
+    [switch]$LocalBuild
 )
 
 $ErrorActionPreference = 'Stop'
@@ -301,6 +306,78 @@ function Test-WebDeployRequired {
     }
 }
 
+# Downloads the web-prebuild.yml CI build of one app for the deployed commit. Returns the folder
+# holding the finished build (branding applied, like build\web after a local build), or $null with a
+# warning when anything is missing; the caller then builds locally.
+$prebuildRepo = 'poparab/jarz_pos_mobile'
+function Get-PrebuiltWeb([string]$AppName, [string]$Sha, [string]$DestRoot) {
+    # PS 5.1 turns native stderr into terminating errors under 'Stop'; exit codes are the signal here.
+    $ErrorActionPreference = 'Continue'
+    try {
+        if (-not (Get-Command gh -ErrorAction SilentlyContinue)) {
+            Write-Warn 'Prebuilt web: gh CLI not found.'
+            return $null
+        }
+        $runJson = & gh run list --repo $prebuildRepo --workflow web-prebuild.yml --commit $Sha --status success --json databaseId --limit 1
+        if ($LASTEXITCODE -ne 0) {
+            Write-Warn "Prebuilt web: gh run list failed ($LASTEXITCODE)."
+            return $null
+        }
+        $runs = @(($runJson -join "`n") | ConvertFrom-Json)
+        $artifactSha = $Sha
+        if ($runs.Count -eq 0 -or -not $runs[0].databaseId) {
+            # A scripts/docs-only commit triggers no prebuild. Reuse the newest successful run of an
+            # ancestor whose web inputs are identical to $Sha (same paths the workflow triggers on).
+            # Not for staff: its build number is the commit count, so an ancestor's build is stale.
+            $runs = @()
+            if ($AppName -ne 'staff') {
+                $recentJson = & gh run list --repo $prebuildRepo --workflow web-prebuild.yml --branch main --status success --json databaseId,headSha --limit 30
+                if ($LASTEXITCODE -eq 0) {
+                    foreach ($candidate in @(($recentJson -join "`n") | ConvertFrom-Json)) {
+                        if (-not $candidate.headSha) { continue }
+                        & git -C $repoRoot merge-base --is-ancestor $candidate.headSha $Sha 2>$null
+                        if ($LASTEXITCODE -ne 0) { continue }
+                        & git -C $repoRoot diff --quiet $candidate.headSha $Sha -- lib web web_branding assets tool pubspec.yaml pubspec.lock l10n.yaml .env.staging .env.prod scripts/build_release.sh scripts/build_web_ci.sh scripts/apply_web_branding.ps1 2>$null
+                        if ($LASTEXITCODE -eq 0) {
+                            $runs = @($candidate)
+                            $artifactSha = $candidate.headSha
+                            Write-Info "Prebuilt web: reusing ancestor $artifactSha (web inputs identical to $Sha)."
+                            break
+                        }
+                    }
+                }
+            }
+            if ($runs.Count -eq 0) {
+                Write-Warn "Prebuilt web: no successful web-prebuild run for $Sha or an ancestor with identical web inputs."
+                return $null
+            }
+        }
+        $runId = $runs[0].databaseId
+        $artifactName = "web-$AppName-$Environment-$artifactSha"
+        $dest = Join-Path $DestRoot "prebuilt-$AppName"
+        if (Test-Path $dest) { Remove-Item -Path $dest -Recurse -Force }
+        $null = New-Item -ItemType Directory -Path $dest
+        & gh run download $runId --repo $prebuildRepo -n $artifactName -D $dest
+        if ($LASTEXITCODE -ne 0) {
+            Write-Warn "Prebuilt web: could not download artifact $artifactName from run $runId ($LASTEXITCODE)."
+            return $null
+        }
+        foreach ($required in @('index.html', 'main.dart.js')) {
+            $file = Join-Path $dest $required
+            if (-not (Test-Path $file) -or (Get-Item $file).Length -le 0) {
+                Write-Warn "Prebuilt web: $required missing or empty in $artifactName."
+                return $null
+            }
+        }
+        Write-Info "prebuilt_run=$runId artifact=$artifactName"
+        return $dest
+    }
+    catch {
+        Write-Warn "Prebuilt web: $($_.Exception.Message)"
+        return $null
+    }
+}
+
 Write-Host ''
 Write-Info "============================================"
 Write-Info "  Deploying Web to $($Environment.ToUpperInvariant())"
@@ -432,6 +509,27 @@ try {
             Write-Info "---------- $appName ----------"
         }
 
+$usedPrebuilt = $false
+if ($LocalBuild) {
+    Write-Info 'Prebuilt web skipped: -LocalBuild.'
+}
+else {
+    Write-Step "Fetching prebuilt web ($CurrentApp, $Environment) for $localHead..."
+    $prebuiltDir = Get-PrebuiltWeb $CurrentApp $localHead $packDir
+    if ($prebuiltDir) {
+        $buildWebDir = Join-Path $repoRoot 'build\web'
+        if (Test-Path $buildWebDir) { Remove-Item -Path $buildWebDir -Recurse -Force }
+        $null = New-Item -ItemType Directory -Path $buildWebDir -Force
+        Copy-Item -Path (Join-Path $prebuiltDir '*') -Destination $buildWebDir -Recurse -Force
+        $usedPrebuilt = $true
+        Write-Step "Using CI prebuilt web for $CurrentApp (local build skipped)."
+        Write-Host ''
+    }
+    else {
+        Write-Warn "No usable prebuilt for $CurrentApp; falling back to the local build."
+    }
+}
+
 Write-Step 'Resolving Sentry release id...'
 # Web builds shipped without SENTRY_RELEASE, so every web event landed in Sentry as
 # the pubspec default "jarz_pos@1.0.0+1" — indistinguishable across builds and
@@ -452,7 +550,7 @@ if ($CurrentApp -eq 'staff') {
 }
 Push-Location $repoRoot
 try {
-    if ($CurrentApp -ne 'staff') {
+    if ($CurrentApp -ne 'staff' -and -not $usedPrebuilt) {
     $releaseMetaRaw = & dart run tool/release_metadata.dart --channel $Environment 2>&1
     if ($LASTEXITCODE -ne 0) {
         throw "Failed to resolve release metadata:`n$($releaseMetaRaw -join "`n")"
@@ -469,7 +567,7 @@ foreach ($line in $releaseMetaRaw) {
     if ("$line" -match '^RELEASE_ID=(.+)$') { $sentryRelease = $Matches[1].Trim() }
     elseif ("$line" -match '^BUILD_NUMBER=(.+)$') { $sentryDist = $Matches[1].Trim() }
 }
-if (-not $sentryRelease) {
+if (-not $sentryRelease -and -not $usedPrebuilt) {
     throw "Could not parse RELEASE_ID from release metadata output:`n$($releaseMetaRaw -join "`n")"
 }
 
@@ -478,7 +576,8 @@ $env:SENTRY_DIST = $sentryDist
 Write-Info "sentry_release=$sentryRelease"
 Write-Info "sentry_dist=$sentryDist"
 
-Write-Step 'Building Flutter web release...'
+if (-not $usedPrebuilt) {
+Write-Step 'Building Flutter web release (local build)...'
 $buildStdoutPath = [System.IO.Path]::GetTempFileName()
 $buildStderrPath = [System.IO.Path]::GetTempFileName()
 try {
@@ -528,6 +627,8 @@ Write-Host ''
 Write-Step 'Applying web branding...'
 & (Join-Path $PSScriptRoot 'apply_web_branding.ps1') -App $CurrentApp -Environment $Environment -RepoRoot $repoRoot -BuildDir (Join-Path $repoRoot 'build\web')
 Write-Host ''
+
+}
 
 $localMainPath = Join-Path $repoRoot 'build\web\main.dart.js'
 if (-not (Test-Path $localMainPath)) {
