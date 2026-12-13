@@ -45,7 +45,11 @@ param(
     [int]$FirebaseRunDiscoveryGraceSeconds = 60,
     [string]$BackendRepoPath,
     [string]$WooRepoPath,
-    [switch]$SkipWeb
+    [switch]$SkipWeb,
+    # Forwarded to deploy_backend.ps1 on the production leg: reuse a backup taken by
+    # `deploy_backend.ps1 -BackupOnly` if its marker is younger than this many minutes.
+    # `-Environment both` sets it by itself (45) when its overlapped backup succeeded.
+    [int]$UseRecentBackupMinutes = 0
 )
 
 $ErrorActionPreference = 'Stop'
@@ -407,11 +411,13 @@ function Invoke-StagingGate {
     return $true
 }
 
-function Invoke-ReleaseLeg([string]$TargetEnvironment) {
+function Invoke-ReleaseLeg([string]$TargetEnvironment, [string[]]$ExtraArgs = @()) {
     # Re-run this script for one environment with the caller's own parameters.
+    # $ExtraArgs (e.g. '-UseRecentBackupMinutes','45') are appended and win over a same-named bound parameter.
     $legArgs = @('-Environment', $TargetEnvironment)
     foreach ($key in $script:BoundParameters.Keys) {
         if ($key -eq 'Environment') { continue }
+        if ($ExtraArgs -contains "-$key") { continue }
         $value = $script:BoundParameters[$key]
         if ($value -is [System.Management.Automation.SwitchParameter]) {
             if ($value.IsPresent) { $legArgs += "-$key" }
@@ -423,6 +429,7 @@ function Invoke-ReleaseLeg([string]$TargetEnvironment) {
             $legArgs += @("-$key", [string]$value)
         }
     }
+    $legArgs += $ExtraArgs
     & powershell -NoProfile -ExecutionPolicy Bypass -File $PSCommandPath @legArgs | Out-Host
     return $LASTEXITCODE
 }
@@ -444,6 +451,34 @@ if ($Environment -eq 'both') {
         exit 0
     }
 
+    # Overlap the production pre-deploy backup with the staging leg. It is the same backup the production
+    # deploy would take (deploy_backend.ps1 -BackupOnly), just started ~10-20 min earlier; the production
+    # leg reuses it only if it is still younger than $backupReuseMinutes minutes. Any failure here is
+    # logged and the production leg simply takes its own backup, so this can never fail the release.
+    $backupReuseMinutes = 45
+    $backupProc = $null
+    $backupStart = [DateTime]::UtcNow
+    $backupLog = Join-Path (Split-Path -Parent $timingLogPath) "$releaseId-production-backup.log"
+    if ($includePos) {
+        try {
+            $backupDir = Split-Path -Parent $timingLogPath
+            if (-not (Test-Path $backupDir)) { New-Item -ItemType Directory -Path $backupDir -Force | Out-Null }
+            Write-Step 'Starting the production backup in the background (overlaps the staging leg)...'
+            $backupProc = Start-Process -FilePath 'powershell' -PassThru -NoNewWindow `
+                -RedirectStandardOutput $backupLog -RedirectStandardError "$backupLog.err" `
+                -ArgumentList @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', "`"$backendScriptPath`"", '-Environment', 'production', '-BackupOnly')
+            $null = $backupProc.Handle   # cache the handle so ExitCode is readable after WaitForExit
+            Write-Info "Background backup log: $backupLog"
+        }
+        catch {
+            Write-Warn "Could not start the background production backup (the production leg will take its own): $($_.Exception.Message)"
+            $backupProc = $null
+        }
+    }
+    else {
+        Write-Info 'pos is not in -Apps, so no backend deploy: no overlapped production backup.'
+    }
+
     $legStart = [DateTime]::UtcNow
     $stagingExit = Invoke-ReleaseLeg 'staging'
     if ($stagingExit -ne 0) {
@@ -460,7 +495,33 @@ if ($Environment -eq 'both') {
         exit 1
     }
 
-    $productionExit = Invoke-ReleaseLeg 'production'
+    $productionExtraArgs = @()
+    if ($backupProc) {
+        $backupResult = 'failed'
+        try {
+            if (-not $backupProc.WaitForExit(30 * 60 * 1000)) {
+                Write-Warn 'Background production backup still running after 30 min; abandoning it (the production leg will take its own).'
+                try { $backupProc.Kill() } catch { }
+                $backupResult = 'timeout'
+            }
+            elseif ($backupProc.ExitCode -eq 0) {
+                $backupResult = 'ok'
+            }
+        }
+        catch {
+            Write-Warn "Waiting for the background backup failed: $($_.Exception.Message)"
+        }
+        Write-ReleaseTiming -Env 'production' -Phase 'production_backup_overlap' -StartedUtc $backupStart -Result $backupResult
+        if ($backupResult -eq 'ok') {
+            Write-Info "Background production backup finished OK; the production leg will reuse it (<= $backupReuseMinutes min old)."
+            $productionExtraArgs = @('-UseRecentBackupMinutes', "$backupReuseMinutes")
+        }
+        else {
+            Write-Warn "Background production backup $backupResult (see $backupLog); the production leg will take its own backup."
+        }
+    }
+
+    $productionExit = Invoke-ReleaseLeg 'production' $productionExtraArgs
     if ($productionExit -ne 0) {
         Write-ReleaseTiming -Env 'both' -Phase 'total' -StartedUtc $bothStart -Result 'failed'
         Write-Host '[ERROR] production release failed (staging already deployed and passed its gate)' -ForegroundColor Red
@@ -640,9 +701,12 @@ Write-Host ''
 $releaseJobs = @()
 if ($backendDeployRequired) {
     Write-Step 'Starting backend deploy in parallel...'
-    $releaseJobs += Start-Job -Name 'backend-release' -ArgumentList $backendScriptPath, $Environment, $BackendCommitSha, $SocialCommitSha -ScriptBlock {
-        param($scriptPath, $targetEnvironment, $targetCommit, $socialCommit)
+    $releaseJobs += Start-Job -Name 'backend-release' -ArgumentList $backendScriptPath, $Environment, $BackendCommitSha, $SocialCommitSha, $UseRecentBackupMinutes -ScriptBlock {
+        param($scriptPath, $targetEnvironment, $targetCommit, $socialCommit, $recentBackupMinutes)
         $arguments = @('-Environment', $targetEnvironment)
+        if ($targetEnvironment -eq 'production' -and $recentBackupMinutes -gt 0) {
+            $arguments += @('-UseRecentBackupMinutes', "$recentBackupMinutes")
+        }
         if ($targetCommit) {
             $arguments += @('-Commit', $targetCommit)
         }

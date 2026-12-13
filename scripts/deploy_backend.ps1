@@ -45,7 +45,21 @@ param(
     # still act on the whole site, but no other app's code changes under them.
     # Pins keep their usual meaning for the named apps (-SocialCommit for jarz_social).
     # -Commit pins jarz_pos, so it is refused unless jarz_pos is among the named apps.
-    [string]$OnlyApps
+    [string]$OnlyApps,
+
+    # Production only: connect, take the pre-deploy backup exactly as a normal run would
+    # (same command, same location, database only unless the files tar is older than 24 h,
+    # -BackupWithFiles honoured), write a marker file next to the backups, and exit 0.
+    # No pull, no migrate, no restart. release_router.ps1 `-Environment both` runs this in
+    # the background while the staging leg deploys, then tells the real production run to
+    # reuse the result with -UseRecentBackupMinutes.
+    [switch]$BackupOnly,
+
+    # When > 0 and the marker written by -BackupOnly is younger than this many minutes and
+    # the backup file it names still exists with a non-zero size, the production backup step
+    # is skipped (with a visible "[STEP] reusing backup ..." line). Otherwise the normal
+    # backup runs. 0 (default) = always take a fresh backup. Never skips silently.
+    [int]$UseRecentBackupMinutes = 0
 )
 
 $ErrorActionPreference = 'Stop'
@@ -163,6 +177,12 @@ $config = switch ($Environment) {
             RequiresBackup = $true
         }
     }
+}
+
+if ($BackupOnly) {
+    if ($Environment -ne 'production') { throw '-BackupOnly is production-only.' }
+    if ($PlanOnly) { throw '-BackupOnly and -PlanOnly cannot be combined.' }
+    if ($SkipBackup) { throw '-BackupOnly and -SkipBackup contradict each other.' }
 }
 
 if ($OnlyApps -and $Environment -eq 'production') {
@@ -879,7 +899,7 @@ Write-Info "  Deploying to $($Environment.ToUpperInvariant()) ($($config.Domain)
 Write-Info "============================================"
 Write-Host ''
 
-if ($Environment -eq 'production' -and -not $Yes -and -not $PlanOnly) {
+if ($Environment -eq 'production' -and -not $Yes -and -not $PlanOnly -and -not $BackupOnly) {
     Write-Warn 'You are about to deploy to PRODUCTION.'
     Write-Warn "Server: $($config.ServerIp) ($($config.Domain))"
     $confirmation = Read-Host 'Type yes to continue'
@@ -890,12 +910,87 @@ if ($Environment -eq 'production' -and -not $Yes -and -not $PlanOnly) {
     Write-Host ''
 }
 
+# Production backup, shared by a normal deploy and -BackupOnly. Same command and location as ever:
+# the database is dumped every time, and the files tars (~3 GB, most of the backup time) only when
+# the newest public files tar is missing or older than 24 h, or when -BackupWithFiles forces it.
+# Private files tar is written in the same --with-files run, so one check on the public tar covers both.
+$backupDir = '/home/frappe/frappe-bench/sites/frontend/private/backups'
+$backupMarkerPath = "$backupDir/jarz-last-backup.marker"
+
+function Invoke-ProductionBackup([string]$BackendContainer) {
+    $backupWithFiles = $false
+    $backupModeReason = ''
+    if ($BackupWithFiles) {
+        $backupWithFiles = $true
+        $backupModeReason = '-BackupWithFiles was passed'
+    }
+    else {
+        $recentFilesTar = Invoke-Remote "docker exec $BackendContainer find $backupDir -name '*-frontend-files.tar' -mmin -1440 2>/dev/null | head -1" -IgnoreExitCode
+        if ($recentFilesTar -and $recentFilesTar.Trim()) {
+            $backupModeReason = "a files backup newer than 24 h already exists ($($recentFilesTar.Trim() | Split-Path -Leaf))"
+        }
+        else {
+            $backupWithFiles = $true
+            $backupModeReason = 'no files backup newer than 24 h found (missing or older)'
+        }
+    }
+    if ($backupWithFiles) {
+        Write-Info "Backup mode: database + files ($backupModeReason)"
+        $backupCommand = "docker exec $BackendContainer bench --site frontend backup --with-files"
+    }
+    else {
+        Write-Info "Backup mode: database only ($backupModeReason)"
+        $backupCommand = "docker exec $BackendContainer bench --site frontend backup"
+    }
+    $backupOutput = Invoke-Remote $backupCommand
+    if ($backupOutput) {
+        $backupOutput -split "`r?`n" | Select-Object -Last 3 | ForEach-Object { Write-Host $_ }
+    }
+    Write-Info 'Backup complete'
+}
+
+# The marker is one line, "<server epoch seconds> <database backup file name>", written beside the
+# backups by -BackupOnly. No double quotes in the remote command (Windows PowerShell 5.1 does not
+# escape them for ssh); the script between the single quotes runs in the container's sh.
+function Write-BackupMarker([string]$BackendContainer) {
+    $remoteScript = "n=`$(ls -t $backupDir/*-frontend-database.sql.gz 2>/dev/null | head -1); [ `${#n} -gt 0 ] && [ -s `$n ] || exit 4; echo `$(date -u +%s) `$(basename `$n) > $backupMarkerPath; cat $backupMarkerPath"
+    $marker = Invoke-Remote "docker exec $BackendContainer sh -c '$remoteScript'"
+    Write-Info "Backup marker written: $marker"
+}
+
+# Returns the reusable backup's file name when the marker is younger than -UseRecentBackupMinutes and
+# the file it names exists and is non-empty; otherwise $null (the caller then takes a normal backup).
+function Find-ReusableBackup([string]$BackendContainer) {
+    $remoteScript = "read t n < $backupMarkerPath || exit 3; [ -s $backupDir/`$n ] || exit 4; echo `$((`$(date -u +%s) - t)) `$n"
+    $reply = Invoke-Remote "docker exec $BackendContainer sh -c '$remoteScript' 2>/dev/null" -IgnoreExitCode
+    $last = if ($reply) { (([string]$reply) -split "`r?`n" | Where-Object { $_.Trim() } | Select-Object -Last 1) } else { '' }
+    if ($last -and $last.Trim() -match '^(?<age>\d+) (?<name>\S+)$') {
+        $ageMin = [int][Math]::Floor([int64]$Matches['age'] / 60)
+        if ($ageMin -lt $UseRecentBackupMinutes) {
+            return @{ Name = $Matches['name']; AgeMinutes = $ageMin }
+        }
+        Write-Info "Backup marker is $ageMin min old (limit $UseRecentBackupMinutes); taking a fresh backup"
+        return $null
+    }
+    Write-Info 'No usable backup marker found; taking a fresh backup'
+    return $null
+}
+
 Write-Step "Verifying SSH connection to $($config.ServerIp)..."
 $null = Invoke-Remote 'echo ok'
 Write-Info 'SSH connected'
 Write-Host ''
 
 $backendContainer = Resolve-ContainerName 'backend'
+
+if ($BackupOnly) {
+    Write-Step 'Taking production backup (-BackupOnly: no pull, migrate or restart)...'
+    Invoke-ProductionBackup $backendContainer
+    Write-BackupMarker $backendContainer
+    Write-Host ''
+    exit 0
+}
+
 $frontendContainer = Resolve-ContainerName 'frontend'
 $serviceContainers = @{}
 foreach ($serviceName in $serviceNames) {
@@ -1049,43 +1144,19 @@ if ($SkipMigrate -and $deployRequired) {
 }
 
 if ($config.RequiresBackup -and -not $SkipBackup -and $deployRequired) {
-    Write-Step 'Taking production backup before deployment...'
-
-    # A deploy changes code, not uploaded files, and a rollback needs the database.
-    # So the database is dumped every time, and the files tars (~3 GB, most of the
-    # backup time) only when the newest public files tar is missing or older than
-    # 24 h, or when -BackupWithFiles forces it. Private files tar is written in the
-    # same --with-files run, so one check on the public tar covers both.
-    $backupWithFiles = $false
-    $backupModeReason = ''
-    if ($BackupWithFiles) {
-        $backupWithFiles = $true
-        $backupModeReason = '-BackupWithFiles was passed'
+    $reusable = $null
+    if ($UseRecentBackupMinutes -gt 0) {
+        $reusable = Find-ReusableBackup $backendContainer
+    }
+    if ($reusable) {
+        Write-Step "Production backup: reusing backup $($reusable.Name) taken $($reusable.AgeMinutes) min ago (-UseRecentBackupMinutes $UseRecentBackupMinutes)"
+        Write-Host ''
     }
     else {
-        $recentFilesTar = Invoke-Remote "docker exec $backendContainer find /home/frappe/frappe-bench/sites/frontend/private/backups -name '*-frontend-files.tar' -mmin -1440 2>/dev/null | head -1" -IgnoreExitCode
-        if ($recentFilesTar -and $recentFilesTar.Trim()) {
-            $backupModeReason = "a files backup newer than 24 h already exists ($($recentFilesTar.Trim() | Split-Path -Leaf))"
-        }
-        else {
-            $backupWithFiles = $true
-            $backupModeReason = 'no files backup newer than 24 h found (missing or older)'
-        }
+        Write-Step 'Taking production backup before deployment...'
+        Invoke-ProductionBackup $backendContainer
+        Write-Host ''
     }
-    if ($backupWithFiles) {
-        Write-Info "Backup mode: database + files ($backupModeReason)"
-        $backupCommand = "docker exec $backendContainer bench --site frontend backup --with-files"
-    }
-    else {
-        Write-Info "Backup mode: database only ($backupModeReason)"
-        $backupCommand = "docker exec $backendContainer bench --site frontend backup"
-    }
-    $backupOutput = Invoke-Remote $backupCommand
-    if ($backupOutput) {
-        $backupOutput -split "`r?`n" | Select-Object -Last 3 | ForEach-Object { Write-Host $_ }
-    }
-    Write-Info 'Backup complete'
-    Write-Host ''
 }
 elseif ($config.RequiresBackup -and $deployRequired) {
     Write-Step 'Skipping production backup (--SkipBackup)'
