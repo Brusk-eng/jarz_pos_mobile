@@ -1609,6 +1609,27 @@ class _KanbanBoardScreenState extends ConsumerState<KanbanBoardScreen> with Rout
             return;
           }
 
+          double? partnerFee;
+          if (preview['requires_partner_fee'] == true) {
+            final deliveryPartner =
+                (preview['delivery_partner'] ?? dialogResult['delivery_partner'] ?? '')
+                    .toString()
+                    .trim();
+            if (!screenContext.mounted) return;
+            partnerFee = await showPartnerFeeDialog(
+              screenContext,
+              partnerName: deliveryPartner,
+            );
+            if (partnerFee == null) {
+              final fromCol = ref.read(kanbanProvider).columns.firstWhere(
+                (c) => c.id == fromColumnId,
+                orElse: () => KanbanColumn(id: fromColumnId, name: fromColumnId.replaceAll('_', ' '), color: '#F5F5F5'),
+              );
+              ref.read(kanbanProvider.notifier).updateInvoiceState(invoiceId, fromCol.name);
+              return;
+            }
+          }
+
           final res = await courierService.confirmSettlement(
             invoice: invoiceId,
             previewToken: token,
@@ -1618,6 +1639,7 @@ class _KanbanBoardScreenState extends ConsumerState<KanbanBoardScreen> with Rout
             party: resolvedParty,
             // No immediate collection; include courier label if present
             courier: courier ?? courierDisplay ?? 'UNKNOWN',
+            partnerFee: partnerFee,
             shortageApproved: courierShortageApproved,
             shortageReason: courierShortageReasonText,
             shortageCause: courierShortageCause,

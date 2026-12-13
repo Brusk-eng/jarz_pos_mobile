@@ -1,9 +1,12 @@
 import 'dart:convert';
 
 import 'package:dio/dio.dart';
+import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:jarz_pos/l10n/app_localizations.dart';
 import 'package:jarz_pos/src/features/shift/data/shift_repository.dart';
 import 'package:jarz_pos/src/features/shift/models/shift_models.dart';
+import 'package:jarz_pos/src/features/shift/presentation/widgets/shift_close_blockers_text.dart';
 import 'package:jarz_pos/src/features/shift_monitor/models/shift_monitor_models.dart';
 
 Map<String, dynamic> _fullBlockers() => {
@@ -314,6 +317,67 @@ void main() {
       );
       expect(error.toString(), 'Exception: Only the opener can close this shift');
       expect(isShiftCloseBlockedError(error), isFalse);
+    });
+  });
+
+  group('undelivered_orders blocker category', () {
+    test('parses undelivered_orders category from close_blockers', () {
+      final blockers = ShiftCloseBlockers.parse({
+        'enabled': true,
+        'blocked': true,
+        'total': 1,
+        'categories': [
+          {
+            'key': 'undelivered_orders',
+            'count': 1,
+            'items': [
+              {
+                'ref': 'ACC-SINV-2026-20872',
+                'label': '#23714 · Ali',
+                'detail': 'Recieved · 2026-12-13 14:30',
+                'since': '2026-12-13T14:30:00',
+                'invoice': 'ACC-SINV-2026-20872',
+              },
+            ],
+          },
+        ],
+      });
+      expect(blockers.blocked, isTrue);
+      expect(blockers.openCategories.single.key, ShiftCloseBlockerCategory.undeliveredOrders);
+      expect(blockers.openCategories.single.items.single.invoice, 'ACC-SINV-2026-20872');
+    });
+
+    testWidgets('shiftCloseBlockerTitle localizes undelivered_orders in en and ar', (tester) async {
+      String? enTitle;
+      String? arTitle;
+      await tester.pumpWidget(
+        MaterialApp(
+          locale: const Locale('en'),
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: Builder(
+            builder: (context) {
+              enTitle = shiftCloseBlockerTitle(context, ShiftCloseBlockerCategory.undeliveredOrders);
+              return const SizedBox.shrink();
+            },
+          ),
+        ),
+      );
+      await tester.pumpWidget(
+        MaterialApp(
+          locale: const Locale('ar'),
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: Builder(
+            builder: (context) {
+              arTitle = shiftCloseBlockerTitle(context, ShiftCloseBlockerCategory.undeliveredOrders);
+              return const SizedBox.shrink();
+            },
+          ),
+        ),
+      );
+      expect(enTitle, 'Undelivered orders');
+      expect(arTitle, 'طلبات لم تُسلَّم');
     });
   });
 }

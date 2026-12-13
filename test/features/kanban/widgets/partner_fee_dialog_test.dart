@@ -56,6 +56,12 @@ void main() {
     expect(find.text(en.settlementPartnerFeeRequired), findsOneWidget);
     expect(h.closed, isFalse);
 
+    await tester.enterText(find.byKey(const ValueKey('partner-fee-input')), '0');
+    await tester.tap(find.text(en.commonConfirm));
+    await tester.pumpAndSettle();
+    expect(find.text(en.settlementPartnerFeeInvalid), findsOneWidget);
+    expect(h.closed, isFalse);
+
     await tester.enterText(find.byKey(const ValueKey('partner-fee-input')), '-3');
     await tester.tap(find.text(en.commonConfirm));
     await tester.pumpAndSettle();
@@ -78,8 +84,9 @@ void main() {
     expect(find.text(ar.settlementPartnerLabel('Deliverk')), findsOneWidget);
   });
 
-  test('validatePartnerFeeInput accepts zero and decimals', () {
-    expect(validatePartnerFeeInput('0', en), isNull);
+  test('validatePartnerFeeInput refuses zero and accepts positive decimals', () {
+    expect(validatePartnerFeeInput('0', en), en.settlementPartnerFeeInvalid);
+    expect(validatePartnerFeeInput('0.0', en), en.settlementPartnerFeeInvalid);
     expect(validatePartnerFeeInput(' 60.25 ', en), isNull);
     expect(validatePartnerFeeInput('abc', en), en.settlementPartnerFeeInvalid);
     expect(validatePartnerFeeInput('  ', en), en.settlementPartnerFeeRequired);

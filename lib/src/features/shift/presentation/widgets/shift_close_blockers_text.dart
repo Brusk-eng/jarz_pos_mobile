@@ -18,6 +18,10 @@ String shiftCloseBlockerTitle(BuildContext context, String key) {
       return l10n.shiftCloseBlockerPaymentReceipts;
     case ShiftCloseBlockerCategory.onlinePayments:
       return l10n.shiftCloseBlockerOnlinePayments;
+    case ShiftCloseBlockerCategory.undeliveredOrders:
+      return Localizations.localeOf(context).languageCode == 'ar'
+          ? 'طلبات لم تُسلَّم'
+          : 'Undelivered orders';
     default:
       return key;
   }

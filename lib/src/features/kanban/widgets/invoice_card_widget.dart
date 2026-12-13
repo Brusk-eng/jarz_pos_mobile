@@ -2423,6 +2423,16 @@ class _InvoiceCardWidgetState extends ConsumerState<InvoiceCardWidget>
           messenger.showSnackBar(SnackBar(content: Text(context.l10n.invoiceSettleLaterMissingParty)));
           return;
         }
+        double? partnerFee;
+        if (preview['requires_partner_fee'] == true) {
+          final deliveryPartner = (preview['delivery_partner'] ?? '').toString().trim();
+          if (!mounted) return;
+          partnerFee = await showPartnerFeeDialog(
+            context,
+            partnerName: deliveryPartner,
+          );
+          if (partnerFee == null) return;
+        }
         final res = await courierService.confirmSettlement(
           invoice: widget.invoice.name,
           previewToken: token,
@@ -2431,6 +2441,7 @@ class _InvoiceCardWidgetState extends ConsumerState<InvoiceCardWidget>
           partyType: partyType,
           party: party,
           courier: courierLabel,
+          partnerFee: partnerFee,
         );
         if (res['success'] == true) {
           messenger.showSnackBar(SnackBar(content: Text(context.l10n.invoiceMarkedSettleLater)));

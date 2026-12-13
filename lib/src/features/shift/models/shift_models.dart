@@ -420,6 +420,7 @@ class ShiftCloseBlockerCategory {
   static const drawerExpenses = 'drawer_expenses';
   static const paymentReceipts = 'payment_receipts';
   static const onlinePayments = 'online_payments';
+  static const undeliveredOrders = 'undelivered_orders';
 
   final String key;
   final int count;

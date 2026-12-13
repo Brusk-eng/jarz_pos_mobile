@@ -1042,6 +1042,8 @@ class _ShiftEndScreenState extends ConsumerState<ShiftEndScreen> {
         return AppRoutes.expenses;
       case ShiftCloseBlockerCategory.paymentReceipts:
         return '${AppRoutes.kanban}?receipts=1';
+      case ShiftCloseBlockerCategory.undeliveredOrders:
+        return AppRoutes.kanban;
       default:
         return null;
     }

@@ -244,7 +244,7 @@ String? validatePartnerFeeInput(String raw, AppLocalizations l10n) {
   final text = raw.trim();
   if (text.isEmpty) return l10n.settlementPartnerFeeRequired;
   final fee = double.tryParse(text);
-  if (fee == null || fee < 0) return l10n.settlementPartnerFeeInvalid;
+  if (fee == null || fee <= 0) return l10n.settlementPartnerFeeInvalid;
   return null;
 }
 
@@ -524,16 +524,12 @@ Future<SettlementConfirmation?> showSettlementConfirmDialog(
           onPressed: () {
             double? fee;
             if (requiresFee) {
-              final raw = feeController.text.trim();
-              if (raw.isEmpty) {
-                setState(() => feeError = l10n.settlementPartnerFeeRequired);
+              final error = validatePartnerFeeInput(feeController.text, l10n);
+              if (error != null) {
+                setState(() => feeError = error);
                 return;
               }
-              fee = double.tryParse(raw);
-              if (fee == null || fee < 0) {
-                setState(() => feeError = l10n.settlementPartnerFeeInvalid);
-                return;
-              }
+              fee = double.parse(feeController.text.trim());
             }
             Navigator.of(ctx).pop(
               SettlementConfirmation(confirmed: true, partnerFee: fee),
