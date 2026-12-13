@@ -123,8 +123,11 @@ function Write-Warn([string]$Message) {
     Write-Host "[WARN] $Message" -ForegroundColor Yellow
 }
 
+$script:ScriptStartedAt = [DateTime]::UtcNow
 function Write-Step([string]$Message) {
-    Write-Host "[STEP] $Message" -ForegroundColor Cyan
+    $now = [DateTime]::UtcNow
+    $elapsed = [int][Math]::Round(($now - $script:ScriptStartedAt).TotalSeconds)
+    Write-Host "[STEP] $($now.ToString('HH:mm:ss'))Z +$($elapsed)s $Message" -ForegroundColor Cyan
 }
 
 function Invoke-Remote {

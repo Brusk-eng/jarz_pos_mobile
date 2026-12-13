@@ -1,6 +1,23 @@
+# Smart release router.
+#
+#   -Environment staging | production   one leg, exactly as before.
+#   -Environment both                   ONE-APPROVAL release (owner decision 2026-12-13):
+#       staging release -> staging gate -> production release, in one run, same pins and options.
+#       Staging is an automatic rehearsal: nobody checks it by hand. The gate runs
+#       server-config/verify_remote.ps1 -Environment staging plus an HTTP smoke
+#       (/api/method/ping returns pong, /pos/ returns 200). If any staging step or the gate
+#       fails the run stops with "staging gate failed - production NOT deployed" and exits non-zero.
+#       Each leg is a child run of this script, so production-only behaviour (studio / staff /
+#       courier dispatch) still happens only in the production leg.
+#       With -PlanOnly, 'both' prints the staging plan then the production plan and stops;
+#       that combined plan is what the owner approves.
+#
+# Timing: every real run appends one JSON line per phase to
+# <workspace>\.scratch\release-timing\releases.jsonl (release id, environment, phase, UTC start/end,
+# seconds, result, commit pins). Logging never fails a release.
 param(
     [Parameter(Mandatory = $true)]
-    [ValidateSet('staging', 'production')]
+    [ValidateSet('staging', 'production', 'both')]
     [string]$Environment,
 
     [switch]$PlanOnly,
@@ -287,6 +304,184 @@ if ($selectedApps.Count -eq 0) {
 }
 $includePos = $selectedApps -contains 'pos'
 
+# ---- Timing log ------------------------------------------------------------------------------
+# One release id per run; the children of a 'both' run inherit it through the environment.
+if (-not $env:JARZ_RELEASE_ID) {
+    $env:JARZ_RELEASE_ID = (Get-Date).ToUniversalTime().ToString('yyyyMMddTHHmmss') + '-' + [Guid]::NewGuid().ToString('N').Substring(0, 6)
+}
+$releaseId = $env:JARZ_RELEASE_ID
+$timingLogPath = Join-Path $erpRoot '.scratch\release-timing\releases.jsonl'
+$releasePins = [ordered]@{
+    backend = $BackendCommitSha
+    flutter = $effectiveFlutterCommitSha
+    social  = $SocialCommitSha
+}
+
+function Write-ReleaseTiming {
+    param(
+        [string]$Env,
+        [string]$Phase,
+        [DateTime]$StartedUtc,
+        [string]$Result
+    )
+    try {
+        $endedUtc = [DateTime]::UtcNow
+        $record = [ordered]@{
+            release_id  = $releaseId
+            environment = $Env
+            phase       = $Phase
+            start_utc   = $StartedUtc.ToString('yyyy-MM-ddTHH:mm:ssZ')
+            end_utc     = $endedUtc.ToString('yyyy-MM-ddTHH:mm:ssZ')
+            seconds     = [int][Math]::Round(($endedUtc - $StartedUtc).TotalSeconds)
+            result      = $Result
+            pins        = $releasePins
+        }
+        $line = ($record | ConvertTo-Json -Compress -Depth 4)
+        $dir = Split-Path -Parent $timingLogPath
+        if (-not (Test-Path $dir)) {
+            New-Item -ItemType Directory -Path $dir -Force | Out-Null
+        }
+        [System.IO.File]::AppendAllText($timingLogPath, $line + "`n", (New-Object System.Text.UTF8Encoding($false)))
+    }
+    catch {
+        Write-Warn "Timing log write failed (ignored): $($_.Exception.Message)"
+    }
+}
+
+# ---- Staging gate (used between the legs of -Environment both) ---------------------------------
+function Invoke-HttpSmoke {
+    param(
+        [Parameter(Mandatory = $true)][string]$Url,
+        [string]$MustContain
+    )
+    try { [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12 } catch { }
+    $lastError = ''
+    for ($attempt = 1; $attempt -le 3; $attempt++) {
+        try {
+            $response = Invoke-WebRequest -Uri $Url -UseBasicParsing -TimeoutSec 20
+            if ([int]$response.StatusCode -eq 200) {
+                if (-not $MustContain -or ([string]$response.Content) -match [regex]::Escape($MustContain)) {
+                    return $null
+                }
+                $lastError = "200 but body lacks '$MustContain'"
+            }
+            else {
+                $lastError = "status $($response.StatusCode)"
+            }
+        }
+        catch {
+            $lastError = $_.Exception.Message
+        }
+        if ($attempt -lt 3) { Start-Sleep -Seconds 5 }
+    }
+    return "$Url -> $lastError"
+}
+
+function Invoke-StagingGate {
+    $stagingBase = 'https://erpstg.orderjarz.com'
+    $failures = @()
+
+    Write-Step 'Staging gate: verify_remote.ps1 -Environment staging'
+    $verifyScript = Join-Path $workspaceRoot 'server-config\verify_remote.ps1'
+    if (-not (Test-Path $verifyScript)) {
+        $failures += "verify_remote.ps1 not found at $verifyScript"
+    }
+    else {
+        & powershell -NoProfile -ExecutionPolicy Bypass -File $verifyScript -Environment staging | Out-Host
+        if ($LASTEXITCODE -ne 0) {
+            $failures += "verify_remote.ps1 exited $LASTEXITCODE"
+        }
+    }
+
+    Write-Step 'Staging gate: HTTP smoke (ping, /pos/)'
+    $pingFailure = Invoke-HttpSmoke -Url "$stagingBase/api/method/ping" -MustContain 'pong'
+    if ($pingFailure) { $failures += $pingFailure }
+    $posFailure = Invoke-HttpSmoke -Url "$stagingBase/pos/"
+    if ($posFailure) { $failures += $posFailure }
+
+    if ($failures.Count -gt 0) {
+        foreach ($failure in $failures) { Write-Warn "gate: $failure" }
+        return $false
+    }
+    Write-Info 'Staging gate passed.'
+    return $true
+}
+
+function Invoke-ReleaseLeg([string]$TargetEnvironment) {
+    # Re-run this script for one environment with the caller's own parameters.
+    $legArgs = @('-Environment', $TargetEnvironment)
+    foreach ($key in $script:BoundParameters.Keys) {
+        if ($key -eq 'Environment') { continue }
+        $value = $script:BoundParameters[$key]
+        if ($value -is [System.Management.Automation.SwitchParameter]) {
+            if ($value.IsPresent) { $legArgs += "-$key" }
+        }
+        elseif ($value -is [array]) {
+            $legArgs += @("-$key", ($value -join ','))
+        }
+        else {
+            $legArgs += @("-$key", [string]$value)
+        }
+    }
+    & powershell -NoProfile -ExecutionPolicy Bypass -File $PSCommandPath @legArgs | Out-Host
+    return $LASTEXITCODE
+}
+
+$script:BoundParameters = $PSBoundParameters
+
+if ($Environment -eq 'both') {
+    Write-Host ''
+    Write-Info "One-approval release $releaseId : staging -> staging gate -> production"
+    $bothStart = [DateTime]::UtcNow
+
+    if ($PlanOnly) {
+        foreach ($leg in @('staging', 'production')) {
+            Write-Step "Plan: $leg"
+            $planExit = Invoke-ReleaseLeg $leg
+            if ($planExit -ne 0) { throw "Plan for $leg failed (exit $planExit)." }
+        }
+        Write-Info 'Plan only: nothing was deployed. Approving this plan approves the full staging -> gate -> production run.'
+        exit 0
+    }
+
+    $legStart = [DateTime]::UtcNow
+    $stagingExit = Invoke-ReleaseLeg 'staging'
+    if ($stagingExit -ne 0) {
+        Write-ReleaseTiming -Env 'both' -Phase 'staging_release_failed' -StartedUtc $legStart -Result 'failed'
+        Write-Host '[ERROR] staging release failed - production NOT deployed' -ForegroundColor Red
+        exit 1
+    }
+
+    $legStart = [DateTime]::UtcNow
+    $gateOk = Invoke-StagingGate
+    Write-ReleaseTiming -Env 'staging' -Phase 'staging_gate' -StartedUtc $legStart -Result $(if ($gateOk) { 'ok' } else { 'failed' })
+    if (-not $gateOk) {
+        Write-Host '[ERROR] staging gate failed - production NOT deployed' -ForegroundColor Red
+        exit 1
+    }
+
+    $productionExit = Invoke-ReleaseLeg 'production'
+    if ($productionExit -ne 0) {
+        Write-ReleaseTiming -Env 'both' -Phase 'total' -StartedUtc $bothStart -Result 'failed'
+        Write-Host '[ERROR] production release failed (staging already deployed and passed its gate)' -ForegroundColor Red
+        exit 1
+    }
+    Write-ReleaseTiming -Env 'both' -Phase 'total' -StartedUtc $bothStart -Result 'ok'
+    Write-Host ''
+    Write-Info 'One-approval release completed: staging, gate and production all passed.'
+    exit 0
+}
+
+# Single-environment run: time the whole leg (real runs only; -PlanOnly is not logged).
+$legPhaseName = "$($Environment)_release"
+$legStartedUtc = [DateTime]::UtcNow
+trap {
+    if ($legStartedUtc -and -not $PlanOnly -and $Environment -ne 'both') {
+        Write-ReleaseTiming -Env $Environment -Phase $legPhaseName -StartedUtc $legStartedUtc -Result 'failed'
+    }
+    throw $_
+}
+
 # The non-POS Android apps. Studio and Staff live in this repo and release through their own
 # workflows (file names are fixed: run_number is the build number); Courier is a separate repo.
 # On staging each releases by itself on every push to main, so only production is dispatched.
@@ -569,6 +764,7 @@ if ($dispatchedApps.Count -gt 0) {
     Write-Info "Dispatched: $($dispatchedApps -join ', '). Each verifies its own download page and update gate; check the runs before calling the release done."
 }
 
+if (-not $PlanOnly) { Write-ReleaseTiming -Env $Environment -Phase $legPhaseName -StartedUtc $legStartedUtc -Result 'ok' }
 Write-Host ''
 Write-Info 'Smart release router completed successfully'
 Write-Host ''
