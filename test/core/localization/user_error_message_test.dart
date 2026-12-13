@@ -493,6 +493,83 @@ void main() {
       expect(userErrorMessageFor(en, error), en.userErrorValidationFallback);
     });
 
+    test('surfaces factory_send_shortage 417 refusals in English and Arabic',
+        () {
+      const shortage =
+          'The factory does not have enough to send this. '
+          'Blueberry Medium: 2 to send, 0 free; '
+          'Chocolate Hazelnut Medium: 2 to send, 0 free; '
+          'Tiramisu Medium: 6 to send, 0 free; '
+          'Mango Medium: 4 to send, 0 free. '
+          'Book the production first, or lower the quantities. '
+          'Jars already on a pending handover are not free.';
+      expect(shortage.length, greaterThan(240));
+      expect(shortage.length, lessThanOrEqualTo(800));
+
+      final viaServerMessages = dioError(
+        type: DioExceptionType.badResponse,
+        status: 417,
+        data: {
+          'exc_type': 'ValidationError',
+          '_server_messages': jsonEncode([
+            jsonEncode({
+              'message': shortage,
+              'title': 'Message',
+              'indicator': 'red',
+              'raise_exception': 1,
+            }),
+          ]),
+        },
+      );
+      final viaException = dioError(
+        type: DioExceptionType.badResponse,
+        status: 417,
+        data: {
+          'exception': 'frappe.exceptions.ValidationError: $shortage',
+        },
+      );
+
+      for (final err in [viaServerMessages, viaException]) {
+        expect(userErrorMessageFor(en, err), shortage);
+        expect(
+          userErrorMessageFor(ar, err),
+          '${ar.userErrorValidationFallback}\n$shortage',
+        );
+      }
+    });
+
+    test('surfaces transfer duplicate-tap and deadlock 417 refusals', () {
+      const duplicateTap =
+          'This exact transfer was already sent in the last 120 seconds '
+          '(MAT-STE-jarz-2026-03689). Check the transfer history; send it '
+          'again after that only if it really is a second transfer.';
+      const deadlock =
+          'Another transfer from the factory was being saved at the same '
+          'moment. Nothing was sent: try again.';
+
+      for (final msg in [duplicateTap, deadlock]) {
+        final err = dioError(
+          type: DioExceptionType.badResponse,
+          status: 417,
+          data: {
+            'exc_type': 'ValidationError',
+            '_server_messages': jsonEncode([
+              jsonEncode({
+                'message': msg,
+                'title': 'Message',
+                'raise_exception': 1,
+              }),
+            ]),
+          },
+        );
+        expect(userErrorMessageFor(en, err), msg);
+        expect(
+          userErrorMessageFor(ar, err),
+          '${ar.userErrorValidationFallback}\n$msg',
+        );
+      }
+    });
+
     test('an Exception wrapper is not sufficient to trust unknown text', () {
       expect(
         userErrorMessageFor(en, Exception('Not enough material in WIP')),
