@@ -6,6 +6,13 @@ services:
       context: .
       dockerfile: Dockerfile
     container_name: pos-web
+    # Everything served comes from the host (see Dockerfile). Mount the directories, never single
+    # files or the symlinks: a bind mount pins the inode, and deploys swap the symlinks INSIDE live/.
+    # live/_downloads must exist as an empty directory (mount point for the second mount).
+    volumes:
+      - /home/ubuntu/pos-web/live:/usr/share/nginx/html:ro
+      - /home/ubuntu/pos-web/downloads:/usr/share/nginx/html/_downloads:ro
+      - /home/ubuntu/pos-web/conf.d:/etc/nginx/conf.d:ro
     labels:
       - traefik.enable=true
       - traefik.http.routers.pos-web-https.rule=Host(`erpstg.orderjarz.com`) && (PathPrefix(`/pos`) || PathPrefix(`/studio`) || PathPrefix(`/staff`))

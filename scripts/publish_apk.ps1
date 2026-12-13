@@ -7,17 +7,15 @@
 .DESCRIPTION
     Firebase App Distribution stays the primary channel (invite links, in-app update
     notifications). This script is the zero-account fallback: it takes the exact APK that CI
-    built and distributed, publishes it next to the Flutter web build, and rebuilds the
-    pos-web container so nginx serves it.
+    built and distributed, and drops it into the durable download store on the pos-web server.
 
-    Two server-side details drive the design:
-      * pos-web/Dockerfile COPYs web/ into the image, so the container MUST be rebuilt after
-        the file lands; dropping the APK on the host alone serves nothing.
-      * deploy_web.ps1 wipes web/ before every upload, so the APK cannot live in web/ alone.
-        The durable copy lives in /home/ubuntu/pos-web/downloads (POS at its top level,
-        Studio in downloads/studio, Staff in downloads/staff). POS is mirrored into
-        web/download here and at the end of every POS web deploy; Studio and Staff are copied
-        into the image by the Dockerfile straight from the store, so any web deploy keeps them.
+    Server-side design: pos-web serves bind mounts (scripts/pos-web/Dockerfile), and every web
+    release's download/ entry is a symlink into the store, so writing the APK, page and icon into
+    /home/ubuntu/pos-web/downloads (POS at its top level, Studio in downloads/studio, Staff in
+    downloads/staff) is the whole publish: nothing is rebuilt, restarted or refreshed, and any web
+    deploy keeps every app's page. The final move into place runs under the shared pos-web flock so
+    it never interleaves with a deploy. On a server that still has the old baked-image layout the
+    first run performs the one-time migration (scripts/pos-web/pos-web-layout.ps1).
 
     -App picks the app: pos (default, every existing call keeps working), studio or staff.
     Every app has its own Android update floor, raised here after the page verifies: POS in Jarz
@@ -90,8 +88,6 @@ if (-not $SshKeyPath) {
 $ghRepo = 'poparab/jarz_pos_mobile'
 $remoteRoot = '/home/ubuntu/pos-web'
 $remoteDownloadsRoot = "$remoteRoot/downloads"
-$remoteWebDir = "$remoteRoot/web"
-$remoteServedDir = "$remoteWebDir/download"
 # Built up a segment at a time rather than with a 'scripts\pos-web\...' literal: this
 # script also runs under pwsh on the Linux CI runner, where a backslash is an ordinary
 # filename character and the literal would not resolve. Nested Join-Path because the
@@ -99,6 +95,8 @@ $remoteServedDir = "$remoteWebDir/download"
 $posWebDir = Join-Path (Join-Path $repoRoot 'scripts') 'pos-web'
 $localPageTemplate = Join-Path $posWebDir 'download-page.html'
 $localIconDir = Join-Path $posWebDir 'download-icons'
+# Layout helpers shared with deploy_web.ps1 (one-time migration to the bind-mount layout).
+. (Join-Path $posWebDir 'pos-web-layout.ps1')
 
 # Per-app facts. Store: POS keeps its original top-level path; the others get a subdirectory
 # beside it, so a publish only ever rewrites (and prunes APKs in) its own app's folder.
@@ -409,62 +407,51 @@ if ($DryRun) {
 
 # --- Upload ------------------------------------------------------------------
 
-# The Dockerfile must COPY the download store, or a rebuild serves nothing for Studio/Staff.
-# Production's Dockerfile is only refreshed by a studio/staff web deploy, so check rather than assume.
-if ($App -ne 'pos') {
-    $dockerfileHasStore = Invoke-Remote "grep -q 'COPY downloads/' /home/ubuntu/pos-web/Dockerfile && echo yes || echo no"
-    if ($dockerfileHasStore -ne 'yes') {
-        throw "The pos-web Dockerfile on $($config.ServerIp) does not copy downloads/ yet. Deploy the tracked Dockerfile first (deploy_web.ps1 -App studio or staff, or staging's any web deploy); then re-run."
-    }
-}
+# The pos-web container must serve the bind-mount layout, or a file in the store is not served.
+# Idempotent: a server that already has it costs one ssh round trip; an old one is migrated once.
+Initialize-PosWebLiveLayout -SshTarget $sshTarget -SshKeyPath $SshKeyPath -Environment $Environment -PosWebDir $posWebDir
+Write-Host ''
 
 Write-Step 'Uploading to the durable download store...'
 $null = Invoke-Remote 'echo ok'
-# downloads/ itself must always exist: the Dockerfile COPYs it on every build, whatever the app.
 $null = Invoke-Remote "mkdir -p $remoteDownloadsRoot $remoteStoreDir"
 
-# Upload under a temporary name and move it into place, so an interrupted transfer never
-# leaves a truncated APK sitting behind a live download link.
+# Upload under temporary names and move everything into place together afterwards, so an
+# interrupted transfer never leaves a truncated APK (or a page pointing at a missing one) live.
 Invoke-Scp -LocalPath $localApk -RemotePath "$remoteStoreDir/.upload.apk"
-$null = Invoke-Remote "mv -f $remoteStoreDir/.upload.apk $remoteStoreDir/$apkFileName"
-Invoke-Scp -LocalPath $localPage -RemotePath "$remoteStoreDir/index.html"
-Invoke-Scp -LocalPath $localMeta -RemotePath "$remoteStoreDir/download-metadata.json"
-Invoke-Scp -LocalPath $localIcon -RemotePath "$remoteStoreDir/icon.png"
+Invoke-Scp -LocalPath $localPage -RemotePath "$remoteStoreDir/.upload.index.html"
+Invoke-Scp -LocalPath $localMeta -RemotePath "$remoteStoreDir/.upload.download-metadata.json"
+Invoke-Scp -LocalPath $localIcon -RemotePath "$remoteStoreDir/.upload.icon.png"
 
-# Drop APKs left by earlier naming schemes so the store holds exactly one build. -maxdepth 1 on
-# this app's own folder: publishing Staff can never delete the POS (or Studio) APK.
-$null = Invoke-Remote "find $remoteStoreDir -maxdepth 1 -name '*.apk' ! -name '$apkFileName' -delete"
+$remoteUploadSha = (Invoke-Remote "sha256sum $remoteStoreDir/.upload.apk | cut -d ' ' -f1").Trim().ToLowerInvariant()
+if ($remoteUploadSha -ne $localSha) {
+    throw "Uploaded APK hash mismatch: local=$localSha remote=$remoteUploadSha"
+}
+
+# The swap into the served store, under the same host lock deploy_web.ps1 uses (so a publish and a
+# deploy never interleave). No docker command: the web releases link straight into this directory.
+# Drops APKs left by earlier naming schemes so the store holds exactly one build; -maxdepth 1 on
+# this app's own folder, so publishing Staff can never delete the POS (or Studio) APK.
+$finalizeScript = @'
+set -e
+exec 2>&1
+cd __STORE__
+chmod a+r .upload.apk .upload.index.html .upload.download-metadata.json .upload.icon.png
+mv -f .upload.apk __APK__
+mv -f .upload.index.html index.html
+mv -f .upload.download-metadata.json download-metadata.json
+mv -f .upload.icon.png icon.png
+find . -maxdepth 1 -name '*.apk' ! -name '__APK__' -delete
+echo finalized
+'@
+$finalizeScript = $finalizeScript.Replace('__STORE__', $remoteStoreDir).Replace('__APK__', $apkFileName)
+$null = Invoke-PosWebRemoteScript -SshTarget $sshTarget -SshKeyPath $SshKeyPath -Script $finalizeScript -Lock
 
 $remoteStoreSha = (Invoke-Remote "sha256sum $remoteStoreDir/$apkFileName | cut -d ' ' -f1").Trim().ToLowerInvariant()
 if ($remoteStoreSha -ne $localSha) {
-    throw "Uploaded APK hash mismatch: local=$localSha remote=$remoteStoreSha"
+    throw "Stored APK hash mismatch: local=$localSha remote=$remoteStoreSha"
 }
-Write-Info 'upload verified'
-Write-Host ''
-
-if ($App -eq 'pos') {
-    Write-Step 'Mirroring into the served web directory...'
-    # Top-level files only: the studio/ and staff/ subfolders of the store are not POS content.
-    $null = Invoke-Remote "mkdir -p $remoteWebDir && rm -rf $remoteServedDir && mkdir -p $remoteServedDir && find $remoteStoreDir -maxdepth 1 -type f -exec cp -a {} $remoteServedDir/ \;"
-    Write-Host ''
-}
-else {
-    Write-Info "The Dockerfile copies $remoteStoreDir into /usr/share/nginx/html/$App/download/ during the rebuild."
-}
-
-Write-Step 'Rebuilding pos-web container...'
-# NOTE: this rebuilds the one shared pos-web container (POS, Studio and Staff web). The other
-# apps' web bundles come from web/, studio-web/ and staff-web/ as they stand on the server.
-# Required: the Dockerfile COPYs web/ into the image, so a file on the host is not served
-# until the image is rebuilt.
-# One rebuild at a time per host. The POS, Studio and Staff release workflows and every local
-# deploy_web.ps1 run this same rm -f + compose up; two at once delete each other's fresh
-# container and leave pos-web DOWN (production, 2026-12-10 23:51 UTC: /pos /studio /staff 404).
-# flock on the host serialises every caller, CI or local. A caller waits up to 15 min, then
-# fails with exit 75 instead of racing. deploy_web.ps1 takes the same lock file.
-$rebuildCommand = "docker ps -aq --filter name=pos-web | xargs -r docker rm -f >/dev/null 2>&1 || true ; cd $remoteRoot && docker compose up -d --build --no-deps pos-web >/dev/null 2>&1 || docker-compose up -d --build --no-deps pos-web >/dev/null 2>&1"
-$null = Invoke-Remote "flock -w 900 -E 75 $remoteRoot/.rebuild.lock sh -c '$rebuildCommand'"
-Write-Info 'pos-web restarted'
+Write-Info 'upload verified; the live releases already link to the store (nothing to rebuild or refresh)'
 Write-Host ''
 
 # --- Verify ------------------------------------------------------------------
@@ -475,13 +462,9 @@ Write-Host ''
 try { [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12 } catch { }
 
 Write-Step 'Verifying the published download...'
-if ($App -eq 'pos') {
-    $servedSha = (Invoke-Remote "sha256sum $remoteServedDir/$apkFileName | cut -d ' ' -f1").Trim().ToLowerInvariant()
-}
-else {
-    # Studio/Staff are baked into the image, so read the hash inside the running container.
-    $servedSha = (Invoke-Remote "docker exec pos-web sha256sum /usr/share/nginx/html/$App/download/$apkFileName | cut -d ' ' -f1").Trim().ToLowerInvariant()
-}
+# Read through the live release's download symlink path inside the container: the exact bytes nginx
+# serves (live/<app>/download/ -> the store mount). This one docker exec is read-only.
+$servedSha = (Invoke-Remote "docker exec pos-web sha256sum /usr/share/nginx/html/$App/download/$apkFileName | cut -d ' ' -f1").Trim().ToLowerInvariant()
 if ($servedSha -ne $localSha) {
     throw "Served APK hash mismatch: local=$localSha served=$servedSha"
 }

@@ -1,9 +1,31 @@
+<#
+.SYNOPSIS
+    Ships the POS / Studio / Staff web apps to the pos-web host by swapping files in place.
+
+.DESCRIPTION
+    No Docker image is built and no container is restarted by a normal deploy. pos-web serves
+    /home/ubuntu/pos-web/live (bind mount): releases/<app>-<id>/ hold the builds and the symlinks
+    live/pos, live/studio, live/staff point at the current ones. A deploy uploads the bundle,
+    extracts it to a new release, pre-compresses it and renames the symlink over (atomic; the
+    previous 3 releases per app are kept). Layout and shell snippets: scripts/pos-web/pos-web-layout.ps1.
+
+    The first run against a server that still has the old baked-image layout migrates it
+    automatically (seeds live/ from web/, studio-web/, staff-web/, installs the new compose file and
+    recreates the container ONCE). nginx.conf changes are applied with `nginx -t` + `nginx -s reload`.
+
+    -Rollback points each -App back to its previous kept release (per environment), then probes
+    /<app>/. Example: deploy_web.ps1 -Environment production -App pos -Rollback. It needs no clean
+    tree and builds nothing; each run steps one release further back, and the next normal deploy
+    creates a new release as usual.
+#>
 param(
     [Parameter(Mandatory = $true)]
     [ValidateSet('staging', 'production')]
     [string]$Environment,
 
     [switch]$PlanOnly,
+    # Swap each -App back to its previous release instead of deploying (see .DESCRIPTION).
+    [switch]$Rollback,
     [switch]$ForceDeploy,
     [switch]$AllowDirty,
     [string]$SshKeyPath,
@@ -18,7 +40,7 @@ param(
     #
     # Several apps may be given in one run: -App pos,studio,staff (or -App 'pos,studio'; parsed by
     # hand because `powershell -File ... -App a,b` delivers ONE string "a,b" to a [string[]]).
-    # Every app is built and uploaded, then pos-web is rebuilt ONCE and each app is verified.
+    # Every app is built and uploaded, then each app is swapped in and verified (no container work).
     # A single value behaves exactly as before.
     [string[]]$App = @('pos'),
 
@@ -44,21 +66,15 @@ if (-not $SshKeyPath) {
     $SshKeyPath = Join-Path $workspaceRoot 'ERPNext-stg.pem'
 }
 
-$remoteWebDir = '/home/ubuntu/pos-web/web'
-$remoteDownloadStore = '/home/ubuntu/pos-web/downloads'
-$remoteServedDownloadDir = "$remoteWebDir/download"
+# The container serves /home/ubuntu/pos-web/live; live/<app> is a symlink to the current release.
+# Shared layout helpers (migration, release swap, rollback, nginx reload): scripts/pos-web/.
+$localPosWebDir = Join-Path $repoRoot 'scripts\pos-web'
+. (Join-Path $localPosWebDir 'pos-web-layout.ps1')
+$remoteLiveDir = '/home/ubuntu/pos-web/live'
+$remoteWebDir = "$remoteLiveDir/pos"
+$legacyWebDir = '/home/ubuntu/pos-web/web'
 $remoteMetaPath = "$remoteWebDir/release-metadata.json"
-$localNginxConfigPath = Join-Path $repoRoot 'scripts\pos-web\nginx.conf'
-$remoteNginxConfigPath = '/home/ubuntu/pos-web/nginx.conf'
-# Tracked copies of the container's Dockerfile and compose file. Applied on staging, and on
-# production only for -App studio|staff (they need the studio-web / staff-web COPY and the /studio /staff Traefik route);
-# the compose file is tracked with the staging Host() rule and production's is substituted below.
-$localDockerfilePath = Join-Path $repoRoot 'scripts\pos-web\Dockerfile'
-$localComposePath = Join-Path $repoRoot 'scripts\pos-web\docker-compose.yml'
-$remoteDockerfilePath = '/home/ubuntu/pos-web/Dockerfile'
-$remoteComposePath = '/home/ubuntu/pos-web/docker-compose.yml'
-$remoteStudioDir = '/home/ubuntu/pos-web/studio-web'
-$remoteStaffDir = '/home/ubuntu/pos-web/staff-web'
+$localNginxConfigPath = Join-Path $localPosWebDir 'nginx.conf'
 
 if (-not (Test-Path $SshKeyPath)) {
     throw "SSH key not found at $SshKeyPath"
@@ -99,16 +115,16 @@ $posBaseUrl = $config.PosUrl
 
 # Points the per-app script variables at one app. Metadata, hash check, upload and health probe
 # all work on $remoteWebDir / $config.PosUrl, so switching these reuses them unchanged:
-# studio serves from studio-web at /studio/, staff from staff-web at /staff/.
+# studio serves from live/studio at /studio/, staff from live/staff at /staff/ (symlinks to releases).
 function Set-AppContext([string]$Name) {
     $script:CurrentApp = $Name
+    $script:remoteWebDir = "$remoteLiveDir/$Name"
     switch ($Name) {
-        'studio' { $script:remoteWebDir = $remoteStudioDir }
-        'staff'  { $script:remoteWebDir = $remoteStaffDir }
-        default  { $script:remoteWebDir = '/home/ubuntu/pos-web/web' }
+        'studio' { $script:legacyAppDir = '/home/ubuntu/pos-web/studio-web' }
+        'staff'  { $script:legacyAppDir = '/home/ubuntu/pos-web/staff-web' }
+        default  { $script:legacyAppDir = $legacyWebDir }
     }
     $script:remoteMetaPath = "$($script:remoteWebDir)/release-metadata.json"
-    $script:remoteServedDownloadDir = "$($script:remoteWebDir)/download"
     if ($Name -eq 'pos') {
         $config.PosUrl = $posBaseUrl
     }
@@ -212,7 +228,8 @@ function Get-DirtyPaths {
 }
 
 function Get-RemoteReleaseMetadata {
-    $raw = Invoke-Remote "test -f $remoteMetaPath && cat $remoteMetaPath" -IgnoreExitCode
+    # Before the one-time migration the metadata still sits in the old per-app directory.
+    $raw = Invoke-Remote "if test -f $remoteMetaPath; then cat $remoteMetaPath; elif test -f $legacyAppDir/release-metadata.json; then cat $legacyAppDir/release-metadata.json; fi" -IgnoreExitCode
     if ([string]::IsNullOrWhiteSpace($raw)) {
         return $null
     }
@@ -310,6 +327,44 @@ function Test-WebDeployRequired {
 # holding the finished build (branding applied, like build\web after a local build), or $null with a
 # warning when anything is missing; the caller then builds locally.
 $prebuildRepo = 'poparab/jarz_pos_mobile'
+# Fetches one CI artifact in 16 parallel parts: artifact id from the API, the signed blob URL from the
+# redirect of the zip endpoint (never followed with the token, never printed), then pdl.py and
+# Expand-Archive. Returns $true on success, $false on any failure (caller falls back to gh).
+function Get-PrebuiltArtifactFast([string]$RunId, [string]$ArtifactName, [string]$Dest) {
+    try {
+        $pdl = Join-Path $HOME '.claude\tools\pdl.py'
+        if (-not (Test-Path $pdl)) { return $false }
+        # No --jq with embedded quotes: PS 5.1 splits such native arguments. Filter here instead.
+        $artifactsJson = & gh api "repos/$prebuildRepo/actions/runs/$RunId/artifacts"
+        if ($LASTEXITCODE -ne 0) { return $false }
+        $artifactId = (($artifactsJson -join "`n") | ConvertFrom-Json).artifacts | Where-Object { $_.name -eq $ArtifactName } | Select-Object -First 1 -ExpandProperty id
+        if (-not $artifactId) { return $false }
+        $token = (& gh auth token | Select-Object -First 1)
+        if ($LASTEXITCODE -ne 0 -or -not $token) { return $false }
+        $signedUrl = $null
+        try {
+            # PS 5.1 returns the 302 (with a non-terminating error) instead of throwing; newer versions throw.
+            $redirect = Invoke-WebRequest -UseBasicParsing -MaximumRedirection 0 -ErrorAction SilentlyContinue -Uri "https://api.github.com/repos/$prebuildRepo/actions/artifacts/$artifactId/zip" -Headers @{ Authorization = "Bearer $token"; 'User-Agent' = 'jarz-deploy' }
+            if ($redirect -and $redirect.Headers['Location']) { $signedUrl = "$($redirect.Headers['Location'])" }
+        }
+        catch {
+            if ($_.Exception.Response) { $signedUrl = "$($_.Exception.Response.Headers['Location'])" }
+        }
+        $token = $null
+        if (-not $signedUrl) { return $false }
+        $zip = Join-Path (Split-Path -Parent $Dest) "$ArtifactName.zip"
+        & python $pdl $signedUrl $zip --parts 16 | Out-Null
+        $signedUrl = $null
+        if ($LASTEXITCODE -ne 0 -or -not (Test-Path $zip)) { return $false }
+        Expand-Archive -Path $zip -DestinationPath $Dest -Force
+        Remove-Item -Path $zip -Force -ErrorAction SilentlyContinue
+        Write-Info "prebuilt artifact fetched in 16 parts"
+        return $true
+    }
+    catch {
+        return $false
+    }
+}
 function Get-PrebuiltWeb([string]$AppName, [string]$Sha, [string]$DestRoot) {
     # PS 5.1 turns native stderr into terminating errors under 'Stop'; exit codes are the signal here.
     $ErrorActionPreference = 'Continue'
@@ -357,8 +412,15 @@ function Get-PrebuiltWeb([string]$AppName, [string]$Sha, [string]$DestRoot) {
         $dest = Join-Path $DestRoot "prebuilt-$AppName"
         if (Test-Path $dest) { Remove-Item -Path $dest -Recurse -Force }
         $null = New-Item -ItemType Directory -Path $dest
-        & gh run download $runId --repo $prebuildRepo -n $artifactName -D $dest
-        if ($LASTEXITCODE -ne 0) {
+        # 16-part download first (single-stream gh run download is throttled on this link); the
+        # plain gh download stays as the fallback.
+        $fastOk = Get-PrebuiltArtifactFast $runId $artifactName $dest
+        if (-not $fastOk) {
+            if (Test-Path $dest) { Remove-Item -Path $dest -Recurse -Force }
+            $null = New-Item -ItemType Directory -Path $dest
+            & gh run download $runId --repo $prebuildRepo -n $artifactName -D $dest
+        }
+        if (-not $fastOk -and $LASTEXITCODE -ne 0) {
             Write-Warn "Prebuilt web: could not download artifact $artifactName from run $runId ($LASTEXITCODE)."
             return $null
         }
@@ -383,6 +445,26 @@ Write-Info "============================================"
 Write-Info "  Deploying Web to $($Environment.ToUpperInvariant())"
 Write-Info "============================================"
 Write-Host ''
+
+if ($Rollback) {
+    # Swap each app back to its previous kept release. Touches nothing but the live symlinks: no
+    # build, no upload, no git state needed (so no -Commit / dirty-tree checks).
+    Write-Step "Rolling back web ($($selectedApps -join ', ')) on $Environment..."
+    $null = Invoke-Remote 'echo ok'
+    foreach ($appName in $selectedApps) {
+        Set-AppContext $appName
+        $rbOut = Undo-PosWebRelease -SshTarget $sshTarget -SshKeyPath $SshKeyPath -App $appName
+        foreach ($outLine in ($rbOut -split "`r?`n")) {
+            if ($outLine -match '^rolled_back_') { Write-Info "$appName $outLine" }
+        }
+        $rbMeta = Get-RemoteReleaseMetadata
+        if ($rbMeta) { Write-Info "$appName now serves commit $($rbMeta.commit_sha)" }
+        $rbResponse = Invoke-WebRequest -UseBasicParsing -Uri $config.PosUrl -TimeoutSec 30
+        Write-Info "$appName HTTP status: $($rbResponse.StatusCode)"
+    }
+    Write-Host ''
+    exit 0
+}
 
 $localHead = Get-RepoHead
 
@@ -433,6 +515,14 @@ Write-Step "Checking web host $($config.ServerIp)..."
 $null = Invoke-Remote 'echo ok'
 Write-Info 'SSH connected'
 Write-Host ''
+
+# One-time migration to the bind-mount layout, automatic and idempotent: a server that already has it
+# costs one ssh round trip. Skipped for -PlanOnly (a plan never changes the server; the metadata
+# reads below fall back to the legacy directories).
+if (-not $PlanOnly) {
+    Initialize-PosWebLiveLayout -SshTarget $sshTarget -SshKeyPath $SshKeyPath -Environment $Environment -PosWebDir $localPosWebDir
+    Write-Host ''
+}
 
 $localNginxConfigHash = (Get-FileHash $localNginxConfigPath -Algorithm SHA256).Hash.ToLowerInvariant()
 
@@ -490,8 +580,7 @@ if ($multiApp) {
 
 # ---------------------------------------------------------------------------------------------
 # Phase 1+2: build and pack every app, then upload them all. Builds run first, so a build failure
-# in app N never leaves apps 1..N-1 swapped into place on the server without a pos-web rebuild
-# (their release-metadata.json would then claim a deploy that never reached the container).
+# in app N never leaves apps 1..N-1 swapped live while the rest of the release is missing.
 # ---------------------------------------------------------------------------------------------
 $tarExe = Join-Path $env:SystemRoot 'System32\tar.exe'
 if (-not (Test-Path $tarExe)) {
@@ -703,101 +792,28 @@ finally {
     Remove-Item -Path $packDir -Recurse -Force -ErrorAction SilentlyContinue
 }
 
+# nginx.conf first (reload only, no rebuild): the config is in the conf.d bind mount.
+Write-Step 'Applying POS web server config (nginx -t + reload if changed)...'
+Update-PosWebNginxConf -SshTarget $sshTarget -SshKeyPath $SshKeyPath -LocalConfPath $localNginxConfigPath
+Write-Host ''
+
 foreach ($appName in $built.Keys) {
     Set-AppContext $appName
     if ($multiApp) { Write-Info "---------- $appName ----------" }
     $item = $built[$appName]
-    $stageDir = "/home/ubuntu/.web-stage-$appName"
 
-    Write-Step 'Extracting bundle on the server...'
-    # Extract into $stageDir, restore the APK bundle (POS), pre-compress, and only then swap the
-    # finished directory into the live path with mv. The previous flow ran `rm -rf <live>` first and
-    # then scp'd into it, so the live dir was empty for the whole upload.
-    $remoteSteps = @(
-        'set -e',
-        # All remote stderr goes to stdout. Invoke-Remote runs ssh with 2>&1 under
-        # ErrorActionPreference=Stop, and Windows PowerShell 5.1 turns the first stderr line into a
-        # terminating error, which would abort this step halfway through the swap. Failures are
-        # still caught through set -e and ssh's exit code.
-        'exec 2>&1',
-        "rm -rf $stageDir $stageDir.old",
-        "mkdir -p $stageDir",
-        # The archive comes from Windows tar.exe (bsdtar); GNU tar warns about its extended
-        # header keywords, which is harmless noise.
-        "tar --warning=no-unknown-keyword -xzf $($item.RemoteTar) -C $stageDir",
-        "rm -f $($item.RemoteTar)"
-    )
-    if ($CurrentApp -eq 'pos') {
-        # The swap replaces the whole live dir, so the internal APK download page is re-mirrored
-        # from its durable store (populated by scripts/publish_apk.ps1). Missing store is not an
-        # error: it just means no APK has been published to this server yet.
-        $remoteSteps += "if [ -d $remoteDownloadStore ]; then mkdir -p $stageDir/download && cp -a $remoteDownloadStore/. $stageDir/download/ && echo restored; else echo absent; fi"
-    }
-    # nginx serves these .gz copies through `gzip_static on` (nginx.conf). Compressing once here at
-    # level 9 sends main.dart.js as ~3.0 MB instead of the 3.7 MB that on-the-fly gzip (level 1)
-    # produced, costs the server no CPU per request, and also compresses the Inter fonts, which nginx
-    # labels application/octet-stream and so never gzipped (830 KB -> ~400 KB). The stage dir is
-    # freshly extracted, so every .gz here is made from the files just uploaded and cannot be stale.
-    # download/ (the APK) is skipped.
-    $remoteSteps += "cd $stageDir && find . -path ./download -prune -o -type f -size +1k \( -name '*.js' -o -name '*.mjs' -o -name '*.json' -o -name '*.wasm' -o -name '*.ttf' -o -name '*.otf' -o -name '*.css' -o -name '*.html' -o -name '*.svg' -o -name 'NOTICES' \) -print0 | xargs -0 -r gzip -9 -k -f"
-    $remoteSteps += "gzcount=`$(find $stageDir -name '*.gz' | wc -l)"
-    # Swap: both mv's are same-filesystem renames; the old tree is removed only after the new one is live.
-    $remoteSteps += "if [ -d $($item.RemoteWebDir) ]; then mv $($item.RemoteWebDir) $stageDir.old; fi"
-    $remoteSteps += "mv $stageDir $($item.RemoteWebDir)"
-    $remoteSteps += "rm -rf $stageDir.old"
-    # No double quotes in the remote command: Windows PowerShell 5.1 does not escape them for ssh.
-    $remoteSteps += 'echo precompressed_files=$gzcount'
-    $extractOutput = Invoke-Remote ($remoteSteps -join ' ; ')
+    Write-Step 'Extracting bundle into a new release and swapping the live symlink...'
+    # The remote script (scripts/pos-web/pos-web-layout.ps1) extracts into live/releases/<app>-<id>,
+    # links download/ into the APK store, pre-compresses for gzip_static (main.dart.js goes out as
+    # ~3.0 MB instead of 3.7 MB, fonts ~400 KB instead of 830 KB), and only then renames the app's
+    # symlink over the old one. The container is not touched; the previous 3 releases stay for -Rollback.
+    $extractOutput = Publish-PosWebRelease -SshTarget $sshTarget -SshKeyPath $SshKeyPath -App $appName -RemoteTar $item.RemoteTar -ShortSha $localHead.Substring(0, 7)
     foreach ($outLine in ($extractOutput -split "`r?`n")) {
-        if ($outLine -eq 'restored') { Write-Info "APK download bundle restored to $remoteServedDownloadDir" }
-        elseif ($outLine -eq 'absent') { Write-Info 'No APK download store on this server yet; skipping' }
-        elseif ($outLine -match '^precompressed_files=') { Write-Info $outLine }
+        if ($outLine -match '^(precompressed_files|release)=') { Write-Info $outLine }
     }
     Write-Host ''
 }
 Set-AppContext $selectedApps[0]
-
-Write-Step 'Uploading POS web server config...'
-& scp -o StrictHostKeyChecking=no -i $SshKeyPath "$localNginxConfigPath" "${sshTarget}:$remoteNginxConfigPath" 2>&1 | ForEach-Object { Write-Host $_ }
-if ($LASTEXITCODE -ne 0) {
-    throw 'POS web server config upload failed'
-}
-Write-Host ''
-
-if ($Environment -eq 'staging' -or $built.Contains('studio') -or $built.Contains('staff')) {
-    Write-Step "Applying the tracked pos-web Dockerfile and compose file ($Environment)..."
-    # The compose file is staged with LF endings whatever the checkout's autocrlf did.
-    $composeTmp = [System.IO.Path]::GetTempFileName()
-    try {
-        $composeText = [System.IO.File]::ReadAllText($localComposePath) -replace "`r`n", "`n"
-        if ($Environment -eq 'production') {
-            # The tracked file carries the staging Host() rule; production serves erp.orderjarz.com.
-            $composeText = $composeText -replace 'erpstg\.orderjarz\.com', 'erp.orderjarz.com'
-        }
-        [System.IO.File]::WriteAllText($composeTmp, $composeText, (New-Object System.Text.UTF8Encoding($false)))
-        & scp -o StrictHostKeyChecking=no -i $SshKeyPath "$composeTmp" "${sshTarget}:$remoteComposePath" 2>&1 | ForEach-Object { Write-Host $_ }
-        if ($LASTEXITCODE -ne 0) { throw 'pos-web compose upload failed' }
-    }
-    finally {
-        Remove-Item -Path $composeTmp -ErrorAction SilentlyContinue
-    }
-    & scp -o StrictHostKeyChecking=no -i $SshKeyPath "$localDockerfilePath" "${sshTarget}:$remoteDockerfilePath" 2>&1 | ForEach-Object { Write-Host $_ }
-    if ($LASTEXITCODE -ne 0) { throw 'pos-web Dockerfile upload failed' }
-    # The Dockerfile COPYs studio-web/ and staff-web/, so both must exist even before their first deploy.
-    # ...and downloads/ (the APK store), which the Dockerfile COPYs for the Studio/Staff download pages.
-    $null = Invoke-Remote "mkdir -p $remoteStudioDir $remoteStaffDir $remoteDownloadStore"
-    Write-Host ''
-}
-
-Write-Step 'Rebuilding pos-web container...'
-# One rebuild at a time per host: publish_apk.ps1 (POS, Studio and Staff release workflows)
-# runs this same rm -f + compose up, and two at once leave pos-web DOWN. Same lock file as
-# publish_apk.ps1; waits up to 15 min, then fails with exit 75 instead of racing.
-# With several apps this runs ONCE for all of them (the container copies every app dir).
-$rebuildCommand = "docker ps -aq --filter name=pos-web | xargs -r docker rm -f >/dev/null 2>&1 || true ; cd /home/ubuntu/pos-web && docker compose up -d --build --no-deps pos-web >/dev/null 2>&1 || docker-compose up -d --build --no-deps pos-web >/dev/null 2>&1"
-$null = Invoke-Remote "flock -w 900 -E 75 /home/ubuntu/pos-web/.rebuild.lock sh -c '$rebuildCommand'"
-Write-Info 'pos-web restarted'
-Write-Host ''
 
 Write-Step 'Verifying deployed web artifact...'
 # Poll for the artifact, do not trust one read.
@@ -809,6 +825,9 @@ Write-Step 'Verifying deployed web artifact...'
 # Between the scp and this read sit a `docker rm -f` and a `compose up --build`
 # that recreate the container over the same directory, so a read landing in
 # that gap sees nothing.
+#
+# (With the swap-only layout there is no container restart any more, so both reads normally
+# pass at once; the polls stay as a cheap guard.)
 #
 # The failure mode this prevents is worse than a slow deploy: a green deploy
 # reported as a failure invites someone to "recover" a production POS that was
@@ -832,7 +851,7 @@ foreach ($appName in $built.Keys) {
     if ($remoteHash -ne $localHash) {
         throw "Remote web hash mismatch [$appName]. local=$localHash remote=$remoteHash"
     }
-    # The container was recreated seconds ago, so the first probe can land while
+    # The first probe can land right after a one-time layout migration while
     # nginx is still coming up and 404 on a deploy that is already correct — the
     # byte-for-byte hash check above has passed by this point. That false failure
     # has aborted a production deploy mid-chain, so poll instead of trusting one
@@ -853,7 +872,7 @@ foreach ($appName in $built.Keys) {
     } while (-not $httpResponse -and (Get-Date) -lt $probeDeadline)
 
     if (-not $httpResponse) {
-        throw "POS web did not answer at $($config.PosUrl) within 60s after restart: $probeError"
+        throw "POS web did not answer at $($config.PosUrl) within 60s after the swap: $probeError"
     }
     Write-Info "Local main.dart.js hash: $localHash"
     Write-Info "Remote main.dart.js hash: $remoteHash"
