@@ -1,0 +1,64 @@
+name: POS Production Patch Promote
+
+# Release-time half of pos-prod-patch-prebuild.yml: moves the patches prebuilt for one commit
+# onto the tracks phones read (beta = managers, then stable = everyone else). No Flutter, no
+# Java, no build. Fails (non-zero) when there is nothing to promote; the release router then
+# dispatches the full build in firebase-app-distribution.yml instead.
+
+run-name: >-
+  POS prod patch promote / ${{ inputs.sha }}
+
+on:
+  workflow_dispatch:
+    inputs:
+      sha:
+        description: Commit whose prebuilt patches to publish (the integration cut)
+        required: true
+        type: string
+      release_version:
+        description: Production release the patches target; empty = the build /pos/download/ serves
+        required: false
+        type: string
+
+permissions:
+  actions: read
+  contents: read
+
+concurrency:
+  group: pos-prod-patch-promote
+  cancel-in-progress: false
+
+jobs:
+  promote:
+    name: Promote prebuilt production patch
+    runs-on: ubuntu-latest
+    if: github.ref == 'refs/heads/main'
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v6
+        with:
+          fetch-depth: 1
+          ref: ${{ inputs.sha }}
+
+      - name: Set up Shorebird CLI
+        uses: shorebirdtech/setup-shorebird@v1
+        with:
+          cache: true
+
+      - name: Resolve production patch base release
+        id: base
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REQUESTED_RELEASE: ${{ inputs.release_version }}
+        run: ./scripts/resolve_prod_patch_base.ps1 -RequestedVersion "$env:REQUESTED_RELEASE"
+
+      - name: Promote prebuilt patches to beta then stable
+        shell: pwsh
+        env:
+          SHOREBIRD_TOKEN: ${{ secrets.SHOREBIRD_TOKEN }}
+        run: |
+          if ([string]::IsNullOrWhiteSpace($env:SHOREBIRD_TOKEN)) { throw 'SHOREBIRD_TOKEN is missing.' }
+          .\scripts\promote_prod_patch.ps1 -Sha '${{ inputs.sha }}' -ReleaseVersion '${{ steps.base.outputs.release_version }}'
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }

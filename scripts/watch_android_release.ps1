@@ -14,6 +14,8 @@ param(
     [int]$RunDiscoveryGraceSeconds = 60,
     [switch]$SkipIfNoRun,
     [switch]$ForceTrigger,
+    # Skip the prebuilt-patch fast path (production shorebird_patch) and always run the full build.
+    [switch]$NoFastPath,
     [string]$MobileRepoPath
 )
 
@@ -208,6 +210,50 @@ function Resolve-ProductionPatchReleaseVersion([string]$ExplicitReleaseVersion) 
     return "$resolvedVersion"
 }
 
+# Production shorebird_patch fast path. pos-prod-patch-prebuild.yml builds the production patch
+# for every push to main and parks it on pre-<sha12>-* tracks; pos-prod-patch-promote.yml moves
+# those onto beta/stable in seconds. Returns $true only when the promote run succeeded. Any
+# other outcome returns $false and the caller runs today's full build, so this can only ever
+# make a release faster, never different.
+function Invoke-PrebuiltPatchPromotion([string]$Sha, [string]$BaseVersion) {
+    $prebuildWorkflow = 'pos-prod-patch-prebuild.yml'
+    $promoteWorkflow = 'pos-prod-patch-promote.yml'
+    Write-Step 'Looking for a prebuilt production patch for this commit...'
+    $waitUntil = (Get-Date).AddMinutes(25)
+    $prebuild = $null
+    while ($true) {
+        $runs = @(Invoke-GhJson -Arguments @('run', 'list', '--workflow', $prebuildWorkflow, '--commit', $Sha, '--limit', '5', '--json', 'databaseId,status,conclusion,url'))
+        $prebuild = $runs | Sort-Object -Property databaseId -Descending | Select-Object -First 1
+        if (-not $prebuild) { Write-Info 'No prebuild run exists for this commit; using the full build.'; return $false }
+        if ($prebuild.status -eq 'completed') { break }
+        if ((Get-Date) -ge $waitUntil) { Write-Info 'Prebuild still running after 25 min; using the full build.'; return $false }
+        Write-Info "Prebuild run $($prebuild.databaseId) is $($prebuild.status); waiting for it (it is faster than building again)..."
+        Start-Sleep -Seconds 30
+    }
+    if ($prebuild.conclusion -ne 'success') { Write-Info "Prebuild run $($prebuild.databaseId) ended $($prebuild.conclusion); using the full build."; return $false }
+
+    $dispatchedAt = (Get-Date).ToUniversalTime().AddSeconds(-5)
+    try {
+        Invoke-Gh -Arguments @('workflow', 'run', $promoteWorkflow, '--ref', 'main', '-f', "sha=$Sha", '-f', "release_version=$BaseVersion") | Out-Null
+    } catch {
+        Write-Info "Could not dispatch the promote workflow ($($_.Exception.Message)); using the full build."
+        return $false
+    }
+    Write-Info 'Promote workflow dispatched'
+    $promote = $null
+    $deadline = (Get-Date).AddMinutes(10)
+    while ((Get-Date) -lt $deadline) {
+        Start-Sleep -Seconds 5
+        $list = @(Invoke-GhJson -Arguments @('run', 'list', '--workflow', $promoteWorkflow, '--event', 'workflow_dispatch', '--limit', '10', '--json', 'databaseId,displayTitle,status,conclusion,url,createdAt'))
+        $promote = $list | Where-Object { $_.displayTitle -like "*$Sha*" -and ([datetime]$_.createdAt).ToUniversalTime() -ge $dispatchedAt } |
+            Sort-Object -Property databaseId -Descending | Select-Object -First 1
+        if ($promote -and $promote.status -eq 'completed') { break }
+    }
+    if (-not $promote -or $promote.status -ne 'completed') { Write-Info 'Promote run did not finish in 10 min; using the full build.'; return $false }
+    Write-Info "Promote run: $($promote.url) -> $($promote.conclusion)"
+    return ($promote.conclusion -eq 'success')
+}
+
 function Get-ExpectedRunTitle([string]$EventName, [string]$ResolvedReleaseType) {
     if ($EventName -eq 'workflow_dispatch') {
         return $ResolvedReleaseType
@@ -303,6 +349,15 @@ if ($config.TriggerWorkflow) {
             Write-Info "Run URL: $($run.url)"
             Write-Host ''
         }
+    }
+
+    if (-not $run -and $Environment -eq 'production' -and $effectiveReleaseType -eq 'shorebird_patch' -and -not $NoFastPath -and -not $ForceTrigger) {
+        if (Invoke-PrebuiltPatchPromotion -Sha $CommitSha -BaseVersion $resolvedReleaseVersion) {
+            Write-Info 'Production patch published from the prebuilt pair (beta then stable).'
+            Write-Output 'ANDROID_RELEASE_ACTION=completed'
+            exit 0
+        }
+        Write-Info 'Falling back to the full production patch build.'
     }
 
     if (-not $run) {
