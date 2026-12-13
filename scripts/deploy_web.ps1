@@ -1,4 +1,4 @@
-<#
+﻿<#
 .SYNOPSIS
     Ships the POS / Studio / Staff web apps to the pos-web host by swapping files in place.
 
@@ -424,7 +424,8 @@ function Get-PrebuiltWeb([string]$AppName, [string]$Sha, [string]$DestRoot) {
             Write-Warn "Prebuilt web: could not download artifact $artifactName from run $runId ($LASTEXITCODE)."
             return $null
         }
-        foreach ($required in @('index.html', 'main.dart.js')) {
+        $envAsset = if ($Environment -eq 'production') { 'assets\.env.prod' } else { 'assets\.env.staging' }
+        foreach ($required in @('index.html', 'main.dart.js', 'assets\.env', $envAsset)) {
             $file = Join-Path $dest $required
             if (-not (Test-Path $file) -or (Get-Item $file).Length -le 0) {
                 Write-Warn "Prebuilt web: $required missing or empty in $artifactName."

@@ -94,4 +94,5 @@ jobs:
           name: web-${{ matrix.app }}-${{ matrix.env }}-${{ steps.sha.outputs.full }}
           path: build/web
           if-no-files-found: error
+          include-hidden-files: true
           retention-days: 14
