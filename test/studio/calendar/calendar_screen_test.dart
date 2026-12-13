@@ -363,5 +363,38 @@ void main() {
         findsOneWidget,
       );
     });
+
+    testWidgets(
+      'phone week builds only the cards near the screen (39 posts)',
+      (tester) async {
+        await pumpFeature(
+          tester,
+          location: '/calendar',
+          width: 390,
+          height: 844,
+          fixtures: patchedFixtures({
+            'calendar.range': (j) {
+              final sample = Map<String, dynamic>.from(
+                (j['posts'] as List).first as Map,
+              );
+              j['posts'] = [
+                for (var i = 0; i < 39; i++)
+                  <String, dynamic>{
+                    ...sample,
+                    'id': 'SP-2026-${90000 + i}',
+                    'title': 'Post $i',
+                    'status': 'Scheduled',
+                    'post_state': 'scheduled',
+                    'slot_time':
+                        '2026-11-${(21 + (i % 7)).toString().padLeft(2, '0')}T13:00:00+02:00',
+                  },
+              ];
+            },
+          }),
+        );
+        expect(_tiles(), lessThan(20));
+        expect(_tiles(), greaterThan(0));
+      },
+    );
   });
 }

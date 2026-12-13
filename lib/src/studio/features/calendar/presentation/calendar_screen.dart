@@ -9,6 +9,7 @@ import '../../../shared/posted_group.dart';
 import '../../../shared/layout/studio_layout.dart';
 import '../../../shared/studio_chips.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart' show ScrollCacheExtent;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
@@ -395,7 +396,7 @@ DateTime? _slotDay(PostSummary p) {
   return d == null ? null : DateTime(d.year, d.month, d.day);
 }
 
-class _WeekView extends StatefulWidget {
+class _WeekView extends ConsumerStatefulWidget {
   const _WeekView({
     required this.start,
     required this.today,
@@ -421,16 +422,24 @@ class _WeekView extends StatefulWidget {
   final Future<void> Function(DateTime day) onAdd;
 
   @override
-  State<_WeekView> createState() => _WeekViewState();
+  ConsumerState<_WeekView> createState() => _WeekViewState();
 }
 
-class _WeekViewState extends State<_WeekView> {
+class _WeekViewState extends ConsumerState<_WeekView> {
   final _todayKey = GlobalKey();
+  final _controller = ScrollController();
+  double _todayEstOffset = 0;
 
   @override
   void initState() {
     super.initState();
     _showToday();
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
   }
 
   @override
@@ -442,91 +451,320 @@ class _WeekViewState extends State<_WeekView> {
   /// Opens the week with today in view, not at the top of Saturday.
   void _showToday() {
     WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
       final ctx = _todayKey.currentContext;
-      if (!mounted || ctx == null) return;
-      Scrollable.ensureVisible(ctx, duration: Duration.zero);
+      if (ctx != null) {
+        Scrollable.ensureVisible(ctx, duration: Duration.zero);
+        return;
+      }
+      // On a lazy phone list, Today can sit past cacheExtent when earlier days
+      // are busy: jump to its estimated offset, then align precisely once built.
+      if (!_controller.hasClients ||
+          _controller.positions.length != 1 ||
+          !_controller.position.hasContentDimensions ||
+          _todayEstOffset <= 0) {
+        return;
+      }
+      final target = _todayEstOffset.clamp(
+        0.0,
+        _controller.position.maxScrollExtent,
+      );
+      if (target <= 0) return;
+      _controller.jumpTo(target);
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        final nextCtx = _todayKey.currentContext;
+        if (!mounted || nextCtx == null) return;
+        Scrollable.ensureVisible(nextCtx, duration: Duration.zero);
+      });
     });
+  }
+
+  ({
+    List<PostSummary> posts,
+    List<StudioMoment> moments,
+    List<ShootBrief> shoots,
+    List<PaidLaneItem> paid,
+  })
+  _dayData(DateTime day) {
+    final dayPosts = [
+      for (final p in widget.posts)
+        if (_slotDay(p) case final d? when CairoTime.sameDay(d, day)) p,
+    ]..sort((a, b) => (a.slotTime ?? '').compareTo(b.slotTime ?? ''));
+    final moments = [
+      for (final m in widget.range.moments)
+        if (CairoTime.parse(m.effectiveDate ?? m.date) case final d?
+            when CairoTime.sameDay(d, day))
+          m,
+    ];
+    final shoots = [
+      for (final s in widget.range.shoots)
+        if (CairoTime.parse(s.shootDate) case final d?
+            when CairoTime.sameDay(d, day))
+          s,
+    ];
+    final paid = widget.paidByDay[CairoTime.date(day)] ?? const <PaidLaneItem>[];
+    return (posts: dayPosts, moments: moments, shoots: shoots, paid: paid);
   }
 
   @override
   Widget build(BuildContext context) {
     final start = widget.start;
     final today = widget.today;
-    final range = widget.range;
-    final posts = widget.posts;
     final canAdd = widget.canAdd;
     final onAdd = widget.onAdd;
     final days = [for (var i = 0; i < 7; i++) CairoTime.addDays(start, i)];
-    Widget block(DateTime day) {
-      final dayPosts = [
-        for (final p in posts)
-          if (_slotDay(p) case final d? when CairoTime.sameDay(d, day)) p,
-      ]..sort((a, b) => (a.slotTime ?? '').compareTo(b.slotTime ?? ''));
-      final moments = [
-        for (final m in range.moments)
-          if (CairoTime.parse(m.effectiveDate ?? m.date) case final d?
-              when CairoTime.sameDay(d, day))
-            m,
-      ];
-      final shoots = [
-        for (final s in range.shoots)
-          if (CairoTime.parse(s.shootDate) case final d?
-              when CairoTime.sameDay(d, day))
-            s,
-      ];
-      return _DayBlock(
-        day: day,
-        isToday: CairoTime.sameDay(day, today),
-        posts: dayPosts,
-        moments: moments,
-        shoots: shoots,
-        canAdd: canAdd,
-        onAdd: () => onAdd(day),
-        column: context.isWideScreen,
-        foldPosted: widget.foldPosted,
-        showOrganic: widget.showOrganic,
-        paid: widget.paidByDay[CairoTime.date(day)] ?? const [],
+
+    if (context.isWideScreen) {
+      return Row(
+        key: const ValueKey('week-wide'),
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          for (final d in days)
+            Expanded(
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.all(StudioSpacing.sm),
+                child: () {
+                  final data = _dayData(d);
+                  return _DayBlock(
+                    day: d,
+                    isToday: CairoTime.sameDay(d, today),
+                    posts: data.posts,
+                    moments: data.moments,
+                    shoots: data.shoots,
+                    canAdd: canAdd,
+                    onAdd: () => onAdd(d),
+                    column: true,
+                    foldPosted: widget.foldPosted,
+                    showOrganic: widget.showOrganic,
+                    paid: data.paid,
+                  );
+                }(),
+              ),
+            ),
+        ],
       );
     }
 
-    return LayoutBuilder(
-      builder: (context, box) {
-        if (context.isWideScreen) {
-          return Row(
-            key: const ValueKey('week-wide'),
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              for (final d in days)
-                Expanded(
-                  child: SingleChildScrollView(
-                    padding: const EdgeInsets.all(StudioSpacing.sm),
-                    child: block(d),
-                  ),
-                ),
-            ],
-          );
-        }
-        // Seven blocks, all built at once, so today's block always exists to
-        // be scrolled into view.
-        return SingleChildScrollView(
-          key: const ValueKey('week-days'),
-          padding: const EdgeInsets.fromLTRB(
-            StudioSpacing.gutter,
-            StudioSpacing.xs,
-            StudioSpacing.gutter,
-            StudioSpacing.gutter,
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              for (final d in days)
-                CairoTime.sameDay(d, today)
-                    ? KeyedSubtree(key: _todayKey, child: block(d))
-                    : block(d),
-            ],
+    // Phone: build a flat lazy list so off-screen days and their PostTile
+    // thumbnails are never mounted or decoded all at once (iOS WebKit memory).
+    final folded = isGroupFolded(ref, 'calendar');
+    final entries = <({double estHeight, WidgetBuilder build})>[];
+    var estY = 0.0;
+    _todayEstOffset = 0;
+    void addEntry(double estHeight, WidgetBuilder build) {
+      entries.add((estHeight: estHeight, build: build));
+      estY += estHeight;
+    }
+
+    for (final d in days) {
+      final data = _dayData(d);
+      final dayPosts = data.posts;
+      final moments = data.moments;
+      final shoots = data.shoots;
+      final paid = data.paid;
+      final dateKey = CairoTime.date(d);
+      final isToday = CairoTime.sameDay(d, today);
+      if (isToday) _todayEstOffset = estY;
+
+      addEntry(36, (_) {
+        final header = Container(
+          key: ValueKey('day-$dateKey'),
+          child: _DayHeader(
+            day: d,
+            isToday: isToday,
+            canAdd: canAdd,
+            onAdd: () => onAdd(d),
+            column: false,
           ),
         );
-      },
+        return isToday ? KeyedSubtree(key: _todayKey, child: header) : header;
+      });
+      if (paid.isNotEmpty) {
+        addEntry(48, (_) => PaidLaneBlock(day: dateKey, items: paid));
+      }
+      if (widget.showOrganic && (moments.isNotEmpty || shoots.isNotEmpty)) {
+        addEntry(
+          44,
+          (_) => _DayMomentsAndShoots(
+            moments: moments,
+            shoots: shoots,
+            column: false,
+          ),
+        );
+      }
+      if (widget.showOrganic &&
+          dayPosts.isEmpty &&
+          paid.isEmpty &&
+          moments.isEmpty &&
+          shoots.isEmpty) {
+        addEntry(28, (_) => const _EmptyDayText());
+      }
+      for (final p in dayPosts) {
+        if (!widget.foldPosted || !isPublishedPost(p)) {
+          addEntry(84, (_) => PostTile(post: p, stacked: false, dense: true));
+        }
+      }
+      final published = widget.foldPosted
+          ? [
+              for (final p in dayPosts)
+                if (isPublishedPost(p)) p,
+            ]
+          : const <PostSummary>[];
+      if (published.isNotEmpty) {
+        addEntry(
+          40,
+          (_) => PostedGroup(
+            groupKey: 'calendar',
+            compact: true,
+            count: published.length,
+            children: const [],
+          ),
+        );
+        if (!folded) {
+          for (final p in published) {
+            addEntry(84, (_) => PostTile(post: p, stacked: false, dense: true));
+          }
+        }
+      }
+      addEntry(StudioSpacing.sm, (_) => const SizedBox(height: StudioSpacing.sm));
+    }
+
+    return ListView.builder(
+      key: const ValueKey('week-days'),
+      controller: _controller,
+      physics: const AlwaysScrollableScrollPhysics(),
+      scrollCacheExtent: const ScrollCacheExtent.pixels(250),
+      padding: const EdgeInsets.fromLTRB(
+        StudioSpacing.gutter,
+        StudioSpacing.xs,
+        StudioSpacing.gutter,
+        StudioSpacing.gutter,
+      ),
+      itemCount: entries.length,
+      itemBuilder: (context, i) => entries[i].build(context),
+    );
+  }
+}
+
+class _DayHeader extends StatelessWidget {
+  const _DayHeader({
+    required this.day,
+    required this.isToday,
+    required this.canAdd,
+    required this.onAdd,
+    required this.column,
+  });
+
+  final DateTime day;
+  final bool isToday;
+  final bool canAdd;
+  final VoidCallback onAdd;
+  final bool column;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = CalendarStrings.of(context);
+    final ar = isArabic(context);
+    final textTheme = Theme.of(context).textTheme;
+    final dateKey = CairoTime.date(day);
+    return Row(
+      children: [
+        Flexible(
+          child: Semantics(
+            label: isToday
+                ? '${c.today}, ${CairoFormat.full(day, ar)}'
+                : CairoFormat.full(day, ar),
+            excludeSemantics: true,
+            child: Container(
+              padding: const EdgeInsets.symmetric(
+                horizontal: StudioSpacing.sm,
+                vertical: StudioSpacing.xxs,
+              ),
+              decoration: BoxDecoration(
+                color: isToday ? StudioColors.berryPink : null,
+                borderRadius: BorderRadius.circular(StudioRadii.sm),
+              ),
+              child: Text(
+                column
+                    ? '${CairoFormat.weekday(day, ar)} ${day.day}'
+                    : CairoFormat.full(day, ar),
+                overflow: TextOverflow.ellipsis,
+                style: textTheme.titleSmall?.copyWith(
+                  color: isToday ? Colors.white : null,
+                ),
+              ),
+            ),
+          ),
+        ),
+        const Spacer(),
+        if (canAdd)
+          IconButton(
+            key: ValueKey('day-add-$dateKey'),
+            tooltip: c.addPost,
+            visualDensity: VisualDensity.compact,
+            padding: EdgeInsets.zero,
+            constraints: const BoxConstraints.tightFor(width: 36, height: 32),
+            icon: const Icon(Icons.add, size: 20),
+            onPressed: onAdd,
+          ),
+      ],
+    );
+  }
+}
+
+class _DayMomentsAndShoots extends StatelessWidget {
+  const _DayMomentsAndShoots({
+    required this.moments,
+    required this.shoots,
+    required this.column,
+  });
+
+  final List<StudioMoment> moments;
+  final List<ShootBrief> shoots;
+  final bool column;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: StudioSpacing.xs),
+      child: Wrap(
+        spacing: StudioSpacing.sm,
+        runSpacing: StudioSpacing.xs,
+        children: [
+          for (final m in moments)
+            StudioActionChip(
+              key: ValueKey('moment-chip-${m.id}'),
+              avatar: const Icon(Icons.star_outline, size: 16),
+              label: Text(m.title),
+              visualDensity: VisualDensity.compact,
+              onPressed: () => column
+                  ? context.go('/plan/moment/${m.id}')
+                  : MomentSheet.show(context, m),
+            ),
+          for (final s in shoots)
+            StudioActionChip(
+              avatar: const Icon(Icons.videocam_outlined, size: 16),
+              label: Text(s.title),
+              visualDensity: VisualDensity.compact,
+              onPressed: () => context.push('/shoots/${s.id}'),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+class _EmptyDayText extends StatelessWidget {
+  const _EmptyDayText();
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: StudioSpacing.xs),
+      child: Text(
+        CalendarStrings.of(context).nothingPlanned,
+        style: Theme.of(context).textTheme.bodySmall,
+      ),
     );
   }
 }
@@ -564,9 +802,6 @@ class _DayBlock extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final c = CalendarStrings.of(context);
-    final ar = isArabic(context);
-    final textTheme = Theme.of(context).textTheme;
     final dateKey = CairoTime.date(day);
     return Container(
       key: ValueKey('day-$dateKey'),
@@ -578,88 +813,26 @@ class _DayBlock extends StatelessWidget {
             ? CrossAxisAlignment.stretch
             : CrossAxisAlignment.start,
         children: [
-          Row(
-            children: [
-              Flexible(
-                child: Semantics(
-                  label: isToday
-                      ? '${c.today}, ${CairoFormat.full(day, ar)}'
-                      : CairoFormat.full(day, ar),
-                  excludeSemantics: true,
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: StudioSpacing.sm,
-                      vertical: StudioSpacing.xxs,
-                    ),
-                    decoration: BoxDecoration(
-                      color: isToday ? StudioColors.berryPink : null,
-                      borderRadius: BorderRadius.circular(StudioRadii.sm),
-                    ),
-                    child: Text(
-                      column
-                          ? '${CairoFormat.weekday(day, ar)} ${day.day}'
-                          : CairoFormat.full(day, ar),
-                      overflow: TextOverflow.ellipsis,
-                      style: textTheme.titleSmall?.copyWith(
-                        color: isToday ? Colors.white : null,
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-              const Spacer(),
-              if (canAdd)
-                IconButton(
-                  key: ValueKey('day-add-$dateKey'),
-                  tooltip: c.addPost,
-                  visualDensity: VisualDensity.compact,
-                  padding: EdgeInsets.zero,
-                  constraints: const BoxConstraints.tightFor(
-                    width: 36,
-                    height: 32,
-                  ),
-                  icon: const Icon(Icons.add, size: 20),
-                  onPressed: onAdd,
-                ),
-            ],
+          _DayHeader(
+            day: day,
+            isToday: isToday,
+            canAdd: canAdd,
+            onAdd: onAdd,
+            column: column,
           ),
           if (paid.isNotEmpty) PaidLaneBlock(day: dateKey, items: paid),
           if (showOrganic && (moments.isNotEmpty || shoots.isNotEmpty))
-            Padding(
-              padding: const EdgeInsets.only(bottom: StudioSpacing.xs),
-              child: Wrap(
-                spacing: StudioSpacing.sm,
-                runSpacing: StudioSpacing.xs,
-                children: [
-                  for (final m in moments)
-                    StudioActionChip(
-                      key: ValueKey('moment-chip-${m.id}'),
-                      avatar: const Icon(Icons.star_outline, size: 16),
-                      label: Text(m.title),
-                      visualDensity: VisualDensity.compact,
-                      onPressed: () => column
-                          ? context.go('/plan/moment/${m.id}')
-                          : MomentSheet.show(context, m),
-                    ),
-                  for (final s in shoots)
-                    StudioActionChip(
-                      avatar: const Icon(Icons.videocam_outlined, size: 16),
-                      label: Text(s.title),
-                      visualDensity: VisualDensity.compact,
-                      onPressed: () => context.push('/shoots/${s.id}'),
-                    ),
-                ],
-              ),
+            _DayMomentsAndShoots(
+              moments: moments,
+              shoots: shoots,
+              column: column,
             ),
           if (showOrganic &&
               posts.isEmpty &&
               paid.isEmpty &&
               moments.isEmpty &&
               shoots.isEmpty)
-            Padding(
-              padding: const EdgeInsets.symmetric(vertical: StudioSpacing.xs),
-              child: Text(c.nothingPlanned, style: textTheme.bodySmall),
-            ),
+            const _EmptyDayText(),
           for (final p in posts)
             if (!foldPosted || !isPublishedPost(p))
               PostTile(post: p, stacked: column, dense: !column),

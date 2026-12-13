@@ -14,10 +14,16 @@ String formatDuration(double? seconds) {
   return '$m:$r';
 }
 
-/// The still picture to show for [m]: a video's poster, an image's thumbnail.
+/// The still picture to show for a tile of [m]: always the small thumbnail
+/// first, falling back to the full-size poster or feed image.
 String? studioStillUrl(StudioMedia m) => m.kind == MediaKind.video
-    ? (m.posterUrl ?? m.thumbUrl)
+    ? (m.thumbUrl ?? m.posterUrl)
     : (m.thumbUrl ?? m.feedUrl ?? m.url);
+
+/// Full-resolution poster for a video player, falling back to its thumbnail.
+String? studioPosterUrl(StudioMedia m) => m.kind == MediaKind.video
+    ? (m.posterUrl ?? m.thumbUrl)
+    : studioStillUrl(m);
 
 /// Thumbnail or poster of an image or video. Videos get a play badge and their
 /// length. A missing or broken picture shows a grey box with an icon.

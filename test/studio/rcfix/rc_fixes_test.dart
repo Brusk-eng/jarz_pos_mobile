@@ -243,7 +243,13 @@ void main() {
 
     testWidgets('a moment is a bottom sheet on a phone', (tester) async {
       await pump(tester, width: 390);
-      await tester.ensureVisible(_k('moment-chip-MOM-HERO'));
+      await tester.scrollUntilVisible(
+        _k('moment-chip-MOM-HERO'),
+        200,
+        scrollable: find
+            .descendant(of: _k('week-days'), matching: find.byType(Scrollable))
+            .first,
+      );
       await tester.pumpAndSettle();
       await tester.tap(_k('moment-chip-MOM-HERO'));
       await tester.pumpAndSettle();

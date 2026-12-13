@@ -290,7 +290,7 @@ class _StudioVideoPlayerState extends ConsumerState<StudioVideoPlayer>
     final c = slot?.isReady ?? false ? slot!.controller : null;
 
     final poster = StudioNetworkImage(
-      url: studioStillUrl(m),
+      url: studioPosterUrl(m),
       fit: widget.fit,
       errorIcon: Icons.movie_outlined,
     );

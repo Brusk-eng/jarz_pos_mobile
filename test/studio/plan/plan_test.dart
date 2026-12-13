@@ -329,7 +329,13 @@ void main() {
           },
         }),
       );
-      await tester.ensureVisible(_k('post-tile-SP-2026-00218'));
+      await tester.scrollUntilVisible(
+        _k('post-tile-SP-2026-00218'),
+        200,
+        scrollable: find
+            .descendant(of: _k('week-days'), matching: find.byType(Scrollable))
+            .first,
+      );
       await tester.pumpAndSettle();
       await tester.tap(_k('post-tile-SP-2026-00218'));
       await tester.pumpAndSettle();

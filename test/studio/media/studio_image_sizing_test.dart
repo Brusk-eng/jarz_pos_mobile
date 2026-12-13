@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:jarz_pos/src/studio/data/models/studio_models.dart';
 import 'package:jarz_pos/src/studio/shared/media/studio_image_cache.dart';
 import 'package:jarz_pos/src/studio/shared/media/studio_network_image.dart';
+import 'package:jarz_pos/src/studio/shared/media/studio_thumb.dart';
 
 void main() {
   group('studioDecodeWidth', () {
@@ -137,5 +139,39 @@ void main() {
     capStudioImageCache(cache);
     expect(cache.maximumSizeBytes, 48 << 20);
     expect(cache.maximumSize, 120);
+  });
+
+  group('studioStillUrl / studioPosterUrl', () {
+    test('video tiles prefer thumbUrl and fall back to posterUrl', () {
+      final both = StudioMedia.fromJson({
+        'id': 'M1',
+        'kind': 'video',
+        'thumb_url': 'https://cdn.example.test/m1_t.jpg',
+        'poster_url': 'https://cdn.example.test/m1_p.jpg',
+        'url': 'https://cdn.example.test/m1.mp4',
+      });
+      expect(studioStillUrl(both), 'https://cdn.example.test/m1_t.jpg');
+      expect(studioPosterUrl(both), 'https://cdn.example.test/m1_p.jpg');
+
+      final posterOnly = StudioMedia.fromJson({
+        'id': 'M2',
+        'kind': 'video',
+        'thumb_url': null,
+        'poster_url': 'https://cdn.example.test/m2_p.jpg',
+        'url': 'https://cdn.example.test/m2.mp4',
+      });
+      expect(studioStillUrl(posterOnly), 'https://cdn.example.test/m2_p.jpg');
+      expect(studioPosterUrl(posterOnly), 'https://cdn.example.test/m2_p.jpg');
+
+      final thumbOnly = StudioMedia.fromJson({
+        'id': 'M3',
+        'kind': 'video',
+        'thumb_url': 'https://cdn.example.test/m3_t.jpg',
+        'poster_url': null,
+        'url': 'https://cdn.example.test/m3.mp4',
+      });
+      expect(studioStillUrl(thumbOnly), 'https://cdn.example.test/m3_t.jpg');
+      expect(studioPosterUrl(thumbOnly), 'https://cdn.example.test/m3_t.jpg');
+    });
   });
 }
