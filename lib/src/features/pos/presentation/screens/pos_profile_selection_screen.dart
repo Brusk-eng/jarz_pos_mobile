@@ -8,17 +8,31 @@ import '../../state/pos_notifier.dart';
 import '../widgets/factory_desk_badge.dart';
 import '../../../../core/localization/localization_extensions.dart';
 
-class PosProfileSelectionScreen extends ConsumerWidget {
+class PosProfileSelectionScreen extends ConsumerStatefulWidget {
   const PosProfileSelectionScreen({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<PosProfileSelectionScreen> createState() =>
+      _PosProfileSelectionScreenState();
+}
+
+class _PosProfileSelectionScreenState
+    extends ConsumerState<PosProfileSelectionScreen> {
+  // One automatic reload per visit. Reloading on every build while the list is
+  // empty looped forever for a user with no branch: each reload rebuilt the
+  // screen, which reloaded again (13k calls in two hours from one tablet).
+  // After this the Retry control is the only way to ask again.
+  bool _autoReloadRequested = false;
+
+  @override
+  Widget build(BuildContext context) {
     final l10n = context.l10n;
     final state = ref.watch(posNotifierProvider);
-    if (!state.isLoading && state.profiles.isEmpty) {
+    if (!_autoReloadRequested && !state.isLoading && state.profiles.isEmpty) {
+      _autoReloadRequested = true;
       // Attempt reload after hot reload scenario
       WidgetsBinding.instance.addPostFrameCallback((_) {
-        ref.read(posNotifierProvider.notifier).loadProfiles();
+        if (mounted) ref.read(posNotifierProvider.notifier).loadProfiles();
       });
     }
 
@@ -94,6 +108,12 @@ class PosProfileSelectionScreen extends ConsumerWidget {
               l10n.posProfileSelectionNoProfilesBody,
               style: Theme.of(context).textTheme.bodyMedium,
               textAlign: TextAlign.center,
+            ),
+            const SizedBox(height: 24),
+            ElevatedButton(
+              onPressed: () =>
+                  ref.read(posNotifierProvider.notifier).loadProfiles(),
+              child: Text(l10n.commonRetry),
             ),
           ],
         ),
