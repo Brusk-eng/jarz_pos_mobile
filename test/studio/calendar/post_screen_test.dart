@@ -484,5 +484,39 @@ void main() {
       expect(viewer.items, hasLength(frames.length));
       expect(viewer.initialIndex, 1);
     });
+
+    testWidgets('By system story hides frame decision progress and buttons', (
+      tester,
+    ) async {
+      final frames = storyFrames();
+      await pumpFeature(
+        tester,
+        location: _path,
+        height: 3000,
+        fixtures: patchedFixtures({
+          'calendar.post_get': (j) {
+            (j as Map)['files'] = [];
+            j['posting_mode'] = 'By system';
+            j['frames'] = frames;
+            j['actions'] = [];
+          },
+        }),
+      );
+      await _scrollTo(tester, find.byKey(const ValueKey('frame-2')));
+      expect(find.byKey(const ValueKey('frame-posted-1')), findsNothing);
+      expect(find.byKey(const ValueKey('frame-skip-1')), findsNothing);
+      expect(find.byKey(const ValueKey('frames-progress')), findsNothing);
+      expect(find.byKey(const ValueKey('frames-by-system')), findsOneWidget);
+      expect(
+        find.text('The system posts these frames in order.'),
+        findsOneWidget,
+      );
+      await tester.tap(find.byKey(const ValueKey('frame-thumb-2')));
+      await tester.pumpAndSettle();
+      final viewer = tester.widget<StudioMediaViewer>(
+        find.byType(StudioMediaViewer),
+      );
+      expect(viewer.initialIndex, 1);
+    });
   });
 }

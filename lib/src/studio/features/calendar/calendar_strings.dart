@@ -270,6 +270,10 @@ class CalendarStrings {
     'Mark each frame posted or skipped. The story counts as posted as soon as every frame is decided and at least one went out.',
     'علّم كل فريم إنه اتنشر أو اتخطّى. الـ Story بتتعلّم إنها اتنشرت أول ما كل الفريمات تتحدد وواحد على الأقل نزل.',
   );
+  String get framesBySystem => tr(
+    'The system posts these frames in order.',
+    'السيستم بينشر الفريمات دي بالترتيب.',
+  );
   String get savedCaption => tr('Caption saved.', 'الكابشن اتحفظ.');
   String get markedPosted => tr(
     'Marked as posted. The 72-hour read comes due in 3 days: file it from this post.',

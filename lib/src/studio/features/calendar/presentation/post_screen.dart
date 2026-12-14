@@ -404,6 +404,7 @@ class _Frames extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = CalendarStrings.of(context);
     final canSet = post.actions.contains('frame_set');
+    final isBySystem = post.postingMode == PostingMode.bySystem;
     final media = _frameMedia(post);
     // Each frame's index into [media] (frames without media are skipped).
     final mediaIndex = <int, int>{};
@@ -415,35 +416,47 @@ class _Frames extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         SectionTitle(c.sectionFrames),
-        Padding(
-          padding: const EdgeInsets.only(bottom: StudioSpacing.xs),
-          child: Text(
-            key: const ValueKey('frames-progress'),
-            c.framesDecided(
-              post.frames
-                  .where(
-                    (f) =>
-                        f.status == FrameStatus.posted ||
-                        f.status == FrameStatus.skipped,
-                  )
-                  .length,
-              post.frames.length,
-            ),
-            style: StudioTextStyles.caption,
-          ),
-        ),
-        if (post.frames.every(
-          (f) =>
-              f.status == FrameStatus.posted || f.status == FrameStatus.skipped,
-        ))
+        if (isBySystem && !canSet)
           Padding(
             padding: const EdgeInsets.only(bottom: StudioSpacing.sm),
             child: Text(
-              c.framesAllDecided,
-              key: const ValueKey('frames-all-decided'),
+              c.framesBySystem,
+              key: const ValueKey('frames-by-system'),
+              style: StudioTextStyles.caption,
+            ),
+          )
+        else ...[
+          Padding(
+            padding: const EdgeInsets.only(bottom: StudioSpacing.xs),
+            child: Text(
+              key: const ValueKey('frames-progress'),
+              c.framesDecided(
+                post.frames
+                    .where(
+                      (f) =>
+                          f.status == FrameStatus.posted ||
+                          f.status == FrameStatus.skipped,
+                    )
+                    .length,
+                post.frames.length,
+              ),
               style: StudioTextStyles.caption,
             ),
           ),
+          if (post.frames.every(
+            (f) =>
+                f.status == FrameStatus.posted ||
+                f.status == FrameStatus.skipped,
+          ))
+            Padding(
+              padding: const EdgeInsets.only(bottom: StudioSpacing.sm),
+              child: Text(
+                c.framesAllDecided,
+                key: const ValueKey('frames-all-decided'),
+                style: StudioTextStyles.caption,
+              ),
+            ),
+        ],
         if (canSet)
           Padding(
             padding: const EdgeInsets.only(bottom: StudioSpacing.sm),
