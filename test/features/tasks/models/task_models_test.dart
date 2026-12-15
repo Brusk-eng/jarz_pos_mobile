@@ -349,4 +349,130 @@ void main() {
       );
     });
   });
+
+  group('tags and checklist steps', () {
+    test('should parse tags, parent and steps from a v2 server', () {
+      final card = TaskCardSummary.fromJson({
+        'name': 'T-1',
+        'title': 'Buy components',
+        'tags': [
+          {'name': 'Purchasing', 'tag_name': 'Purchasing', 'color': '#8E5B3A'},
+        ],
+        'parent_task': 'T-0',
+        'parent_task_title': 'Launch',
+      });
+      expect(card.tags.single.display, 'Purchasing');
+      expect(card.tags.single.colorValue, 0xFF8E5B3A);
+      expect(card.parentTask, 'T-0');
+      expect(card.parentTaskTitle, 'Launch');
+
+      final bundle = TaskBundle.fromJson({
+        'task': {
+          'name': 'T-1',
+          'title': 'x',
+          'child_tasks': [
+            {'name': 'T-2', 'title': 'Moved', 'status': 'To Do'},
+          ],
+        },
+        'subtasks': [
+          {
+            'id': 's1',
+            'title': 'Marshmallow',
+            'steps': [
+              {'id': 'a', 'title': 'Check Mr Mellow', 'is_done': 1},
+              {'id': 'b', 'title': 'Check Marshzone', 'is_done': 0},
+            ],
+            'steps_total': 2,
+            'steps_done': 1,
+            'can_promote': 1,
+          },
+        ],
+      });
+      expect(bundle.task.childTasks.single.name, 'T-2');
+      final sub = bundle.subtasks.single;
+      expect(sub.steps.map((s) => s.title), [
+        'Check Mr Mellow',
+        'Check Marshzone',
+      ]);
+      expect(sub.steps.first.isDone, isTrue);
+      expect(sub.stepsDone, 1);
+      expect(sub.canPromote, isTrue);
+    });
+
+    test('should tolerate an old server that sends none of it', () {
+      final card = TaskCardSummary.fromJson({'name': 'T-1', 'title': 'x'});
+      expect(card.tags, isEmpty);
+      expect(card.parentTask, isNull);
+      final bundle = TaskBundle.fromJson({
+        'task': {'name': 'T-1', 'title': 'x'},
+        'subtasks': [
+          {'id': 's1', 'title': 'a'},
+        ],
+      });
+      expect(bundle.task.childTasks, isEmpty);
+      expect(bundle.subtasks.single.steps, isEmpty);
+      expect(bundle.subtasks.single.stepsTotal, 0);
+      expect(bundle.subtasks.single.canPromote, isFalse);
+      final ctx = TaskBoardContext.fromJson({'can_access': 1});
+      expect(ctx.tags, isEmpty);
+      expect(ctx.canManageTags, isFalse);
+      expect(TaskBoard.fromJson(const {}).tagProgress, isNull);
+    });
+
+    test('should fall back to grey for a malformed colour', () {
+      expect(
+        TaskTagRef.fromJson({'name': 'x', 'color': 'red'}).colorValue,
+        0xFF6B7280,
+      );
+    });
+
+    test('should parse the board context tags and tag progress', () {
+      final ctx = TaskBoardContext.fromJson({
+        'can_access': 1,
+        'can_manage_tags': 1,
+        'tags': [
+          {'name': 'A', 'tag_name': 'A', 'color': '#E53935'},
+        ],
+      });
+      expect(ctx.tags.single.name, 'A');
+      expect(ctx.canManageTags, isTrue);
+      final board = TaskBoard.fromJson({
+        'columns': {},
+        'tag_progress': {
+          'tag': {'name': 'A', 'tag_name': 'A'},
+          'total': 12,
+          'done': 7,
+          'overdue': 2,
+        },
+      });
+      expect(board.tagProgress!.done, 7);
+      expect(board.tagProgress!.overdue, 2);
+    });
+
+    test('should send the tag filter and drop it when clearing', () {
+      const filter = TaskBoardFilter(tag: 'Purchasing', priority: 'High');
+      expect(filter.toParams()['tag'], 'Purchasing');
+      expect(filter.activeCount, 1);
+      expect(filter.cleared().tag, isNull);
+      expect(
+        filter.copyWith(clearTag: true).toParams().containsKey('tag'),
+        isFalse,
+      );
+    });
+
+    test('should serialize a subtask draft with assignee, due date, steps', () {
+      final draft = const NewSubtaskDraft(title: 'Marshmallow').copyWith(
+        assignedTo: 'a@x',
+        dueDate: DateTime(2026, 12, 20),
+        steps: const [' Check Mr Mellow ', '', 'Check Marshzone'],
+      );
+      expect(draft.toJson(), {
+        'title': 'Marshmallow',
+        'assigned_to': 'a@x',
+        'due_date': '2026-12-20',
+        'steps': ['Check Mr Mellow', 'Check Marshzone'],
+      });
+      expect(const NewSubtaskDraft(title: 'x').toJson(), {'title': 'x'});
+    });
+  });
 }

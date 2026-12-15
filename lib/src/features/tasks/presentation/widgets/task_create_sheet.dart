@@ -55,7 +55,11 @@ class _TaskFormSheetState extends ConsumerState<TaskFormSheet> {
   late DateTime? _dueDate;
   late String? _branch;
   final List<NewSubtaskDraft> _subtasks = [];
+  late final Set<String> _tags;
   bool _submitting = false;
+
+  /// A task carries at most this many tags (the server refuses more).
+  static const _maxTags = 5;
 
   bool get _isEdit => widget.existing != null;
 
@@ -69,6 +73,7 @@ class _TaskFormSheetState extends ConsumerState<TaskFormSheet> {
     _priority = task?.summary.priority ?? TaskPriority.normal;
     _dueDate = task?.summary.dueDate;
     _branch = task?.summary.branch;
+    _tags = {...?task?.summary.tags.map((t) => t.name)};
   }
 
   @override
@@ -110,6 +115,7 @@ class _TaskFormSheetState extends ConsumerState<TaskFormSheet> {
               dueDate: _dueDate,
               branch: _branch,
               subtasks: List.of(_subtasks),
+              tags: _tags.toList(),
             );
       }
       if (!mounted) return;
@@ -135,7 +141,11 @@ class _TaskFormSheetState extends ConsumerState<TaskFormSheet> {
     final description = _description.text;
     final dueChanged = !_sameDay(_dueDate, task.summary.dueDate);
     final branchChanged = _branch != task.summary.branch;
+    final oldTags = task.summary.tags.map((t) => t.name).toSet();
+    final tagsChanged =
+        oldTags.length != _tags.length || !oldTags.containsAll(_tags);
     return notifier.update(
+      tags: tagsChanged ? _tags.toList() : null,
       title: title != task.title ? title : null,
       description: description != task.description ? description : null,
       priority: _priority != task.summary.priority ? _priority : null,
@@ -152,6 +162,68 @@ class _TaskFormSheetState extends ConsumerState<TaskFormSheet> {
   static bool _sameDay(DateTime? a, DateTime? b) {
     if (a == null || b == null) return a == b;
     return a.year == b.year && a.month == b.month && a.day == b.day;
+  }
+
+  /// A lowered task deadline pulls any later draft subtask date back to it.
+  void _onDueChanged(DateTime? d) => setState(() {
+    _dueDate = d;
+    if (d == null) return;
+    final cap = DateTime(d.year, d.month, d.day);
+    for (var i = 0; i < _subtasks.length; i++) {
+      final due = _subtasks[i].dueDate;
+      if (due != null && due.isAfter(cap)) {
+        _subtasks[i] = _subtasks[i].copyWith(dueDate: cap);
+      }
+    }
+  });
+
+  /// Multi-select tag chips: the enabled tags, plus any disabled tag the
+  /// task already carries (it stays until the user removes it).
+  Widget _tagPicker(BuildContext context) {
+    final l10n = context.l10n;
+    final byName = <String, TaskTagRef>{
+      for (final t in widget.boardContext.tags) t.name: t,
+      for (final t
+          in widget.existing?.task.summary.tags ?? const <TaskTagRef>[])
+        t.name: t,
+    };
+    final tags = byName.values.toList();
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          '${l10n.tasksTagsLabel} · ${l10n.tasksTagsMax(_maxTags)}',
+          style: Theme.of(context).textTheme.titleSmall,
+        ),
+        const SizedBox(height: 6),
+        if (tags.isEmpty)
+          Text(l10n.tasksTagsNone)
+        else
+          Wrap(
+            spacing: 6,
+            runSpacing: 4,
+            children: [
+              for (final t in tags)
+                FilterChip(
+                  key: ValueKey('task-tag-${t.name}'),
+                  avatar: CircleAvatar(
+                    backgroundColor: Color(t.colorValue),
+                    radius: 5,
+                  ),
+                  label: Text(t.display),
+                  selected: _tags.contains(t.name),
+                  onSelected: (on) => setState(() {
+                    if (!on) {
+                      _tags.remove(t.name);
+                    } else if (_tags.length < _maxTags) {
+                      _tags.add(t.name);
+                    }
+                  }),
+                ),
+            ],
+          ),
+      ],
+    );
   }
 
   @override
@@ -233,7 +305,7 @@ class _TaskFormSheetState extends ConsumerState<TaskFormSheet> {
               TaskDateField(
                 value: _dueDate,
                 label: l10n.tasksFieldDueDate,
-                onChanged: (d) => setState(() => _dueDate = d),
+                onChanged: _onDueChanged,
               ),
               const SizedBox(height: 12),
               DropdownButtonFormField<String?>(
@@ -253,6 +325,8 @@ class _TaskFormSheetState extends ConsumerState<TaskFormSheet> {
                 ],
                 onChanged: (v) => setState(() => _branch = v),
               ),
+              const SizedBox(height: 16),
+              _tagPicker(context),
               if (!_isEdit) ...[
                 const SizedBox(height: 16),
                 Text(
@@ -260,16 +334,13 @@ class _TaskFormSheetState extends ConsumerState<TaskFormSheet> {
                   style: Theme.of(context).textTheme.titleSmall,
                 ),
                 for (var i = 0; i < _subtasks.length; i++)
-                  ListTile(
-                    dense: true,
-                    contentPadding: EdgeInsets.zero,
-                    leading: const Icon(Icons.check_box_outline_blank),
-                    title: Text(_subtasks[i].title),
-                    trailing: IconButton(
-                      tooltip: l10n.tasksDeleteSubtask,
-                      icon: const Icon(Icons.close),
-                      onPressed: () => setState(() => _subtasks.removeAt(i)),
-                    ),
+                  _DraftSubtaskCard(
+                    key: ValueKey('draft-$i-${_subtasks[i].title}'),
+                    draft: _subtasks[i],
+                    users: ctx.users,
+                    lastDate: _dueDate,
+                    onChanged: (d) => setState(() => _subtasks[i] = d),
+                    onRemove: () => setState(() => _subtasks.removeAt(i)),
                   ),
                 Row(
                   children: [
@@ -310,3 +381,132 @@ class _TaskFormSheetState extends ConsumerState<TaskFormSheet> {
     );
   }
 }
+
+/// One subtask typed into the create form: its title, an optional assignee,
+/// an optional due date (never after the task's own) and optional checklist
+/// steps, one per line.
+class _DraftSubtaskCard extends StatefulWidget {
+  final NewSubtaskDraft draft;
+  final List<TaskUserRef> users;
+  final DateTime? lastDate;
+  final ValueChanged<NewSubtaskDraft> onChanged;
+  final VoidCallback onRemove;
+
+  const _DraftSubtaskCard({
+    super.key,
+    required this.draft,
+    required this.users,
+    required this.lastDate,
+    required this.onChanged,
+    required this.onRemove,
+  });
+
+  @override
+  State<_DraftSubtaskCard> createState() => _DraftSubtaskCardState();
+}
+
+class _DraftSubtaskCardState extends State<_DraftSubtaskCard> {
+  late final TextEditingController _steps = TextEditingController(
+    text: widget.draft.steps.join('\n'),
+  );
+
+  @override
+  void dispose() {
+    _steps.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    final draft = widget.draft;
+    return Card(
+      margin: const EdgeInsets.only(top: 8),
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(12, 4, 4, 12),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Row(
+              children: [
+                const Icon(Icons.check_box_outline_blank, size: 20),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    draft.title,
+                    style: Theme.of(context).textTheme.titleSmall,
+                  ),
+                ),
+                IconButton(
+                  tooltip: l10n.tasksDeleteSubtask,
+                  icon: const Icon(Icons.close),
+                  onPressed: widget.onRemove,
+                ),
+              ],
+            ),
+            Padding(
+              padding: const EdgeInsetsDirectional.only(end: 8),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  TaskUserDropdown(
+                    users: widget.users,
+                    value: draft.assignedTo,
+                    label: l10n.tasksSubtaskAssignee,
+                    allowNone: true,
+                    noneLabel: l10n.tasksUnassigned,
+                    onChanged: (v) => widget.onChanged(
+                      v == null
+                          ? draft.copyWith(clearAssignedTo: true)
+                          : draft.copyWith(assignedTo: v),
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  TaskDateField(
+                    value: draft.dueDate,
+                    label: l10n.tasksFieldDueDate,
+                    lastDate: widget.lastDate,
+                    onChanged: (d) => widget.onChanged(
+                      d == null
+                          ? draft.copyWith(clearDueDate: true)
+                          : draft.copyWith(dueDate: d),
+                    ),
+                  ),
+                  if (widget.lastDate != null)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 2, left: 4),
+                      child: Text(
+                        l10n.tasksSubtaskDueCap,
+                        style: Theme.of(context).textTheme.bodySmall,
+                      ),
+                    ),
+                  const SizedBox(height: 8),
+                  TextField(
+                    controller: _steps,
+                    minLines: 1,
+                    maxLines: 6,
+                    keyboardType: TextInputType.multiline,
+                    textCapitalization: TextCapitalization.sentences,
+                    decoration: InputDecoration(
+                      labelText: l10n.tasksChecklist,
+                      hintText: l10n.tasksStepsDraftHint,
+                      border: const OutlineInputBorder(),
+                    ),
+                    onChanged: (text) => widget.onChanged(
+                      draft.copyWith(steps: splitDraftSteps(text)),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// The non-empty trimmed lines of the steps box.
+@visibleForTesting
+List<String> splitDraftSteps(String text) =>
+    text.split('\n').map((e) => e.trim()).where((e) => e.isNotEmpty).toList();

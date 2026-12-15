@@ -19,6 +19,7 @@ Future<void> showTaskSubtaskSheet(
   required bool canAssignToOthers,
   TaskUserRef? me,
   TaskSubtask? existing,
+  DateTime? taskDueDate,
 }) {
   return showModalBottomSheet<void>(
     context: context,
@@ -30,6 +31,7 @@ Future<void> showTaskSubtaskSheet(
       canAssignToOthers: canAssignToOthers,
       me: me,
       existing: existing,
+      taskDueDate: taskDueDate,
     ),
   );
 }
@@ -61,12 +63,16 @@ class _SubtaskSheet extends ConsumerStatefulWidget {
   final TaskUserRef? me;
   final TaskSubtask? existing;
 
+  /// The task's deadline: a subtask cannot be due after it.
+  final DateTime? taskDueDate;
+
   const _SubtaskSheet({
     required this.taskName,
     required this.users,
     required this.canAssignToOthers,
     this.me,
     this.existing,
+    this.taskDueDate,
   });
 
   @override
@@ -182,6 +188,7 @@ class _SubtaskSheetState extends ConsumerState<_SubtaskSheet> {
               TaskDateField(
                 value: _dueDate,
                 label: l10n.tasksFieldDueDate,
+                lastDate: widget.taskDueDate,
                 onChanged: (d) => setState(() => _dueDate = d),
               ),
               const SizedBox(height: 16),

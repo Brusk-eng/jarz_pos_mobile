@@ -53,9 +53,7 @@ class TaskBoardState {
 }
 
 final taskBoardProvider =
-    StateNotifierProvider.autoDispose<TaskBoardNotifier, TaskBoardState>((
-      ref,
-    ) {
+    StateNotifierProvider.autoDispose<TaskBoardNotifier, TaskBoardState>((ref) {
       return TaskBoardNotifier(
         ref.watch(tasksRepositoryProvider),
         onChanged: () => ref.invalidate(pendingApprovalsProvider),
@@ -77,12 +75,25 @@ class TaskBoardNotifier extends StateNotifier<TaskBoardState> {
     final generation = ++_generation;
     state = state.copyWith(isLoading: true, clearError: true);
     try {
-      final board = await _repository.fetchBoard(state.filter);
+      final board = await _fetchBoard();
       if (!mounted || generation != _generation) return;
       state = state.copyWith(board: board, isLoading: false);
     } catch (e) {
       if (!mounted || generation != _generation) return;
       state = state.copyWith(isLoading: false, error: e);
+    }
+  }
+
+  /// Fetches with the current filter. If that fails while a tag filter is
+  /// on (the tag may have been disabled or renamed), the tag is dropped and
+  /// the fetch retried once; a second failure propagates.
+  Future<TaskBoard> _fetchBoard() async {
+    try {
+      return await _repository.fetchBoard(state.filter);
+    } catch (_) {
+      if (!mounted || state.filter.tag == null) rethrow;
+      state = state.copyWith(filter: state.filter.copyWith(clearTag: true));
+      return _repository.fetchBoard(state.filter);
     }
   }
 
@@ -116,9 +127,7 @@ class TaskBoardNotifier extends StateNotifier<TaskBoardState> {
       rethrow;
     } finally {
       if (mounted) {
-        state = state.copyWith(
-          moving: {...state.moving}..remove(card.name),
-        );
+        state = state.copyWith(moving: {...state.moving}..remove(card.name));
         await refresh();
       }
     }
@@ -224,6 +233,7 @@ class TaskDetailNotifier extends StateNotifier<TaskDetailState> {
     String? assignedTo,
     bool clearDueDate = false,
     bool clearBranch = false,
+    List<String>? tags,
   }) => _run(
     () => _repository.updateTask(
       name,
@@ -235,6 +245,7 @@ class TaskDetailNotifier extends StateNotifier<TaskDetailState> {
       assignedTo: assignedTo,
       clearDueDate: clearDueDate,
       clearBranch: clearBranch,
+      tags: tags,
     ),
   );
 
@@ -278,6 +289,33 @@ class TaskDetailNotifier extends StateNotifier<TaskDetailState> {
 
   Future<TaskBundle> setSubtaskDone(String subtaskId, bool done) =>
       _run(() => _repository.setSubtaskDone(name, subtaskId, done));
+
+  Future<TaskBundle> addStep(String subtaskId, String title) =>
+      _run(() => _repository.addStep(name, subtaskId, title));
+
+  Future<TaskBundle> updateStep(String stepId, String title) =>
+      _run(() => _repository.updateStep(name, stepId, title));
+
+  Future<TaskBundle> deleteStep(String stepId) =>
+      _run(() => _repository.deleteStep(name, stepId));
+
+  Future<TaskBundle> setStepDone(String stepId, bool done) =>
+      _run(() => _repository.setStepDone(name, stepId, done));
+
+  /// Turns a subtask into its own task. The answer is the NEW task, so it is
+  /// returned for the screen to open and NOT put into this task's state; this
+  /// task is reloaded instead (the subtask is gone from it).
+  Future<TaskBundle> promoteSubtask(String subtaskId) async {
+    state = state.copyWith(isSubmitting: true);
+    try {
+      final result = await _repository.promoteSubtask(name, subtaskId);
+      _onChanged();
+      if (mounted) await load();
+      return result.bundle;
+    } finally {
+      if (mounted) state = state.copyWith(isSubmitting: false);
+    }
+  }
 
   Future<TaskBundle> uploadAttachment({
     required String filename,
@@ -373,6 +411,7 @@ class TaskCreateNotifier extends StateNotifier<bool> {
     DateTime? dueDate,
     String? branch,
     List<NewSubtaskDraft> subtasks = const [],
+    List<String> tags = const [],
   }) async {
     state = true;
     try {
@@ -384,6 +423,7 @@ class TaskCreateNotifier extends StateNotifier<bool> {
         dueDate: dueDate,
         branch: branch,
         subtasks: subtasks,
+        tags: tags,
       );
       _onChanged();
       return bundle;
@@ -422,7 +462,9 @@ final taskAttachmentBytesProvider = FutureProvider.autoDispose
       // scroll or holding every image for the rest of the session.
       final link = ref.keepAlive();
       Timer? release;
-      ref.onCancel(() => release = Timer(const Duration(minutes: 5), link.close));
+      ref.onCancel(
+        () => release = Timer(const Duration(minutes: 5), link.close),
+      );
       ref.onResume(() => release?.cancel());
       ref.onDispose(() => release?.cancel());
       return bytes;
@@ -441,3 +483,12 @@ void refreshTasksAfterPush(Ref ref, {String? taskId}) {
     ref.read(taskDetailProvider(id).notifier).load();
   }
 }
+
+// ── Tag management ──────────────────────────────────────────────────────
+
+/// Every tag, disabled ones included, for the management screen.
+final taskTagsProvider = FutureProvider.autoDispose<List<TaskTagInfo>>((
+  ref,
+) async {
+  return ref.watch(tasksRepositoryProvider).fetchTags(includeDisabled: true);
+});

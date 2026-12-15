@@ -24168,4 +24168,148 @@ class AppLocalizationsEn extends AppLocalizations {
   String productionB2bOrders(int jars) {
     return 'B2B orders: $jars';
   }
+
+  @override
+  String get tasksTagsLabel => 'Tags';
+
+  @override
+  String tasksTagsMax(int max) {
+    return 'Up to $max tags';
+  }
+
+  @override
+  String get tasksTagsNone => 'No tags set up yet.';
+
+  @override
+  String get tasksTagFilterAll => 'All tags';
+
+  @override
+  String tasksTagProgress(String tag, int done, int total, int overdue) {
+    return '$tag · $done of $total done · $overdue overdue';
+  }
+
+  @override
+  String tasksPartOf(String title) {
+    return 'Part of: $title';
+  }
+
+  @override
+  String tasksMovedOut(String title) {
+    return 'Moved out: $title';
+  }
+
+  @override
+  String get tasksChecklist => 'Checklist';
+
+  @override
+  String get tasksStepsDraftHint => 'Checklist steps, one per line';
+
+  @override
+  String get tasksAddStep => 'Add a step';
+
+  @override
+  String get tasksStepHint => 'Step';
+
+  @override
+  String get tasksEditStep => 'Rename step';
+
+  @override
+  String get tasksDeleteStep => 'Delete step';
+
+  @override
+  String get tasksPromoteSubtask => 'Turn into task';
+
+  @override
+  String tasksPromoteConfirm(String title) {
+    return 'Turn \"$title\" into its own task? It will move out of this task.';
+  }
+
+  @override
+  String get tasksPromoted => 'Moved to its own task.';
+
+  @override
+  String get tasksManageTags => 'Manage tags';
+
+  @override
+  String get tasksTagName => 'Tag name';
+
+  @override
+  String get tasksTagColor => 'Colour';
+
+  @override
+  String get tasksTagAdd => 'New tag';
+
+  @override
+  String get tasksTagEdit => 'Edit tag';
+
+  @override
+  String get tasksTagDisable => 'Disable';
+
+  @override
+  String get tasksTagEnable => 'Enable';
+
+  @override
+  String get tasksTagDisabledBadge => 'Disabled';
+
+  @override
+  String tasksTagTaskCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count tasks',
+      one: '1 task',
+      zero: 'No tasks',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get tasksTagsEmptyManage => 'No tags yet. Add the first one.';
+
+  @override
+  String get tasksSubtaskDueCap => 'Cannot be after the task deadline';
+
+  @override
+  String tasksErrorSubtaskDeadline(String title, String date, String taskDate) {
+    return 'Subtask \"$title\" is due $date, after the task deadline $taskDate.';
+  }
+
+  @override
+  String get tasksErrorSubtaskDeadlineGeneric =>
+      'A subtasks deadline cant be after the task deadline.';
+
+  @override
+  String tasksErrorMaxTags(int max) {
+    return 'A task can have at most $max tags.';
+  }
+
+  @override
+  String tasksErrorUnknownTag(String tag) {
+    return 'Unknown tag: $tag';
+  }
+
+  @override
+  String tasksErrorTagDisabled(String tag) {
+    return 'The tag $tag is disabled.';
+  }
+
+  @override
+  String tasksErrorTagTaken(String name) {
+    return 'A tag named $name already exists.';
+  }
+
+  @override
+  String get tasksErrorTagNameRequired => 'Enter a tag name.';
+
+  @override
+  String get tasksErrorTagColor => 'Pick a valid colour.';
+
+  @override
+  String tasksErrorMaxSteps(int max) {
+    return 'A subtask can have at most $max checklist items.';
+  }
+
+  @override
+  String get tasksErrorPromoteDone =>
+      'A finished subtask cannot be turned into a task.';
 }

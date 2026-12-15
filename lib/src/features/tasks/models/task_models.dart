@@ -145,6 +145,144 @@ class TaskUserRef {
   );
 }
 
+/// A task tag as the board lists it (`TagRef`: `name` == `tag_name`).
+class TaskTagRef {
+  final String name;
+  final String tagName;
+  final String color;
+
+  const TaskTagRef({
+    required this.name,
+    required this.tagName,
+    this.color = defaultColor,
+  });
+
+  static const defaultColor = '#6B7280';
+
+  String get display => tagName.isNotEmpty ? tagName : name;
+
+  /// The colour as an ARGB int, falling back to the default grey for a value
+  /// the server sent in a shape we do not read.
+  int get colorValue => taskParseHexColor(color) ?? 0xFF6B7280;
+
+  factory TaskTagRef.fromJson(Map<String, dynamic> json) {
+    final name = taskParseString(json['name'] ?? json['tag_name']);
+    return TaskTagRef(
+      name: name,
+      tagName: taskParseString(json['tag_name'], fallback: name),
+      color: taskParseString(json['color'], fallback: defaultColor),
+    );
+  }
+}
+
+/// `#RRGGBB` (or `RRGGBB`) to an opaque ARGB int; null when malformed.
+int? taskParseHexColor(String? value) {
+  if (value == null) return null;
+  var text = value.trim();
+  if (text.startsWith('#')) text = text.substring(1);
+  if (text.length != 6) return null;
+  final parsed = int.tryParse(text, radix: 16);
+  return parsed == null ? null : 0xFF000000 | parsed;
+}
+
+List<TaskTagRef> taskParseTags(dynamic value) => taskAsMapList(
+  value,
+).map(TaskTagRef.fromJson).where((t) => t.name.isNotEmpty).toList();
+
+/// A tag as the management screen lists it (`get_tags`).
+class TaskTagInfo {
+  final TaskTagRef tag;
+  final bool disabled;
+  final int taskCount;
+
+  const TaskTagInfo({
+    required this.tag,
+    this.disabled = false,
+    this.taskCount = 0,
+  });
+
+  factory TaskTagInfo.fromJson(Map<String, dynamic> json) => TaskTagInfo(
+    tag: TaskTagRef.fromJson(json),
+    disabled: taskParseBool(json['disabled']),
+    taskCount: taskParseInt(json['task_count']),
+  );
+}
+
+/// One tick-box under a subtask (UI label "Checklist").
+class TaskStep {
+  final String id;
+  final String title;
+  final bool isDone;
+  final String? doneBy;
+  final String? doneByName;
+  final DateTime? doneOn;
+
+  const TaskStep({
+    required this.id,
+    required this.title,
+    this.isDone = false,
+    this.doneBy,
+    this.doneByName,
+    this.doneOn,
+  });
+
+  factory TaskStep.fromJson(Map<String, dynamic> json) => TaskStep(
+    id: taskParseString(json['id'] ?? json['name']),
+    title: taskParseString(json['title']),
+    isDone: taskParseBool(json['is_done']),
+    doneBy: taskParseNullableString(json['done_by']),
+    doneByName: taskParseNullableString(json['done_by_name']),
+    doneOn: taskParseDate(json['done_on']),
+  );
+}
+
+/// A task a subtask was promoted into (`child_tasks`: title/status only).
+class TaskChildRef {
+  final String name;
+  final String title;
+  final String status;
+
+  const TaskChildRef({
+    required this.name,
+    this.title = '',
+    this.status = TaskStatus.toDo,
+  });
+
+  factory TaskChildRef.fromJson(Map<String, dynamic> json) => TaskChildRef(
+    name: taskParseString(json['name']),
+    title: taskParseString(json['title']),
+    status: taskParseString(json['status'], fallback: TaskStatus.toDo),
+  );
+}
+
+/// `get_board`'s `tag_progress` when a tag filter is on.
+class TaskTagProgress {
+  final TaskTagRef tag;
+  final int total;
+  final int done;
+  final int overdue;
+
+  const TaskTagProgress({
+    required this.tag,
+    this.total = 0,
+    this.done = 0,
+    this.overdue = 0,
+  });
+
+  static TaskTagProgress? maybeFromJson(dynamic value) {
+    final map = taskAsMap(value);
+    if (map.isEmpty) return null;
+    final tag = TaskTagRef.fromJson(taskAsMap(map['tag']));
+    if (tag.name.isEmpty) return null;
+    return TaskTagProgress(
+      tag: tag,
+      total: taskParseInt(map['total']),
+      done: taskParseInt(map['done']),
+      overdue: taskParseInt(map['overdue']),
+    );
+  }
+}
+
 class TaskCardSummary {
   final String name;
   final String title;
@@ -165,6 +303,9 @@ class TaskCardSummary {
   final DateTime? modified;
   final DateTime? submittedOn;
   final DateTime? completedOn;
+  final List<TaskTagRef> tags;
+  final String? parentTask;
+  final String? parentTaskTitle;
 
   const TaskCardSummary({
     required this.name,
@@ -186,6 +327,9 @@ class TaskCardSummary {
     this.modified,
     this.submittedOn,
     this.completedOn,
+    this.tags = const [],
+    this.parentTask,
+    this.parentTaskTitle,
   });
 
   String get assigneeDisplay =>
@@ -217,6 +361,9 @@ class TaskCardSummary {
         modified: taskParseDate(json['modified']),
         submittedOn: taskParseDate(json['submitted_on']),
         completedOn: taskParseDate(json['completed_on']),
+        tags: taskParseTags(json['tags']),
+        parentTask: taskParseNullableString(json['parent_task']),
+        parentTaskTitle: taskParseNullableString(json['parent_task_title']),
       );
 }
 
@@ -229,6 +376,7 @@ class TaskDetail {
   final String? completedByName;
   final DateTime? archivedOn;
   final String? archivedBy;
+  final List<TaskChildRef> childTasks;
 
   const TaskDetail({
     required this.summary,
@@ -238,6 +386,7 @@ class TaskDetail {
     this.completedByName,
     this.archivedOn,
     this.archivedBy,
+    this.childTasks = const [],
   });
 
   String get name => summary.name;
@@ -252,6 +401,9 @@ class TaskDetail {
     completedByName: taskParseNullableString(json['completed_by_name']),
     archivedOn: taskParseDate(json['archived_on']),
     archivedBy: taskParseNullableString(json['archived_by']),
+    childTasks: taskAsMapList(
+      json['child_tasks'],
+    ).map(TaskChildRef.fromJson).where((c) => c.name.isNotEmpty).toList(),
   );
 }
 
@@ -269,6 +421,10 @@ class TaskSubtask {
   final bool isOverdue;
   final bool canEdit;
   final bool canToggle;
+  final List<TaskStep> steps;
+  final int stepsTotal;
+  final int stepsDone;
+  final bool canPromote;
 
   const TaskSubtask({
     required this.id,
@@ -284,25 +440,40 @@ class TaskSubtask {
     this.isOverdue = false,
     this.canEdit = false,
     this.canToggle = false,
+    this.steps = const [],
+    this.stepsTotal = 0,
+    this.stepsDone = 0,
+    this.canPromote = false,
   });
 
   String? get assigneeDisplay => assignedToName ?? assignedTo;
 
-  factory TaskSubtask.fromJson(Map<String, dynamic> json) => TaskSubtask(
-    id: taskParseString(json['id'] ?? json['name']),
-    title: taskParseString(json['title']),
-    assignedTo: taskParseNullableString(json['assigned_to']),
-    assignedToName: taskParseNullableString(json['assigned_to_name']),
-    dueDate: taskParseDate(json['due_date']),
-    isDone: taskParseBool(json['is_done']),
-    doneBy: taskParseNullableString(json['done_by']),
-    doneByName: taskParseNullableString(json['done_by_name']),
-    doneOn: taskParseDate(json['done_on']),
-    createdBy: taskParseString(json['created_by']),
-    isOverdue: taskParseBool(json['is_overdue']),
-    canEdit: taskParseBool(json['can_edit']),
-    canToggle: taskParseBool(json['can_toggle']),
-  );
+  factory TaskSubtask.fromJson(Map<String, dynamic> json) {
+    final steps = taskAsMapList(json['steps']).map(TaskStep.fromJson).toList();
+    return TaskSubtask(
+      steps: steps,
+      // Old servers send no counts: derive them from the rows we have.
+      stepsTotal: taskParseInt(json['steps_total'], fallback: steps.length),
+      stepsDone: taskParseInt(
+        json['steps_done'],
+        fallback: steps.where((e) => e.isDone).length,
+      ),
+      canPromote: taskParseBool(json['can_promote']),
+      id: taskParseString(json['id'] ?? json['name']),
+      title: taskParseString(json['title']),
+      assignedTo: taskParseNullableString(json['assigned_to']),
+      assignedToName: taskParseNullableString(json['assigned_to_name']),
+      dueDate: taskParseDate(json['due_date']),
+      isDone: taskParseBool(json['is_done']),
+      doneBy: taskParseNullableString(json['done_by']),
+      doneByName: taskParseNullableString(json['done_by_name']),
+      doneOn: taskParseDate(json['done_on']),
+      createdBy: taskParseString(json['created_by']),
+      isOverdue: taskParseBool(json['is_overdue']),
+      canEdit: taskParseBool(json['can_edit']),
+      canToggle: taskParseBool(json['can_toggle']),
+    );
+  }
 }
 
 class TaskAttachment {
@@ -475,7 +646,9 @@ class TaskBundle {
 
   factory TaskBundle.fromJson(Map<String, dynamic> json) => TaskBundle(
     task: TaskDetail.fromJson(taskAsMap(json['task'])),
-    subtasks: taskAsMapList(json['subtasks']).map(TaskSubtask.fromJson).toList(),
+    subtasks: taskAsMapList(
+      json['subtasks'],
+    ).map(TaskSubtask.fromJson).toList(),
     attachments: taskAsMapList(
       json['attachments'],
     ).map(TaskAttachment.fromJson).toList(),
@@ -498,6 +671,8 @@ class TaskBoardContext {
   final List<String> branches;
   final List<String> statuses;
   final List<String> priorities;
+  final List<TaskTagRef> tags;
+  final bool canManageTags;
 
   const TaskBoardContext({
     required this.canAccess,
@@ -510,6 +685,8 @@ class TaskBoardContext {
     this.branches = const [],
     this.statuses = TaskStatus.all,
     this.priorities = TaskPriority.all,
+    this.tags = const [],
+    this.canManageTags = false,
   });
 
   static const denied = TaskBoardContext(canAccess: false);
@@ -537,6 +714,8 @@ class TaskBoardContext {
       branches: taskAsStringList(json['branches']),
       statuses: statuses.isEmpty ? TaskStatus.all : statuses,
       priorities: priorities.isEmpty ? TaskPriority.all : priorities,
+      tags: taskParseTags(json['tags']),
+      canManageTags: taskParseBool(json['can_manage_tags']),
     );
   }
 }
@@ -545,7 +724,14 @@ class TaskBoard {
   final Map<String, List<TaskCardSummary>> columns;
   final Map<String, int> counts;
 
-  const TaskBoard({required this.columns, this.counts = const {}});
+  /// Present only when the board was filtered by a tag.
+  final TaskTagProgress? tagProgress;
+
+  const TaskBoard({
+    required this.columns,
+    this.counts = const {},
+    this.tagProgress,
+  });
 
   List<TaskCardSummary> column(String status) =>
       columns[status] ?? const <TaskCardSummary>[];
@@ -565,7 +751,11 @@ class TaskBoard {
     }
     final counts = <String, int>{};
     rawCounts.forEach((key, value) => counts[key] = taskParseInt(value));
-    return TaskBoard(columns: columns, counts: counts);
+    return TaskBoard(
+      columns: columns,
+      counts: counts,
+      tagProgress: TaskTagProgress.maybeFromJson(json['tag_progress']),
+    );
   }
 
   /// A copy with [card] moved to [status] — the optimistic board update while
@@ -601,6 +791,9 @@ class TaskBoard {
       modified: m.modified,
       submittedOn: m.submittedOn,
       completedOn: m.completedOn,
+      tags: m.tags,
+      parentTask: m.parentTask,
+      parentTaskTitle: m.parentTaskTitle,
     );
     next[status] = [moved, ...?next[status]];
     final nextCounts = Map<String, int>.from(counts);
@@ -610,7 +803,11 @@ class TaskBoard {
     if (nextCounts.containsKey(status)) {
       nextCounts[status] = nextCounts[status]! + 1;
     }
-    return TaskBoard(columns: next, counts: nextCounts);
+    return TaskBoard(
+      columns: next,
+      counts: nextCounts,
+      tagProgress: tagProgress,
+    );
   }
 }
 
@@ -718,6 +915,10 @@ class TaskBoardFilter {
   final String search;
   final int doneDays;
 
+  /// A tag name to narrow the board to; set from the tag chip row, so it is
+  /// not part of [activeCount].
+  final String? tag;
+
   const TaskBoardFilter({
     this.view = TaskBoardView.all,
     this.assignedTo,
@@ -728,6 +929,7 @@ class TaskBoardFilter {
     this.includeArchived = false,
     this.search = '',
     this.doneDays = 30,
+    this.tag,
   });
 
   /// How many of the sheet's filters are set, for the filter button badge.
@@ -755,6 +957,8 @@ class TaskBoardFilter {
     bool? includeArchived,
     String? search,
     int? doneDays,
+    String? tag,
+    bool clearTag = false,
   }) => TaskBoardFilter(
     view: view ?? this.view,
     assignedTo: clearAssignedTo ? null : (assignedTo ?? this.assignedTo),
@@ -765,9 +969,10 @@ class TaskBoardFilter {
     includeArchived: includeArchived ?? this.includeArchived,
     search: search ?? this.search,
     doneDays: doneDays ?? this.doneDays,
+    tag: clearTag ? null : (tag ?? this.tag),
   );
 
-  /// Keep only the view and search; clear the sheet's filters.
+  /// Keep only the view and search; clear every other filter, the tag too.
   TaskBoardFilter cleared() => TaskBoardFilter(view: view, search: search);
 
   Map<String, dynamic> toParams() => {
@@ -780,6 +985,7 @@ class TaskBoardFilter {
     'include_archived': includeArchived ? 1 : 0,
     if (search.trim().isNotEmpty) 'search': search.trim(),
     'done_days': doneDays,
+    if (tag != null) 'tag': tag,
   };
 }
 
@@ -789,11 +995,36 @@ class NewSubtaskDraft {
   final String? assignedTo;
   final DateTime? dueDate;
 
-  const NewSubtaskDraft({required this.title, this.assignedTo, this.dueDate});
+  /// Optional checklist lines for the subtask.
+  final List<String> steps;
 
-  Map<String, dynamic> toJson() => {
-    'title': title,
-    if (assignedTo != null) 'assigned_to': assignedTo,
-    if (dueDate != null) 'due_date': taskFormatApiDate(dueDate!),
-  };
+  const NewSubtaskDraft({
+    required this.title,
+    this.assignedTo,
+    this.dueDate,
+    this.steps = const [],
+  });
+
+  NewSubtaskDraft copyWith({
+    String? assignedTo,
+    bool clearAssignedTo = false,
+    DateTime? dueDate,
+    bool clearDueDate = false,
+    List<String>? steps,
+  }) => NewSubtaskDraft(
+    title: title,
+    assignedTo: clearAssignedTo ? null : (assignedTo ?? this.assignedTo),
+    dueDate: clearDueDate ? null : (dueDate ?? this.dueDate),
+    steps: steps ?? this.steps,
+  );
+
+  Map<String, dynamic> toJson() {
+    final cleanSteps = steps.map((e) => e.trim()).where((e) => e.isNotEmpty);
+    return {
+      'title': title,
+      if (assignedTo != null) 'assigned_to': assignedTo,
+      if (dueDate != null) 'due_date': taskFormatApiDate(dueDate!),
+      if (cleanSteps.isNotEmpty) 'steps': cleanSteps.toList(),
+    };
+  }
 }

@@ -1198,6 +1198,13 @@ abstract final class ApiEndpoints {
   static const tasksArchiveTask = '$_tasks.archive_task';
   static const tasksOverview = '$_tasks.get_overview';
   static const tasksCounts = '$_tasks.get_task_counts';
+  static const tasksGetTags = '$_tasks.get_tags';
+  static const tasksSaveTag = '$_tasks.save_tag';
+  static const tasksAddStep = '$_tasks.add_step';
+  static const tasksUpdateStep = '$_tasks.update_step';
+  static const tasksDeleteStep = '$_tasks.delete_step';
+  static const tasksSetStepDone = '$_tasks.set_step_done';
+  static const tasksPromoteSubtask = '$_tasks.promote_subtask';
 
   // ── Recurring checklists ──────────────────────────────────────────────
   // Daily / weekly / monthly checkpoints staff tick at their location, and

@@ -265,4 +265,114 @@ void main() {
       'https://erp.example.test$_base.download_attachment?file=FILE+1',
     );
   });
+
+  group('tags and steps', () {
+    test('should send tags and per-subtask steps on create', () async {
+      await repo.createTask(
+        title: 'Buy',
+        assignedTo: 'lm@x',
+        tags: const ['Hot chocolate launch', 'Purchasing'],
+        subtasks: [
+          NewSubtaskDraft(
+            title: 'Marshmallow',
+            assignedTo: 'a@x',
+            dueDate: DateTime(2026, 12, 20),
+            steps: const ['Check Mr Mellow'],
+          ),
+        ],
+      );
+      final body = last().body;
+      expect(jsonDecode(body['tags'] as String), [
+        'Hot chocolate launch',
+        'Purchasing',
+      ]);
+      final subtasks = jsonDecode(body['subtasks'] as String) as List;
+      expect((subtasks.single as Map)['steps'], ['Check Mr Mellow']);
+      expect((subtasks.single as Map)['assigned_to'], 'a@x');
+      expect((subtasks.single as Map)['due_date'], '2026-12-20');
+    });
+
+    test('should omit tags on create when none are picked', () async {
+      await repo.createTask(title: 'Buy', assignedTo: 'lm@x');
+      expect(last().body.containsKey('tags'), isFalse);
+    });
+
+    test(
+      'should leave tags unchanged when null and clear them on []',
+      () async {
+        await repo.updateTask('TASK-1', title: 'x');
+        expect(last().body.containsKey('tags'), isFalse);
+        await repo.updateTask('TASK-1', tags: const []);
+        expect(last().body['tags'], '[]');
+        await repo.updateTask('TASK-1', tags: const ['A']);
+        expect(last().body['tags'], '["A"]');
+      },
+    );
+
+    test('should call each step endpoint with its params', () async {
+      await repo.addStep('TASK-1', 's1', '  Check  ');
+      expect(last().path, '$_base.add_step');
+      expect(last().body, {
+        'name': 'TASK-1',
+        'subtask_id': 's1',
+        'title': 'Check',
+      });
+      await repo.updateStep('TASK-1', 'st1', 'New');
+      expect(last().path, '$_base.update_step');
+      expect(last().body['step_id'], 'st1');
+      await repo.deleteStep('TASK-1', 'st1');
+      expect(last().path, '$_base.delete_step');
+      await repo.setStepDone('TASK-1', 'st1', true);
+      expect(last().path, '$_base.set_step_done');
+      expect(last().body['done'], 1);
+    });
+
+    test('should promote a subtask and read promoted_from', () async {
+      adapter.respond = (_) => {..._bundle, 'promoted_from': 'TASK-0'};
+      final result = await repo.promoteSubtask('TASK-0', 's1');
+      expect(last().path, '$_base.promote_subtask');
+      expect(last().body, {'name': 'TASK-0', 'subtask_id': 's1'});
+      expect(result.promotedFrom, 'TASK-0');
+      expect(result.bundle.task.name, 'TASK-1');
+    });
+
+    test('should list and save tags', () async {
+      adapter.respond = (_) => {
+        'tags': [
+          {
+            'name': 'A',
+            'tag_name': 'A',
+            'color': '#E53935',
+            'disabled': 1,
+            'task_count': 3,
+          },
+        ],
+      };
+      final tags = await repo.fetchTags(includeDisabled: true);
+      expect(last().path, '$_base.get_tags');
+      expect(last().body['include_disabled'], 1);
+      expect(tags.single.disabled, isTrue);
+      expect(tags.single.taskCount, 3);
+
+      adapter.respond = (_) => {
+        'tag': {'name': 'B', 'tag_name': 'B', 'color': '#1E88E5'},
+      };
+      final saved = await repo.saveTag(
+        tagName: ' B ',
+        color: '#1E88E5',
+        name: 'A',
+      );
+      expect(last().path, '$_base.save_tag');
+      expect(last().body['tag_name'], 'B');
+      expect(last().body['name'], 'A');
+      expect(last().body['disabled'], 0);
+      expect(saved.name, 'B');
+    });
+
+    test('should send the tag filter to get_board', () async {
+      adapter.respond = (_) => {'columns': {}};
+      await repo.fetchBoard(const TaskBoardFilter(tag: 'Purchasing'));
+      expect(last().body['tag'], 'Purchasing');
+    });
+  });
 }

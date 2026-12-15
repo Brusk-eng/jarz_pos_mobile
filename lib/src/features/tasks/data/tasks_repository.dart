@@ -49,6 +49,7 @@ class TasksRepository {
     DateTime? dueDate,
     String? branch,
     List<NewSubtaskDraft> subtasks = const [],
+    List<String> tags = const [],
   }) {
     return _bundle(ApiEndpoints.tasksCreateTask, {
       'title': title.trim(),
@@ -60,11 +61,13 @@ class TasksRepository {
       if (branch != null && branch.isNotEmpty) 'branch': branch,
       if (subtasks.isNotEmpty)
         'subtasks': jsonEncode(subtasks.map((s) => s.toJson()).toList()),
+      if (tags.isNotEmpty) 'tags': jsonEncode(tags),
     });
   }
 
   /// Only the fields passed are changed. A due date or branch is removed with
-  /// [clearDueDate] / [clearBranch], never by sending an empty value.
+  /// [clearDueDate] / [clearBranch], never by sending an empty value. [tags]
+  /// null leaves the tags alone; an empty list clears them.
   Future<TaskBundle> updateTask(
     String name, {
     String? title,
@@ -75,6 +78,7 @@ class TasksRepository {
     String? assignedTo,
     bool clearDueDate = false,
     bool clearBranch = false,
+    List<String>? tags,
   }) {
     return _bundle(ApiEndpoints.tasksUpdateTask, {
       'name': name,
@@ -87,6 +91,7 @@ class TasksRepository {
       if (assignedTo != null) 'assigned_to': assignedTo,
       if (clearDueDate) 'clear_due_date': 1,
       if (clearBranch) 'clear_branch': 1,
+      if (tags != null) 'tags': jsonEncode(tags),
     });
   }
 
@@ -133,11 +138,10 @@ class TasksRepository {
     });
   }
 
-  Future<TaskBundle> deleteSubtask(String name, String subtaskId) =>
-      _bundle(ApiEndpoints.tasksDeleteSubtask, {
-        'name': name,
-        'subtask_id': subtaskId,
-      });
+  Future<TaskBundle> deleteSubtask(String name, String subtaskId) => _bundle(
+    ApiEndpoints.tasksDeleteSubtask,
+    {'name': name, 'subtask_id': subtaskId},
+  );
 
   Future<TaskBundle> setSubtaskDone(String name, String subtaskId, bool done) =>
       _bundle(ApiEndpoints.tasksSetSubtaskDone, {
@@ -145,6 +149,73 @@ class TasksRepository {
         'subtask_id': subtaskId,
         'done': done ? 1 : 0,
       });
+
+  // ── Checklist steps ───────────────────────────────────────────────────
+
+  Future<TaskBundle> addStep(String name, String subtaskId, String title) =>
+      _bundle(ApiEndpoints.tasksAddStep, {
+        'name': name,
+        'subtask_id': subtaskId,
+        'title': title.trim(),
+      });
+
+  Future<TaskBundle> updateStep(String name, String stepId, String title) =>
+      _bundle(ApiEndpoints.tasksUpdateStep, {
+        'name': name,
+        'step_id': stepId,
+        'title': title.trim(),
+      });
+
+  Future<TaskBundle> deleteStep(String name, String stepId) =>
+      _bundle(ApiEndpoints.tasksDeleteStep, {'name': name, 'step_id': stepId});
+
+  Future<TaskBundle> setStepDone(String name, String stepId, bool done) =>
+      _bundle(ApiEndpoints.tasksSetStepDone, {
+        'name': name,
+        'step_id': stepId,
+        'done': done ? 1 : 0,
+      });
+
+  /// "Turn into task". Answers with the NEW task's bundle; [promotedFrom] is
+  /// the parent the subtask left.
+  Future<({TaskBundle bundle, String? promotedFrom})> promoteSubtask(
+    String name,
+    String subtaskId,
+  ) async {
+    final message = await _post(ApiEndpoints.tasksPromoteSubtask, {
+      'name': name,
+      'subtask_id': subtaskId,
+    });
+    return (
+      bundle: TaskBundle.fromJson(message),
+      promotedFrom: taskParseNullableString(message['promoted_from']),
+    );
+  }
+
+  // ── Tags ──────────────────────────────────────────────────────────────
+
+  Future<List<TaskTagInfo>> fetchTags({bool includeDisabled = false}) async {
+    final message = await _post(ApiEndpoints.tasksGetTags, {
+      'include_disabled': includeDisabled ? 1 : 0,
+    });
+    return taskAsMapList(message['tags']).map(TaskTagInfo.fromJson).toList();
+  }
+
+  /// Managers only. [name] set = edit that tag (rename allowed).
+  Future<TaskTagRef> saveTag({
+    required String tagName,
+    String? color,
+    bool disabled = false,
+    String? name,
+  }) async {
+    final message = await _post(ApiEndpoints.tasksSaveTag, {
+      'tag_name': tagName.trim(),
+      if (color != null) 'color': color,
+      'disabled': disabled ? 1 : 0,
+      if (name != null) 'name': name,
+    });
+    return TaskTagRef.fromJson(taskAsMap(message['tag']));
+  }
 
   /// [kind] is `Log` or `Comment`. Answers with the task and, when the
   /// server sends it, the new entry's name (top-level `entry`), which is what
@@ -184,10 +255,7 @@ class TasksRepository {
   }
 
   Future<TaskBundle> removeAttachment(String name, String file) =>
-      _bundle(ApiEndpoints.tasksRemoveAttachment, {
-        'name': name,
-        'file': file,
-      });
+      _bundle(ApiEndpoints.tasksRemoveAttachment, {'name': name, 'file': file});
 
   Future<TaskBundle> archiveTask(String name, {required bool archived}) =>
       _bundle(ApiEndpoints.tasksArchiveTask, {

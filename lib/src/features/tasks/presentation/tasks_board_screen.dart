@@ -13,6 +13,7 @@ import '../state/tasks_providers.dart';
 import 'task_labels.dart';
 import 'widgets/task_common_widgets.dart';
 import 'widgets/task_create_sheet.dart';
+import 'task_tags_screen.dart';
 import 'widgets/task_filter_sheet.dart';
 
 /// Screens at least this wide show the four columns side by side; narrower
@@ -93,14 +94,14 @@ class _TasksBoardScreenState extends ConsumerState<TasksBoardScreen> {
           .moveCard(card, target, reason: reason);
       messenger.showSnackBar(
         SnackBar(
-          content: Text(
-            l10n.tasksStatusChanged(taskStatusLabel(l10n, target)),
-          ),
+          content: Text(l10n.tasksStatusChanged(taskStatusLabel(l10n, target))),
         ),
       );
     } catch (e) {
       if (!mounted) return;
-      messenger.showSnackBar(SnackBar(content: Text(taskErrorMessage(context, e))));
+      messenger.showSnackBar(
+        SnackBar(content: Text(taskErrorMessage(context, e))),
+      );
     }
   }
 
@@ -113,6 +114,34 @@ class _TasksBoardScreenState extends ConsumerState<TasksBoardScreen> {
     );
     if (next == null || !mounted) return;
     await ref.read(taskBoardProvider.notifier).setFilter(next);
+  }
+
+  /// A tag filter whose tag the context no longer lists (renamed, disabled)
+  /// would show an empty board nobody can explain; drop it.
+  void _dropStaleTag(TaskBoardContext ctx) {
+    final tag = ref.read(taskBoardProvider).filter.tag;
+    if (tag == null || !ctx.canAccess) return;
+    if (ctx.tags.any((t) => t.name == tag)) return;
+    final notifier = ref.read(taskBoardProvider.notifier);
+    notifier.setFilter(
+      ref.read(taskBoardProvider).filter.copyWith(clearTag: true),
+    );
+  }
+
+  Future<void> _openTagManager() async {
+    await Navigator.of(
+      context,
+    ).push(MaterialPageRoute<void>(builder: (_) => const TaskTagsScreen()));
+    if (!mounted) return;
+    // Tags may have been added, renamed or disabled.
+    ref.invalidate(taskBoardContextProvider);
+    try {
+      _dropStaleTag(await ref.read(taskBoardContextProvider.future));
+    } catch (_) {
+      // The context error is shown by the screen's own error view.
+    }
+    if (!mounted) return;
+    ref.read(taskBoardProvider.notifier).refresh();
   }
 
   Future<void> _create(TaskBoardContext boardContext) async {
@@ -132,6 +161,21 @@ class _TasksBoardScreenState extends ConsumerState<TasksBoardScreen> {
     final boardContext = contextAsync.valueOrNull;
     final filter = ref.watch(taskBoardProvider.select((s) => s.filter));
     final canAccess = boardContext?.canAccess ?? false;
+
+    ref.listen<AsyncValue<TaskBoardContext>>(taskBoardContextProvider, (
+      _,
+      next,
+    ) {
+      final ctx = next.valueOrNull;
+      if (ctx != null) _dropStaleTag(ctx);
+    });
+    // A failed refresh over a board already on screen must not pass silently.
+    ref.listen<Object?>(taskBoardProvider.select((s) => s.error), (_, error) {
+      if (error == null || ref.read(taskBoardProvider).board == null) return;
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(taskErrorMessage(context, error))));
+    });
 
     return Scaffold(
       appBar: AppBar(
@@ -158,6 +202,13 @@ class _TasksBoardScreenState extends ConsumerState<TasksBoardScreen> {
               tooltip: l10n.commonRetry,
               icon: const Icon(Icons.refresh),
               onPressed: () => ref.read(taskBoardProvider.notifier).refresh(),
+            ),
+          if (canAccess && boardContext!.canManageTags)
+            PopupMenuButton<String>(
+              onSelected: (_) => _openTagManager(),
+              itemBuilder: (_) => [
+                PopupMenuItem(value: 'tags', child: Text(l10n.tasksManageTags)),
+              ],
             ),
         ],
       ),
@@ -186,6 +237,18 @@ class _TasksBoardScreenState extends ConsumerState<TasksBoardScreen> {
                     ref.read(taskBoardProvider.notifier).setView(v),
                 onSearchChanged: _onSearchChanged,
               ),
+              if (ctx.tags.isNotEmpty || filter.tag != null)
+                _TagBar(
+                  tags: ctx.tags,
+                  selected: filter.tag,
+                  onChanged: (tag) => ref
+                      .read(taskBoardProvider.notifier)
+                      .setFilter(
+                        tag == null
+                            ? filter.copyWith(clearTag: true)
+                            : filter.copyWith(tag: tag),
+                      ),
+                ),
               const Divider(height: 1),
               Expanded(
                 child: _BoardBody(onMove: _move, onOpen: _openTask),
@@ -258,6 +321,97 @@ class _ViewBar extends StatelessWidget {
   }
 }
 
+/// One chip per enabled tag; picking one narrows the board to it.
+class _TagBar extends StatelessWidget {
+  final List<TaskTagRef> tags;
+  final String? selected;
+  final ValueChanged<String?> onChanged;
+
+  const _TagBar({
+    required this.tags,
+    required this.selected,
+    required this.onChanged,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    return SizedBox(
+      height: 44,
+      child: ListView(
+        scrollDirection: Axis.horizontal,
+        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+        children: [
+          Padding(
+            padding: const EdgeInsetsDirectional.only(end: 6),
+            child: ChoiceChip(
+              key: const ValueKey('task-tag-filter-all'),
+              label: Text(l10n.tasksTagFilterAll),
+              selected: selected == null,
+              onSelected: (_) => onChanged(null),
+            ),
+          ),
+          for (final t in tags)
+            Padding(
+              padding: const EdgeInsetsDirectional.only(end: 6),
+              child: ChoiceChip(
+                key: ValueKey('task-tag-filter-${t.name}'),
+                avatar: CircleAvatar(
+                  backgroundColor: Color(t.colorValue),
+                  radius: 5,
+                ),
+                label: Text(t.display),
+                selected: selected == t.name,
+                onSelected: (on) => onChanged(on ? t.name : null),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+/// "Hot chocolate launch · 7 of 12 done · 2 overdue".
+class _TagProgressStrip extends StatelessWidget {
+  final TaskTagProgress progress;
+  const _TagProgressStrip({required this.progress});
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    final theme = Theme.of(context);
+    final color = Color(progress.tag.colorValue);
+    return Container(
+      width: double.infinity,
+      color: color.withValues(alpha: 0.10),
+      padding: const EdgeInsets.fromLTRB(12, 6, 12, 6),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            l10n.tasksTagProgress(
+              progress.tag.display,
+              progress.done,
+              progress.total,
+              progress.overdue,
+            ),
+            style: theme.textTheme.bodyMedium?.copyWith(
+              fontWeight: FontWeight.w600,
+              color: progress.overdue > 0 ? taskOverdueColor : null,
+            ),
+          ),
+          const SizedBox(height: 4),
+          LinearProgressIndicator(
+            value: progress.total == 0 ? 0 : progress.done / progress.total,
+            color: color,
+            minHeight: 4,
+          ),
+        ],
+      ),
+    );
+  }
+}
+
 typedef _MoveCallback =
     Future<void> Function(TaskCardSummary card, String target);
 
@@ -284,6 +438,8 @@ class _BoardBody extends ConsumerWidget {
     return Column(
       children: [
         if (state.isLoading) const LinearProgressIndicator(minHeight: 2),
+        if (board.tagProgress != null)
+          _TagProgressStrip(progress: board.tagProgress!),
         Expanded(
           child: LayoutBuilder(
             builder: (context, constraints) {
@@ -332,9 +488,7 @@ class _WideBoard extends ConsumerWidget {
         final columns = [
           for (final status in TaskStatus.all)
             SizedBox(
-              width: fits
-                  ? (constraints.maxWidth - 40) / 4
-                  : _columnWidth,
+              width: fits ? (constraints.maxWidth - 40) / 4 : _columnWidth,
               child: _BoardColumn(
                 status: status,
                 cards: board.column(status),

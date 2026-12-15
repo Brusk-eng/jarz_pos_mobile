@@ -35,7 +35,11 @@ class TaskPriorityChip extends StatelessWidget {
   final String priority;
   final bool dense;
 
-  const TaskPriorityChip({super.key, required this.priority, this.dense = true});
+  const TaskPriorityChip({
+    super.key,
+    required this.priority,
+    this.dense = true,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -58,6 +62,50 @@ class TaskPriorityChip extends StatelessWidget {
               fontSize: dense ? 11 : 13,
               color: color,
               fontWeight: FontWeight.w600,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// A small coloured tag pill.
+class TaskTagChip extends StatelessWidget {
+  final TaskTagRef tag;
+  final bool dense;
+
+  const TaskTagChip({super.key, required this.tag, this.dense = true});
+
+  @override
+  Widget build(BuildContext context) {
+    final color = Color(tag.colorValue);
+    return Container(
+      padding: EdgeInsets.symmetric(horizontal: dense ? 6 : 10, vertical: 2),
+      decoration: BoxDecoration(
+        color: color.withValues(alpha: 0.14),
+        borderRadius: BorderRadius.circular(10),
+        border: Border.all(color: color.withValues(alpha: 0.6)),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Container(
+            width: dense ? 7 : 9,
+            height: dense ? 7 : 9,
+            decoration: BoxDecoration(color: color, shape: BoxShape.circle),
+          ),
+          const SizedBox(width: 4),
+          Flexible(
+            child: Text(
+              tag.display,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                fontSize: dense ? 11 : 13,
+                fontWeight: FontWeight.w600,
+                color: Theme.of(context).colorScheme.onSurface,
+              ),
             ),
           ),
         ],
@@ -239,6 +287,17 @@ class TaskCardTile extends StatelessWidget {
                       ),
                   ],
                 ),
+                if (card.parentTask != null) ...[
+                  const SizedBox(height: 2),
+                  Text(
+                    l10n.tasksPartOf(card.parentTaskTitle ?? card.parentTask!),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: theme.colorScheme.onSurfaceVariant,
+                    ),
+                  ),
+                ],
                 const SizedBox(height: 6),
                 Wrap(
                   spacing: 8,
@@ -246,6 +305,7 @@ class TaskCardTile extends StatelessWidget {
                   crossAxisAlignment: WrapCrossAlignment.center,
                   children: [
                     TaskPriorityChip(priority: card.priority),
+                    for (final t in card.tags) TaskTagChip(tag: t),
                     if (card.branch != null)
                       _Meta(Icons.store_outlined, card.branch!),
                     if (card.archived)
@@ -285,10 +345,7 @@ class TaskCardTile extends StatelessWidget {
                     if (card.attachmentsCount > 0)
                       _Meta(Icons.attach_file, '${card.attachmentsCount}'),
                     if (card.entriesCount > 0)
-                      _Meta(
-                        Icons.chat_bubble_outline,
-                        '${card.entriesCount}',
-                      ),
+                      _Meta(Icons.chat_bubble_outline, '${card.entriesCount}'),
                   ],
                 ),
               ],
@@ -469,21 +526,34 @@ class TaskDateField extends StatelessWidget {
   final ValueChanged<DateTime?> onChanged;
   final String label;
 
+  /// The latest day that may be picked (a subtask cannot be due after its
+  /// task). Null leaves the usual three-year window.
+  final DateTime? lastDate;
+
   const TaskDateField({
     super.key,
     required this.value,
     required this.onChanged,
     required this.label,
+    this.lastDate,
   });
 
   Future<void> _pick(BuildContext context) async {
     final now = DateTime.now();
-    final initial = value ?? now;
+    final cap = lastDate == null
+        ? null
+        : DateTime(lastDate!.year, lastDate!.month, lastDate!.day);
+    final last = cap ?? DateTime(now.year + 3);
+    var first = DateTime(now.year - 1);
+    if (first.isAfter(last)) first = last;
+    var initial = value ?? now;
+    if (initial.isAfter(last)) initial = last;
+    if (initial.isBefore(first)) initial = first;
     final picked = await showDatePicker(
       context: context,
       initialDate: initial,
-      firstDate: DateTime(now.year - 1),
-      lastDate: DateTime(now.year + 3),
+      firstDate: first,
+      lastDate: last,
     );
     if (picked != null) onChanged(picked);
   }

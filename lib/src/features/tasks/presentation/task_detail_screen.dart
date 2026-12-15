@@ -39,10 +39,7 @@ class _TaskDetailScreenState extends ConsumerState<TaskDetailScreen> {
       ref.read(taskDetailProvider(widget.taskName).notifier);
 
   /// Runs a mutation and reports a refusal with the server's own reason.
-  Future<bool> _guard(
-    Future<void> Function() action, {
-    String? success,
-  }) async {
+  Future<bool> _guard(Future<void> Function() action, {String? success}) async {
     final messenger = ScaffoldMessenger.of(context);
     try {
       await action();
@@ -138,6 +135,49 @@ class _TaskDetailScreenState extends ConsumerState<TaskDetailScreen> {
     );
     if (!ok || !mounted) return;
     await _guard(() => _notifier.deleteSubtask(subtask.id));
+  }
+
+  Future<void> _promote(TaskSubtask subtask) async {
+    final l10n = context.l10n;
+    final ok = await confirmTaskAction(
+      context,
+      message: l10n.tasksPromoteConfirm(subtask.title),
+      confirmLabel: l10n.tasksPromoteSubtask,
+    );
+    if (!ok || !mounted) return;
+    final messenger = ScaffoldMessenger.of(context);
+    try {
+      final created = await _notifier.promoteSubtask(subtask.id);
+      if (!mounted) return;
+      messenger.showSnackBar(SnackBar(content: Text(l10n.tasksPromoted)));
+      context.push(AppRoutes.taskDetailFor(created.task.name));
+    } catch (e) {
+      if (mounted) {
+        messenger.showSnackBar(
+          SnackBar(content: Text(taskErrorMessage(context, e))),
+        );
+      }
+    }
+  }
+
+  /// Asks for a step's text; null when cancelled or left empty.
+  Future<String?> _askStepTitle({String? initial}) {
+    return showDialog<String>(
+      context: context,
+      builder: (_) => _StepTitleDialog(initial: initial),
+    );
+  }
+
+  Future<void> _addStep(TaskSubtask subtask) async {
+    final title = await _askStepTitle();
+    if (title == null || !mounted) return;
+    await _guard(() => _notifier.addStep(subtask.id, title));
+  }
+
+  Future<void> _renameStep(TaskStep step) async {
+    final title = await _askStepTitle(initial: step.title);
+    if (title == null || title == step.title || !mounted) return;
+    await _guard(() => _notifier.updateStep(step.id, title));
   }
 
   @override
@@ -278,6 +318,7 @@ class _TaskDetailScreenState extends ConsumerState<TaskDetailScreen> {
                 users: users,
                 canAssignToOthers: perms.canAssignSubtaskToOthers,
                 me: boardContext?.me,
+                taskDueDate: bundle.task.summary.dueDate,
               ),
               icon: const Icon(Icons.add),
               label: Text(l10n.tasksAddSubtask),
@@ -291,9 +332,7 @@ class _TaskDetailScreenState extends ConsumerState<TaskDetailScreen> {
                   _SubtaskRow(
                     subtask: s,
                     onToggle: s.canToggle
-                        ? (v) => _guard(
-                            () => _notifier.setSubtaskDone(s.id, v),
-                          )
+                        ? (v) => _guard(() => _notifier.setSubtaskDone(s.id, v))
                         : null,
                     onEdit: s.canEdit
                         ? () => showTaskSubtaskSheet(
@@ -303,9 +342,20 @@ class _TaskDetailScreenState extends ConsumerState<TaskDetailScreen> {
                             canAssignToOthers: perms.canAssignSubtaskToOthers,
                             me: boardContext?.me,
                             existing: s,
+                            taskDueDate: bundle.task.summary.dueDate,
                           )
                         : null,
                     onDelete: s.canEdit ? () => _deleteSubtask(s) : null,
+                    onPromote: s.canPromote ? () => _promote(s) : null,
+                    onToggleStep: s.canToggle
+                        ? (step, v) =>
+                              _guard(() => _notifier.setStepDone(step.id, v))
+                        : null,
+                    onAddStep: s.canEdit ? () => _addStep(s) : null,
+                    onRenameStep: s.canEdit ? _renameStep : null,
+                    onDeleteStep: s.canEdit
+                        ? (step) => _guard(() => _notifier.deleteStep(step.id))
+                        : null,
                   ),
               ],
             ),
@@ -474,6 +524,29 @@ class TaskDetailHeader extends StatelessWidget {
             ),
           ),
         Text(task.title, style: theme.textTheme.headlineSmall),
+        if (s.parentTask != null)
+          Padding(
+            padding: const EdgeInsets.only(top: 2),
+            child: InkWell(
+              onTap: () => context.push(AppRoutes.taskDetailFor(s.parentTask!)),
+              child: Text(
+                l10n.tasksPartOf(s.parentTaskTitle ?? s.parentTask!),
+                style: theme.textTheme.bodyMedium?.copyWith(
+                  color: theme.colorScheme.primary,
+                ),
+              ),
+            ),
+          ),
+        if (s.tags.isNotEmpty) ...[
+          const SizedBox(height: 8),
+          Wrap(
+            spacing: 6,
+            runSpacing: 4,
+            children: [
+              for (final t in s.tags) TaskTagChip(tag: t, dense: false),
+            ],
+          ),
+        ],
         const SizedBox(height: 8),
         Wrap(
           spacing: 8,
@@ -529,6 +602,29 @@ class TaskDetailHeader extends StatelessWidget {
           label: l10n.tasksBranch,
           child: Text(s.branch ?? l10n.tasksNoBranch),
         ),
+        for (final child in task.childTasks)
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 2),
+            child: InkWell(
+              onTap: () => context.push(AppRoutes.taskDetailFor(child.name)),
+              child: Row(
+                children: [
+                  const Icon(Icons.subdirectory_arrow_right, size: 18),
+                  const SizedBox(width: 6),
+                  Expanded(
+                    child: Text(
+                      l10n.tasksMovedOut(
+                        child.title.isEmpty ? child.name : child.title,
+                      ),
+                      style: theme.textTheme.bodyMedium?.copyWith(
+                        color: theme.colorScheme.primary,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
         if (task.startedOn != null)
           _InfoRow(
             label: l10n.tasksStartedOnLabel,
@@ -576,8 +672,7 @@ class TaskTransitionButtons extends StatelessWidget {
       spacing: 8,
       runSpacing: 8,
       children: [
-        for (final target in targets)
-          _buttonFor(context, from, target),
+        for (final target in targets) _buttonFor(context, from, target),
       ],
     );
   }
@@ -591,7 +686,11 @@ class TaskTransitionButtons extends StatelessWidget {
     final isForward =
         TaskStatus.all.indexOf(target) > TaskStatus.all.indexOf(from);
     return isForward
-        ? FilledButton.icon(onPressed: onPressed, icon: icon, label: Text(label))
+        ? FilledButton.icon(
+            onPressed: onPressed,
+            icon: icon,
+            label: Text(label),
+          )
         : OutlinedButton.icon(
             onPressed: onPressed,
             icon: icon,
@@ -662,79 +761,255 @@ class _Section extends StatelessWidget {
   }
 }
 
-class _SubtaskRow extends StatelessWidget {
+class _SubtaskRow extends StatefulWidget {
   final TaskSubtask subtask;
   final ValueChanged<bool>? onToggle;
   final VoidCallback? onEdit;
   final VoidCallback? onDelete;
+  final VoidCallback? onPromote;
+  final void Function(TaskStep step, bool done)? onToggleStep;
+  final VoidCallback? onAddStep;
+  final ValueChanged<TaskStep>? onRenameStep;
+  final ValueChanged<TaskStep>? onDeleteStep;
 
   const _SubtaskRow({
     required this.subtask,
     this.onToggle,
     this.onEdit,
     this.onDelete,
+    this.onPromote,
+    this.onToggleStep,
+    this.onAddStep,
+    this.onRenameStep,
+    this.onDeleteStep,
   });
+
+  @override
+  State<_SubtaskRow> createState() => _SubtaskRowState();
+}
+
+class _SubtaskRowState extends State<_SubtaskRow> {
+  bool _expanded = false;
 
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
-    final s = subtask;
+    final s = widget.subtask;
+    final theme = Theme.of(context);
     final meta = <String>[
       s.assigneeDisplay ?? l10n.tasksUnassigned,
       if (s.isDone && (s.doneByName ?? s.doneBy) != null)
         l10n.tasksSubtaskDoneBy(s.doneByName ?? s.doneBy!),
     ];
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
+    final hasChecklist = s.stepsTotal > 0 || widget.onAddStep != null;
+    final hasMenu =
+        widget.onEdit != null ||
+        widget.onDelete != null ||
+        widget.onPromote != null;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Checkbox(
-          value: s.isDone,
-          onChanged: onToggle == null ? null : (v) => onToggle!(v ?? false),
-        ),
-        Expanded(
-          child: Padding(
-            padding: const EdgeInsets.only(top: 10),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  s.title,
-                  style: s.isDone
-                      ? const TextStyle(decoration: TextDecoration.lineThrough)
-                      : null,
-                ),
-                const SizedBox(height: 2),
-                Wrap(
-                  spacing: 10,
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Checkbox(
+              value: s.isDone,
+              onChanged: widget.onToggle == null
+                  ? null
+                  : (v) => widget.onToggle!(v ?? false),
+            ),
+            Expanded(
+              child: Padding(
+                padding: const EdgeInsets.only(top: 10),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      meta.join(' · '),
-                      style: Theme.of(context).textTheme.bodySmall,
+                      s.title,
+                      style: s.isDone
+                          ? const TextStyle(
+                              decoration: TextDecoration.lineThrough,
+                            )
+                          : null,
                     ),
-                    if (s.dueDate != null && !s.isDone)
-                      TaskDueDate(dueDate: s.dueDate, isOverdue: s.isOverdue),
+                    const SizedBox(height: 2),
+                    Wrap(
+                      spacing: 10,
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      children: [
+                        Text(
+                          meta.join(' · '),
+                          style: theme.textTheme.bodySmall,
+                        ),
+                        if (s.dueDate != null && !s.isDone)
+                          TaskDueDate(
+                            dueDate: s.dueDate,
+                            isOverdue: s.isOverdue,
+                          ),
+                        if (hasChecklist)
+                          InkWell(
+                            key: ValueKey('subtask-checklist-${s.id}'),
+                            onTap: () => setState(() => _expanded = !_expanded),
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                const Icon(Icons.checklist, size: 14),
+                                const SizedBox(width: 3),
+                                Text(
+                                  '${s.stepsDone}/${s.stepsTotal}',
+                                  style: theme.textTheme.bodySmall,
+                                ),
+                                Icon(
+                                  _expanded
+                                      ? Icons.expand_less
+                                      : Icons.expand_more,
+                                  size: 16,
+                                ),
+                              ],
+                            ),
+                          ),
+                      ],
+                    ),
                   ],
                 ),
+              ),
+            ),
+            if (hasMenu)
+              PopupMenuButton<String>(
+                onSelected: (v) {
+                  if (v == 'edit') widget.onEdit?.call();
+                  if (v == 'delete') widget.onDelete?.call();
+                  if (v == 'promote') widget.onPromote?.call();
+                },
+                itemBuilder: (_) => [
+                  if (widget.onEdit != null)
+                    PopupMenuItem(
+                      value: 'edit',
+                      child: Text(l10n.tasksEditSubtask),
+                    ),
+                  if (widget.onPromote != null)
+                    PopupMenuItem(
+                      value: 'promote',
+                      child: Text(l10n.tasksPromoteSubtask),
+                    ),
+                  if (widget.onDelete != null)
+                    PopupMenuItem(
+                      value: 'delete',
+                      child: Text(l10n.tasksDeleteSubtask),
+                    ),
+                ],
+              ),
+          ],
+        ),
+        if (_expanded && hasChecklist)
+          Padding(
+            padding: const EdgeInsetsDirectional.only(start: 40, end: 8),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Text(l10n.tasksChecklist, style: theme.textTheme.labelMedium),
+                for (final step in s.steps)
+                  Row(
+                    key: ValueKey('step-${step.id}'),
+                    children: [
+                      Checkbox(
+                        visualDensity: VisualDensity.compact,
+                        value: step.isDone,
+                        onChanged: widget.onToggleStep == null
+                            ? null
+                            : (v) => widget.onToggleStep!(step, v ?? false),
+                      ),
+                      Expanded(
+                        child: Text(
+                          step.title,
+                          style: step.isDone
+                              ? const TextStyle(
+                                  decoration: TextDecoration.lineThrough,
+                                )
+                              : null,
+                        ),
+                      ),
+                      if (widget.onRenameStep != null)
+                        IconButton(
+                          tooltip: l10n.tasksEditStep,
+                          visualDensity: VisualDensity.compact,
+                          icon: const Icon(Icons.edit_outlined, size: 18),
+                          onPressed: () => widget.onRenameStep!(step),
+                        ),
+                      if (widget.onDeleteStep != null)
+                        IconButton(
+                          tooltip: l10n.tasksDeleteStep,
+                          visualDensity: VisualDensity.compact,
+                          icon: const Icon(Icons.close, size: 18),
+                          onPressed: () => widget.onDeleteStep!(step),
+                        ),
+                    ],
+                  ),
+                if (widget.onAddStep != null)
+                  Align(
+                    alignment: AlignmentDirectional.centerStart,
+                    child: TextButton.icon(
+                      onPressed: widget.onAddStep,
+                      icon: const Icon(Icons.add, size: 18),
+                      label: Text(l10n.tasksAddStep),
+                    ),
+                  ),
               ],
             ),
           ),
+      ],
+    );
+  }
+}
+
+/// Asks for a checklist step's text (add or rename).
+class _StepTitleDialog extends StatefulWidget {
+  final String? initial;
+  const _StepTitleDialog({this.initial});
+
+  @override
+  State<_StepTitleDialog> createState() => _StepTitleDialogState();
+}
+
+class _StepTitleDialogState extends State<_StepTitleDialog> {
+  late final TextEditingController _controller = TextEditingController(
+    text: widget.initial ?? '',
+  );
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  void _submit() {
+    final text = _controller.text.trim();
+    if (text.isNotEmpty) Navigator.of(context).pop(text);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    return AlertDialog(
+      title: Text(
+        widget.initial == null ? l10n.tasksAddStep : l10n.tasksEditStep,
+      ),
+      content: TextField(
+        controller: _controller,
+        autofocus: true,
+        textCapitalization: TextCapitalization.sentences,
+        onSubmitted: (_) => _submit(),
+        decoration: InputDecoration(
+          labelText: l10n.tasksStepHint,
+          border: const OutlineInputBorder(),
         ),
-        if (onEdit != null || onDelete != null)
-          PopupMenuButton<String>(
-            onSelected: (v) {
-              if (v == 'edit') onEdit?.call();
-              if (v == 'delete') onDelete?.call();
-            },
-            itemBuilder: (_) => [
-              if (onEdit != null)
-                PopupMenuItem(value: 'edit', child: Text(l10n.tasksEditSubtask)),
-              if (onDelete != null)
-                PopupMenuItem(
-                  value: 'delete',
-                  child: Text(l10n.tasksDeleteSubtask),
-                ),
-            ],
-          ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(),
+          child: Text(l10n.commonCancel),
+        ),
+        FilledButton(onPressed: _submit, child: Text(l10n.commonSave)),
       ],
     );
   }

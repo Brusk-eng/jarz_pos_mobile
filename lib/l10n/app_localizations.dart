@@ -40051,6 +40051,228 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'B2B orders: {jars}'**
   String productionB2bOrders(int jars);
+
+  /// No description provided for @tasksTagsLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Tags'**
+  String get tasksTagsLabel;
+
+  /// No description provided for @tasksTagsMax.
+  ///
+  /// In en, this message translates to:
+  /// **'Up to {max} tags'**
+  String tasksTagsMax(int max);
+
+  /// No description provided for @tasksTagsNone.
+  ///
+  /// In en, this message translates to:
+  /// **'No tags set up yet.'**
+  String get tasksTagsNone;
+
+  /// No description provided for @tasksTagFilterAll.
+  ///
+  /// In en, this message translates to:
+  /// **'All tags'**
+  String get tasksTagFilterAll;
+
+  /// No description provided for @tasksTagProgress.
+  ///
+  /// In en, this message translates to:
+  /// **'{tag} · {done} of {total} done · {overdue} overdue'**
+  String tasksTagProgress(String tag, int done, int total, int overdue);
+
+  /// No description provided for @tasksPartOf.
+  ///
+  /// In en, this message translates to:
+  /// **'Part of: {title}'**
+  String tasksPartOf(String title);
+
+  /// No description provided for @tasksMovedOut.
+  ///
+  /// In en, this message translates to:
+  /// **'Moved out: {title}'**
+  String tasksMovedOut(String title);
+
+  /// No description provided for @tasksChecklist.
+  ///
+  /// In en, this message translates to:
+  /// **'Checklist'**
+  String get tasksChecklist;
+
+  /// No description provided for @tasksStepsDraftHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Checklist steps, one per line'**
+  String get tasksStepsDraftHint;
+
+  /// No description provided for @tasksAddStep.
+  ///
+  /// In en, this message translates to:
+  /// **'Add a step'**
+  String get tasksAddStep;
+
+  /// No description provided for @tasksStepHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Step'**
+  String get tasksStepHint;
+
+  /// No description provided for @tasksEditStep.
+  ///
+  /// In en, this message translates to:
+  /// **'Rename step'**
+  String get tasksEditStep;
+
+  /// No description provided for @tasksDeleteStep.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete step'**
+  String get tasksDeleteStep;
+
+  /// No description provided for @tasksPromoteSubtask.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn into task'**
+  String get tasksPromoteSubtask;
+
+  /// No description provided for @tasksPromoteConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn \"{title}\" into its own task? It will move out of this task.'**
+  String tasksPromoteConfirm(String title);
+
+  /// No description provided for @tasksPromoted.
+  ///
+  /// In en, this message translates to:
+  /// **'Moved to its own task.'**
+  String get tasksPromoted;
+
+  /// No description provided for @tasksManageTags.
+  ///
+  /// In en, this message translates to:
+  /// **'Manage tags'**
+  String get tasksManageTags;
+
+  /// No description provided for @tasksTagName.
+  ///
+  /// In en, this message translates to:
+  /// **'Tag name'**
+  String get tasksTagName;
+
+  /// No description provided for @tasksTagColor.
+  ///
+  /// In en, this message translates to:
+  /// **'Colour'**
+  String get tasksTagColor;
+
+  /// No description provided for @tasksTagAdd.
+  ///
+  /// In en, this message translates to:
+  /// **'New tag'**
+  String get tasksTagAdd;
+
+  /// No description provided for @tasksTagEdit.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit tag'**
+  String get tasksTagEdit;
+
+  /// No description provided for @tasksTagDisable.
+  ///
+  /// In en, this message translates to:
+  /// **'Disable'**
+  String get tasksTagDisable;
+
+  /// No description provided for @tasksTagEnable.
+  ///
+  /// In en, this message translates to:
+  /// **'Enable'**
+  String get tasksTagEnable;
+
+  /// No description provided for @tasksTagDisabledBadge.
+  ///
+  /// In en, this message translates to:
+  /// **'Disabled'**
+  String get tasksTagDisabledBadge;
+
+  /// No description provided for @tasksTagTaskCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =0{No tasks} =1{1 task} other{{count} tasks}}'**
+  String tasksTagTaskCount(int count);
+
+  /// No description provided for @tasksTagsEmptyManage.
+  ///
+  /// In en, this message translates to:
+  /// **'No tags yet. Add the first one.'**
+  String get tasksTagsEmptyManage;
+
+  /// No description provided for @tasksSubtaskDueCap.
+  ///
+  /// In en, this message translates to:
+  /// **'Cannot be after the task deadline'**
+  String get tasksSubtaskDueCap;
+
+  /// No description provided for @tasksErrorSubtaskDeadline.
+  ///
+  /// In en, this message translates to:
+  /// **'Subtask \"{title}\" is due {date}, after the task deadline {taskDate}.'**
+  String tasksErrorSubtaskDeadline(String title, String date, String taskDate);
+
+  /// No description provided for @tasksErrorSubtaskDeadlineGeneric.
+  ///
+  /// In en, this message translates to:
+  /// **'A subtask\'s deadline can\'t be after the task deadline.'**
+  String get tasksErrorSubtaskDeadlineGeneric;
+
+  /// No description provided for @tasksErrorMaxTags.
+  ///
+  /// In en, this message translates to:
+  /// **'A task can have at most {max} tags.'**
+  String tasksErrorMaxTags(int max);
+
+  /// No description provided for @tasksErrorUnknownTag.
+  ///
+  /// In en, this message translates to:
+  /// **'Unknown tag: {tag}'**
+  String tasksErrorUnknownTag(String tag);
+
+  /// No description provided for @tasksErrorTagDisabled.
+  ///
+  /// In en, this message translates to:
+  /// **'The tag {tag} is disabled.'**
+  String tasksErrorTagDisabled(String tag);
+
+  /// No description provided for @tasksErrorTagTaken.
+  ///
+  /// In en, this message translates to:
+  /// **'A tag named {name} already exists.'**
+  String tasksErrorTagTaken(String name);
+
+  /// No description provided for @tasksErrorTagNameRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a tag name.'**
+  String get tasksErrorTagNameRequired;
+
+  /// No description provided for @tasksErrorTagColor.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick a valid colour.'**
+  String get tasksErrorTagColor;
+
+  /// No description provided for @tasksErrorMaxSteps.
+  ///
+  /// In en, this message translates to:
+  /// **'A subtask can have at most {max} checklist items.'**
+  String tasksErrorMaxSteps(int max);
+
+  /// No description provided for @tasksErrorPromoteDone.
+  ///
+  /// In en, this message translates to:
+  /// **'A finished subtask cannot be turned into a task.'**
+  String get tasksErrorPromoteDone;
 }
 
 class _AppLocalizationsDelegate

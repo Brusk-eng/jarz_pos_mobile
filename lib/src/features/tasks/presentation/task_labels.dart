@@ -168,17 +168,78 @@ String taskErrorMessage(BuildContext context, Object error) {
   return context.userErrorMessage(error);
 }
 
+/// Matches the backend's fixed sentences (`api/tasks.py`,
+/// `services/task_board.py`) by their fixed parts only, anchored, so a
+/// user-typed title or name inside a message cannot trigger another rule.
+@visibleForTesting
+String? mapTaskRule(AppLocalizations l10n, String message) =>
+    _mapTaskRule(l10n, message);
+
 String? _mapTaskRule(AppLocalizations l10n, String message) {
-  final text = message.toLowerCase();
-  if (text.contains('open subtask')) return l10n.tasksErrorOpenSubtasks;
-  if (text.contains('reason') &&
-      (text.contains('required') || text.contains('mandatory'))) {
-    return l10n.tasksErrorReasonRequired;
+  final text = message.trim();
+  final bare = text.endsWith('.') ? text.substring(0, text.length - 1) : text;
+
+  // The deadline rule first: its text carries a user-typed subtask title.
+  final deadline = RegExp(
+    r'^Subtask "(.*)" is due (\d{4}-\d{2}-\d{2}), after the task deadline '
+    r'(\d{4}-\d{2}-\d{2})\.?$',
+    dotAll: true,
+  ).firstMatch(text);
+  if (deadline != null) {
+    return l10n.tasksErrorSubtaskDeadline(
+      deadline.group(1)!,
+      deadline.group(2)!,
+      deadline.group(3)!,
+    );
   }
-  if (text.contains('archived')) return l10n.tasksErrorArchived;
-  if (text.contains('mention')) return l10n.tasksErrorMentionNotVisible;
-  if (text.contains('10 mb') || text.contains('too large')) {
+  if (text.startsWith('Subtask "') &&
+      text.contains('after the task deadline')) {
+    return l10n.tasksErrorSubtaskDeadlineGeneric;
+  }
+
+  if (bare == 'Finish or remove the open subtasks first') {
+    return l10n.tasksErrorOpenSubtasks;
+  }
+  if (bare == 'A reason is required') return l10n.tasksErrorReasonRequired;
+  if (bare == 'This task is archived and read-only. Unarchive it first') {
+    return l10n.tasksErrorArchived;
+  }
+  if (bare.endsWith(' cannot see this task')) {
+    return l10n.tasksErrorMentionNotVisible;
+  }
+  if (RegExp(r'^Files are limited to \d+ MB$').hasMatch(bare)) {
     return l10n.tasksErrorFileTooLarge;
+  }
+
+  final maxTags = RegExp(
+    r'^A task can have at most (\d+) tags$',
+  ).firstMatch(bare);
+  if (maxTags != null) {
+    return l10n.tasksErrorMaxTags(int.parse(maxTags.group(1)!));
+  }
+  final maxSteps = RegExp(
+    r'^A subtask can have at most (\d+) checklist items$',
+  ).firstMatch(bare);
+  if (maxSteps != null) {
+    return l10n.tasksErrorMaxSteps(int.parse(maxSteps.group(1)!));
+  }
+  if (text.startsWith('Unknown tag: ')) {
+    return l10n.tasksErrorUnknownTag(text.substring('Unknown tag: '.length));
+  }
+  final disabled = RegExp(
+    r'^Tag (.+) is disabled$',
+    dotAll: true,
+  ).firstMatch(bare);
+  if (disabled != null) return l10n.tasksErrorTagDisabled(disabled.group(1)!);
+  final taken = RegExp(
+    r'^A tag named (.+) already exists$',
+    dotAll: true,
+  ).firstMatch(bare);
+  if (taken != null) return l10n.tasksErrorTagTaken(taken.group(1)!);
+  if (bare == 'Tag name is required') return l10n.tasksErrorTagNameRequired;
+  if (bare == 'Colour must look like #RRGGBB') return l10n.tasksErrorTagColor;
+  if (bare == 'A finished subtask cannot be turned into a task') {
+    return l10n.tasksErrorPromoteDone;
   }
   return null;
 }

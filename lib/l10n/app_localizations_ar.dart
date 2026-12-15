@@ -24126,4 +24126,151 @@ class AppLocalizationsAr extends AppLocalizations {
   String productionB2bOrders(int jars) {
     return 'أوردرات B2B: $jars';
   }
+
+  @override
+  String get tasksTagsLabel => 'التاجات';
+
+  @override
+  String tasksTagsMax(int max) {
+    return 'لحد $max تاجات';
+  }
+
+  @override
+  String get tasksTagsNone => 'لسه مفيش تاجات.';
+
+  @override
+  String get tasksTagFilterAll => 'كل التاجات';
+
+  @override
+  String tasksTagProgress(String tag, int done, int total, int overdue) {
+    return '$tag · خلص $done من $total · متأخر $overdue';
+  }
+
+  @override
+  String tasksPartOf(String title) {
+    return 'جزء من: $title';
+  }
+
+  @override
+  String tasksMovedOut(String title) {
+    return 'اتنقلت: $title';
+  }
+
+  @override
+  String get tasksChecklist => 'قائمة خطوات';
+
+  @override
+  String get tasksStepsDraftHint => 'خطوات القائمة، كل خطوة في سطر';
+
+  @override
+  String get tasksAddStep => 'ضيف خطوة';
+
+  @override
+  String get tasksStepHint => 'الخطوة';
+
+  @override
+  String get tasksEditStep => 'غيّر اسم الخطوة';
+
+  @override
+  String get tasksDeleteStep => 'امسح الخطوة';
+
+  @override
+  String get tasksPromoteSubtask => 'حوّلها لمهمة';
+
+  @override
+  String tasksPromoteConfirm(String title) {
+    return 'تحوّل \"$title\" لمهمة لوحدها؟ هتخرج من المهمة دي.';
+  }
+
+  @override
+  String get tasksPromoted => 'اتحولت لمهمة لوحدها.';
+
+  @override
+  String get tasksManageTags => 'إدارة التاجات';
+
+  @override
+  String get tasksTagName => 'اسم التاج';
+
+  @override
+  String get tasksTagColor => 'اللون';
+
+  @override
+  String get tasksTagAdd => 'تاج جديد';
+
+  @override
+  String get tasksTagEdit => 'تعديل التاج';
+
+  @override
+  String get tasksTagDisable => 'وقّف';
+
+  @override
+  String get tasksTagEnable => 'شغّل';
+
+  @override
+  String get tasksTagDisabledBadge => 'موقوف';
+
+  @override
+  String tasksTagTaskCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count مهمة',
+      many: '$count مهمة',
+      few: '$count مهام',
+      two: 'مهمتين',
+      one: 'مهمة واحدة',
+      zero: 'مفيش مهام',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get tasksTagsEmptyManage => 'لسه مفيش تاجات. ضيف أول واحد.';
+
+  @override
+  String get tasksSubtaskDueCap => 'مينفعش بعد ديدلاين المهمة';
+
+  @override
+  String tasksErrorSubtaskDeadline(String title, String date, String taskDate) {
+    return 'ديدلاين المهمة الفرعية \"$title\" هو $date، وده بعد ديدلاين المهمة $taskDate.';
+  }
+
+  @override
+  String get tasksErrorSubtaskDeadlineGeneric =>
+      'ديدلاين المهمة الفرعية مينفعش يبقى بعد ديدلاين المهمة.';
+
+  @override
+  String tasksErrorMaxTags(int max) {
+    return 'المهمة ينفع يبقى عليها $max تاجات بالكتير.';
+  }
+
+  @override
+  String tasksErrorUnknownTag(String tag) {
+    return 'التاج ده مش موجود: $tag';
+  }
+
+  @override
+  String tasksErrorTagDisabled(String tag) {
+    return 'التاج $tag موقوف.';
+  }
+
+  @override
+  String tasksErrorTagTaken(String name) {
+    return 'فيه تاج بنفس الاسم $name أصلاً.';
+  }
+
+  @override
+  String get tasksErrorTagNameRequired => 'اكتب اسم التاج.';
+
+  @override
+  String get tasksErrorTagColor => 'اختار لون صحيح.';
+
+  @override
+  String tasksErrorMaxSteps(int max) {
+    return 'المهمة الفرعية ينفع يبقى فيها $max خطوة بالكتير.';
+  }
+
+  @override
+  String get tasksErrorPromoteDone =>
+      'المهمة الفرعية اللي خلصت مينفعش تتحول لمهمة.';
 }
