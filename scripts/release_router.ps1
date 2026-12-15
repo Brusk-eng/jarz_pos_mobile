@@ -84,6 +84,58 @@ if ($CommitSha -and $FlutterCommitSha -and -not (Test-SameCommit $CommitSha $Flu
 }
 $effectiveFlutterCommitSha = if ($FlutterCommitSha) { $FlutterCommitSha } else { $CommitSha }
 
+function Resolve-PinToFullSha {
+    # Every pin is resolved to its full 40-char SHA up front, in the repo it belongs to.
+    # Short SHAs broke the 2026-12-15 release twice: the Android watcher compares strings
+    # against the full origin head, and deploy_backend's -Commit gave COMMIT PIN MISMATCH.
+    # Fetches origin only when the SHA is not known locally yet. Throws on an unknown or
+    # ambiguous prefix, so a bad pin stops the run before anything is deployed.
+    param([string]$Pin, [string]$RepositoryPath, [string]$Label)
+    if (-not $Pin) { return $Pin }
+    $value = $Pin.Trim().ToLowerInvariant()
+    if ($value -notmatch '^[0-9a-f]{7,40}$') {
+        throw "$Label pin must be a hex git SHA of 7-40 characters; got '$Pin'."
+    }
+    if (-not (Test-Path $RepositoryPath)) {
+        throw "$Label pin '$Pin' cannot be resolved: repo not found at $RepositoryPath"
+    }
+    $safeDirectory = $RepositoryPath -replace '\\', '/'
+    $resolved = $null
+    foreach ($attempt in 1..2) {
+        $previousEap = $ErrorActionPreference
+        $ErrorActionPreference = 'Continue'
+        try {
+            $out = & git -c "safe.directory=$safeDirectory" -C $RepositoryPath rev-parse --verify --quiet "$value^{commit}" 2>$null
+        }
+        finally { $ErrorActionPreference = $previousEap }
+        if ($LASTEXITCODE -eq 0 -and $out) { $resolved = ([string]$out).Trim().ToLowerInvariant(); break }
+        if ($attempt -eq 1) {
+            $previousEap = $ErrorActionPreference
+            $ErrorActionPreference = 'Continue'
+            try { & git -c "safe.directory=$safeDirectory" -c http.version=HTTP/1.1 -C $RepositoryPath fetch --quiet origin 2>$null | Out-Null }
+            finally { $ErrorActionPreference = $previousEap }
+        }
+    }
+    if (-not $resolved -or $resolved -notmatch '^[0-9a-f]{40}$') {
+        throw "$Label pin '$Pin' does not resolve to exactly one commit in $RepositoryPath (unknown or ambiguous prefix, even after git fetch). Pass the full 40-char SHA."
+    }
+    if ($resolved -ne $value) {
+        Write-Host "[INFO] $Label pin $value resolved to $resolved" -ForegroundColor Green
+    }
+    return $resolved
+}
+
+$socialRepoPath = Join-Path (Split-Path -Parent $BackendRepoPath) 'jarz_social'
+$BackendCommitSha = Resolve-PinToFullSha -Pin $BackendCommitSha -RepositoryPath $BackendRepoPath -Label 'Backend (jarz_pos)'
+$SocialCommitSha = Resolve-PinToFullSha -Pin $SocialCommitSha -RepositoryPath $socialRepoPath -Label 'Social (jarz_social)'
+$effectiveFlutterCommitSha = Resolve-PinToFullSha -Pin $effectiveFlutterCommitSha -RepositoryPath $repoRoot -Label 'Flutter (jarz_pos_mobile)'
+# Hand the full SHAs to the per-environment legs of a -Environment both run too
+# (Invoke-ReleaseLeg rebuilds their arguments from $PSBoundParameters).
+if ($PSBoundParameters.ContainsKey('BackendCommitSha')) { $PSBoundParameters['BackendCommitSha'] = $BackendCommitSha }
+if ($PSBoundParameters.ContainsKey('SocialCommitSha')) { $PSBoundParameters['SocialCommitSha'] = $SocialCommitSha }
+if ($PSBoundParameters.ContainsKey('FlutterCommitSha')) { $PSBoundParameters['FlutterCommitSha'] = $effectiveFlutterCommitSha }
+if ($PSBoundParameters.ContainsKey('CommitSha')) { $PSBoundParameters['CommitSha'] = $effectiveFlutterCommitSha }
+
 function Write-Info([string]$Message) {
     Write-Host "[INFO] $Message" -ForegroundColor Green
 }
@@ -724,7 +776,9 @@ if ($backendDeployRequired) {
     Write-Step 'Starting backend deploy in parallel...'
     $releaseJobs += Start-Job -Name 'backend-release' -ArgumentList $backendScriptPath, $Environment, $BackendCommitSha, $SocialCommitSha, $UseRecentBackupMinutes -ScriptBlock {
         param($scriptPath, $targetEnvironment, $targetCommit, $socialCommit, $recentBackupMinutes)
-        $arguments = @('-Environment', $targetEnvironment)
+        # -Yes on every leg: this job has no console, so deploy_backend's PRODUCTION prompt reads
+        # EOF and cancels. The one approval for the release was given before the router ran.
+        $arguments = @('-Environment', $targetEnvironment, '-Yes')
         if ($targetEnvironment -eq 'production' -and $recentBackupMinutes -gt 0) {
             $arguments += @('-UseRecentBackupMinutes', "$recentBackupMinutes")
         }
@@ -746,11 +800,17 @@ else {
 
 if ($webDeployRequired) {
     Write-Step 'Starting Flutter web deploy in parallel...'
-    $releaseJobs += Start-Job -Name 'web-release' -ArgumentList $webScriptPath, $Environment, $effectiveFlutterCommitSha -ScriptBlock {
-        param($scriptPath, $targetEnvironment, $targetCommit)
+    $releaseJobs += Start-Job -Name 'web-release' -ArgumentList $webScriptPath, $Environment, $effectiveFlutterCommitSha, ([bool]$AllowDirtyWorkingTree) -ScriptBlock {
+        param($scriptPath, $targetEnvironment, $targetCommit, $allowDirty)
         $arguments = @('-Environment', $targetEnvironment)
         if ($targetCommit) {
             $arguments += @('-Commit', $targetCommit)
+        }
+        if ($allowDirty) {
+            # The router already refused a dirty tree unless -AllowDirtyWorkingTree was given;
+            # without passing it on, deploy_web refused again (e.g. another chat's untracked
+            # test files) and the router showed only "Web deploy failed with exit code 1".
+            $arguments += '-AllowDirty'
         }
         & powershell -NoProfile -ExecutionPolicy Bypass -File $scriptPath @arguments 2>&1
         if ($LASTEXITCODE -ne 0) {
@@ -806,16 +866,49 @@ else {
 if ($releaseJobs.Count -gt 0) {
     Write-Step 'Waiting for parallel release jobs to finish...'
     $null = Wait-Job -Job $releaseJobs
+    $jobFailures = @()
     foreach ($job in $releaseJobs) {
-        $jobOutput = Receive-Job $job -Keep
-        if ($jobOutput) {
-            $jobOutput | ForEach-Object { Write-Host $_ }
-        }
+        # -ErrorAction SilentlyContinue: under 'Stop' the job's own throw used to surface here
+        # before its output was printed, so the log showed only the bare exit-code message.
+        $jobErrors = @()
+        $jobOutput = @(Receive-Job $job -Keep -ErrorAction SilentlyContinue -ErrorVariable jobErrors)
+        $jobLines = @($jobOutput | ForEach-Object { "$_" })
+        $jobLines | ForEach-Object { Write-Host $_ }
+        $jobText = $jobLines -join "`n"
+
+        $reasons = @()
         if ($job.State -ne 'Completed') {
-            Remove-Job $job | Out-Null
-            throw "Release job '$($job.Name)' finished in state $($job.State)."
+            $reasons += "finished in state $($job.State)"
+        }
+        foreach ($jobError in $jobErrors) {
+            $reasons += "$jobError"
+        }
+        if ($job.Name -eq 'backend-release') {
+            # A zero exit is not proof of a deploy (2026-12-15: 'Deployment cancelled.' exited 0).
+            if ($jobText -match 'Deployment cancelled') {
+                $reasons += "deploy_backend printed 'Deployment cancelled' - nothing was deployed to $Environment"
+            }
+            if ($jobText -notmatch 'Deployment completed successfully') {
+                $reasons += "deploy_backend never printed 'Deployment completed successfully'"
+            }
+            if ($BackendCommitSha -and $jobText -notmatch "(?im)^\[INFO\]\s+jarz_pos:\s+$([regex]::Escape($BackendCommitSha))\s*$") {
+                $reasons += "deployed heads do not show jarz_pos at the pinned $BackendCommitSha"
+            }
+            if ($SocialCommitSha -and $jobText -notmatch "(?im)^\[INFO\]\s+jarz_social:\s+$([regex]::Escape($SocialCommitSha))\s*$") {
+                $reasons += "deployed heads do not show jarz_social at the pinned $SocialCommitSha"
+            }
+        }
+        if ($reasons.Count -gt 0) {
+            $tail = ($jobLines | Where-Object { $_ -and $_.Trim() } | Select-Object -Last 25) -join "`n    "
+            $jobFailures += "Release job '$($job.Name)' on $Environment FAILED:`n  - $($reasons -join "`n  - ")`n  Last output lines:`n    $tail"
         }
         Remove-Job $job | Out-Null
+    }
+    if ($jobFailures.Count -gt 0) {
+        foreach ($failure in $jobFailures) {
+            Write-Host "[ERROR] $failure" -ForegroundColor Red
+        }
+        throw ($jobFailures -join "`n`n")
     }
 }
 

@@ -278,6 +278,12 @@ $githubRepo = Get-GitHubRepoSlug
 if (-not $CommitSha) {
     $CommitSha = (Invoke-Git -Arguments @('rev-parse', 'HEAD')).Trim()
 }
+elseif ($CommitSha.Trim().Length -lt 40) {
+    # A short SHA never equals the 40-char origin head below (2026-12-15: 4f7daa960 was refused
+    # as "not the current origin/main head (4f7daa960d6a...)"). Resolve it to the full SHA.
+    $CommitSha = (Invoke-Git -Arguments @('rev-parse', '--verify', "$($CommitSha.Trim())^{commit}")).Trim()
+}
+$CommitSha = $CommitSha.Trim().ToLowerInvariant()
 
 $originMainHead = Get-OriginMainHead
 if ($CommitSha -ne $originMainHead) {

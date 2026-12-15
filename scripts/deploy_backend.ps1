@@ -904,8 +904,11 @@ if ($Environment -eq 'production' -and -not $Yes -and -not $PlanOnly -and -not $
     Write-Warn "Server: $($config.ServerIp) ($($config.Domain))"
     $confirmation = Read-Host 'Type yes to continue'
     if ($confirmation -ne 'yes') {
-        Write-Info 'Deployment cancelled.'
-        exit 0
+        # Non-zero on purpose: nothing was deployed, so a caller must not read this as success.
+        # A non-interactive caller (release_router's background job) reads EOF here; on
+        # 2026-12-15 the old `exit 0` let the router report a production deploy that never ran.
+        Write-Warn 'Deployment cancelled.'
+        exit 2
     }
     Write-Host ''
 }
