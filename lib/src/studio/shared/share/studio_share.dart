@@ -139,9 +139,21 @@ class StudioShareButton extends ConsumerStatefulWidget {
     this.compact = false,
     this.onDark = true,
     this.prefetchDelay = Duration.zero,
+    this.label,
+    this.buttonKey,
+    this.outlined = false,
   });
 
   final List<ShareItem> items;
+
+  /// The words on the button when idle (e.g. "Share Arabic"). Null: "Share".
+  final String? label;
+
+  /// The button's key. Null: `share-button`.
+  final Key? buttonKey;
+
+  /// An outlined button instead of a filled one (a second share on one row).
+  final bool outlined;
 
   /// The post caption, copied in the same tap. Null or empty: nothing copied.
   final String? caption;
@@ -377,8 +389,10 @@ class _StudioShareButtonState extends ConsumerState<StudioShareButton> {
       _Phase.ready => context.tr('Share now', 'شارك دلوقتي'),
       _ =>
         canShare
-            ? context.tr('Share', 'شارك')
-            : context.tr('Download and copy caption', 'نزّل وانسخ الكابشن'),
+            ? (widget.label ?? context.tr('Share', 'شارك'))
+            : widget.label == null
+            ? context.tr('Download and copy caption', 'نزّل وانسخ الكابشن')
+            : '${widget.label} ${context.tr('(download)', '(تنزيل)')}',
     };
     final icon = busy
         ? const SizedBox(
@@ -396,8 +410,17 @@ class _StudioShareButtonState extends ConsumerState<StudioShareButton> {
         onPressed: busy ? null : _onTap,
       );
     }
+    final key = widget.buttonKey ?? const ValueKey('share-button');
+    if (widget.outlined) {
+      return OutlinedButton.icon(
+        key: key,
+        icon: icon,
+        onPressed: busy ? null : _onTap,
+        label: Text(label),
+      );
+    }
     return FilledButton.icon(
-      key: const ValueKey('share-button'),
+      key: key,
       icon: icon,
       onPressed: busy ? null : _onTap,
       label: Text(label),

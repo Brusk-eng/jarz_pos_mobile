@@ -124,6 +124,36 @@ List<CreativePane> creativePanes(
   return [CreativePane(null, files(version))];
 }
 
+/// The post's files as language panes (AR then EN when the version has both),
+/// read from its version and the version's siblings. A post with no version
+/// (or an older server) gets one pane with its own files.
+List<CreativePane> watchPostPanes(WidgetRef ref, SocialPost post) {
+  List<StudioMedia> own() {
+    if (post.files.isNotEmpty) return post.files;
+    final frames = [for (final f in post.frames) ?f.asset.media];
+    return frames.isNotEmpty ? frames : [?post.thumb];
+  }
+
+  final id = post.versionId;
+  final version = id == null
+      ? null
+      : ref.watch(versionProvider(id)).valueOrNull;
+  final siblings = <PieceVersion>[];
+  if (version != null) {
+    for (final sid in version.siblings ?? const <String>[]) {
+      final s = ref.watch(versionProvider(sid)).valueOrNull;
+      if (s != null) siblings.add(s);
+    }
+  }
+  var panes = version == null
+      ? <CreativePane>[]
+      : creativePanes(version, siblings: siblings);
+  if (panes.isEmpty || panes.every((p) => p.files.isEmpty)) {
+    panes = [CreativePane(null, own())];
+  }
+  return panes;
+}
+
 /// The creative of a post, large: AR and EN side by side when the version has
 /// both, a carousel with arrows and dots inside each pane. A post with no
 /// version (or an older server) shows its own files.
@@ -132,32 +162,10 @@ class PostCreativePanes extends ConsumerWidget {
 
   final SocialPost post;
 
-  List<StudioMedia> _own() {
-    if (post.files.isNotEmpty) return post.files;
-    final frames = [for (final f in post.frames) ?f.asset.media];
-    return frames.isNotEmpty ? frames : [?post.thumb];
-  }
-
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final c = CalendarStrings.of(context);
-    final id = post.versionId;
-    final version = id == null
-        ? null
-        : ref.watch(versionProvider(id)).valueOrNull;
-    final siblings = <PieceVersion>[];
-    if (version != null) {
-      for (final sid in version.siblings ?? const <String>[]) {
-        final s = ref.watch(versionProvider(sid)).valueOrNull;
-        if (s != null) siblings.add(s);
-      }
-    }
-    var panes = version == null
-        ? <CreativePane>[]
-        : creativePanes(version, siblings: siblings);
-    if (panes.isEmpty || panes.every((p) => p.files.isEmpty)) {
-      panes = [CreativePane(null, _own())];
-    }
+    final panes = watchPostPanes(ref, post);
     final two = panes.length > 1;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -337,7 +345,7 @@ bool _isLetter(int c) =>
 
 /// The caption as stored: the post's own `caption`, else its Arabic and
 /// English parts one under the other with a blank line between.
-String? _wholeCaption(SocialPost post) {
+String? postWholeCaption(SocialPost post) {
   final stored = post.caption;
   if (stored != null && stored.trim().isNotEmpty) return stored;
   final parts = [
@@ -414,7 +422,7 @@ class _PostCaptionTabsState extends State<PostCaptionTabs> {
         // whichever tab is open.
         Align(
           alignment: AlignmentDirectional.centerStart,
-          child: CaptionCopyButton(caption: _wholeCaption(widget.post)),
+          child: CaptionCopyButton(caption: postWholeCaption(widget.post)),
         ),
         if (widget.post.captionProblems.isNotEmpty) ...[
           const SizedBox(height: StudioSpacing.sm),

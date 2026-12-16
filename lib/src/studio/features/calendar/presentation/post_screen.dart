@@ -30,6 +30,7 @@ import '../state/cairo_format.dart';
 import '../state/cairo_time.dart';
 import 'calendar_widgets.dart';
 import 'post_state_widgets.dart';
+import 'post_quick_actions.dart';
 import 'post_slot_form.dart';
 
 /// One post (`/calendar/post/:id`): the creative, the caption, the channel and
@@ -82,75 +83,6 @@ class _PostScreenState extends ConsumerState<PostScreen> {
     } finally {
       if (mounted) setState(() => _busy = false);
     }
-  }
-
-  Future<void> _markPosted() async {
-    final c = CalendarStrings.of(context);
-    final link = await askText(
-      context,
-      title: c.markPostedTitle,
-      label: c.linkLabel,
-      required: false,
-    );
-    if (link == null) return;
-    await _run(
-      () => _notifier.markPosted(
-        link: link.isEmpty ? null : link,
-        requestId: const Uuid().v4(),
-      ),
-      done: c.markedPosted,
-    );
-  }
-
-  Future<void> _wontPost() async {
-    final c = CalendarStrings.of(context);
-    final reason = await askText(
-      context,
-      title: c.wontPostTitle,
-      label: c.reasonLabel,
-      requiredMessage: c.reasonNeeded,
-    );
-    if (reason == null) return;
-    await _run(
-      () => _notifier.wontPost(reason, requestId: const Uuid().v4()),
-      done: c.markedWont,
-    );
-  }
-
-  Future<void> _retry() async {
-    final c = CalendarStrings.of(context);
-    await _run(
-      () => _notifier.retry(requestId: const Uuid().v4()),
-      done: c.retrying,
-    );
-  }
-
-  Future<void> _sendTikTokNow() async {
-    final c = CalendarStrings.of(context);
-    final sure = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        key: const ValueKey('send-tiktok-dialog'),
-        title: Text(c.sendTikTokTitle),
-        actions: [
-          TextButton(
-            key: const ValueKey('send-tiktok-cancel'),
-            onPressed: () => Navigator.pop(ctx, false),
-            child: Text(c.cancel),
-          ),
-          FilledButton(
-            key: const ValueKey('send-tiktok-confirm'),
-            onPressed: () => Navigator.pop(ctx, true),
-            child: Text(c.sendTikTokConfirm),
-          ),
-        ],
-      ),
-    );
-    if (sure != true || !mounted) return;
-    await _run(
-      () => _notifier.sendTikTokNow(requestId: const Uuid().v4()),
-      done: c.sentToTikTok,
-    );
   }
 
   Future<void> _editCaption(SocialPost post) async {
@@ -212,6 +144,14 @@ class _PostScreenState extends ConsumerState<PostScreen> {
     final post = value.valueOrNull;
 
     final host = widget.panel;
+    // Share, "I posted it" and "Won't post" are the first thing on the post,
+    // pinned above the details, so nobody scrolls or digs for them.
+    final quick = post == null
+        ? const SizedBox.shrink()
+        : PostQuickActions(
+            post: post,
+            onGone: () => context.go(host?.closePath ?? '/calendar'),
+          );
     final content = StudioAsyncView<SocialPost>(
       value: value,
       onRetry: () => _notifier.refresh(),
@@ -257,14 +197,6 @@ class _PostScreenState extends ConsumerState<PostScreen> {
             _Log(post: p),
             _PostResults(post: p),
             if (p.actions.contains('mark_posted')) _HandPost(post: p),
-            _Actions(
-              post: p,
-              busy: _busy,
-              onMarkPosted: _markPosted,
-              onWontPost: _wontPost,
-              onRetry: _retry,
-              onSendTikTokNow: _sendTikTokNow,
-            ),
             const SizedBox(height: StudioSpacing.xxl),
           ],
         ),
@@ -284,6 +216,7 @@ class _PostScreenState extends ConsumerState<PostScreen> {
                   ? () => _openSlot(post, SlotFormMode.edit)
                   : null,
             ),
+            quick,
             Expanded(child: content),
           ],
         ),
@@ -310,7 +243,12 @@ class _PostScreenState extends ConsumerState<PostScreen> {
           ),
         ),
       ],
-      body: content,
+      body: Column(
+        children: [
+          quick,
+          Expanded(child: content),
+        ],
+      ),
     );
   }
 }
@@ -1037,70 +975,6 @@ class _PostResults extends StatelessWidget {
   }
 }
 
-class _Actions extends StatelessWidget {
-  const _Actions({
-    required this.post,
-    required this.busy,
-    required this.onMarkPosted,
-    required this.onWontPost,
-    required this.onRetry,
-    required this.onSendTikTokNow,
-  });
-
-  final SocialPost post;
-  final bool busy;
-  final VoidCallback onMarkPosted;
-  final VoidCallback onWontPost;
-  final VoidCallback onRetry;
-  final VoidCallback onSendTikTokNow;
-
-  @override
-  Widget build(BuildContext context) {
-    final c = CalendarStrings.of(context);
-    final a = post.actions;
-    final buttons = <Widget>[
-      if (a.contains('mark_posted'))
-        FilledButton.icon(
-          key: const ValueKey('mark-posted'),
-          icon: const Icon(Icons.check),
-          onPressed: busy ? null : onMarkPosted,
-          label: Text(c.actionMarkPosted),
-        ),
-      if (a.contains('retry'))
-        FilledButton.icon(
-          key: const ValueKey('retry'),
-          icon: const Icon(Icons.refresh),
-          onPressed: busy ? null : onRetry,
-          label: Text(c.actionRetry),
-        ),
-      if (a.contains('send_tiktok_now'))
-        FilledButton.icon(
-          key: const ValueKey('send-tiktok-now'),
-          icon: const Icon(Icons.send),
-          onPressed: busy ? null : onSendTikTokNow,
-          label: Text(c.actionSendTikTokNow),
-        ),
-      if (a.contains('wont_post'))
-        OutlinedButton.icon(
-          key: const ValueKey('wont-post'),
-          icon: const Icon(Icons.block),
-          onPressed: busy ? null : onWontPost,
-          label: Text(c.actionWontPost),
-        ),
-    ];
-    if (buttons.isEmpty) return const SizedBox.shrink();
-    return Padding(
-      padding: const EdgeInsets.only(top: StudioSpacing.xl),
-      child: Wrap(
-        key: const ValueKey('post-actions'),
-        spacing: StudioSpacing.sm,
-        runSpacing: StudioSpacing.sm,
-        children: buttons,
-      ),
-    );
-  }
-}
-
 /// What the hand-poster needs before "Mark posted": the files to save (one tap
 /// each, or all at once) and the caption to copy. Works on web (the signed link
 /// opens in a new tab) and on Android (the browser downloads it).
@@ -1172,11 +1046,6 @@ class _HandPostState extends ConsumerState<_HandPost> {
           spacing: StudioSpacing.sm,
           runSpacing: StudioSpacing.sm,
           children: [
-            if (files.isNotEmpty)
-              StudioShareButton(
-                items: [for (final m in files) ShareItem(m)],
-                caption: withoutBidiIsolates(widget.post.caption ?? ''),
-              ),
             for (final (i, m) in files.indexed)
               OutlinedButton.icon(
                 key: ValueKey('save-file-$i'),

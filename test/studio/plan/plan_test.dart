@@ -265,6 +265,8 @@ void main() {
           },
         }),
       );
+      // The share / posted bar is pinned on top, so the caption is below.
+      await _reveal(tester, find.text('كابشن عربي'));
       expect(find.text('كابشن عربي'), findsOneWidget);
       await _reveal(tester, _k('caption-tab-en'));
       await tester.tap(_k('caption-tab-en'));
@@ -284,6 +286,8 @@ void main() {
           },
         }),
       );
+      // The share / posted bar is pinned on top, so the caption is below.
+      await _reveal(tester, find.text('كابشن عربي'));
       expect(find.text('كابشن عربي'), findsOneWidget);
       await _reveal(tester, _k('caption-tab-en'));
       await tester.tap(_k('caption-tab-en'));
