@@ -353,6 +353,12 @@ void main() {
 
     await tester.enterText(_qtyFieldFor('Lotus Jar'), '5');
     await tester.pumpAndSettle();
+    // The hand-typed figure turns the branch into a saved draft.
+    expect(find.textContaining('changed by hand'), findsWidgets);
+    // Close the keyboard: its selection handle would otherwise sit over the
+    // dialog's Send button in this small test window.
+    FocusManager.instance.primaryFocus?.unfocus();
+    await tester.pumpAndSettle();
 
     await tester.tap(_sendBarButton);
     await tester.pumpAndSettle();
@@ -372,7 +378,14 @@ void main() {
     );
 
     // Nothing has to be retyped: the edited row and the untouched rows are
-    // both still carrying what they were going to send.
+    // both still carrying what they were going to send. The draft banner and
+    // the failure card push the rows down, so scroll the row into view.
+    await tester.dragUntilVisible(
+      find.text('Lotus Jar'),
+      find.byType(NestedScrollView),
+      const Offset(0, -80),
+    );
+    await tester.pumpAndSettle();
     expect(_qtyTextFor(tester, 'Lotus Jar'), '5');
     expect(find.text('2 lines · 17 units'), findsOneWidget);
 

@@ -6,6 +6,7 @@ import '../../../core/network/frappe_error_message.dart';
 import '../../stock_transfer/data/stock_handover_models.dart';
 import '../../stock_transfer/data/stock_transfer_service.dart';
 import '../data/models/branch_replenishment.dart';
+import '../data/replenishment_draft_store.dart';
 import '../data/replenishment_service.dart';
 import '../domain/carton_packing.dart';
 import '../domain/replenishment_draft.dart';
@@ -109,6 +110,17 @@ class ReplenishmentDraft {
   double qtyFor(String warehouse, ReplenishmentItem item) =>
       edits[warehouse]?[item.itemCode] ?? item.sendNow;
 
+  /// Whether [item] carries a hand-typed figure that differs from the plan.
+  bool isEdited(String warehouse, ReplenishmentItem item) {
+    final typed = edits[warehouse]?[item.itemCode];
+    return typed != null && typed != item.sendNow;
+  }
+
+  /// How many of [branch]'s rows differ from the recommendation.
+  int editedCount(ReplenishmentBranch branch) => branch.items
+      .where((item) => isEdited(branch.warehouse, item))
+      .length;
+
   Map<String, double> quantitiesFor(ReplenishmentBranch branch) => {
     for (final item in branch.items)
       item.itemCode: qtyFor(branch.warehouse, item),
@@ -131,27 +143,78 @@ class ReplenishmentDraft {
 }
 
 class ReplenishmentDraftNotifier extends AutoDisposeNotifier<ReplenishmentDraft> {
-  @override
-  ReplenishmentDraft build() => const ReplenishmentDraft();
+  /// Clock for the draft's one-day life; replaced in tests.
+  static DateTime Function() now = DateTime.now;
 
-  void setQty(String warehouse, String itemCode, double qty) {
-    final next = {
-      for (final entry in state.edits.entries)
-        entry.key: Map<String, double>.from(entry.value),
-    };
-    (next[warehouse] ??= <String, double>{})[itemCode] = qty < 0 ? 0 : qty;
-    state = state.copyWith(edits: next);
+  @override
+  ReplenishmentDraft build() {
+    Future.microtask(_restore);
+    return const ReplenishmentDraft();
   }
 
-  /// Drops every override and re-reads the plan. Used after a send and by the
-  /// refresh action — the point of both is to stop trusting what was typed.
-  void resetAndReload() {
+  /// Reads today's saved draft back from the phone. Anything typed in the
+  /// moment before it arrived wins over the stored figure.
+  Future<void> _restore() async {
+    final Map<String, Map<String, double>> stored;
+    try {
+      stored = await ref.read(replenishmentDraftStoreProvider).load(now());
+    } catch (_) {
+      return;
+    }
+    if (stored.isEmpty) return;
+    final merged = <String, Map<String, double>>{
+      for (final entry in stored.entries)
+        entry.key: Map<String, double>.from(entry.value),
+    };
+    for (final entry in state.edits.entries) {
+      (merged[entry.key] ??= <String, double>{}).addAll(entry.value);
+    }
+    state = state.copyWith(edits: merged, generation: state.generation + 1);
+  }
+
+  void _setEdits(Map<String, Map<String, double>> edits, {bool rekey = false}) {
     state = state.copyWith(
-      edits: const {},
-      generation: state.generation + 1,
-      clearResult: true,
+      edits: edits,
+      generation: rekey ? state.generation + 1 : null,
     );
-    ref.invalidate(replenishmentPlanProvider);
+    _persist();
+  }
+
+  void _persist() {
+    final store = ref.read(replenishmentDraftStoreProvider);
+    store.save(state.edits, now()).catchError((_) {});
+  }
+
+  Map<String, Map<String, double>> _copyEdits() => {
+    for (final entry in state.edits.entries)
+      entry.key: Map<String, double>.from(entry.value),
+  };
+
+  /// Records a typed figure. Typing the recommended number back drops the
+  /// override, so the row follows the plan again and stops counting as a
+  /// change in the draft.
+  void setQty(
+    String warehouse,
+    String itemCode,
+    double qty, {
+    double? recommended,
+  }) {
+    final value = qty < 0 ? 0.0 : qty;
+    final next = _copyEdits();
+    final row = next[warehouse] ??= <String, double>{};
+    if (recommended != null && value == recommended) {
+      row.remove(itemCode);
+      if (row.isEmpty) next.remove(warehouse);
+    } else {
+      row[itemCode] = value;
+    }
+    _setEdits(next);
+  }
+
+  /// Throws away [warehouse]'s draft so every row shows the recommendation.
+  void resetBranch(String warehouse) {
+    final next = _copyEdits()..remove(warehouse);
+    _setEdits(next, rekey: true);
   }
 
   /// Re-reads the plan but keeps what was typed (the generation change only
@@ -245,6 +308,7 @@ class ReplenishmentDraftNotifier extends AutoDisposeNotifier<ReplenishmentDraft>
           pending: outcome.pending,
         ),
       );
+      _persist();
       ref.invalidate(replenishmentPlanProvider);
       return true;
     } catch (error) {
@@ -268,6 +332,7 @@ class ReplenishmentDraftNotifier extends AutoDisposeNotifier<ReplenishmentDraft>
           failedItemName: failed?.displayName,
         ),
       );
+      _persist();
       return false;
     }
   }

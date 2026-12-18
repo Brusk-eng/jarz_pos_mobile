@@ -65,7 +65,7 @@ class ReplenishmentScreen extends ConsumerWidget {
             tooltip: l10n.replenishmentRefresh,
             icon: const Icon(Icons.refresh),
             onPressed: () =>
-                ref.read(replenishmentDraftProvider.notifier).resetAndReload(),
+                ref.read(replenishmentDraftProvider.notifier).refreshPlan(),
           ),
         ],
       ),
@@ -101,7 +101,7 @@ class _ReplenishmentBody extends ConsumerWidget {
         text: l10n.replenishmentLoadFailed,
         detail: context.userErrorMessage(planAsync.error),
         onRetry: () =>
-            ref.read(replenishmentDraftProvider.notifier).resetAndReload(),
+            ref.read(replenishmentDraftProvider.notifier).refreshPlan(),
         retryLabel: l10n.commonRetry,
       );
     }
@@ -229,6 +229,14 @@ class _PlanViewState extends ConsumerState<_PlanView>
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           _PlanHeader(plan: plan),
+                          if (draft.editedCount(branch) > 0) ...[
+                            const SizedBox(height: 8),
+                            _DraftBanner(
+                              branch: branch,
+                              changed: draft.editedCount(branch),
+                              enabled: !draft.sending,
+                            ),
+                          ],
                           if (draft.result != null) ...[
                             const SizedBox(height: 8),
                             _SendResultCard(result: draft.result!),
@@ -364,12 +372,18 @@ class _BranchListState extends ConsumerState<_BranchList> {
       item: item,
       initialQty: draft.qtyFor(branch.warehouse, item),
       enabled: !draft.sending,
+      edited: draft.isEdited(branch.warehouse, item),
       flagged:
           draft.result?.success == false &&
           draft.result?.failedItemName == item.displayName,
       onQtyChanged: (qty) => ref
           .read(replenishmentDraftProvider.notifier)
-          .setQty(branch.warehouse, item.itemCode, qty),
+          .setQty(
+            branch.warehouse,
+            item.itemCode,
+            qty,
+            recommended: item.sendNow,
+          ),
     );
   }
 }
@@ -859,5 +873,97 @@ class _Message extends StatelessWidget {
         ),
       ),
     );
+  }
+}
+
+
+/// Says the branch's figures are a saved draft, not the recommendation, and
+/// offers the way back to the recommendation.
+class _DraftBanner extends ConsumerWidget {
+  const _DraftBanner({
+    required this.branch,
+    required this.changed,
+    required this.enabled,
+  });
+
+  final ReplenishmentBranch branch;
+  final int changed;
+  final bool enabled;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final theme = Theme.of(context);
+    final ar = Localizations.localeOf(context).languageCode == 'ar';
+    final text = ar
+        ? 'مسودة: $changed ${changed == 1 ? 'صنف معدل' : 'أصناف معدلة'} يدويًا · محفوظة على هذا الجهاز'
+        : 'Draft: $changed ${changed == 1 ? 'line' : 'lines'} changed by hand · saved on this phone';
+    return Card(
+      margin: EdgeInsets.zero,
+      color: theme.colorScheme.primaryContainer,
+      child: Padding(
+        padding: const EdgeInsetsDirectional.fromSTEB(12, 4, 4, 4),
+        child: Wrap(
+          alignment: WrapAlignment.spaceBetween,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          children: [
+            Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(
+                  Icons.edit_note,
+                  size: 20,
+                  color: theme.colorScheme.onPrimaryContainer,
+                ),
+                const SizedBox(width: 8),
+                Flexible(
+                  child: Text(
+                    text,
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: theme.colorScheme.onPrimaryContainer,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            TextButton.icon(
+              onPressed: enabled ? () => _confirmReset(context, ref, ar) : null,
+              icon: const Icon(Icons.restart_alt, size: 18),
+              label: Text(ar ? 'رجوع للمقترح' : 'Reset to recommended'),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Future<void> _confirmReset(
+    BuildContext context,
+    WidgetRef ref,
+    bool ar,
+  ) async {
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text(ar ? 'رجوع للمقترح؟' : 'Reset to recommended?'),
+        content: Text(
+          ar
+              ? 'سيتم مسح التعديلات اليدوية لفرع ${branch.displayName} وعرض الكميات المقترحة.'
+              : 'This clears the numbers typed by hand for ${branch.displayName} and shows the recommended quantities.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(false),
+            child: Text(ar ? 'إلغاء' : 'Cancel'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(context).pop(true),
+            child: Text(ar ? 'رجوع للمقترح' : 'Reset'),
+          ),
+        ],
+      ),
+    );
+    if (ok == true) {
+      ref.read(replenishmentDraftProvider.notifier).resetBranch(branch.warehouse);
+    }
   }
 }

@@ -20,7 +20,12 @@ class ReplenishmentItemRow extends StatefulWidget {
     required this.onQtyChanged,
     this.enabled = true,
     this.flagged = false,
+    this.edited = false,
   });
+
+  /// Whether the typed figure differs from the recommendation; the row then
+  /// says what was recommended, so a draft never hides the plan's number.
+  final bool edited;
 
   final ReplenishmentItem item;
 
@@ -149,6 +154,17 @@ class _ReplenishmentItemRowState extends State<ReplenishmentItemRow> {
                                 ),
                             ],
                           ),
+                          if (widget.edited)
+                            Text(
+                              Localizations.localeOf(context).languageCode ==
+                                      'ar'
+                                  ? 'تم التعديل يدويًا · المقترح ${trimQty(item.sendNow)}'
+                                  : 'Changed by hand · recommended ${trimQty(item.sendNow)}',
+                              style: theme.textTheme.labelSmall?.copyWith(
+                                color: theme.colorScheme.primary,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
                           Text(
                             meta,
                             maxLines: 2,
