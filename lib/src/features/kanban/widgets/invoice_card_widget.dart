@@ -56,6 +56,7 @@ import '../../../core/localization/user_error_message.dart';
 import '../../../core/widgets/customer_shipping_address_dialog.dart';
 import '../../../core/repositories/customer_address_repository.dart';
 import '../../../core/utils/territory_label.dart';
+import '../utils/credit_payment_method.dart';
 import 'from_factory_chip.dart';
 import '../../pos/state/factory_fulfilment_providers.dart';
 // Invoice card widget displaying a Sales Invoice within the Kanban board.
@@ -749,7 +750,13 @@ class _InvoiceCardWidgetState extends ConsumerState<InvoiceCardWidget>
       );
     }
 
-    final canShowPay = !hasPartner && widget.invoice.effectiveStatus.toLowerCase() != InvoiceStatus.paidLower && !hasUnsettled;
+    // A Credit (on-account) order is never paid from the card: the shop pays
+    // from its credit account, and `pay_invoice` refuses it (#24055,
+    // 2026-12-17: a Cash tap booked 3,128 to the till with no cash collected).
+    final canShowPay = !hasPartner &&
+        widget.invoice.effectiveStatus.toLowerCase() != InvoiceStatus.paidLower &&
+        !hasUnsettled &&
+        !isCreditPaymentMethod(widget.invoice.paymentMethod);
     if (canShowPay) {
       trailingWidgets.add(
         Tooltip(

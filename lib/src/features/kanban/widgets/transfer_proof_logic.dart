@@ -4,6 +4,7 @@ import 'package:jarz_pos/l10n/app_localizations.dart';
 import '../../../core/localization/user_error_message.dart';
 import '../../../core/network/frappe_error_message.dart';
 import '../models/kanban_models.dart';
+import '../utils/credit_payment_method.dart';
 
 /// Pure decisions behind Kanban card → Pay → InstaPay / Wallet.
 ///
@@ -299,6 +300,12 @@ bool isPermissionRefusal(Object? error) {
 /// than an English server sentence.
 String paymentFailureMessage(AppLocalizations l10n, Object error) {
   final generic = l10n.invoicePaymentFailed;
+  // A Credit order is refused before anything else (a stale card can still
+  // offer Pay); the shared presenter would drop this English sentence on an
+  // Arabic UI and show only "payment failed".
+  if (isCreditOrderPayRefusal(detailedServerMessage(error) ?? error.toString())) {
+    return creditOrderPayRefusalFor(l10n.localeName);
+  }
   final presented = userErrorMessageFor(l10n, error, fallback: generic);
   if (presented != generic && presented != l10n.userErrorUnexpected) {
     return presented;
