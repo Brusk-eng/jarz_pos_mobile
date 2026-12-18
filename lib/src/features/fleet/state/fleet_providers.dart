@@ -105,6 +105,19 @@ class FleetController extends StateNotifier<FleetState> {
     }
   }
 
+  bool _paused = false;
+
+  /// Whether polling is held (a manager is editing a route). Exposed for tests.
+  bool get isPollPaused => _paused;
+
+  /// Holds every read while a manager reorders stops, so a poll cannot
+  /// overwrite what is on screen; releasing it re-reads straight away.
+  void setPollPaused(bool paused) {
+    if (_paused == paused) return;
+    _paused = paused;
+    if (!paused && _active) unawaited(_load());
+  }
+
   /// Manual refresh from the app bar / retry button.
   Future<void> refresh() => _load();
 
@@ -121,7 +134,7 @@ class FleetController extends StateNotifier<FleetState> {
   }
 
   Future<void> _load() async {
-    if (!mounted || state.isRefreshing) return;
+    if (!mounted || state.isRefreshing || _paused) return;
     state = state.copyWith(isRefreshing: true);
 
     try {

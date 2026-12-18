@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -122,6 +124,37 @@ class FleetRepository {
       );
     }
     return parseCourierDaySummaries(payload);
+  }
+
+  /// Pins the courier's stops in [invoices] order (the full desired order).
+  ///
+  /// `invoices` goes out as a JSON-encoded list, as the endpoint expects.
+  /// Errors (including a ValidationError refusal) propagate as the raw
+  /// [DioException] so the UI can show the server's own sentence.
+  Future<void> setCourierStopOrder({
+    required String partyType,
+    required String party,
+    required List<String> invoices,
+  }) async {
+    await _dio.post(
+      ApiEndpoints.setCourierStopOrder,
+      data: {
+        'party_type': partyType,
+        'party': party,
+        'invoices': jsonEncode(invoices),
+      },
+    );
+  }
+
+  /// Hands the courier's stop order back to the optimiser.
+  Future<void> resetCourierStopOrder({
+    required String partyType,
+    required String party,
+  }) async {
+    await _dio.post(
+      ApiEndpoints.resetCourierStopOrder,
+      data: {'party_type': partyType, 'party': party},
+    );
   }
 
   Future<Map<String, dynamic>> _post(

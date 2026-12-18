@@ -16,9 +16,11 @@ import '../../data/models/courier_tracking_models.dart';
 import '../../data/models/fleet_models.dart';
 import '../../state/courier_tracking_providers.dart';
 import '../../state/fleet_providers.dart';
+import '../courier_tracking_labels.dart';
 import '../courier_tracking_routes.dart';
 import '../fleet_labels.dart';
 import '../widgets/courier_live_panels.dart';
+import '../widgets/courier_reorder_sheet.dart';
 import '../widgets/courier_tracking_widgets.dart';
 import '../widgets/fleet_header.dart';
 import '../widgets/fleet_map.dart';
@@ -328,6 +330,9 @@ class _FleetMapScreenState extends ConsumerState<FleetMapScreen>
                   name: selected.displayName,
                 )
               : null,
+          onReorder: ref.watch(canViewLiveCourierMapProvider)
+              ? () => _openReorder(selected)
+              : null,
           onOrderTap: (order) {
             final point = order.point;
             if (point != null) _moveTo(point, zoom: 16);
@@ -411,6 +416,32 @@ class _FleetMapScreenState extends ConsumerState<FleetMapScreen>
           ),
         ),
       ],
+    );
+  }
+
+  /// Opens the reorder sheet with the 20 s poll held, so a refresh cannot
+  /// swap the list under the manager's finger; reads again once it closes.
+  Future<void> _openReorder(CourierPosition courier) async {
+    final controller = ref.read(fleetControllerProvider.notifier);
+    controller.setPollPaused(true);
+    CourierReorderResult? result;
+    try {
+      result = await showCourierReorderSheet(context, courier: courier);
+    } finally {
+      controller.setPollPaused(false);
+    }
+    if (!mounted || result == null) return;
+    final key = _routeKeyFor(courier);
+    if (key != null) ref.invalidate(courierRouteProvider(key));
+    final labels = CourierTrackingLabels.of(context);
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          result == CourierReorderResult.saved
+              ? labels.orderSaved
+              : labels.orderReset,
+        ),
+      ),
     );
   }
 

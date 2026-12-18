@@ -895,6 +895,13 @@ abstract final class ApiEndpoints {
   static const getCourierDaySummary =
       '/api/method/jarz_courier.api.tracking.get_courier_day_summary';
 
+  // Manager route order: pin a courier's stops in a chosen order, or hand the
+  // order back to the optimiser. Line-manager tier, branch-scoped.
+  static const setCourierStopOrder =
+      '/api/method/jarz_pos.api.courier_routing.set_courier_stop_order';
+  static const resetCourierStopOrder =
+      '/api/method/jarz_pos.api.courier_routing.reset_courier_stop_order';
+
   // ── Customer tracking link + order timeline (courier launch) ─────────
   // Staff share the customer's public tracking link (and delivery code) from
   // the order; supervisors read the per-order timeline. The timeline lives in

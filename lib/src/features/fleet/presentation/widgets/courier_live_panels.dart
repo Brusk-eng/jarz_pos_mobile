@@ -295,12 +295,16 @@ class CourierDetailPanel extends StatelessWidget {
     required this.onClose,
     this.onReplay,
     this.onOrderTap,
+    this.onReorder,
     this.scrollController,
     this.header,
   });
 
   final CourierPosition courier;
   final DateTime now;
+
+  /// Opens the reorder sheet; null hides the button (user may not reorder).
+  final VoidCallback? onReorder;
 
   /// Today's path; null when the server is too old to provide one.
   final AsyncValue<CourierRoute>? route;
@@ -439,13 +443,30 @@ class CourierDetailPanel extends StatelessWidget {
             ],
           ),
         ],
+        if (courier.orders.isNotEmpty) ...[
+          const SizedBox(height: 8),
+          _RouteHeaderPills(orders: orders, summary: summary),
+        ],
         const SizedBox(height: 12),
-        Text(
-          '${labels.ordersInHand} (${courier.orders.length})',
-          style: theme.textTheme.titleSmall?.copyWith(
-            fontWeight: FontWeight.w800,
-            color: PosBrand.plum,
-          ),
+        Row(
+          children: [
+            Expanded(
+              child: Text(
+                '${labels.ordersInHand} (${courier.orders.length})',
+                style: theme.textTheme.titleSmall?.copyWith(
+                  fontWeight: FontWeight.w800,
+                  color: PosBrand.plum,
+                ),
+              ),
+            ),
+            if (onReorder != null && courier.canLoadRoute && orders.isNotEmpty)
+              TextButton.icon(
+                key: const ValueKey('courier-reorder-button'),
+                onPressed: onReorder,
+                icon: const Icon(Icons.swap_vert, size: 18),
+                label: Text(labels.reorder),
+              ),
+          ],
         ),
         const SizedBox(height: 4),
         if (courier.orders.isEmpty)
@@ -472,6 +493,63 @@ class CourierDetailPanel extends StatelessWidget {
             label: Text(labels.replayDay),
           ),
         ],
+      ],
+    );
+  }
+}
+
+/// Stops, cash to collect, where the route starts, and the manager marker.
+class _RouteHeaderPills extends StatelessWidget {
+  const _RouteHeaderPills({required this.orders, required this.summary});
+
+  final List<CourierOrderInHand> orders;
+  final CourierRouteSummary? summary;
+
+  @override
+  Widget build(BuildContext context) {
+    final labels = CourierTrackingLabels.of(context);
+    final known = orders.where((o) => o.hasAmount);
+    final total =
+        summary?.toCollect ??
+        (known.isEmpty
+            ? null
+            : known.fold<double>(0, (sum, o) => sum + o.amountToCollect!));
+    final origin = summary?.originSource;
+    final manual =
+        (summary?.manualOrder ?? false) || orders.any((o) => o.manual);
+    return Wrap(
+      spacing: 6,
+      runSpacing: 6,
+      children: [
+        TrackingPill(
+          key: const ValueKey('route-header-stops'),
+          label: labels.stopsCount(orders.length),
+          color: PosBrand.plum,
+          icon: Icons.format_list_numbered,
+        ),
+        if (total != null)
+          TrackingPill(
+            key: const ValueKey('route-header-collect'),
+            label: labels.toCollect(total),
+            color: total > 0 ? kTrackingWarn : kTrackingGood,
+            icon: Icons.payments_outlined,
+          ),
+        if (origin != null)
+          TrackingPill(
+            key: const ValueKey('route-header-origin'),
+            label: labels.originLabel(origin),
+            color: origin == RouteOriginSource.none
+                ? kFleetUnknownColor
+                : PosBrand.plum,
+            icon: Icons.my_location,
+          ),
+        if (manual)
+          TrackingPill(
+            key: const ValueKey('route-header-manual'),
+            label: labels.managerOrder,
+            color: PosBrand.berryDeep,
+            icon: Icons.push_pin_outlined,
+          ),
       ],
     );
   }
@@ -613,11 +691,47 @@ class _OrderInHandTile extends StatelessWidget {
                     overflow: TextOverflow.ellipsis,
                     style: theme.textTheme.bodySmall,
                   ),
+                  if (order.displayId.isNotEmpty)
+                    Text(
+                      order.displayId,
+                      key: ValueKey('order-id-${order.invoice}'),
+                      style: theme.textTheme.labelSmall?.copyWith(
+                        color: theme.colorScheme.outline,
+                      ),
+                    ),
                   const SizedBox(height: 4),
                   Wrap(
                     spacing: 6,
                     runSpacing: 4,
                     children: [
+                      if (order.hasSlot)
+                        TrackingPill(
+                          key: ValueKey('order-slot-${order.invoice}'),
+                          label: labels.slotWindow(
+                            order.slotStart,
+                            order.slotEnd,
+                          ),
+                          color: PosBrand.plum,
+                          icon: Icons.event_available_outlined,
+                        ),
+                      if (order.hasAmount)
+                        TrackingPill(
+                          key: ValueKey('order-cash-${order.invoice}'),
+                          label: order.isPaid
+                              ? labels.paid
+                              : labels.collectAmount(order.amountToCollect!),
+                          color: order.isPaid ? kTrackingGood : kTrackingWarn,
+                          icon: order.isPaid
+                              ? Icons.check_circle_outline
+                              : Icons.payments_outlined,
+                        ),
+                      if (order.manual)
+                        TrackingPill(
+                          key: ValueKey('order-manual-${order.invoice}'),
+                          label: labels.manualMarker,
+                          color: PosBrand.berryDeep,
+                          icon: Icons.push_pin_outlined,
+                        ),
                       if (out != null)
                         TrackingPill(
                           label: labels.outFor(now.difference(out)),

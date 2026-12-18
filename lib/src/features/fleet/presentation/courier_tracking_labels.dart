@@ -140,7 +140,62 @@ class CourierTrackingLabels {
     return approximate ? '$line ${_t('(approx.)', '(تقريبي)')}' : line;
   }
 
-  String get onTheWay => _t('On the way', 'في الطريق');
+  // ── manager route follow + reorder ────────────────────────────────────────
+
+  String stopsCount(int n) =>
+      _t(n == 1 ? '1 stop' : '$n stops', n == 1 ? 'محطة واحدة' : '$n محطات');
+
+  String _money(double v) {
+    final text = v == v.roundToDouble()
+        ? v.toStringAsFixed(0)
+        : v.toStringAsFixed(2);
+    return text;
+  }
+
+  String toCollect(double v) => _t(
+    'To collect ${_money(v)} EGP',
+    'للتحصيل ${_money(v)} ج.م',
+  );
+  String collectAmount(double v) =>
+      _t('Collect ${_money(v)} EGP', 'حصّل ${_money(v)} ج.م');
+  String get paid => _t('Paid', 'مدفوع');
+  String get manualMarker => _t('Manual', 'يدوي');
+  String get managerOrder => _t('Manager order', 'ترتيب المدير');
+  String originLabel(RouteOriginSource source) => switch (source) {
+    RouteOriginSource.liveFix => _t('from live GPS', 'من الموقع الحي'),
+    RouteOriginSource.branch => _t('from the branch', 'من الفرع'),
+    RouteOriginSource.none => _t('no start point', 'بدون نقطة بداية'),
+  };
+
+  /// "6:30–8:00 PM" when both ends share AM/PM, else "11:30 AM–1:00 PM".
+  String slotWindow(DateTime? start, DateTime? end) {
+    if (start != null && end != null) {
+      final samePeriod = (start.hour < 12) == (end.hour < 12);
+      final left = samePeriod ? _format('h:mm', start) : clock(start);
+      return '$left–${clock(end)}';
+    }
+    final one = start ?? end;
+    return one == null ? '' : clock(one);
+  }
+
+  String slotLabel(DateTime? start, DateTime? end) =>
+      _t('Slot ${slotWindow(start, end)}', 'الموعد ${slotWindow(start, end)}');
+
+  String get reorder => _t('Reorder', 'إعادة الترتيب');
+  String get reorderTitle => _t('Reorder stops', 'إعادة ترتيب المحطات');
+  String get reorderHint => _t(
+    'Drag the stops into the order the courier should deliver them.',
+    'اسحب المحطات بالترتيب الذي يجب أن يسلّمه المندوب.',
+  );
+  String get saveOrder => _t('Save order', 'حفظ الترتيب');
+  String get backToAutomatic =>
+      _t('Back to automatic order', 'العودة للترتيب التلقائي');
+  String get cancel => _t('Cancel', 'إلغاء');
+  String get orderSaved => _t('Order saved', 'تم حفظ الترتيب');
+  String get orderReset =>
+      _t('Automatic order restored', 'تمت العودة للترتيب التلقائي');
+
+  String get onTheWay =>_t('On the way', 'في الطريق');
   String get noAddress => _t('No address', 'بدون عنوان');
   String get replayDay => _t('Replay day', 'إعادة عرض اليوم');
   String get showOnMap => _t('Show on map', 'عرض على الخريطة');

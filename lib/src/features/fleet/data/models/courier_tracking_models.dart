@@ -45,6 +45,14 @@ class CourierOrderInHand {
     this.eta,
     this.etaMinutes,
     this.lateBySeconds = 0,
+    this.amountToCollect,
+    this.grandTotal,
+    this.paymentMethod = '',
+    this.slotStart,
+    this.slotEnd,
+    this.deliverySequence = 0,
+    this.manual = false,
+    this.displayId = '',
   });
 
   final String invoice;
@@ -68,6 +76,33 @@ class CourierOrderInHand {
   /// Seconds the [eta] runs past the order's delivery slot; 0 when on time.
   final int lateBySeconds;
 
+  /// Cash the courier takes at the door; null on a server that predates the
+  /// manager route board (0 means the order is already paid).
+  final double? amountToCollect;
+  final double? grandTotal;
+  final String paymentMethod;
+
+  /// The customer's delivery window; null when the order has none.
+  final DateTime? slotStart;
+  final DateTime? slotEnd;
+
+  /// A manager's place in the route (1-based); 0 = automatic order.
+  final int deliverySequence;
+  final bool manual;
+
+  /// The Woo number when there is one, else the invoice name; blank on an
+  /// older server.
+  final String displayId;
+
+  /// What to show as the order's number.
+  String get shownId => displayId.isNotEmpty ? displayId : invoice;
+
+  bool get hasSlot => slotStart != null || slotEnd != null;
+
+  bool get hasAmount => amountToCollect != null;
+
+  bool get isPaid => amountToCollect != null && amountToCollect! <= 0;
+
   bool get hasArrived => arrivedAt != null;
   bool get isLate => lateBySeconds > 0;
   bool get hasEta => eta != null || etaMinutes != null;
@@ -89,6 +124,14 @@ class CourierOrderInHand {
       eta: parseTime(json['eta']),
       etaMinutes: parseInt(json['eta_minutes']),
       lateBySeconds: _parseSeconds(json['late_by_s']) ?? 0,
+      amountToCollect: parseDouble(json['amount_to_collect']),
+      grandTotal: parseDouble(json['grand_total']),
+      paymentMethod: firstNonEmpty(json, const ['payment_method']),
+      slotStart: parseTime(json['slot_start']),
+      slotEnd: parseTime(json['slot_end']),
+      deliverySequence: parseInt(json['delivery_sequence']) ?? 0,
+      manual: parseBool(json['manual']) ?? false,
+      displayId: firstNonEmpty(json, const ['display_id']),
     );
   }
 }
@@ -100,6 +143,19 @@ int? _parseSeconds(dynamic value) {
   return d?.round();
 }
 
+/// Where the optimised route starts from.
+enum RouteOriginSource { liveFix, branch, none }
+
+/// Null for a missing or unknown value.
+RouteOriginSource? parseRouteOriginSource(dynamic value) {
+  return switch (_normKey(value)) {
+    'live_fix' => RouteOriginSource.liveFix,
+    'branch' => RouteOriginSource.branch,
+    'none' => RouteOriginSource.none,
+    _ => null,
+  };
+}
+
 /// The courier's whole-round summary from the route optimiser.
 class CourierRouteSummary {
   const CourierRouteSummary({
@@ -107,7 +163,19 @@ class CourierRouteSummary {
     this.finishAt,
     this.engine = '',
     this.saving,
+    this.originSource,
+    this.manualOrder = false,
+    this.toCollect,
   });
+
+  /// Where the route starts; null on a server that does not say.
+  final RouteOriginSource? originSource;
+
+  /// A manager fixed (part of) the order of the stops.
+  final bool manualOrder;
+
+  /// Sum of the cash the courier collects on this round.
+  final double? toCollect;
 
   /// Driving plus handover time, from the courier's position to the last stop.
   final Duration? totalDuration;
@@ -120,7 +188,12 @@ class CourierRouteSummary {
   /// True when the server fell back to straight-line distances.
   bool get isApproximate => engine == 'haversine';
 
-  bool get isEmpty => totalDuration == null && finishAt == null;
+  bool get isEmpty =>
+      totalDuration == null &&
+      finishAt == null &&
+      originSource == null &&
+      toCollect == null &&
+      !manualOrder;
 
   static CourierRouteSummary? tryParse(dynamic raw) {
     if (raw is! Map) return null;
@@ -132,6 +205,9 @@ class CourierRouteSummary {
       finishAt: parseTime(json['finish_at']),
       engine: firstNonEmpty(json, const ['engine']),
       saving: saving == null ? null : Duration(seconds: saving),
+      originSource: parseRouteOriginSource(json['origin_source']),
+      manualOrder: parseBool(json['manual_order']) ?? false,
+      toCollect: parseDouble(json['to_collect']),
     );
     return summary.isEmpty ? null : summary;
   }
