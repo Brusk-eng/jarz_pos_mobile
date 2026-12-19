@@ -332,6 +332,7 @@ bool? canOpenReportsLocation({
   if (!path.startsWith('${AppRoutes.reports}/')) return null;
   bool under(String route) => path == route || path.startsWith('$route/');
   if (under(AppRoutes.reportsMaterials) ||
+      under(AppRoutes.reportsFinalProducts) ||
       under(AppRoutes.reportsDailyClose) ||
       under(AppRoutes.reportsCashOverShort) ||
       under(AppRoutes.reportsFulfilmentSla)) {

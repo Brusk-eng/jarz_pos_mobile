@@ -153,7 +153,9 @@ class ReportsScreen extends ConsumerWidget {
           title: l10n.reportsFinalProducts,
           subtitle: l10n.reportsFinalProductsDesc,
           onTap: () => go(AppRoutes.reportsFinalProducts),
-          visible: all,
+          // Line managers too (owner, 2026-12-19): branch stock before and
+          // after open orders. Mirrors `reports.get_final_products_report`.
+          visible: lineTier,
         ),
         _ReportDestination(
           icon: Icons.science_outlined,

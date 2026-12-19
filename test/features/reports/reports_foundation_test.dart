@@ -79,16 +79,14 @@ void main() {
       }
     });
 
-    test('line manager: materials + daily ops, analytics bounce to the hub', () {
+    test('line manager: materials, final products + daily ops, analytics bounce to the hub', () {
       expect(resolveReportsRedirect(roles: lineManager, location: AppRoutes.reports), isNull);
       expect(resolveReportsRedirect(roles: lineManager, location: AppRoutes.reportsMaterials), isNull);
       expect(resolveReportsRedirect(roles: lineManager, location: AppRoutes.reportsDailyClose), isNull);
       expect(resolveReportsRedirect(roles: lineManager, location: AppRoutes.reportsCashOverShort), isNull);
       expect(resolveReportsRedirect(roles: lineManager, location: AppRoutes.reportsFulfilmentSla), isNull);
-      expect(
-        resolveReportsRedirect(roles: lineManager, location: AppRoutes.reportsFinalProducts),
-        AppRoutes.reports,
-      );
+      // Final Products opened to line managers (owner, 2026-12-19).
+      expect(resolveReportsRedirect(roles: lineManager, location: AppRoutes.reportsFinalProducts), isNull);
       expect(
         resolveReportsRedirect(roles: lineManager, location: AppRoutes.reportsProfitLoss),
         AppRoutes.reports,
