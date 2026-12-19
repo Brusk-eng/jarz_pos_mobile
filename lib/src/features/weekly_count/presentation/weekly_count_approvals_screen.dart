@@ -15,7 +15,7 @@ import 'weekly_count_providers.dart';
 /// stock). The server re-checks every approval regardless.
 final weeklyCountIsApproverProvider = Provider.autoDispose<bool>((ref) {
   final status = ref.watch(weeklyCountStatusProvider).valueOrNull;
-  if (status != null) return status.isApprover;
+  if (status != null) return status.canReview;
   return ref.watch(canActAsLineManagerProvider) ||
       ref.watch(canAccessInventoryCountProvider);
 });

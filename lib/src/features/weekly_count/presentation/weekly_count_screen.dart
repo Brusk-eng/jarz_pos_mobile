@@ -81,7 +81,7 @@ class _WeeklyCountScreenState extends ConsumerState<WeeklyCountScreen> {
       appBar: AppBar(
         title: Text(l10n.weeklyCountTitle),
         actions: [
-          if (status?.isApprover == true)
+          if (status?.canReview == true)
             IconButton(
               tooltip: l10n.weeklyCountApprovalsTitle,
               icon: Badge(
@@ -160,7 +160,8 @@ class _WeeklyCountScreenState extends ConsumerState<WeeklyCountScreen> {
               branchLabel: branch.posProfile,
               state: branch.state,
               count: branch.count,
-              isApprover: status.isApprover,
+              // Reviewers open the Review screen too (to reject).
+              isApprover: status.canReview,
               onRecount: () =>
                   setState(() => _recounting.add(branch.posProfile)),
             ),

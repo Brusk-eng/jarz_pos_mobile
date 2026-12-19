@@ -166,9 +166,16 @@ class WeeklyCountStatus {
   final String today;
   final int daysLeft;
   final bool isApprover;
+
+  /// On the Weekly Count Reviewers list: sees the counts and may reject one,
+  /// never approve it (the server decides; older servers never send it).
+  final bool isReviewer;
   final int pendingApprovalCount;
   final List<WeeklyCountBranch> branches;
   final DateTime fetchedAt;
+
+  /// Whether to offer the approvals list and the Review button.
+  bool get canReview => isApprover || isReviewer;
 
   const WeeklyCountStatus({
     required this.weekStart,
@@ -176,6 +183,7 @@ class WeeklyCountStatus {
     required this.today,
     required this.daysLeft,
     required this.isApprover,
+    this.isReviewer = false,
     required this.pendingApprovalCount,
     required this.branches,
     required this.fetchedAt,
@@ -188,6 +196,7 @@ class WeeklyCountStatus {
       today: _asString(json['today']),
       daysLeft: _asInt(json['days_left']),
       isApprover: _asBool(json['is_approver']),
+      isReviewer: _asBool(json['is_reviewer']),
       pendingApprovalCount: _asInt(json['pending_approval_count']),
       branches: _asMapList(json['branches'])
           .map(WeeklyCountBranch.fromJson)
@@ -630,15 +639,20 @@ class WeeklyCountLabelLine {
 class WeeklyCountDetail {
   final WeeklyCountSummary header;
   final bool canApprove;
+
+  /// A reviewer may reject but not approve. Falls back to [canApprove] when an
+  /// older server does not send `can_reject`.
+  final bool canReject;
   final List<WeeklyCountLine> lines;
   final List<WeeklyCountLabelLine> labelLines;
 
   const WeeklyCountDetail({
     required this.header,
     required this.canApprove,
+    bool? canReject,
     required this.lines,
     this.labelLines = const [],
-  });
+  }) : canReject = canReject ?? canApprove;
 
   /// The caller sees system quantities only when the server sent them.
   bool get showsSystemQty =>
@@ -675,6 +689,9 @@ class WeeklyCountDetail {
             )
           : header,
       canApprove: _asBool(json['can_approve']),
+      canReject: json.containsKey('can_reject')
+          ? _asBool(json['can_reject'])
+          : null,
       lines: lines,
       labelLines: _asMapList(
         json['label_lines'],

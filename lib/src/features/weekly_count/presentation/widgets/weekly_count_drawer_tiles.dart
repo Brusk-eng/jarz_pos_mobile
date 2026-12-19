@@ -30,7 +30,8 @@ class WeeklyCountDrawerState {
     if (status == null) return none;
     return WeeklyCountDrawerState(
       canCount: status.canCount,
-      isApprover: status.isApprover,
+      // Reviewers get the approvals list too (they may reject).
+      isApprover: status.canReview,
       due: status.hasDue,
       urgent: status.urgent,
       pending: status.pendingApprovalCount,

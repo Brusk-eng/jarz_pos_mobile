@@ -395,4 +395,50 @@ void main() {
       expect(line.hasDifference, isFalse);
     });
   });
+
+  group('reviewer (refuse but never approve)', () {
+    Map<String, dynamic> status({bool? reviewer, bool approver = false}) => {
+      'week_start': '2026-12-19',
+      'due_date': '2026-12-22',
+      'today': '2026-12-19',
+      'days_left': 3,
+      'is_approver': approver,
+      'is_reviewer': ?reviewer,
+      'pending_approval_count': 2,
+      'branches': <Map<String, dynamic>>[],
+    };
+
+    test('a reviewer may open the review list', () {
+      final s = WeeklyCountStatus.fromJson(status(reviewer: true));
+      expect(s.isApprover, isFalse);
+      expect(s.isReviewer, isTrue);
+      expect(s.canReview, isTrue);
+    });
+
+    test('an older server without is_reviewer reads as not a reviewer', () {
+      final s = WeeklyCountStatus.fromJson(status());
+      expect(s.canReview, isFalse);
+      expect(WeeklyCountStatus.fromJson(status(approver: true)).canReview, isTrue);
+    });
+
+    Map<String, dynamic> detail({required bool approve, bool? reject}) => {
+      'name': 'BWC-1',
+      'pos_profile': 'Dokki',
+      'status': 'Pending Approval',
+      'can_approve': approve,
+      'can_reject': ?reject,
+      'lines': <Map<String, dynamic>>[],
+    };
+
+    test('can_reject without can_approve is a reviewer', () {
+      final d = WeeklyCountDetail.fromJson(detail(approve: false, reject: true));
+      expect(d.canApprove, isFalse);
+      expect(d.canReject, isTrue);
+    });
+
+    test('no can_reject key falls back to can_approve', () {
+      expect(WeeklyCountDetail.fromJson(detail(approve: true)).canReject, isTrue);
+      expect(WeeklyCountDetail.fromJson(detail(approve: false)).canReject, isFalse);
+    });
+  });
 }

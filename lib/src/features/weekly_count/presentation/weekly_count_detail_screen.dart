@@ -140,10 +140,11 @@ class _WeeklyCountDetailScreenState
               setState(() => _showUnchanged = !_showUnchanged),
         ),
       );
-      if (detail.canApprove) {
+      if (detail.canApprove || detail.canReject) {
         bottom = _ActionBar(
           busy: _busy,
-          onApprove: _approve,
+          // A reviewer may send the count back, never post it.
+          onApprove: detail.canApprove ? _approve : null,
           onReject: _reject,
         );
       }
@@ -454,7 +455,9 @@ class _ActionBar extends StatelessWidget {
   });
 
   final bool busy;
-  final VoidCallback onApprove;
+
+  /// Null hides the Approve button (a reviewer only rejects).
+  final VoidCallback? onApprove;
   final VoidCallback onReject;
 
   @override
@@ -490,34 +493,36 @@ class _ActionBar extends StatelessWidget {
                   ),
                 ),
               ),
-              const SizedBox(width: 12),
-              Expanded(
-                flex: 2,
-                child: SizedBox(
-                  height: 54,
-                  child: FilledButton.icon(
-                    style: FilledButton.styleFrom(
-                      backgroundColor: WeeklyCountColors.green,
-                      textStyle: const TextStyle(
-                        fontSize: 17,
-                        fontWeight: FontWeight.bold,
+              if (onApprove != null) ...[
+                const SizedBox(width: 12),
+                Expanded(
+                  flex: 2,
+                  child: SizedBox(
+                    height: 54,
+                    child: FilledButton.icon(
+                      style: FilledButton.styleFrom(
+                        backgroundColor: WeeklyCountColors.green,
+                        textStyle: const TextStyle(
+                          fontSize: 17,
+                          fontWeight: FontWeight.bold,
+                        ),
                       ),
+                      onPressed: busy ? null : onApprove,
+                      icon: busy
+                          ? const SizedBox(
+                              width: 20,
+                              height: 20,
+                              child: CircularProgressIndicator(
+                                strokeWidth: 2,
+                                color: Colors.white,
+                              ),
+                            )
+                          : const Icon(Icons.check),
+                      label: Text(l10n.weeklyCountApprove),
                     ),
-                    onPressed: busy ? null : onApprove,
-                    icon: busy
-                        ? const SizedBox(
-                            width: 20,
-                            height: 20,
-                            child: CircularProgressIndicator(
-                              strokeWidth: 2,
-                              color: Colors.white,
-                            ),
-                          )
-                        : const Icon(Icons.check),
-                    label: Text(l10n.weeklyCountApprove),
                   ),
                 ),
-              ),
+              ],
             ],
           ),
         ),
