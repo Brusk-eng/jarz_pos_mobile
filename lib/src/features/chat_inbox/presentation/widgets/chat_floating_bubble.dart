@@ -68,16 +68,12 @@ class _ChatFloatingBubbleHostState
   Offset? _drag; // top-left while dragging
   bool _overTrash = false;
 
-  GoRouter get _r => widget.router ?? ref.read(routerProvider);
-
-  @override
-  void initState() {
-    super.initState();
-    _attach();
-  }
-
-  void _attach() {
-    final router = _r;
+  /// Follows [routerProvider]: it builds a NEW GoRouter whenever the auth state
+  /// changes (login, logout), so a router read once at start-up is the dead
+  /// pre-login one and pushing on it opens nothing (bug of 19 Dec 2026).
+  void _follow(GoRouter router) {
+    if (identical(router, _router)) return;
+    _router?.routerDelegate.removeListener(_onRoute);
     _router = router;
     _path = _currentPath(router);
     router.routerDelegate.addListener(_onRoute);
@@ -95,6 +91,7 @@ class _ChatFloatingBubbleHostState
   }
 
   void _onRoute() {
+    if (_router == null) return;
     final path = _currentPath(_router!);
     if (path == _path || !mounted) return;
     final phase = WidgetsBinding.instance.schedulerPhase;
@@ -116,6 +113,7 @@ class _ChatFloatingBubbleHostState
 
   @override
   Widget build(BuildContext context) {
+    _follow(widget.router ?? ref.watch(routerProvider));
     final minimised = ref.watch(chatMinimisedProvider);
     final allowed = ref.watch(canAccessChatsProvider);
     final open = minimised != null &&
