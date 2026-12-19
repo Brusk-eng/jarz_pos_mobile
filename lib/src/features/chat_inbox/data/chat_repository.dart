@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/constants/api_endpoints.dart';
 import '../../../core/network/dio_provider.dart';
 import 'models/chat_models.dart';
+import 'models/chat_order_ref_models.dart';
 import 'models/chat_past_orders.dart';
 
 final chatRepositoryProvider = Provider<ChatRepository>((ref) {
@@ -420,6 +421,59 @@ class ChatRepository {
           withOrder ? Options(receiveTimeout: orderPrefillTimeout) : null,
     );
     return ChatOrderPrefill.fromJson(_payload(response));
+  }
+
+  // ── Order numbers and payment receipts from the chat ─────────────────
+
+  /// Feature-local paths (kept out of `ApiEndpoints`, so a Dart-only patch).
+  static const resolveOrderRefPath =
+      '/api/method/jarz_pos.api.chat.resolve_order_ref';
+  static const getReceiptTargetsPath =
+      '/api/method/jarz_pos.api.chat.get_receipt_targets';
+  static const attachReceiptFromChatPath =
+      '/api/method/jarz_pos.api.chat.attach_receipt_from_chat';
+
+  /// `resolve_order_ref`: the order a typed number / invoice name means.
+  Future<ChatResolvedOrder> resolveOrderRef(
+    String ref, {
+    String conversation = '',
+  }) async {
+    final response = await _dio.get(
+      resolveOrderRefPath,
+      queryParameters: {'ref': ref, 'conversation': conversation},
+    );
+    return ChatResolvedOrder.fromJson(_payload(response));
+  }
+
+  /// `get_receipt_targets`: the customer's recent orders, newest first.
+  Future<List<ChatReceiptTarget>> fetchReceiptTargets(
+    String conversation,
+  ) async {
+    final response = await _dio.get(
+      getReceiptTargetsPath,
+      queryParameters: {'conversation': conversation},
+    );
+    return ChatReceiptTarget.listFrom(_payload(response));
+  }
+
+  /// `attach_receipt_from_chat`: turns the customer's photo [message] into the
+  /// payment receipt of [salesInvoice]. A blank [amount] means the order total.
+  Future<ChatAttachedReceipt> attachReceiptFromChat({
+    required String message,
+    required String salesInvoice,
+    required String paymentMethod,
+    double? amount,
+  }) async {
+    final response = await _dio.post(
+      attachReceiptFromChatPath,
+      data: {
+        'message': message,
+        'sales_invoice': salesInvoice,
+        'payment_method': paymentMethod,
+        if (amount != null) 'amount': amount,
+      },
+    );
+    return ChatAttachedReceipt.fromJson(_payload(response));
   }
 
   // ── Past orders / order again ─────────────────────────────────────────

@@ -10,6 +10,7 @@ import '../order_alert_native_channel.dart';
 import '../../../../core/network/user_service.dart';
 import '../../../../core/constants/timing_config.dart';
 import '../../../../core/utils/responsive_utils.dart';
+import '../../../chat_inbox/presentation/widgets/chat_floating_bubble.dart';
 import 'order_alert_dialog.dart';
 
 /// Global overlay-based alert system that doesn't depend on Navigator context
@@ -226,7 +227,8 @@ class _OrderAlertOverlayState extends ConsumerState<OrderAlertOverlay> {
       },
     );
 
-    return widget.child;
+    // The minimised-chat bubble floats above every routed screen.
+    return ChatFloatingBubbleHost(child: widget.child);
   }
 }
 

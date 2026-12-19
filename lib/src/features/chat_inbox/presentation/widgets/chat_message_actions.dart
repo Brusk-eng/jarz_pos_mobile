@@ -135,6 +135,7 @@ Future<void> showChatMessageActionsSheet(
   VoidCallback? onEdit,
   VoidCallback? onDelete,
   ValueChanged<String>? onCorrection,
+  VoidCallback? onAddReceipt,
 }) {
   final messenger = ScaffoldMessenger.maybeOf(context);
   final copyText = text;
@@ -174,6 +175,20 @@ Future<void> showChatMessageActionsSheet(
                   ],
                 ),
               ),
+            ),
+          if (onAddReceipt != null)
+            ListTile(
+              key: const ValueKey('chat-action-add-receipt'),
+              leading: const Icon(Icons.receipt_long_outlined),
+              title: Text(chatBi(
+                sheetContext,
+                'Add as payment receipt',
+                'إضافة كإيصال دفع',
+              )),
+              onTap: () {
+                Navigator.of(sheetContext).pop();
+                onAddReceipt();
+              },
             ),
           if (canEdit && onEdit != null)
             ListTile(

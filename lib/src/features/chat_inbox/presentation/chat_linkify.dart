@@ -9,7 +9,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:url_launcher/url_launcher.dart';
 
-enum ChatLinkKind { url, email, phone }
+import 'chat_order_refs.dart';
+import 'widgets/chat_order_ref_sheet.dart';
+
+enum ChatLinkKind { url, email, phone, order }
 
 /// One detected link: `text.substring(start, end)` is [text] as displayed.
 class ChatLinkMatch {
@@ -18,12 +21,16 @@ class ChatLinkMatch {
     required this.end,
     required this.kind,
     required this.text,
+    this.ref,
   });
 
   final int start;
   final int end;
   final ChatLinkKind kind;
   final String text;
+
+  /// For [ChatLinkKind.order]: what the backend resolves (digits or invoice).
+  final String? ref;
 
   @override
   String toString() => 'ChatLinkMatch($kind, "$text", $start-$end)';
@@ -168,6 +175,15 @@ List<ChatLinkMatch> findChatLinks(String text) {
     collect(_urlRegex, ChatLinkKind.url, trim: true);
     collect(_egyptPhoneRegex, ChatLinkKind.phone);
     collect(_intlPhoneRegex, ChatLinkKind.phone);
+    for (final o in findChatOrderRefs(text)) {
+      found.add(ChatLinkMatch(
+        start: o.start,
+        end: o.end,
+        kind: ChatLinkKind.order,
+        text: o.text,
+        ref: o.ref,
+      ));
+    }
   } catch (_) {
     return const [];
   }
@@ -235,6 +251,8 @@ Future<void> openChatLink(BuildContext context, ChatLinkMatch link) async {
       return _launch(context, chatUrlUri(link.text), link.text);
     case ChatLinkKind.email:
       return _launch(context, Uri(scheme: 'mailto', path: link.text), link.text);
+    case ChatLinkKind.order:
+      return openChatOrderRef(context, link.ref ?? link.text);
     case ChatLinkKind.phone:
       final digits = chatPhoneInternationalDigits(link.text);
       if (digits == null) return;

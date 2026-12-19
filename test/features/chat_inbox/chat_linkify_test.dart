@@ -104,8 +104,11 @@ void main() {
     });
 
     test('order numbers, short numbers, dates and prices are not phones', () {
-      expect(findChatLinks('طلب #17529 بعد 3 ساعات'), isEmpty);
-      expect(findChatLinks('order 17529'), isEmpty);
+      // (they are order links now, see chat_order_refs_test.dart)
+      bool noPhone(String t) =>
+          findChatLinks(t).every((l) => l.kind == ChatLinkKind.order);
+      expect(noPhone('طلب #17529 بعد 3 ساعات'), isTrue);
+      expect(noPhone('order 17529'), isTrue);
       expect(findChatLinks('on 2026-11-16 pay 1500 EGP'), isEmpty);
       expect(findChatLinks('0101234567'), isEmpty); // 10 digits
     });

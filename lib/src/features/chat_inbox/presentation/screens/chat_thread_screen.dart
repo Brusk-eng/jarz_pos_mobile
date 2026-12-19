@@ -16,6 +16,7 @@ import '../chat_labels.dart';
 import '../widgets/chat_add_fact_dialog.dart';
 import '../widgets/chat_attach_sheet.dart';
 import '../widgets/chat_dialogs.dart';
+import '../widgets/chat_floating_bubble.dart';
 import '../widgets/chat_draft_panel.dart';
 import '../widgets/chat_link_banner.dart';
 import '../widgets/chat_link_sheet.dart';
@@ -703,6 +704,17 @@ class _ChatThreadScreenState extends ConsumerState<ChatThreadScreen> {
         actions: state == null
             ? null
             : [
+                IconButton(
+                  key: const ValueKey('chat-minimise'),
+                  tooltip: _bi('Minimise', 'تصغير'),
+                  icon: const Icon(Icons.keyboard_arrow_down),
+                  onPressed: () => chatMinimise(
+                    context,
+                    ref,
+                    name: _name,
+                    label: state.conversation.displayName,
+                  ),
+                ),
                 if (_actionBusy)
                   const Padding(
                     padding: EdgeInsets.symmetric(horizontal: 12),
@@ -994,6 +1006,7 @@ class _ThreadBody extends StatelessWidget {
                   final message = messages[messages.length - 1 - index];
                   return ChatMessageBubble(
                     message: message,
+                    conversation: state.conversation.name,
                     onBranchNumber: state.conversation.isBranchNumber,
                     showReceipts: state.conversation.channel !=
                             ChatChannels.facebookComment &&

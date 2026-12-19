@@ -13,6 +13,8 @@ import '../chat_bidi.dart';
 import 'chat_image_gallery.dart';
 import 'chat_media_open.dart';
 import 'chat_message_actions.dart';
+import 'chat_order_ref_sheet.dart';
+import 'chat_receipt_sheet.dart';
 import 'chat_video_player.dart';
 import 'chat_voice_note_player.dart';
 
@@ -91,7 +93,12 @@ class ChatMessageBubble extends StatelessWidget {
     this.onDeleteMessage,
     this.onCorrection,
     this.onBranchNumber = false,
+    this.conversation,
   });
+
+  /// The chat this message is in: lets a tapped order number be checked
+  /// against the chat's customer, and enables "Add as payment receipt".
+  final String? conversation;
 
   final ChatMessage message;
 
@@ -157,6 +164,14 @@ class ChatMessageBubble extends StatelessWidget {
     // Staff reactions sit on inbound bubbles, the customer's on outbound ones.
     final reaction = outbound ? message.customerReaction : message.staffReaction;
     final hasReaction = reaction != null && reaction.isNotEmpty;
+    final canReceipt = conversation != null &&
+        conversation!.isNotEmpty &&
+        chatCanAddReceipt(message);
+    void addReceipt() => showChatReceiptSheet(
+          context,
+          conversation: conversation!,
+          message: message,
+        );
 
     final footer = <String>[
       if (time != null) formatDateTime(context, time, pattern: 'h:mm a'),
@@ -185,7 +200,11 @@ class ChatMessageBubble extends StatelessWidget {
         child: GestureDetector(
           behavior: HitTestBehavior.deferToChild,
           onLongPress: deleted ||
-                  (copyText == null && !canReact && !canEdit && !canDelete)
+                  (copyText == null &&
+                      !canReact &&
+                      !canEdit &&
+                      !canDelete &&
+                      !canReceipt)
               ? null
               : () => showChatMessageActionsSheet(
                   context,
@@ -199,6 +218,7 @@ class ChatMessageBubble extends StatelessWidget {
                   onEdit: canEdit ? () => _edit(context) : null,
                   onDelete: canDelete ? () => _delete(context) : null,
                   onCorrection: canCorrect ? onCorrection : null,
+                  onAddReceipt: canReceipt ? addReceipt : null,
                 ),
           child: Stack(
             clipBehavior: Clip.none,
@@ -225,9 +245,31 @@ class ChatMessageBubble extends StatelessWidget {
                   if (deleted)
                     ChatDeletedBody(message: message)
                   else
-                    ChatMessageContent(
-                      message: message,
-                      galleryMessages: galleryMessages,
+                    ChatConversationScope(
+                      conversation: conversation ?? '',
+                      child: ChatMessageContent(
+                        message: message,
+                        galleryMessages: galleryMessages,
+                      ),
+                    ),
+                  if (canReceipt && !deleted)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 4),
+                      child: TextButton.icon(
+                        key: const ValueKey('chat-add-receipt-button'),
+                        style: TextButton.styleFrom(
+                          visualDensity: VisualDensity.compact,
+                          padding: const EdgeInsets.symmetric(horizontal: 8),
+                          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                        ),
+                        onPressed: addReceipt,
+                        icon: const Icon(Icons.receipt_long_outlined, size: 16),
+                        label: Text(
+                          chatBi(context, 'Add as payment receipt',
+                              'إضافة كإيصال دفع'),
+                          style: theme.textTheme.labelMedium,
+                        ),
+                      ),
                     ),
                   if (footer.isNotEmpty ||
                       tick != null ||
