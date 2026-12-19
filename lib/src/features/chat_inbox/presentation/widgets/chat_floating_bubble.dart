@@ -239,7 +239,7 @@ class _ChatFloatingBubbleHostState
                 height: _size,
                 child: Center(
                   child: initial.isEmpty
-                      ? Icon(Icons.chat_bubble, color: scheme.onPrimary)
+                      ? Icon(Icons.chat, color: scheme.onPrimary)
                       : Text(
                           initial.toUpperCase(),
                           style: TextStyle(
