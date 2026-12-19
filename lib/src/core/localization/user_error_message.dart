@@ -108,9 +108,18 @@ String userErrorMessageFor(
       // refusal). Without reusing it, an already-localized line like
       // invoiceDeliveryFailed turned into userErrorUnexpected; order #24118's
       // switch to cash on 2026-12-20 showed only "حدث خطأ غير متوقع".
-      // _safeFallback still drops anything unsafe or in the wrong language.
+      // Only an Arabic line on an Arabic UI is reused: a server sentence is
+      // English, so this cannot let raw server text through (an English UI
+      // keeps dropping a bare String, see amendment_refusal_message_test).
+      final reusable = fallback == null &&
+              error is String &&
+              _isArabic(l10n) &&
+              _containsArabic(error) &&
+              !_containsEnglish(error)
+          ? error
+          : null;
       return _curatedMessage(l10n, error) ??
-          _safeFallback(l10n, fallback ?? (error is String ? error : null));
+          _safeFallback(l10n, fallback ?? reusable);
   }
 }
 

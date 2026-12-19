@@ -41,10 +41,6 @@ void main() {
       );
       expect(first, ar.invoiceDeliveryFailed);
       expect(userErrorMessageFor(ar, first), ar.invoiceDeliveryFailed);
-      expect(
-        userErrorMessageFor(en, en.invoiceDeliveryFailed),
-        en.invoiceDeliveryFailed,
-      );
       // An English server sentence on an Arabic UI is still not shown raw.
       expect(
         userErrorMessageFor(ar, 'Traceback: something broke in process_order'),
