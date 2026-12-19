@@ -31,6 +31,27 @@ void main() {
   }
 
   group('userErrorMessageFor', () {
+    test('a second pass keeps an already-localized fallback line', () {
+      // The kanban card maps an error, then maps the answer again. The
+      // fallback line used to collapse into userErrorUnexpected (#24118).
+      final first = userErrorMessageFor(
+        ar,
+        Exception('No unsettled courier transaction was found for this invoice'),
+        fallback: ar.invoiceDeliveryFailed,
+      );
+      expect(first, ar.invoiceDeliveryFailed);
+      expect(userErrorMessageFor(ar, first), ar.invoiceDeliveryFailed);
+      expect(
+        userErrorMessageFor(en, en.invoiceDeliveryFailed),
+        en.invoiceDeliveryFailed,
+      );
+      // An English server sentence on an Arabic UI is still not shown raw.
+      expect(
+        userErrorMessageFor(ar, 'Traceback: something broke in process_order'),
+        ar.userErrorUnexpected,
+      );
+    });
+
     test('keeps business recovery instructions in Arabic', () {
       final cases = <String, String>{
         'Cart is empty': ar.posCartEmptyBody,

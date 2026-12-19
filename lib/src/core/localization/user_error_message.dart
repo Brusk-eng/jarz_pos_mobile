@@ -103,7 +103,14 @@ String userErrorMessageFor(
       return _validationMessage(l10n, error) ??
           l10n.userErrorValidationFallback;
     case _UserErrorCategory.unknown:
-      return _curatedMessage(l10n, error) ?? _safeFallback(l10n, fallback);
+      // A String with no fallback is usually this function's own earlier
+      // answer being passed through again (the kanban card does that on every
+      // refusal). Without reusing it, an already-localized line like
+      // invoiceDeliveryFailed turned into userErrorUnexpected; order #24118's
+      // switch to cash on 2026-12-20 showed only "حدث خطأ غير متوقع".
+      // _safeFallback still drops anything unsafe or in the wrong language.
+      return _curatedMessage(l10n, error) ??
+          _safeFallback(l10n, fallback ?? (error is String ? error : null));
   }
 }
 
