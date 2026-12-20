@@ -39,7 +39,7 @@ class StudioParkedScreen extends StatelessWidget {
         '/more/notifications',
       ),
       (
-        Icons.settings_outlined,
+        Icons.notifications_outlined,
         tr('Notification settings', 'إعدادات الإشعارات'),
         '/more/notifications/settings',
       ),
