@@ -617,6 +617,14 @@ class PurchaseDraftLine {
     this.rate = 0,
     this.units = AssistantLineUnits.none,
     this.confidence = AssistantConfidence.medium,
+    this.vat = '',
+    this.perUnitQty = 0,
+    this.perUnitUom,
+    this.enteredQty,
+    this.enteredUom,
+    this.priceFar = false,
+    this.priceRatio,
+    this.priceChecked = false,
   }) : id = id ?? _nextLineId();
 
   final int id;
@@ -629,10 +637,33 @@ class PurchaseDraftLine {
   final AssistantLineUnits units;
   final String confidence;
 
+  /// `''` (follow the header), `none` (0%) or `yes` (taxed).
+  final String vat;
+
+  /// How much ONE of the spoken unit holds (0 = not said), and its unit.
+  final double perUnitQty;
+  final String? perUnitUom;
+
+  /// What was said before the server converted it ("2 carton").
+  final double? enteredQty;
+  final String? enteredUom;
+
+  /// Server: the price per stock unit is >= 10x away from the last price.
+  final bool priceFar;
+  final double? priceRatio;
+
+  /// The user ticked "The price is right".
+  final bool priceChecked;
+
   double get amount => qty * rate;
   bool get isLowConfidence => confidence == AssistantConfidence.low;
   bool get isMatched => itemCode != null && itemCode!.isNotEmpty;
-  bool get isComplete => isMatched && qty > 0 && rate >= 0;
+  bool get isComplete =>
+      isMatched && qty > 0 && rate >= 0 && (!priceFar || priceChecked);
+
+  /// "2 carton = 5.76 Kg" is only true while the user has not edited the line.
+  bool get hasEnteredNote =>
+      enteredQty != null && (enteredUom?.isNotEmpty ?? false) && perUnitQty > 0;
 
   PurchaseDraftLine copyWith({
     String? itemCode,
@@ -641,6 +672,9 @@ class PurchaseDraftLine {
     String? uom,
     double? rate,
     String? confidence,
+    String? vat,
+    bool? priceChecked,
+    bool clearEntered = false,
   }) => PurchaseDraftLine(
     id: id,
     sourceText: sourceText,
@@ -655,6 +689,14 @@ class PurchaseDraftLine {
               : units)
         : units.forUom(uom),
     confidence: confidence ?? this.confidence,
+    vat: vat ?? this.vat,
+    perUnitQty: perUnitQty,
+    perUnitUom: perUnitUom,
+    enteredQty: clearEntered ? null : enteredQty,
+    enteredUom: clearEntered ? null : enteredUom,
+    priceFar: priceFar,
+    priceRatio: priceRatio,
+    priceChecked: priceChecked ?? this.priceChecked,
   );
 
   factory PurchaseDraftLine.fromJson(Map<String, dynamic> json) =>
@@ -667,7 +709,20 @@ class PurchaseDraftLine {
         rate: _num(json['rate']),
         units: AssistantLineUnits.fromJson(json),
         confidence: _confidence(json['confidence']),
+        vat: _lineVat(json['vat']),
+        perUnitQty: _num(json['per_unit_qty']),
+        perUnitUom: _str(json['per_unit_uom']),
+        enteredQty: _numOrNull(json['entered_qty']),
+        enteredUom: _str(json['entered_uom']),
+        priceFar: _flag(json['price_far']),
+        priceRatio: _numOrNull(json['price_ratio']),
+        priceChecked: _flag(json['price_checked']),
       );
+
+  static String _lineVat(Object? raw) {
+    final v = _str(raw)?.toLowerCase();
+    return v == PurchaseDraft.vatNone || v == PurchaseDraft.vatYes ? v! : '';
+  }
 
   Map<String, dynamic> toJson() {
     final out = <String, dynamic>{
@@ -679,6 +734,14 @@ class PurchaseDraftLine {
       'rate': _wireNum(rate),
       'amount': _wireNum(amount),
       'confidence': confidence,
+      if (vat.isNotEmpty) 'vat': vat,
+      if (perUnitQty > 0) 'per_unit_qty': _wireNum(perUnitQty),
+      if (perUnitUom != null) 'per_unit_uom': perUnitUom,
+      if (enteredQty != null) 'entered_qty': _wireNum(enteredQty!),
+      if (enteredUom != null) 'entered_uom': enteredUom,
+      if (priceFar) 'price_far': true,
+      if (priceRatio != null) 'price_ratio': priceRatio,
+      if (priceChecked) 'price_checked': true,
     };
     units.addTo(out);
     return out;
@@ -700,11 +763,27 @@ class PurchaseDraft extends AssistantDraft {
     this.discountOnDocument,
     this.vat = '',
     this.lines = const [],
+    this.supplierNew = false,
+    this.supplierFromAlias = false,
+    this.possibleDuplicate,
+    this.allowDuplicate = false,
   });
 
   final String? supplier;
   final String? supplierName;
   final String? supplierText;
+
+  /// Create a new Supplier named [supplierText] at confirm (supplier empty).
+  final bool supplierNew;
+
+  /// Server: the supplier was filled from a learned name (display only).
+  final bool supplierFromAlias;
+
+  /// Server: a submitted invoice that looks like this bill.
+  final PurchaseDuplicate? possibleDuplicate;
+
+  /// The user ticked "Not a duplicate, add anyway".
+  final bool allowDuplicate;
   final String? billNo;
   final String? billDate;
   final String? postingDate;
@@ -714,6 +793,7 @@ class PurchaseDraft extends AssistantDraft {
   /// meaningful when [isPaid].
   final String? paymentOption;
   final String? remarks;
+
   /// The final net payable printed on the bill.
   final double? totalOnDocument;
 
@@ -750,7 +830,8 @@ class PurchaseDraft extends AssistantDraft {
       lines.fold<double>(0, (sum, line) => sum + line.amount);
 
   /// The invoice-level discount, or 0 when none is printed.
-  double get discount => (discountOnDocument ?? 0) > 0 ? discountOnDocument! : 0;
+  double get discount =>
+      (discountOnDocument ?? 0) > 0 ? discountOnDocument! : 0;
 
   /// The lines total net of the invoice-level discount.
   double get computedTotal => linesTotal - discount;
@@ -762,7 +843,9 @@ class PurchaseDraft extends AssistantDraft {
 
   @override
   bool get isComplete =>
-      (supplier?.isNotEmpty ?? false) &&
+      ((supplier?.isNotEmpty ?? false) ||
+          (supplierNew && (supplierText?.trim().isNotEmpty ?? false))) &&
+      (possibleDuplicate == null || allowDuplicate) &&
       lines.isNotEmpty &&
       lines.every((l) => l.isComplete) &&
       (!isPaid || paymentOption != null);
@@ -781,10 +864,20 @@ class PurchaseDraft extends AssistantDraft {
     bool clearDiscountOnDocument = false,
     String? vat,
     List<PurchaseDraftLine>? lines,
+    String? supplierText,
+    bool? supplierNew,
+    bool clearSupplier = false,
+    bool? allowDuplicate,
   }) => PurchaseDraft(
-    supplier: supplier ?? this.supplier,
-    supplierName: supplierName ?? this.supplierName,
-    supplierText: supplierText,
+    supplier: clearSupplier ? null : (supplier ?? this.supplier),
+    supplierName: clearSupplier ? null : (supplierName ?? this.supplierName),
+    supplierText: supplierText ?? this.supplierText,
+    supplierNew: supplierNew ?? this.supplierNew,
+    supplierFromAlias: clearSupplier || supplier != null
+        ? false
+        : supplierFromAlias,
+    possibleDuplicate: possibleDuplicate,
+    allowDuplicate: allowDuplicate ?? this.allowDuplicate,
     billNo: billNo ?? this.billNo,
     billDate: billDate ?? this.billDate,
     postingDate: postingDate ?? this.postingDate,
@@ -818,6 +911,14 @@ class PurchaseDraft extends AssistantDraft {
       discountOnDocument: _numOrNull(json['discount_on_document']),
       vat: vat == vatNone || vat == vatYes ? vat! : '',
       lines: _mapList(json['lines']).map(PurchaseDraftLine.fromJson).toList(),
+      supplierNew: _flag(json['supplier_new']),
+      supplierFromAlias: _flag(json['supplier_from_alias']),
+      possibleDuplicate: json['possible_duplicate'] is Map
+          ? PurchaseDuplicate.fromJson(
+              Map<String, dynamic>.from(json['possible_duplicate'] as Map),
+            )
+          : null,
+      allowDuplicate: _flag(json['allow_duplicate']),
     );
   }
 
@@ -840,6 +941,41 @@ class PurchaseDraft extends AssistantDraft {
         : _wireNum(discountOnDocument!),
     'vat': vat,
     'lines': [for (final line in lines) line.toJson()],
+    if (supplierNew) 'supplier_new': true,
+    if (supplierFromAlias) 'supplier_from_alias': true,
+    if (possibleDuplicate != null)
+      'possible_duplicate': possibleDuplicate!.toJson(),
+    if (allowDuplicate) 'allow_duplicate': true,
+  };
+}
+
+/// A submitted Purchase Invoice that looks like the bill being entered.
+class PurchaseDuplicate {
+  const PurchaseDuplicate({
+    required this.name,
+    this.postingDate,
+    this.grandTotal,
+    this.billNo,
+  });
+
+  final String name;
+  final String? postingDate;
+  final double? grandTotal;
+  final String? billNo;
+
+  factory PurchaseDuplicate.fromJson(Map<String, dynamic> json) =>
+      PurchaseDuplicate(
+        name: _str(json['name']) ?? '',
+        postingDate: _str(json['posting_date']),
+        grandTotal: _numOrNull(json['grand_total']),
+        billNo: _str(json['bill_no']),
+      );
+
+  Map<String, dynamic> toJson() => {
+    'name': name,
+    'posting_date': postingDate,
+    'grand_total': grandTotal == null ? null : _wireNum(grandTotal!),
+    'bill_no': billNo,
   };
 }
 

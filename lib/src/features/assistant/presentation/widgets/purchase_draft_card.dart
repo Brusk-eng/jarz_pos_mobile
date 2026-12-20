@@ -86,10 +86,29 @@ class _PurchaseDraftCardState extends ConsumerState<PurchaseDraftCard> {
   Future<void> _pickSupplier() async {
     final pick = await showAssistantSupplierPicker(
       context,
-      initialQuery: _draft.supplier == null ? _draft.supplierText : null,
+      initialQuery: _draft.supplier == null && !_draft.supplierNew
+          ? _draft.supplierText
+          : null,
+      newSupplierName: _draft.supplierText,
     );
     if (pick == null || !mounted) return;
-    _emit(_draft.copyWith(supplier: pick.code, supplierName: pick.name));
+    if (pick.isNewSupplier) {
+      _emit(
+        _draft.copyWith(
+          clearSupplier: true,
+          supplierNew: true,
+          supplierText: pick.name,
+        ),
+      );
+      return;
+    }
+    _emit(
+      _draft.copyWith(
+        supplier: pick.code,
+        supplierName: pick.name,
+        supplierNew: false,
+      ),
+    );
   }
 
   Future<void> _pickItem(PurchaseDraftLine line) async {
@@ -151,16 +170,50 @@ class _PurchaseDraftCardState extends ConsumerState<PurchaseDraftCard> {
           icon: Icons.receipt_long_outlined,
           title: l10n.assistantPurchaseTitle,
         ),
-        AssistantPickTile(
-          label: l10n.assistantSupplierLabel,
-          value: draft.supplier == null
-              ? null
-              : (draft.supplierName ?? draft.supplier),
-          placeholder: l10n.assistantSupplierPick,
-          heard: draft.supplierText,
-          enabled: enabled,
-          onTap: _pickSupplier,
-        ),
+        if (draft.supplierNew && draft.supplier == null)
+          Row(
+            children: [
+              Expanded(
+                child: AssistantTextField(
+                  key: const ValueKey('pi-new-supplier-name'),
+                  label: assistantText(context, 'New supplier', 'مورد جديد'),
+                  value: draft.supplierText,
+                  enabled: enabled,
+                  onChanged: (v) => _emit(draft.copyWith(supplierText: v)),
+                ),
+              ),
+              IconButton(
+                key: const ValueKey('pi-change-supplier'),
+                tooltip: l10n.assistantSupplierPick,
+                icon: const Icon(Icons.search),
+                onPressed: enabled ? _pickSupplier : null,
+              ),
+            ],
+          )
+        else
+          AssistantPickTile(
+            label: l10n.assistantSupplierLabel,
+            value: draft.supplier == null
+                ? null
+                : (draft.supplierName ?? draft.supplier),
+            placeholder: l10n.assistantSupplierPick,
+            heard: draft.supplierText,
+            enabled: enabled,
+            onTap: _pickSupplier,
+          ),
+        if (draft.supplierFromAlias && draft.supplier != null)
+          Padding(
+            padding: const EdgeInsets.only(top: 2),
+            child: Text(
+              assistantText(
+                context,
+                'From a learned name',
+                'من اسم تعلّمته سابقاً',
+              ),
+              style: theme.textTheme.bodySmall,
+            ),
+          ),
+        if (draft.possibleDuplicate != null) _buildDuplicate(context),
         const SizedBox(height: 12),
         Row(
           children: [
@@ -289,6 +342,47 @@ class _PurchaseDraftCardState extends ConsumerState<PurchaseDraftCard> {
     );
   }
 
+  Widget _buildDuplicate(BuildContext context) {
+    final dup = _draft.possibleDuplicate!;
+    final parts = <String>[
+      dup.name,
+      if (dup.postingDate != null) dup.postingDate!,
+      if (dup.grandTotal != null) assistantFormatMoney(dup.grandTotal!),
+    ];
+    return _AmberBox(
+      margin: const EdgeInsets.only(top: 8),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            assistantText(
+              context,
+              'Looks already entered: ${parts.join(', ')}',
+              'يبدو مُدخلاً من قبل: ${parts.join('، ')}',
+            ),
+          ),
+          CheckboxListTile(
+            key: const ValueKey('pi-allow-duplicate'),
+            dense: true,
+            contentPadding: EdgeInsets.zero,
+            controlAffinity: ListTileControlAffinity.leading,
+            title: Text(
+              assistantText(
+                context,
+                'Not a duplicate, add anyway',
+                'ليست مكررة، أضفها',
+              ),
+            ),
+            value: _draft.allowDuplicate,
+            onChanged: !widget.enabled
+                ? null
+                : (v) => _emit(_draft.copyWith(allowDuplicate: v ?? false)),
+          ),
+        ],
+      ),
+    );
+  }
+
   Widget _buildLine(BuildContext context, PurchaseDraftLine line) {
     final l10n = context.l10n;
     final enabled = widget.enabled;
@@ -333,8 +427,9 @@ class _PurchaseDraftCardState extends ConsumerState<PurchaseDraftCard> {
                   value: line.qty,
                   highlight: line.qty <= 0,
                   enabled: enabled,
-                  onChanged: (v) =>
-                      _replaceLine(_current(line).copyWith(qty: v)),
+                  onChanged: (v) => _replaceLine(
+                    _current(line).copyWith(qty: v, clearEntered: true),
+                  ),
                 ),
               ),
               const SizedBox(width: 8),
@@ -371,7 +466,11 @@ class _PurchaseDraftCardState extends ConsumerState<PurchaseDraftCard> {
                             ? null
                             : (v) {
                                 if (v != null) {
-                                  _replaceLine(_current(line).copyWith(uom: v));
+                                  _replaceLine(
+                                    _current(
+                                      line,
+                                    ).copyWith(uom: v, clearEntered: true),
+                                  );
                                 }
                               },
                       ),
@@ -394,6 +493,102 @@ class _PurchaseDraftCardState extends ConsumerState<PurchaseDraftCard> {
             l10n.assistantLineAmount(assistantFormatMoney(line.amount)),
             style: Theme.of(context).textTheme.bodySmall,
           ),
+          if (line.hasEnteredNote)
+            Text(
+              '${assistantFormatQty(line.enteredQty!)} ${line.enteredUom}'
+              ' = ${assistantFormatQty(line.qty)} ${line.uom ?? ''}',
+              key: ValueKey('pl-entered-${line.id}'),
+              style: Theme.of(context).textTheme.bodySmall,
+            ),
+          if (_showVat) _buildVat(context, line),
+          if (line.priceFar) _buildPriceFar(context, line),
+        ],
+      ),
+    );
+  }
+
+  bool get _showVat =>
+      _draft.vat == PurchaseDraft.vatYes ||
+      _draft.lines.any((l) => l.vat.isNotEmpty);
+
+  Widget _buildVat(BuildContext context, PurchaseDraftLine line) {
+    final theme = Theme.of(context);
+    return Padding(
+      padding: const EdgeInsets.only(top: 6),
+      child: Row(
+        children: [
+          Text(
+            assistantText(context, 'VAT', 'ضريبة'),
+            style: theme.textTheme.bodySmall,
+          ),
+          const SizedBox(width: 8),
+          Expanded(
+            child: SegmentedButton<String>(
+              key: ValueKey('pl-vat-${line.id}'),
+              showSelectedIcon: false,
+              style: const ButtonStyle(
+                visualDensity: VisualDensity.compact,
+                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+              ),
+              segments: [
+                ButtonSegment(
+                  value: '',
+                  label: Text(assistantText(context, 'Bill', 'الفاتورة')),
+                ),
+                const ButtonSegment(
+                  value: PurchaseDraft.vatYes,
+                  label: Text('14%'),
+                ),
+                const ButtonSegment(
+                  value: PurchaseDraft.vatNone,
+                  label: Text('0%'),
+                ),
+              ],
+              selected: {line.vat},
+              onSelectionChanged: !widget.enabled
+                  ? null
+                  : (sel) =>
+                        _replaceLine(_current(line).copyWith(vat: sel.first)),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildPriceFar(BuildContext context, PurchaseDraftLine line) {
+    final ratio = line.priceRatio;
+    final times = ratio == null ? '' : '${assistantFormatQty(ratio)}x ';
+    return _AmberBox(
+      margin: const EdgeInsets.only(top: 6),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            assistantText(
+              context,
+              '$times'
+                  'the last price — check unit/qty',
+              '$times'
+                  'سعر آخر مرة — راجع الوحدة والكمية',
+            ),
+            style: const TextStyle(color: Color(0xFFB3261E)),
+          ),
+          CheckboxListTile(
+            key: ValueKey('pl-price-ok-${line.id}'),
+            dense: true,
+            contentPadding: EdgeInsets.zero,
+            controlAffinity: ListTileControlAffinity.leading,
+            title: Text(
+              assistantText(context, 'The price is right', 'السعر صحيح'),
+            ),
+            value: line.priceChecked,
+            onChanged: !widget.enabled
+                ? null
+                : (v) => _replaceLine(
+                    _current(line).copyWith(priceChecked: v ?? false),
+                  ),
+          ),
         ],
       ),
     );
@@ -402,6 +597,31 @@ class _PurchaseDraftCardState extends ConsumerState<PurchaseDraftCard> {
   /// The latest copy of [line] (the closure may hold a stale one).
   PurchaseDraftLine _current(PurchaseDraftLine line) =>
       _draft.lines.firstWhere((l) => l.id == line.id, orElse: () => line);
+}
+
+class _AmberBox extends StatelessWidget {
+  const _AmberBox({required this.child, this.margin});
+
+  final Widget child;
+  final EdgeInsets? margin;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    margin: margin,
+    decoration: BoxDecoration(
+      color: kAssistantWarnFill,
+      border: Border.all(color: kAssistantWarnColor),
+      borderRadius: BorderRadius.circular(6),
+    ),
+    // Own Material so the checkbox tile's ink is not hidden by the fill.
+    child: Material(
+      type: MaterialType.transparency,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(8, 6, 8, 0),
+        child: child,
+      ),
+    ),
+  );
 }
 
 class _TotalsBlock extends StatelessWidget {
@@ -417,9 +637,7 @@ class _TotalsBlock extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
-          l10n.assistantComputedTotal(
-            assistantFormatMoney(draft.linesTotal),
-          ),
+          l10n.assistantComputedTotal(assistantFormatMoney(draft.linesTotal)),
           style: theme.textTheme.titleSmall,
         ),
         if (draft.discount > 0)

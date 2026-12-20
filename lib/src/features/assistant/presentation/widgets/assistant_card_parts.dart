@@ -5,6 +5,11 @@ import 'package:intl/intl.dart' show DateFormat, NumberFormat;
 import '../../../../core/localization/localization_extensions.dart';
 import '../../data/assistant_models.dart' show AssistantOption;
 
+/// Inline EN/AR pick for strings that are not in the ARB files (keeps these
+/// card changes Shorebird-patchable).
+String assistantText(BuildContext context, String en, String ar) =>
+    Localizations.localeOf(context).languageCode == 'ar' ? ar : en;
+
 /// Amber for "please look at this" (low confidence, unmatched, mismatch).
 const Color kAssistantWarnColor = Color(0xFFB26A00);
 const Color kAssistantWarnFill = Color(0xFFFFF4DC);

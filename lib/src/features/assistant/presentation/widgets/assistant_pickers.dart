@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../core/localization/localization_extensions.dart';
 import '../../../purchase/data/purchase_service.dart';
 import '../../data/assistant_repository.dart';
+import 'assistant_card_parts.dart';
 
 /// A picked supplier or item: the code the server needs and the name shown.
 class AssistantPick {
@@ -16,7 +17,12 @@ class AssistantPick {
     this.uoms = const [],
     this.bomName,
     this.rate,
+    this.isNewSupplier = false,
   });
+
+  /// Suppliers only: the "Add «name» as a new supplier" row was chosen
+  /// ([name] is the name to create; [code] is empty).
+  final bool isNewSupplier;
 
   /// Phone orders: the selling price on the branch's list.
   final double? rate;
@@ -38,11 +44,13 @@ class AssistantPick {
 Future<AssistantPick?> showAssistantSupplierPicker(
   BuildContext context, {
   String? initialQuery,
+  String? newSupplierName,
 }) {
   return showDialog<AssistantPick>(
     context: context,
     builder: (_) => _AssistantSearchDialog(
       initialQuery: initialQuery,
+      newSupplierName: newSupplierName,
       supplierMode: true,
     ),
   );
@@ -74,8 +82,10 @@ class _AssistantSearchDialog extends ConsumerStatefulWidget {
     this.kind,
     this.initialQuery,
     this.posProfile,
+    this.newSupplierName,
   });
 
+  final String? newSupplierName;
   final String? posProfile;
   final bool supplierMode;
   final String? kind;
@@ -98,7 +108,9 @@ class _AssistantSearchDialogState
   void initState() {
     super.initState();
     _controller = TextEditingController(text: widget.initialQuery ?? '');
-    WidgetsBinding.instance.addPostFrameCallback((_) => _search(_controller.text));
+    WidgetsBinding.instance.addPostFrameCallback(
+      (_) => _search(_controller.text),
+    );
   }
 
   @override
@@ -119,11 +131,10 @@ class _AssistantSearchDialogState
     try {
       final List<AssistantPick> picks;
       if (widget.supplierMode) {
-        final rows =
-            await ref.read(purchaseServiceProvider).getSuppliers(query.trim());
-        picks = [
-          for (final row in rows) ?_toPick(row),
-        ];
+        final rows = await ref
+            .read(purchaseServiceProvider)
+            .getSuppliers(query.trim());
+        picks = [for (final row in rows) ?_toPick(row)];
       } else {
         final hits = await ref
             .read(assistantRepositoryProvider)
@@ -174,7 +185,9 @@ class _AssistantSearchDialogState
     final l10n = context.l10n;
     final supplier = widget.supplierMode;
     return AlertDialog(
-      title: Text(supplier ? l10n.assistantSupplierPick : l10n.assistantPickItem),
+      title: Text(
+        supplier ? l10n.assistantSupplierPick : l10n.assistantPickItem,
+      ),
       contentPadding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
       content: SizedBox(
         width: 420,
@@ -187,13 +200,35 @@ class _AssistantSearchDialogState
               decoration: InputDecoration(
                 isDense: true,
                 prefixIcon: const Icon(Icons.search, size: 20),
-                hintText:
-                    supplier ? l10n.commonSearchSuppliers : l10n.commonSearchItems,
+                hintText: supplier
+                    ? l10n.commonSearchSuppliers
+                    : l10n.commonSearchItems,
               ),
               onChanged: _onChanged,
             ),
             const SizedBox(height: 8),
             if (_loading) const LinearProgressIndicator(minHeight: 2),
+            if (supplier &&
+                (widget.newSupplierName?.trim().isNotEmpty ?? false))
+              ListTile(
+                key: const ValueKey('pick-new-supplier'),
+                dense: true,
+                leading: const Icon(Icons.add_business_outlined),
+                title: Text(
+                  assistantText(
+                    context,
+                    'Add «${widget.newSupplierName!.trim()}» as a new supplier',
+                    'إضافة «${widget.newSupplierName!.trim()}» كمورد جديد',
+                  ),
+                ),
+                onTap: () => Navigator.of(context).pop(
+                  AssistantPick(
+                    code: '',
+                    name: widget.newSupplierName!.trim(),
+                    isNewSupplier: true,
+                  ),
+                ),
+              ),
             Expanded(
               child: !_loading && _results.isEmpty
                   ? Center(
