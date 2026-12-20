@@ -8,6 +8,7 @@ import '../../features/calendar/calendar_routes.dart';
 import '../../features/inbox/inbox_routes.dart';
 import '../../features/pieces/pieces_routes.dart';
 import '../../features/review/review_routes.dart';
+import '../../shared/media/studio_media_viewer.dart';
 import '../../features/assets/assets_routes.dart';
 import '../../features/session/presentation/boot_screen.dart';
 import '../../features/shoots/shoots_routes.dart';
@@ -154,6 +155,7 @@ final studioRouterProvider = Provider<GoRouter>((ref) {
         path: StudioRoutes.noAccess,
         builder: (_, _) => const StudioNoAccessScreen(),
       ),
+      studioMediaViewerRoute(),
       if (frameOn) ...frameRoutes() else ...oldFrameRoutes(),
     ],
   );

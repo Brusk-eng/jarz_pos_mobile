@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../data/models/studio_enums.dart';
@@ -22,6 +23,40 @@ final studioLinkOpenerProvider = Provider<StudioLinkOpener>(
       (url) => launchUrl(url, mode: LaunchMode.externalApplication),
 );
 
+/// Where the viewer lives in the router. A real route (not a bare
+/// `Navigator.push`) so the browser gets a history entry for it: browser back,
+/// the iPhone home-screen app's back swipe and Android's back all close the
+/// viewer first and leave the page under it alone.
+const studioMediaViewerPath = '/media-viewer';
+
+/// What the viewer route is opened with (router `extra`).
+class StudioViewerArgs {
+  const StudioViewerArgs(this.items, this.initialIndex);
+  final List<StudioMedia> items;
+  final int initialIndex;
+}
+
+/// The viewer route; add it once, at the top level of the router. Opened
+/// without its items (a reload on the viewer's address) it goes to Today.
+GoRoute studioMediaViewerRoute() => GoRoute(
+  path: studioMediaViewerPath,
+  redirect: (_, state) => state.extra is StudioViewerArgs ? null : '/today',
+  pageBuilder: (_, state) {
+    final args = state.extra! as StudioViewerArgs;
+    return CustomTransitionPage<void>(
+      key: state.pageKey,
+      fullscreenDialog: true,
+      transitionDuration: const Duration(milliseconds: 180),
+      child: StudioMediaViewer(
+        items: args.items,
+        initialIndex: args.initialIndex.clamp(0, args.items.length - 1),
+      ),
+      transitionsBuilder: (_, anim, _, child) =>
+          FadeTransition(opacity: anim, child: child),
+    );
+  },
+);
+
 /// Full-screen viewer: swipe between [items], pinch-zoom pictures, play videos
 /// with scrub and sound, and a download button that asks the server for a
 /// download link.
@@ -31,15 +66,25 @@ Future<void> openStudioMediaViewer(
   int initialIndex = 0,
 }) {
   if (items.isEmpty) return Future.value();
+  final index = initialIndex.clamp(0, items.length - 1);
+  final router = GoRouter.maybeOf(context);
+  // Inside the app's router the viewer is a route, so back closes it.
+  if (router != null &&
+      !router.configuration
+          .findMatch(Uri.parse(studioMediaViewerPath))
+          .isError) {
+    return router.push<void>(
+      studioMediaViewerPath,
+      extra: StudioViewerArgs(items, index),
+    );
+  }
   return Navigator.of(context, rootNavigator: true).push<void>(
     PageRouteBuilder<void>(
       opaque: true,
       fullscreenDialog: true,
       transitionDuration: const Duration(milliseconds: 180),
-      pageBuilder: (_, _, _) => StudioMediaViewer(
-        items: items,
-        initialIndex: initialIndex.clamp(0, items.length - 1),
-      ),
+      pageBuilder: (_, _, _) =>
+          StudioMediaViewer(items: items, initialIndex: index),
       transitionsBuilder: (_, anim, _, child) =>
           FadeTransition(opacity: anim, child: child),
     ),
