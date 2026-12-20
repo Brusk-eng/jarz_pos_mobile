@@ -242,6 +242,7 @@ _$VersionBriefImpl _$$VersionBriefImplFromJson(Map<String, dynamic> json) =>
       thumb: json['thumb'] == null
           ? null
           : StudioMedia.fromJson(json['thumb'] as Map<String, dynamic>),
+      round: (json['round'] as num?)?.toInt(),
     );
 
 Map<String, dynamic> _$$VersionBriefImplToJson(_$VersionBriefImpl instance) =>
@@ -253,6 +254,7 @@ Map<String, dynamic> _$$VersionBriefImplToJson(_$VersionBriefImpl instance) =>
       'awaiting_review': instance.awaitingReview,
       'is_current': instance.isCurrent,
       'thumb': instance.thumb?.toJson(),
+      'round': instance.round,
     };
 
 const _$VersionKindEnumMap = {
@@ -529,6 +531,10 @@ _$PieceSummaryImpl _$$PieceSummaryImplFromJson(
   whyItWon: json['why_it_won'] as String?,
   angle: json['angle'] as String?,
   hook: json['hook'] as String?,
+  campaign: json['campaign'] as String?,
+  campaignTitle: json['campaign_title'] as String?,
+  ideaGroup: json['idea_group'] as String?,
+  hookNo: json['hook_no'] as String?,
 );
 
 Map<String, dynamic> _$$PieceSummaryImplToJson(_$PieceSummaryImpl instance) =>
@@ -570,6 +576,10 @@ Map<String, dynamic> _$$PieceSummaryImplToJson(_$PieceSummaryImpl instance) =>
       'why_it_won': instance.whyItWon,
       'angle': instance.angle,
       'hook': instance.hook,
+      'campaign': instance.campaign,
+      'campaign_title': instance.campaignTitle,
+      'idea_group': instance.ideaGroup,
+      'hook_no': instance.hookNo,
     };
 
 const _$PieceUseEnumMap = {
@@ -1066,6 +1076,12 @@ _$StoryFrameImpl _$$StoryFrameImplFromJson(Map<String, dynamic> json) =>
           : PersonRef.fromJson(json['set_by'] as Map<String, dynamic>),
       setAt: json['set_at'] as String?,
       commentsCount: (json['comments_count'] as num).toInt(),
+      overlayText: json['overlay_text'] as String?,
+      overlaySmall: json['overlay_small'] as String?,
+      bakeKey: json['bake_key'] as String?,
+      baked: json['baked'] == null
+          ? null
+          : StudioMedia.fromJson(json['baked'] as Map<String, dynamic>),
     );
 
 Map<String, dynamic> _$$StoryFrameImplToJson(_$StoryFrameImpl instance) =>
@@ -1077,6 +1093,10 @@ Map<String, dynamic> _$$StoryFrameImplToJson(_$StoryFrameImpl instance) =>
       'set_by': instance.setBy?.toJson(),
       'set_at': instance.setAt,
       'comments_count': instance.commentsCount,
+      'overlay_text': instance.overlayText,
+      'overlay_small': instance.overlaySmall,
+      'bake_key': instance.bakeKey,
+      'baked': instance.baked?.toJson(),
     };
 
 const _$FrameStatusEnumMap = {
@@ -1158,6 +1178,7 @@ _$PieceVersionImpl _$$PieceVersionImplFromJson(Map<String, dynamic> json) =>
       siblings: (json['siblings'] as List<dynamic>?)
           ?.map((e) => e as String)
           .toList(),
+      round: (json['round'] as num?)?.toInt(),
     );
 
 Map<String, dynamic> _$$PieceVersionImplToJson(_$PieceVersionImpl instance) =>
@@ -1199,6 +1220,7 @@ Map<String, dynamic> _$$PieceVersionImplToJson(_$PieceVersionImpl instance) =>
       'lang': instance.lang,
       'variant_group': instance.variantGroup,
       if (instance.siblings case final value?) 'siblings': value,
+      'round': instance.round,
     };
 
 const _$AdRouteEnumMap = {
@@ -1308,6 +1330,10 @@ _$StudioPieceImpl _$$StudioPieceImplFromJson(
   whyItWon: json['why_it_won'] as String?,
   angle: json['angle'] as String?,
   hook: json['hook'] as String?,
+  campaign: json['campaign'] as String?,
+  campaignTitle: json['campaign_title'] as String?,
+  ideaGroup: json['idea_group'] as String?,
+  hookNo: json['hook_no'] as String?,
   route: $enumDecodeNullable(
     _$ProdRouteEnumMap,
     json['route'],
@@ -1406,6 +1432,10 @@ Map<String, dynamic> _$$StudioPieceImplToJson(
   'why_it_won': instance.whyItWon,
   'angle': instance.angle,
   'hook': instance.hook,
+  'campaign': instance.campaign,
+  'campaign_title': instance.campaignTitle,
+  'idea_group': instance.ideaGroup,
+  'hook_no': instance.hookNo,
   'route': _$ProdRouteEnumMap[instance.route],
   'lane': instance.lane,
   'batch': instance.batch,
@@ -3141,6 +3171,20 @@ const _$UploadModeEnumMap = {
   UploadMode.multipart: 'multipart',
   UploadMode.unknown: '__unknown__',
 };
+
+_$MediaGapImpl _$$MediaGapImplFromJson(Map<String, dynamic> json) =>
+    _$MediaGapImpl(
+      media: StudioMedia.fromJson(json['media'] as Map<String, dynamic>),
+      needsThumb: json['needs_thumb'] as bool,
+      needsPoster: json['needs_poster'] as bool,
+    );
+
+Map<String, dynamic> _$$MediaGapImplToJson(_$MediaGapImpl instance) =>
+    <String, dynamic>{
+      'media': instance.media.toJson(),
+      'needs_thumb': instance.needsThumb,
+      'needs_poster': instance.needsPoster,
+    };
 
 _$DownloadLinkImpl _$$DownloadLinkImplFromJson(Map<String, dynamic> json) =>
     _$DownloadLinkImpl(
@@ -5507,6 +5551,74 @@ const _$JobStatusEnumMap = {
   JobStatus.unknown: '__unknown__',
 };
 
+_$RequirementImpl _$$RequirementImplFromJson(Map<String, dynamic> json) =>
+    _$RequirementImpl(
+      id: json['id'] as String,
+      fromStage: $enumDecode(
+        _$PieceStageEnumMap,
+        json['from_stage'],
+        unknownValue: PieceStage.unknown,
+      ),
+      format: json['format'] as String?,
+      use: json['use'] as String?,
+      field: $enumDecode(
+        _$RequirementFieldEnumMap,
+        json['field'],
+        unknownValue: RequirementField.unknown,
+      ),
+      scope: $enumDecode(
+        _$RequirementScopeEnumMap,
+        json['scope'],
+        unknownValue: RequirementScope.unknown,
+      ),
+      mode: $enumDecode(
+        _$RequirementModeEnumMap,
+        json['mode'],
+        unknownValue: RequirementMode.unknown,
+      ),
+      validFrom: json['valid_from'] as String,
+      note: json['note'] as String?,
+      archived: json['archived'] as bool,
+    );
+
+Map<String, dynamic> _$$RequirementImplToJson(_$RequirementImpl instance) =>
+    <String, dynamic>{
+      'id': instance.id,
+      'from_stage': _$PieceStageEnumMap[instance.fromStage]!,
+      'format': instance.format,
+      'use': instance.use,
+      'field': _$RequirementFieldEnumMap[instance.field]!,
+      'scope': _$RequirementScopeEnumMap[instance.scope]!,
+      'mode': _$RequirementModeEnumMap[instance.mode]!,
+      'valid_from': instance.validFrom,
+      'note': instance.note,
+      'archived': instance.archived,
+    };
+
+const _$RequirementFieldEnumMap = {
+  RequirementField.persona: 'persona',
+  RequirementField.situation: 'situation',
+  RequirementField.layer: 'layer',
+  RequirementField.level: 'level',
+  RequirementField.flavours: 'flavours',
+  RequirementField.titleAr: 'title_ar',
+  RequirementField.script: 'script',
+  RequirementField.caption: 'caption',
+  RequirementField.unknown: '__unknown__',
+};
+
+const _$RequirementScopeEnumMap = {
+  RequirementScope.fromThisStageOn: 'From this stage on',
+  RequirementScope.onlyEnteringThisStage: 'Only entering this stage',
+  RequirementScope.unknown: '__unknown__',
+};
+
+const _$RequirementModeEnumMap = {
+  RequirementMode.warn: 'Warn',
+  RequirementMode.block: 'Block',
+  RequirementMode.unknown: '__unknown__',
+};
+
 _$ErrorBodyImpl _$$ErrorBodyImplFromJson(Map<String, dynamic> json) =>
     _$ErrorBodyImpl(
       code: $enumDecode(
@@ -6059,6 +6171,343 @@ const _$WinningByEnumMap = {
   WinningBy.unknown: '__unknown__',
 };
 
+_$CampaignTotalsImpl _$$CampaignTotalsImplFromJson(Map<String, dynamic> json) =>
+    _$CampaignTotalsImpl(
+      pieces: (json['pieces'] as num).toInt(),
+      approved: (json['approved'] as num).toInt(),
+      waiting: (json['waiting'] as num).toInt(),
+      posted: (json['posted'] as num).toInt(),
+      inAds: (json['in_ads'] as num).toInt(),
+      notUsed: (json['not_used'] as num).toInt(),
+      ideaGroups: (json['idea_groups'] as num).toInt(),
+    );
+
+Map<String, dynamic> _$$CampaignTotalsImplToJson(
+  _$CampaignTotalsImpl instance,
+) => <String, dynamic>{
+  'pieces': instance.pieces,
+  'approved': instance.approved,
+  'waiting': instance.waiting,
+  'posted': instance.posted,
+  'in_ads': instance.inAds,
+  'not_used': instance.notUsed,
+  'idea_groups': instance.ideaGroups,
+};
+
+_$CampaignShootImpl _$$CampaignShootImplFromJson(Map<String, dynamic> json) =>
+    _$CampaignShootImpl(
+      id: json['id'] as String,
+      title: json['title'] as String,
+      shootDate: json['shoot_date'] as String?,
+    );
+
+Map<String, dynamic> _$$CampaignShootImplToJson(_$CampaignShootImpl instance) =>
+    <String, dynamic>{
+      'id': instance.id,
+      'title': instance.title,
+      'shoot_date': instance.shootDate,
+    };
+
+_$CampaignVersionImpl _$$CampaignVersionImplFromJson(
+  Map<String, dynamic> json,
+) => _$CampaignVersionImpl(
+  id: json['id'] as String,
+  number: (json['number'] as num).toInt(),
+  round: (json['round'] as num?)?.toInt(),
+  thumb: json['thumb'] == null
+      ? null
+      : StudioMedia.fromJson(json['thumb'] as Map<String, dynamic>),
+  outcome: $enumDecodeNullable(
+    _$ReviewOutcomeEnumMap,
+    json['outcome'],
+    unknownValue: ReviewOutcome.unknown,
+  ),
+);
+
+Map<String, dynamic> _$$CampaignVersionImplToJson(
+  _$CampaignVersionImpl instance,
+) => <String, dynamic>{
+  'id': instance.id,
+  'number': instance.number,
+  'round': instance.round,
+  'thumb': instance.thumb?.toJson(),
+  'outcome': _$ReviewOutcomeEnumMap[instance.outcome],
+};
+
+_$CampaignSellImpl _$$CampaignSellImplFromJson(Map<String, dynamic> json) =>
+    _$CampaignSellImpl(
+      score: (json['score'] as num?)?.toDouble(),
+      verdict: $enumDecode(
+        _$VerdictLabelEnumMap,
+        json['verdict'],
+        unknownValue: VerdictLabel.unknown,
+      ),
+    );
+
+Map<String, dynamic> _$$CampaignSellImplToJson(_$CampaignSellImpl instance) =>
+    <String, dynamic>{
+      'score': instance.score,
+      'verdict': _$VerdictLabelEnumMap[instance.verdict]!,
+    };
+
+_$CampaignPieceImpl _$$CampaignPieceImplFromJson(Map<String, dynamic> json) =>
+    _$CampaignPieceImpl(
+      id: json['id'] as String,
+      title: json['title'] as String,
+      format: $enumDecode(
+        _$PieceFormatEnumMap,
+        json['format'],
+        unknownValue: PieceFormat.unknown,
+      ),
+      flavour: json['flavour'] == null
+          ? null
+          : FlavourRef.fromJson(json['flavour'] as Map<String, dynamic>),
+      ideaGroup: json['idea_group'] as String?,
+      hook: json['hook'] as String?,
+      stage: $enumDecode(
+        _$PieceStageEnumMap,
+        json['stage'],
+        unknownValue: PieceStage.unknown,
+      ),
+      use: $enumDecodeNullable(
+        _$PieceUseEnumMap,
+        json['use'],
+        unknownValue: PieceUse.unknown,
+      ),
+      parked: json['parked'] as String?,
+      rejected: json['rejected'] as String?,
+      currentVersion: json['current_version'] == null
+          ? null
+          : CampaignVersion.fromJson(
+              json['current_version'] as Map<String, dynamic>,
+            ),
+      waiting: json['waiting'] as bool,
+      posted: json['posted'] as bool,
+      inAds: json['in_ads'] as bool,
+      sell: json['sell'] == null
+          ? null
+          : CampaignSell.fromJson(json['sell'] as Map<String, dynamic>),
+    );
+
+Map<String, dynamic> _$$CampaignPieceImplToJson(_$CampaignPieceImpl instance) =>
+    <String, dynamic>{
+      'id': instance.id,
+      'title': instance.title,
+      'format': _$PieceFormatEnumMap[instance.format]!,
+      'flavour': instance.flavour?.toJson(),
+      'idea_group': instance.ideaGroup,
+      'hook': instance.hook,
+      'stage': _$PieceStageEnumMap[instance.stage]!,
+      'use': _$PieceUseEnumMap[instance.use],
+      'parked': instance.parked,
+      'rejected': instance.rejected,
+      'current_version': instance.currentVersion?.toJson(),
+      'waiting': instance.waiting,
+      'posted': instance.posted,
+      'in_ads': instance.inAds,
+      'sell': instance.sell?.toJson(),
+    };
+
+_$CampaignRowImpl _$$CampaignRowImplFromJson(Map<String, dynamic> json) =>
+    _$CampaignRowImpl(
+      id: json['id'] as String,
+      title: json['title'] as String,
+      topic: json['topic'] as String,
+      kind: $enumDecode(
+        _$StudioCampaignKindEnumMap,
+        json['kind'],
+        unknownValue: StudioCampaignKind.unknown,
+      ),
+      month: json['month'] as String?,
+      flavour: json['flavour'] == null
+          ? null
+          : FlavourRef.fromJson(json['flavour'] as Map<String, dynamic>),
+      launch: json['launch'] == null
+          ? null
+          : MomentRef.fromJson(json['launch'] as Map<String, dynamic>),
+      launchDate: json['launch_date'] as String?,
+      noDate: json['no_date'] as bool,
+      status: $enumDecode(
+        _$StudioCampaignStatusEnumMap,
+        json['status'],
+        unknownValue: StudioCampaignStatus.unknown,
+      ),
+      closed: json['closed'] as bool,
+      owner: json['owner'] == null
+          ? null
+          : PersonRef.fromJson(json['owner'] as Map<String, dynamic>),
+      driveFolder: json['drive_folder'] as String?,
+      currentRound: (json['current_round'] as num).toInt(),
+      lastActivity: json['last_activity'] as String?,
+      totals: CampaignTotals.fromJson(json['totals'] as Map<String, dynamic>),
+      coverThumb: json['cover_thumb'] == null
+          ? null
+          : StudioMedia.fromJson(json['cover_thumb'] as Map<String, dynamic>),
+    );
+
+Map<String, dynamic> _$$CampaignRowImplToJson(_$CampaignRowImpl instance) =>
+    <String, dynamic>{
+      'id': instance.id,
+      'title': instance.title,
+      'topic': instance.topic,
+      'kind': _$StudioCampaignKindEnumMap[instance.kind]!,
+      'month': instance.month,
+      'flavour': instance.flavour?.toJson(),
+      'launch': instance.launch?.toJson(),
+      'launch_date': instance.launchDate,
+      'no_date': instance.noDate,
+      'status': _$StudioCampaignStatusEnumMap[instance.status]!,
+      'closed': instance.closed,
+      'owner': instance.owner?.toJson(),
+      'drive_folder': instance.driveFolder,
+      'current_round': instance.currentRound,
+      'last_activity': instance.lastActivity,
+      'totals': instance.totals.toJson(),
+      'cover_thumb': instance.coverThumb?.toJson(),
+    };
+
+const _$StudioCampaignKindEnumMap = {
+  StudioCampaignKind.launch: 'Launch',
+  StudioCampaignKind.tease: 'Tease',
+  StudioCampaignKind.shootBatch: 'Shoot batch',
+  StudioCampaignKind.seriesSeason: 'Series season',
+  StudioCampaignKind.seasonal: 'Seasonal',
+  StudioCampaignKind.oneOffs: 'One-offs',
+  StudioCampaignKind.unknown: '__unknown__',
+};
+
+const _$StudioCampaignStatusEnumMap = {
+  StudioCampaignStatus.making: 'Making',
+  StudioCampaignStatus.inReview: 'In review',
+  StudioCampaignStatus.ready: 'Ready',
+  StudioCampaignStatus.live: 'Live',
+  StudioCampaignStatus.done: 'Done',
+  StudioCampaignStatus.unknown: '__unknown__',
+};
+
+_$CampaignImpl _$$CampaignImplFromJson(Map<String, dynamic> json) =>
+    _$CampaignImpl(
+      id: json['id'] as String,
+      title: json['title'] as String,
+      topic: json['topic'] as String,
+      kind: $enumDecode(
+        _$StudioCampaignKindEnumMap,
+        json['kind'],
+        unknownValue: StudioCampaignKind.unknown,
+      ),
+      month: json['month'] as String?,
+      flavour: json['flavour'] == null
+          ? null
+          : FlavourRef.fromJson(json['flavour'] as Map<String, dynamic>),
+      launch: json['launch'] == null
+          ? null
+          : MomentRef.fromJson(json['launch'] as Map<String, dynamic>),
+      launchDate: json['launch_date'] as String?,
+      noDate: json['no_date'] as bool,
+      status: $enumDecode(
+        _$StudioCampaignStatusEnumMap,
+        json['status'],
+        unknownValue: StudioCampaignStatus.unknown,
+      ),
+      closed: json['closed'] as bool,
+      owner: json['owner'] == null
+          ? null
+          : PersonRef.fromJson(json['owner'] as Map<String, dynamic>),
+      driveFolder: json['drive_folder'] as String?,
+      currentRound: (json['current_round'] as num).toInt(),
+      lastActivity: json['last_activity'] as String?,
+      totals: CampaignTotals.fromJson(json['totals'] as Map<String, dynamic>),
+      coverThumb: json['cover_thumb'] == null
+          ? null
+          : StudioMedia.fromJson(json['cover_thumb'] as Map<String, dynamic>),
+      note: json['note'] as String?,
+      shoots: (json['shoots'] as List<dynamic>)
+          .map((e) => CampaignShoot.fromJson(e as Map<String, dynamic>))
+          .toList(),
+      rounds: (json['rounds'] as List<dynamic>)
+          .map((e) => (e as num).toInt())
+          .toList(),
+      pieces: (json['pieces'] as List<dynamic>)
+          .map((e) => CampaignPiece.fromJson(e as Map<String, dynamic>))
+          .toList(),
+    );
+
+Map<String, dynamic> _$$CampaignImplToJson(_$CampaignImpl instance) =>
+    <String, dynamic>{
+      'id': instance.id,
+      'title': instance.title,
+      'topic': instance.topic,
+      'kind': _$StudioCampaignKindEnumMap[instance.kind]!,
+      'month': instance.month,
+      'flavour': instance.flavour?.toJson(),
+      'launch': instance.launch?.toJson(),
+      'launch_date': instance.launchDate,
+      'no_date': instance.noDate,
+      'status': _$StudioCampaignStatusEnumMap[instance.status]!,
+      'closed': instance.closed,
+      'owner': instance.owner?.toJson(),
+      'drive_folder': instance.driveFolder,
+      'current_round': instance.currentRound,
+      'last_activity': instance.lastActivity,
+      'totals': instance.totals.toJson(),
+      'cover_thumb': instance.coverThumb?.toJson(),
+      'note': instance.note,
+      'shoots': instance.shoots.map((e) => e.toJson()).toList(),
+      'rounds': instance.rounds,
+      'pieces': instance.pieces.map((e) => e.toJson()).toList(),
+    };
+
+_$CampaignListImpl _$$CampaignListImplFromJson(Map<String, dynamic> json) =>
+    _$CampaignListImpl(
+      items: (json['items'] as List<dynamic>)
+          .map((e) => CampaignRow.fromJson(e as Map<String, dynamic>))
+          .toList(),
+      nextCursor: json['next_cursor'] as String?,
+    );
+
+Map<String, dynamic> _$$CampaignListImplToJson(_$CampaignListImpl instance) =>
+    <String, dynamic>{
+      'items': instance.items.map((e) => e.toJson()).toList(),
+      'next_cursor': instance.nextCursor,
+    };
+
+_$CampaignTopicsImpl _$$CampaignTopicsImplFromJson(Map<String, dynamic> json) =>
+    _$CampaignTopicsImpl(
+      topics: (json['topics'] as List<dynamic>)
+          .map((e) => e as String)
+          .toList(),
+      kinds: (json['kinds'] as List<dynamic>)
+          .map(
+            (e) => $enumDecode(
+              _$StudioCampaignKindEnumMap,
+              e,
+              unknownValue: StudioCampaignKind.unknown,
+            ),
+          )
+          .toList(),
+    );
+
+Map<String, dynamic> _$$CampaignTopicsImplToJson(
+  _$CampaignTopicsImpl instance,
+) => <String, dynamic>{
+  'topics': instance.topics,
+  'kinds': instance.kinds.map((e) => _$StudioCampaignKindEnumMap[e]!).toList(),
+};
+
+_$CampaignSimilarImpl _$$CampaignSimilarImplFromJson(
+  Map<String, dynamic> json,
+) => _$CampaignSimilarImpl(
+  similar: (json['similar'] as List<dynamic>)
+      .map((e) => CampaignRow.fromJson(e as Map<String, dynamic>))
+      .toList(),
+);
+
+Map<String, dynamic> _$$CampaignSimilarImplToJson(
+  _$CampaignSimilarImpl instance,
+) => <String, dynamic>{
+  'similar': instance.similar.map((e) => e.toJson()).toList(),
+};
+
 _$ApproveCardPageImpl _$$ApproveCardPageImplFromJson(
   Map<String, dynamic> json,
 ) => _$ApproveCardPageImpl(
@@ -6100,6 +6549,20 @@ _$JobRunPageImpl _$$JobRunPageImplFromJson(Map<String, dynamic> json) =>
     );
 
 Map<String, dynamic> _$$JobRunPageImplToJson(_$JobRunPageImpl instance) =>
+    <String, dynamic>{
+      'items': instance.items.map((e) => e.toJson()).toList(),
+      'next': instance.next,
+    };
+
+_$MediaGapPageImpl _$$MediaGapPageImplFromJson(Map<String, dynamic> json) =>
+    _$MediaGapPageImpl(
+      items: (json['items'] as List<dynamic>)
+          .map((e) => MediaGap.fromJson(e as Map<String, dynamic>))
+          .toList(),
+      next: json['next'] as String?,
+    );
+
+Map<String, dynamic> _$$MediaGapPageImplToJson(_$MediaGapPageImpl instance) =>
     <String, dynamic>{
       'items': instance.items.map((e) => e.toJson()).toList(),
       'next': instance.next,

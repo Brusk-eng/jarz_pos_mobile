@@ -21,6 +21,8 @@ import '../../../shared/view_edit_scaffold.dart';
 import '../../calendar/presentation/calendar_widgets.dart';
 import '../../calendar/state/cairo_format.dart';
 import '../../calendar/state/cairo_time.dart';
+import '../../campaigns/campaigns_strings.dart';
+import '../../campaigns/presentation/piece_campaign_row.dart';
 import '../../paid_cycle/presentation/panel_section.dart';
 import '../../review/presentation/review_helpers.dart' show versionMedia;
 import '../data/pieces_repository.dart';
@@ -246,6 +248,14 @@ class _PieceScreenState extends ConsumerState<PieceScreen> {
           padding: const EdgeInsets.all(StudioSpacing.gutter),
           children: [
             _Header(piece: p, showUse: host != null),
+            if (host != null)
+              PieceCampaignRow(
+                piece: p,
+                onMove: (campaignId) => _run(
+                  () => _notifier.edit({'campaign': campaignId}),
+                  done: CampaignsStrings.of(context).moved,
+                ),
+              ),
             if (host != null && p.stage == PieceStage.inReview)
               WaitingForBanner(piece: p, host: host),
             if (host == null && p.stage == PieceStage.inReview)

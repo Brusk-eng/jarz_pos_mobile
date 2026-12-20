@@ -80,9 +80,10 @@ enum LibraryLang {
 }
 
 /// The views of the Library: every finished piece, only what can go to ads
-/// ("For ads", `/library?view=ads`), or what is winning
-/// (`/library?view=winning`, founder and lead).
-enum LibraryView { all, ads, winning }
+/// ("For ads", `/library?view=ads`), what is winning
+/// (`/library?view=winning`, founder and lead), or the campaigns
+/// (`/library?view=campaigns`, with `cs` Active or Done, `ck` the kind).
+enum LibraryView { all, ads, winning, campaigns }
 
 /// Everything that decides what the Library shows. It lives in the address,
 /// so any filtered list can be copied and sent: `/library?view=ads`,
@@ -99,9 +100,19 @@ class LibraryQuery {
     this.winningBy = WinningBy.angle,
     this.winningDays = 60,
     this.defaultAds = false,
+    this.campaignId,
+    this.campaignsDone = false,
+    this.campaignKind,
   });
 
   final LibraryView view;
+
+  /// Pieces of one campaign only (`/library?campaign=CMP-00001`).
+  final String? campaignId;
+
+  /// Campaigns view: the Done chip (default Active), and the kind filter.
+  final bool campaignsDone;
+  final String? campaignKind;
   final LibraryFlag flag;
   final PieceUse? use;
   final PieceFormat? format;
@@ -123,6 +134,8 @@ class LibraryQuery {
       'view': 'ads'
     else if (view == LibraryView.winning)
       'view': 'winning'
+    else if (view == LibraryView.campaigns)
+      'view': 'campaigns'
     else if (defaultAds)
       'view': 'all',
     if (view == LibraryView.winning && winningBy != WinningBy.angle)
@@ -135,6 +148,10 @@ class LibraryQuery {
     if (flavourId != null) 'flavour': flavourId!,
     if (lang != LibraryLang.any) 'lang': lang.wire!,
     if (q.isNotEmpty) 'q': q,
+    if (campaignId != null) 'campaign': campaignId!,
+    if (view == LibraryView.campaigns && campaignsDone) 'cs': 'done',
+    if (view == LibraryView.campaigns && campaignKind != null)
+      'ck': campaignKind!,
   };
 
   /// The address of this list, with a piece open when [pieceId] is given.
@@ -154,6 +171,7 @@ class LibraryQuery {
     final view = switch (p['view']) {
       'ads' => LibraryView.ads,
       'winning' => LibraryView.winning,
+      'campaigns' => LibraryView.campaigns,
       'all' => LibraryView.all,
       _ => defaultAds ? LibraryView.ads : LibraryView.all,
     };
@@ -179,6 +197,9 @@ class LibraryQuery {
           ? days
           : 60,
       defaultAds: defaultAds,
+      campaignId: (p['campaign'] ?? '').isEmpty ? null : p['campaign'],
+      campaignsDone: p['cs'] == 'done',
+      campaignKind: (p['ck'] ?? '').isEmpty ? null : p['ck'],
     );
   }
 
@@ -195,6 +216,9 @@ class LibraryQuery {
     String? q,
     WinningBy? winningBy,
     int? winningDays,
+    Object? campaignId = _keep,
+    bool? campaignsDone,
+    Object? campaignKind = _keep,
   }) => LibraryQuery(
     view: view ?? this.view,
     flag: flag ?? this.flag,
@@ -208,6 +232,13 @@ class LibraryQuery {
     winningBy: winningBy ?? this.winningBy,
     winningDays: winningDays ?? this.winningDays,
     defaultAds: defaultAds,
+    campaignId: identical(campaignId, _keep)
+        ? this.campaignId
+        : campaignId as String?,
+    campaignsDone: campaignsDone ?? this.campaignsDone,
+    campaignKind: identical(campaignKind, _keep)
+        ? this.campaignKind
+        : campaignKind as String?,
   );
 
   /// Filters other than the view (the Clear row shows when any is on).
@@ -217,6 +248,7 @@ class LibraryQuery {
       format != null ||
       flavourId != null ||
       lang != LibraryLang.any ||
+      campaignId != null ||
       q.isNotEmpty;
 
   @override
@@ -231,6 +263,9 @@ class LibraryQuery {
       other.q == q &&
       other.winningBy == winningBy &&
       other.winningDays == winningDays &&
+      other.campaignId == campaignId &&
+      other.campaignsDone == campaignsDone &&
+      other.campaignKind == campaignKind &&
       other.defaultAds == defaultAds;
 
   @override
@@ -245,6 +280,9 @@ class LibraryQuery {
     winningBy,
     winningDays,
     defaultAds,
+    campaignId,
+    campaignsDone,
+    campaignKind,
   );
 
   static const _keep = Object();

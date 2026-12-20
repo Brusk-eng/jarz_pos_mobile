@@ -2,6 +2,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../shared/layout/tab_workspace.dart';
 import '../pieces/presentation/add_version_screen.dart';
+import '../campaigns/campaigns_routes.dart';
 import '../review/presentation/version_screen.dart';
 import 'presentation/library_screen.dart';
 
@@ -31,6 +32,8 @@ List<RouteBase> libraryRoutes() => [
       ),
     ),
   ),
+  // A campaign's page: `/library/campaign/:id` (Library > Campaigns).
+  ...campaignsRoutes(),
   // Add version: a function of the Library, not a page of Make.
   GoRoute(
     path: '/library/piece/:id/add-version',

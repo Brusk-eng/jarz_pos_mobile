@@ -4,6 +4,7 @@ import 'dart:typed_data';
 import '../../core/l10n/plural.dart';
 import '../../core/network/studio_api.dart';
 import '../studio_file.dart';
+import 'fake_campaigns.dart';
 import 'studio_endpoint_roles.g.dart';
 import 'studio_fixtures.g.dart';
 
@@ -88,6 +89,7 @@ class FakeStudioApi extends StudioApi {
   String? _lang;
   String? get serverLang => _lang;
 
+  late final _campaigns = FakeCampaigns(role: role);
   final _failures = <_Failure>[];
   final _patches = <String, Map<String, dynamic>>{
     // A post marked won't post, as the contract shows one
@@ -191,8 +193,28 @@ class FakeStudioApi extends StudioApi {
     ));
     _throwIfArmed(key);
     final p = params ?? const <String, dynamic>{};
+    if (key.startsWith('campaigns.')) {
+      final out = _campaigns.handle(key.substring('campaigns.'.length), p);
+      if (!get) announceCall(key);
+      return _copy(out);
+    }
+    final moves =
+        key == 'pieces.update' &&
+        p['fields'] is Map &&
+        (p['fields'] as Map).containsKey('campaign');
+    if (moves) {
+      _campaigns.movePiece(
+        '${p['piece_id']}',
+        (p['fields'] as Map)['campaign'] as String?,
+      );
+    }
     final written = _write(key, p);
-    final result = written ?? _read(key, p);
+    var result =
+        written ??
+        (moves
+            ? _read('pieces.get', {'piece_id': p['piece_id']})
+            : _read(key, p));
+    result = _campaigns.decorate(key, p, _copy(result));
     if (!get) announceCall(key);
     return _forRole(_copy(result));
   }

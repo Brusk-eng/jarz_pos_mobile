@@ -2651,6 +2651,9 @@ mixin _$VersionBrief {
   bool get isCurrent => throw _privateConstructorUsedError;
   StudioMedia? get thumb => throw _privateConstructorUsedError;
 
+  /// additive 1.22: the campaign round the version was made in
+  int? get round => throw _privateConstructorUsedError;
+
   /// Serializes this VersionBrief to a JSON map.
   Map<String, dynamic> toJson() => throw _privateConstructorUsedError;
 
@@ -2677,6 +2680,7 @@ abstract class $VersionBriefCopyWith<$Res> {
     @JsonKey(name: 'awaiting_review') bool awaitingReview,
     @JsonKey(name: 'is_current') bool isCurrent,
     StudioMedia? thumb,
+    int? round,
   });
 
   $StudioMediaCopyWith<$Res>? get thumb;
@@ -2704,6 +2708,7 @@ class _$VersionBriefCopyWithImpl<$Res, $Val extends VersionBrief>
     Object? awaitingReview = null,
     Object? isCurrent = null,
     Object? thumb = freezed,
+    Object? round = freezed,
   }) {
     return _then(
       _value.copyWith(
@@ -2735,6 +2740,10 @@ class _$VersionBriefCopyWithImpl<$Res, $Val extends VersionBrief>
                 ? _value.thumb
                 : thumb // ignore: cast_nullable_to_non_nullable
                       as StudioMedia?,
+            round: freezed == round
+                ? _value.round
+                : round // ignore: cast_nullable_to_non_nullable
+                      as int?,
           )
           as $Val,
     );
@@ -2773,6 +2782,7 @@ abstract class _$$VersionBriefImplCopyWith<$Res>
     @JsonKey(name: 'awaiting_review') bool awaitingReview,
     @JsonKey(name: 'is_current') bool isCurrent,
     StudioMedia? thumb,
+    int? round,
   });
 
   @override
@@ -2800,6 +2810,7 @@ class __$$VersionBriefImplCopyWithImpl<$Res>
     Object? awaitingReview = null,
     Object? isCurrent = null,
     Object? thumb = freezed,
+    Object? round = freezed,
   }) {
     return _then(
       _$VersionBriefImpl(
@@ -2831,6 +2842,10 @@ class __$$VersionBriefImplCopyWithImpl<$Res>
             ? _value.thumb
             : thumb // ignore: cast_nullable_to_non_nullable
                   as StudioMedia?,
+        round: freezed == round
+            ? _value.round
+            : round // ignore: cast_nullable_to_non_nullable
+                  as int?,
       ),
     );
   }
@@ -2849,6 +2864,7 @@ class _$VersionBriefImpl implements _VersionBrief {
     @JsonKey(name: 'awaiting_review') required this.awaitingReview,
     @JsonKey(name: 'is_current') required this.isCurrent,
     this.thumb,
+    this.round,
   });
 
   factory _$VersionBriefImpl.fromJson(Map<String, dynamic> json) =>
@@ -2875,9 +2891,13 @@ class _$VersionBriefImpl implements _VersionBrief {
   @override
   final StudioMedia? thumb;
 
+  /// additive 1.22: the campaign round the version was made in
+  @override
+  final int? round;
+
   @override
   String toString() {
-    return 'VersionBrief(id: $id, versionNo: $versionNo, kind: $kind, reviewOutcome: $reviewOutcome, awaitingReview: $awaitingReview, isCurrent: $isCurrent, thumb: $thumb)';
+    return 'VersionBrief(id: $id, versionNo: $versionNo, kind: $kind, reviewOutcome: $reviewOutcome, awaitingReview: $awaitingReview, isCurrent: $isCurrent, thumb: $thumb, round: $round)';
   }
 
   @override
@@ -2895,7 +2915,8 @@ class _$VersionBriefImpl implements _VersionBrief {
                 other.awaitingReview == awaitingReview) &&
             (identical(other.isCurrent, isCurrent) ||
                 other.isCurrent == isCurrent) &&
-            (identical(other.thumb, thumb) || other.thumb == thumb));
+            (identical(other.thumb, thumb) || other.thumb == thumb) &&
+            (identical(other.round, round) || other.round == round));
   }
 
   @JsonKey(includeFromJson: false, includeToJson: false)
@@ -2909,6 +2930,7 @@ class _$VersionBriefImpl implements _VersionBrief {
     awaitingReview,
     isCurrent,
     thumb,
+    round,
   );
 
   /// Create a copy of VersionBrief
@@ -2936,6 +2958,7 @@ abstract class _VersionBrief implements VersionBrief {
     @JsonKey(name: 'awaiting_review') required final bool awaitingReview,
     @JsonKey(name: 'is_current') required final bool isCurrent,
     final StudioMedia? thumb,
+    final int? round,
   }) = _$VersionBriefImpl;
 
   factory _VersionBrief.fromJson(Map<String, dynamic> json) =
@@ -2961,6 +2984,10 @@ abstract class _VersionBrief implements VersionBrief {
   bool get isCurrent;
   @override
   StudioMedia? get thumb;
+
+  /// additive 1.22: the campaign round the version was made in
+  @override
+  int? get round;
 
   /// Create a copy of VersionBrief
   /// with the given fields replaced by the non-null parameter values.
@@ -3951,6 +3978,21 @@ mixin _$PieceSummary {
   /// additive 1.15: optional label (one of the 12 hook types)
   String? get hook => throw _privateConstructorUsedError;
 
+  /// additive 1.22: the Studio Campaign id; null on a piece made before campaigns
+  String? get campaign => throw _privateConstructorUsedError;
+
+  /// additive 1.22
+  @JsonKey(name: 'campaign_title')
+  String? get campaignTitle => throw _privateConstructorUsedError;
+
+  /// additive 1.22: the idea a hook belongs to
+  @JsonKey(name: 'idea_group')
+  String? get ideaGroup => throw _privateConstructorUsedError;
+
+  /// additive 1.22: h1, h2, h3 (``hook`` stays the hook-type label of 1.15)
+  @JsonKey(name: 'hook_no')
+  String? get hookNo => throw _privateConstructorUsedError;
+
   /// Serializes this PieceSummary to a JSON map.
   Map<String, dynamic> toJson() => throw _privateConstructorUsedError;
 
@@ -4009,6 +4051,10 @@ abstract class $PieceSummaryCopyWith<$Res> {
     @JsonKey(name: 'why_it_won') String? whyItWon,
     String? angle,
     String? hook,
+    String? campaign,
+    @JsonKey(name: 'campaign_title') String? campaignTitle,
+    @JsonKey(name: 'idea_group') String? ideaGroup,
+    @JsonKey(name: 'hook_no') String? hookNo,
   });
 
   $PersonRefCopyWith<$Res>? get assignee;
@@ -4073,6 +4119,10 @@ class _$PieceSummaryCopyWithImpl<$Res, $Val extends PieceSummary>
     Object? whyItWon = freezed,
     Object? angle = freezed,
     Object? hook = freezed,
+    Object? campaign = freezed,
+    Object? campaignTitle = freezed,
+    Object? ideaGroup = freezed,
+    Object? hookNo = freezed,
   }) {
     return _then(
       _value.copyWith(
@@ -4223,6 +4273,22 @@ class _$PieceSummaryCopyWithImpl<$Res, $Val extends PieceSummary>
             hook: freezed == hook
                 ? _value.hook
                 : hook // ignore: cast_nullable_to_non_nullable
+                      as String?,
+            campaign: freezed == campaign
+                ? _value.campaign
+                : campaign // ignore: cast_nullable_to_non_nullable
+                      as String?,
+            campaignTitle: freezed == campaignTitle
+                ? _value.campaignTitle
+                : campaignTitle // ignore: cast_nullable_to_non_nullable
+                      as String?,
+            ideaGroup: freezed == ideaGroup
+                ? _value.ideaGroup
+                : ideaGroup // ignore: cast_nullable_to_non_nullable
+                      as String?,
+            hookNo: freezed == hookNo
+                ? _value.hookNo
+                : hookNo // ignore: cast_nullable_to_non_nullable
                       as String?,
           )
           as $Val,
@@ -4392,6 +4458,10 @@ abstract class _$$PieceSummaryImplCopyWith<$Res>
     @JsonKey(name: 'why_it_won') String? whyItWon,
     String? angle,
     String? hook,
+    String? campaign,
+    @JsonKey(name: 'campaign_title') String? campaignTitle,
+    @JsonKey(name: 'idea_group') String? ideaGroup,
+    @JsonKey(name: 'hook_no') String? hookNo,
   });
 
   @override
@@ -4463,6 +4533,10 @@ class __$$PieceSummaryImplCopyWithImpl<$Res>
     Object? whyItWon = freezed,
     Object? angle = freezed,
     Object? hook = freezed,
+    Object? campaign = freezed,
+    Object? campaignTitle = freezed,
+    Object? ideaGroup = freezed,
+    Object? hookNo = freezed,
   }) {
     return _then(
       _$PieceSummaryImpl(
@@ -4614,6 +4688,22 @@ class __$$PieceSummaryImplCopyWithImpl<$Res>
             ? _value.hook
             : hook // ignore: cast_nullable_to_non_nullable
                   as String?,
+        campaign: freezed == campaign
+            ? _value.campaign
+            : campaign // ignore: cast_nullable_to_non_nullable
+                  as String?,
+        campaignTitle: freezed == campaignTitle
+            ? _value.campaignTitle
+            : campaignTitle // ignore: cast_nullable_to_non_nullable
+                  as String?,
+        ideaGroup: freezed == ideaGroup
+            ? _value.ideaGroup
+            : ideaGroup // ignore: cast_nullable_to_non_nullable
+                  as String?,
+        hookNo: freezed == hookNo
+            ? _value.hookNo
+            : hookNo // ignore: cast_nullable_to_non_nullable
+                  as String?,
       ),
     );
   }
@@ -4663,6 +4753,10 @@ class _$PieceSummaryImpl implements _PieceSummary {
     @JsonKey(name: 'why_it_won') this.whyItWon,
     this.angle,
     this.hook,
+    this.campaign,
+    @JsonKey(name: 'campaign_title') this.campaignTitle,
+    @JsonKey(name: 'idea_group') this.ideaGroup,
+    @JsonKey(name: 'hook_no') this.hookNo,
   }) : _flavours = flavours,
        _actions = actions;
 
@@ -4810,9 +4904,28 @@ class _$PieceSummaryImpl implements _PieceSummary {
   @override
   final String? hook;
 
+  /// additive 1.22: the Studio Campaign id; null on a piece made before campaigns
+  @override
+  final String? campaign;
+
+  /// additive 1.22
+  @override
+  @JsonKey(name: 'campaign_title')
+  final String? campaignTitle;
+
+  /// additive 1.22: the idea a hook belongs to
+  @override
+  @JsonKey(name: 'idea_group')
+  final String? ideaGroup;
+
+  /// additive 1.22: h1, h2, h3 (``hook`` stays the hook-type label of 1.15)
+  @override
+  @JsonKey(name: 'hook_no')
+  final String? hookNo;
+
   @override
   String toString() {
-    return 'PieceSummary(id: $id, legacyId: $legacyId, title: $title, titleAr: $titleAr, format: $format, use: $use, stage: $stage, parked: $parked, rejected: $rejected, persona: $persona, situation: $situation, layer: $layer, level: $level, series: $series, flavours: $flavours, noFlavour: $noFlavour, assignee: $assignee, assigneeTeam: $assigneeTeam, dueDate: $dueDate, picture: $picture, verdict: $verdict, currentVersion: $currentVersion, nextPost: $nextPost, paidState: $paidState, blocked: $blocked, modified: $modified, actions: $actions, useLane: $useLane, waitingFor: $waitingFor, adDecision: $adDecision, paidResult: $paidResult, origin: $origin, parentPiece: $parentPiece, reference: $reference, whyItWon: $whyItWon, angle: $angle, hook: $hook)';
+    return 'PieceSummary(id: $id, legacyId: $legacyId, title: $title, titleAr: $titleAr, format: $format, use: $use, stage: $stage, parked: $parked, rejected: $rejected, persona: $persona, situation: $situation, layer: $layer, level: $level, series: $series, flavours: $flavours, noFlavour: $noFlavour, assignee: $assignee, assigneeTeam: $assigneeTeam, dueDate: $dueDate, picture: $picture, verdict: $verdict, currentVersion: $currentVersion, nextPost: $nextPost, paidState: $paidState, blocked: $blocked, modified: $modified, actions: $actions, useLane: $useLane, waitingFor: $waitingFor, adDecision: $adDecision, paidResult: $paidResult, origin: $origin, parentPiece: $parentPiece, reference: $reference, whyItWon: $whyItWon, angle: $angle, hook: $hook, campaign: $campaign, campaignTitle: $campaignTitle, ideaGroup: $ideaGroup, hookNo: $hookNo)';
   }
 
   @override
@@ -4872,7 +4985,14 @@ class _$PieceSummaryImpl implements _PieceSummary {
             (identical(other.whyItWon, whyItWon) ||
                 other.whyItWon == whyItWon) &&
             (identical(other.angle, angle) || other.angle == angle) &&
-            (identical(other.hook, hook) || other.hook == hook));
+            (identical(other.hook, hook) || other.hook == hook) &&
+            (identical(other.campaign, campaign) ||
+                other.campaign == campaign) &&
+            (identical(other.campaignTitle, campaignTitle) ||
+                other.campaignTitle == campaignTitle) &&
+            (identical(other.ideaGroup, ideaGroup) ||
+                other.ideaGroup == ideaGroup) &&
+            (identical(other.hookNo, hookNo) || other.hookNo == hookNo));
   }
 
   @JsonKey(includeFromJson: false, includeToJson: false)
@@ -4916,6 +5036,10 @@ class _$PieceSummaryImpl implements _PieceSummary {
     whyItWon,
     angle,
     hook,
+    campaign,
+    campaignTitle,
+    ideaGroup,
+    hookNo,
   ]);
 
   /// Create a copy of PieceSummary
@@ -4976,6 +5100,10 @@ abstract class _PieceSummary implements PieceSummary {
     @JsonKey(name: 'why_it_won') final String? whyItWon,
     final String? angle,
     final String? hook,
+    final String? campaign,
+    @JsonKey(name: 'campaign_title') final String? campaignTitle,
+    @JsonKey(name: 'idea_group') final String? ideaGroup,
+    @JsonKey(name: 'hook_no') final String? hookNo,
   }) = _$PieceSummaryImpl;
 
   factory _PieceSummary.fromJson(Map<String, dynamic> json) =
@@ -5108,6 +5236,25 @@ abstract class _PieceSummary implements PieceSummary {
   /// additive 1.15: optional label (one of the 12 hook types)
   @override
   String? get hook;
+
+  /// additive 1.22: the Studio Campaign id; null on a piece made before campaigns
+  @override
+  String? get campaign;
+
+  /// additive 1.22
+  @override
+  @JsonKey(name: 'campaign_title')
+  String? get campaignTitle;
+
+  /// additive 1.22: the idea a hook belongs to
+  @override
+  @JsonKey(name: 'idea_group')
+  String? get ideaGroup;
+
+  /// additive 1.22: h1, h2, h3 (``hook`` stays the hook-type label of 1.15)
+  @override
+  @JsonKey(name: 'hook_no')
+  String? get hookNo;
 
   /// Create a copy of PieceSummary
   /// with the given fields replaced by the non-null parameter values.
@@ -9550,6 +9697,21 @@ mixin _$StoryFrame {
   @JsonKey(name: 'comments_count')
   int get commentsCount => throw _privateConstructorUsedError;
 
+  /// 1.18: the line typed on the frame (baked into the clip before the system posts it)
+  @JsonKey(name: 'overlay_text')
+  String? get overlayText => throw _privateConstructorUsedError;
+
+  /// 1.18: the smaller line under it
+  @JsonKey(name: 'overlay_small')
+  String? get overlaySmall => throw _privateConstructorUsedError;
+
+  /// 1.18: on a post: the key a rendered clip must be filed under; null = the frame is posted as it is
+  @JsonKey(name: 'bake_key')
+  String? get bakeKey => throw _privateConstructorUsedError;
+
+  /// 1.18: on a post: the current rendered clip; null = none yet (or stale)
+  StudioMedia? get baked => throw _privateConstructorUsedError;
+
   /// Serializes this StoryFrame to a JSON map.
   Map<String, dynamic> toJson() => throw _privateConstructorUsedError;
 
@@ -9575,10 +9737,15 @@ abstract class $StoryFrameCopyWith<$Res> {
     @JsonKey(name: 'set_by') PersonRef? setBy,
     @JsonKey(name: 'set_at') String? setAt,
     @JsonKey(name: 'comments_count') int commentsCount,
+    @JsonKey(name: 'overlay_text') String? overlayText,
+    @JsonKey(name: 'overlay_small') String? overlaySmall,
+    @JsonKey(name: 'bake_key') String? bakeKey,
+    StudioMedia? baked,
   });
 
   $AssetBriefCopyWith<$Res> get asset;
   $PersonRefCopyWith<$Res>? get setBy;
+  $StudioMediaCopyWith<$Res>? get baked;
 }
 
 /// @nodoc
@@ -9603,6 +9770,10 @@ class _$StoryFrameCopyWithImpl<$Res, $Val extends StoryFrame>
     Object? setBy = freezed,
     Object? setAt = freezed,
     Object? commentsCount = null,
+    Object? overlayText = freezed,
+    Object? overlaySmall = freezed,
+    Object? bakeKey = freezed,
+    Object? baked = freezed,
   }) {
     return _then(
       _value.copyWith(
@@ -9634,6 +9805,22 @@ class _$StoryFrameCopyWithImpl<$Res, $Val extends StoryFrame>
                 ? _value.commentsCount
                 : commentsCount // ignore: cast_nullable_to_non_nullable
                       as int,
+            overlayText: freezed == overlayText
+                ? _value.overlayText
+                : overlayText // ignore: cast_nullable_to_non_nullable
+                      as String?,
+            overlaySmall: freezed == overlaySmall
+                ? _value.overlaySmall
+                : overlaySmall // ignore: cast_nullable_to_non_nullable
+                      as String?,
+            bakeKey: freezed == bakeKey
+                ? _value.bakeKey
+                : bakeKey // ignore: cast_nullable_to_non_nullable
+                      as String?,
+            baked: freezed == baked
+                ? _value.baked
+                : baked // ignore: cast_nullable_to_non_nullable
+                      as StudioMedia?,
           )
           as $Val,
     );
@@ -9662,6 +9849,20 @@ class _$StoryFrameCopyWithImpl<$Res, $Val extends StoryFrame>
       return _then(_value.copyWith(setBy: value) as $Val);
     });
   }
+
+  /// Create a copy of StoryFrame
+  /// with the given fields replaced by the non-null parameter values.
+  @override
+  @pragma('vm:prefer-inline')
+  $StudioMediaCopyWith<$Res>? get baked {
+    if (_value.baked == null) {
+      return null;
+    }
+
+    return $StudioMediaCopyWith<$Res>(_value.baked!, (value) {
+      return _then(_value.copyWith(baked: value) as $Val);
+    });
+  }
 }
 
 /// @nodoc
@@ -9681,12 +9882,18 @@ abstract class _$$StoryFrameImplCopyWith<$Res>
     @JsonKey(name: 'set_by') PersonRef? setBy,
     @JsonKey(name: 'set_at') String? setAt,
     @JsonKey(name: 'comments_count') int commentsCount,
+    @JsonKey(name: 'overlay_text') String? overlayText,
+    @JsonKey(name: 'overlay_small') String? overlaySmall,
+    @JsonKey(name: 'bake_key') String? bakeKey,
+    StudioMedia? baked,
   });
 
   @override
   $AssetBriefCopyWith<$Res> get asset;
   @override
   $PersonRefCopyWith<$Res>? get setBy;
+  @override
+  $StudioMediaCopyWith<$Res>? get baked;
 }
 
 /// @nodoc
@@ -9710,6 +9917,10 @@ class __$$StoryFrameImplCopyWithImpl<$Res>
     Object? setBy = freezed,
     Object? setAt = freezed,
     Object? commentsCount = null,
+    Object? overlayText = freezed,
+    Object? overlaySmall = freezed,
+    Object? bakeKey = freezed,
+    Object? baked = freezed,
   }) {
     return _then(
       _$StoryFrameImpl(
@@ -9741,6 +9952,22 @@ class __$$StoryFrameImplCopyWithImpl<$Res>
             ? _value.commentsCount
             : commentsCount // ignore: cast_nullable_to_non_nullable
                   as int,
+        overlayText: freezed == overlayText
+            ? _value.overlayText
+            : overlayText // ignore: cast_nullable_to_non_nullable
+                  as String?,
+        overlaySmall: freezed == overlaySmall
+            ? _value.overlaySmall
+            : overlaySmall // ignore: cast_nullable_to_non_nullable
+                  as String?,
+        bakeKey: freezed == bakeKey
+            ? _value.bakeKey
+            : bakeKey // ignore: cast_nullable_to_non_nullable
+                  as String?,
+        baked: freezed == baked
+            ? _value.baked
+            : baked // ignore: cast_nullable_to_non_nullable
+                  as StudioMedia?,
       ),
     );
   }
@@ -9758,6 +9985,10 @@ class _$StoryFrameImpl implements _StoryFrame {
     @JsonKey(name: 'set_by') this.setBy,
     @JsonKey(name: 'set_at') this.setAt,
     @JsonKey(name: 'comments_count') required this.commentsCount,
+    @JsonKey(name: 'overlay_text') this.overlayText,
+    @JsonKey(name: 'overlay_small') this.overlaySmall,
+    @JsonKey(name: 'bake_key') this.bakeKey,
+    this.baked,
   });
 
   factory _$StoryFrameImpl.fromJson(Map<String, dynamic> json) =>
@@ -9782,9 +10013,28 @@ class _$StoryFrameImpl implements _StoryFrame {
   @JsonKey(name: 'comments_count')
   final int commentsCount;
 
+  /// 1.18: the line typed on the frame (baked into the clip before the system posts it)
+  @override
+  @JsonKey(name: 'overlay_text')
+  final String? overlayText;
+
+  /// 1.18: the smaller line under it
+  @override
+  @JsonKey(name: 'overlay_small')
+  final String? overlaySmall;
+
+  /// 1.18: on a post: the key a rendered clip must be filed under; null = the frame is posted as it is
+  @override
+  @JsonKey(name: 'bake_key')
+  final String? bakeKey;
+
+  /// 1.18: on a post: the current rendered clip; null = none yet (or stale)
+  @override
+  final StudioMedia? baked;
+
   @override
   String toString() {
-    return 'StoryFrame(position: $position, asset: $asset, status: $status, reason: $reason, setBy: $setBy, setAt: $setAt, commentsCount: $commentsCount)';
+    return 'StoryFrame(position: $position, asset: $asset, status: $status, reason: $reason, setBy: $setBy, setAt: $setAt, commentsCount: $commentsCount, overlayText: $overlayText, overlaySmall: $overlaySmall, bakeKey: $bakeKey, baked: $baked)';
   }
 
   @override
@@ -9800,7 +10050,13 @@ class _$StoryFrameImpl implements _StoryFrame {
             (identical(other.setBy, setBy) || other.setBy == setBy) &&
             (identical(other.setAt, setAt) || other.setAt == setAt) &&
             (identical(other.commentsCount, commentsCount) ||
-                other.commentsCount == commentsCount));
+                other.commentsCount == commentsCount) &&
+            (identical(other.overlayText, overlayText) ||
+                other.overlayText == overlayText) &&
+            (identical(other.overlaySmall, overlaySmall) ||
+                other.overlaySmall == overlaySmall) &&
+            (identical(other.bakeKey, bakeKey) || other.bakeKey == bakeKey) &&
+            (identical(other.baked, baked) || other.baked == baked));
   }
 
   @JsonKey(includeFromJson: false, includeToJson: false)
@@ -9814,6 +10070,10 @@ class _$StoryFrameImpl implements _StoryFrame {
     setBy,
     setAt,
     commentsCount,
+    overlayText,
+    overlaySmall,
+    bakeKey,
+    baked,
   );
 
   /// Create a copy of StoryFrame
@@ -9839,6 +10099,10 @@ abstract class _StoryFrame implements StoryFrame {
     @JsonKey(name: 'set_by') final PersonRef? setBy,
     @JsonKey(name: 'set_at') final String? setAt,
     @JsonKey(name: 'comments_count') required final int commentsCount,
+    @JsonKey(name: 'overlay_text') final String? overlayText,
+    @JsonKey(name: 'overlay_small') final String? overlaySmall,
+    @JsonKey(name: 'bake_key') final String? bakeKey,
+    final StudioMedia? baked,
   }) = _$StoryFrameImpl;
 
   factory _StoryFrame.fromJson(Map<String, dynamic> json) =
@@ -9862,6 +10126,25 @@ abstract class _StoryFrame implements StoryFrame {
   @override
   @JsonKey(name: 'comments_count')
   int get commentsCount;
+
+  /// 1.18: the line typed on the frame (baked into the clip before the system posts it)
+  @override
+  @JsonKey(name: 'overlay_text')
+  String? get overlayText;
+
+  /// 1.18: the smaller line under it
+  @override
+  @JsonKey(name: 'overlay_small')
+  String? get overlaySmall;
+
+  /// 1.18: on a post: the key a rendered clip must be filed under; null = the frame is posted as it is
+  @override
+  @JsonKey(name: 'bake_key')
+  String? get bakeKey;
+
+  /// 1.18: on a post: the current rendered clip; null = none yet (or stale)
+  @override
+  StudioMedia? get baked;
 
   /// Create a copy of StoryFrame
   /// with the given fields replaced by the non-null parameter values.
@@ -9958,6 +10241,9 @@ mixin _$PieceVersion {
   @JsonKey(includeIfNull: false)
   List<String>? get siblings => throw _privateConstructorUsedError;
 
+  /// additive 1.22
+  int? get round => throw _privateConstructorUsedError;
+
   /// Serializes this PieceVersion to a JSON map.
   Map<String, dynamic> toJson() => throw _privateConstructorUsedError;
 
@@ -10016,6 +10302,7 @@ abstract class $PieceVersionCopyWith<$Res> {
     String? lang,
     @JsonKey(name: 'variant_group') String? variantGroup,
     @JsonKey(includeIfNull: false) List<String>? siblings,
+    int? round,
   });
 
   $PieceRefCopyWith<$Res> get piece;
@@ -10079,6 +10366,7 @@ class _$PieceVersionCopyWithImpl<$Res, $Val extends PieceVersion>
     Object? lang = freezed,
     Object? variantGroup = freezed,
     Object? siblings = freezed,
+    Object? round = freezed,
   }) {
     return _then(
       _value.copyWith(
@@ -10230,6 +10518,10 @@ class _$PieceVersionCopyWithImpl<$Res, $Val extends PieceVersion>
                 ? _value.siblings
                 : siblings // ignore: cast_nullable_to_non_nullable
                       as List<String>?,
+            round: freezed == round
+                ? _value.round
+                : round // ignore: cast_nullable_to_non_nullable
+                      as int?,
           )
           as $Val,
     );
@@ -10376,6 +10668,7 @@ abstract class _$$PieceVersionImplCopyWith<$Res>
     String? lang,
     @JsonKey(name: 'variant_group') String? variantGroup,
     @JsonKey(includeIfNull: false) List<String>? siblings,
+    int? round,
   });
 
   @override
@@ -10445,6 +10738,7 @@ class __$$PieceVersionImplCopyWithImpl<$Res>
     Object? lang = freezed,
     Object? variantGroup = freezed,
     Object? siblings = freezed,
+    Object? round = freezed,
   }) {
     return _then(
       _$PieceVersionImpl(
@@ -10596,6 +10890,10 @@ class __$$PieceVersionImplCopyWithImpl<$Res>
             ? _value._siblings
             : siblings // ignore: cast_nullable_to_non_nullable
                   as List<String>?,
+        round: freezed == round
+            ? _value.round
+            : round // ignore: cast_nullable_to_non_nullable
+                  as int?,
       ),
     );
   }
@@ -10645,6 +10943,7 @@ class _$PieceVersionImpl implements _PieceVersion {
     this.lang,
     @JsonKey(name: 'variant_group') this.variantGroup,
     @JsonKey(includeIfNull: false) final List<String>? siblings,
+    this.round,
   }) : _files = files,
        _frames = frames,
        _tags = tags,
@@ -10809,9 +11108,13 @@ class _$PieceVersionImpl implements _PieceVersion {
     return EqualUnmodifiableListView(value);
   }
 
+  /// additive 1.22
+  @override
+  final int? round;
+
   @override
   String toString() {
-    return 'PieceVersion(id: $id, piece: $piece, versionNo: $versionNo, title: $title, kind: $kind, files: $files, frames: $frames, isCurrent: $isCurrent, awaitingReview: $awaitingReview, reviewOutcome: $reviewOutcome, reviewReason: $reviewReason, reviewedBy: $reviewedBy, reviewedAt: $reviewedAt, createdBy: $createdBy, created: $created, modified: $modified, locked: $locked, ratingOpen: $ratingOpen, hidden: $hidden, readyForAds: $readyForAds, adRoute: $adRoute, theme: $theme, tags: $tags, ratePrompt: $ratePrompt, teamNote: $teamNote, rating: $rating, myRating: $myRating, commentsCount: $commentsCount, verdict: $verdict, post: $post, caption: $caption, actions: $actions, waitingFor: $waitingFor, langs: $langs, lang: $lang, variantGroup: $variantGroup, siblings: $siblings)';
+    return 'PieceVersion(id: $id, piece: $piece, versionNo: $versionNo, title: $title, kind: $kind, files: $files, frames: $frames, isCurrent: $isCurrent, awaitingReview: $awaitingReview, reviewOutcome: $reviewOutcome, reviewReason: $reviewReason, reviewedBy: $reviewedBy, reviewedAt: $reviewedAt, createdBy: $createdBy, created: $created, modified: $modified, locked: $locked, ratingOpen: $ratingOpen, hidden: $hidden, readyForAds: $readyForAds, adRoute: $adRoute, theme: $theme, tags: $tags, ratePrompt: $ratePrompt, teamNote: $teamNote, rating: $rating, myRating: $myRating, commentsCount: $commentsCount, verdict: $verdict, post: $post, caption: $caption, actions: $actions, waitingFor: $waitingFor, langs: $langs, lang: $lang, variantGroup: $variantGroup, siblings: $siblings, round: $round)';
   }
 
   @override
@@ -10872,7 +11175,8 @@ class _$PieceVersionImpl implements _PieceVersion {
             (identical(other.lang, lang) || other.lang == lang) &&
             (identical(other.variantGroup, variantGroup) ||
                 other.variantGroup == variantGroup) &&
-            const DeepCollectionEquality().equals(other._siblings, _siblings));
+            const DeepCollectionEquality().equals(other._siblings, _siblings) &&
+            (identical(other.round, round) || other.round == round));
   }
 
   @JsonKey(includeFromJson: false, includeToJson: false)
@@ -10916,6 +11220,7 @@ class _$PieceVersionImpl implements _PieceVersion {
     lang,
     variantGroup,
     const DeepCollectionEquality().hash(_siblings),
+    round,
   ]);
 
   /// Create a copy of PieceVersion
@@ -10975,6 +11280,7 @@ abstract class _PieceVersion implements PieceVersion {
     final String? lang,
     @JsonKey(name: 'variant_group') final String? variantGroup,
     @JsonKey(includeIfNull: false) final List<String>? siblings,
+    final int? round,
   }) = _$PieceVersionImpl;
 
   factory _PieceVersion.fromJson(Map<String, dynamic> json) =
@@ -11098,6 +11404,10 @@ abstract class _PieceVersion implements PieceVersion {
   @JsonKey(includeIfNull: false)
   List<String>? get siblings;
 
+  /// additive 1.22
+  @override
+  int? get round;
+
   /// Create a copy of PieceVersion
   /// with the given fields replaced by the non-null parameter values.
   @override
@@ -11202,6 +11512,21 @@ mixin _$StudioPiece {
 
   /// additive 1.15: optional label (one of the 12 hook types)
   String? get hook => throw _privateConstructorUsedError;
+
+  /// additive 1.22: the Studio Campaign id; null on a piece made before campaigns
+  String? get campaign => throw _privateConstructorUsedError;
+
+  /// additive 1.22
+  @JsonKey(name: 'campaign_title')
+  String? get campaignTitle => throw _privateConstructorUsedError;
+
+  /// additive 1.22: the idea a hook belongs to
+  @JsonKey(name: 'idea_group')
+  String? get ideaGroup => throw _privateConstructorUsedError;
+
+  /// additive 1.22: h1, h2, h3 (``hook`` stays the hook-type label of 1.15)
+  @JsonKey(name: 'hook_no')
+  String? get hookNo => throw _privateConstructorUsedError;
   @JsonKey(unknownEnumValue: ProdRoute.unknown)
   ProdRoute? get route => throw _privateConstructorUsedError;
   String? get lane => throw _privateConstructorUsedError;
@@ -11311,6 +11636,10 @@ abstract class $StudioPieceCopyWith<$Res> {
     @JsonKey(name: 'why_it_won') String? whyItWon,
     String? angle,
     String? hook,
+    String? campaign,
+    @JsonKey(name: 'campaign_title') String? campaignTitle,
+    @JsonKey(name: 'idea_group') String? ideaGroup,
+    @JsonKey(name: 'hook_no') String? hookNo,
     @JsonKey(unknownEnumValue: ProdRoute.unknown) ProdRoute? route,
     String? lane,
     String? batch,
@@ -11407,6 +11736,10 @@ class _$StudioPieceCopyWithImpl<$Res, $Val extends StudioPiece>
     Object? whyItWon = freezed,
     Object? angle = freezed,
     Object? hook = freezed,
+    Object? campaign = freezed,
+    Object? campaignTitle = freezed,
+    Object? ideaGroup = freezed,
+    Object? hookNo = freezed,
     Object? route = freezed,
     Object? lane = freezed,
     Object? batch = freezed,
@@ -11585,6 +11918,22 @@ class _$StudioPieceCopyWithImpl<$Res, $Val extends StudioPiece>
             hook: freezed == hook
                 ? _value.hook
                 : hook // ignore: cast_nullable_to_non_nullable
+                      as String?,
+            campaign: freezed == campaign
+                ? _value.campaign
+                : campaign // ignore: cast_nullable_to_non_nullable
+                      as String?,
+            campaignTitle: freezed == campaignTitle
+                ? _value.campaignTitle
+                : campaignTitle // ignore: cast_nullable_to_non_nullable
+                      as String?,
+            ideaGroup: freezed == ideaGroup
+                ? _value.ideaGroup
+                : ideaGroup // ignore: cast_nullable_to_non_nullable
+                      as String?,
+            hookNo: freezed == hookNo
+                ? _value.hookNo
+                : hookNo // ignore: cast_nullable_to_non_nullable
                       as String?,
             route: freezed == route
                 ? _value.route
@@ -11918,6 +12267,10 @@ abstract class _$$StudioPieceImplCopyWith<$Res>
     @JsonKey(name: 'why_it_won') String? whyItWon,
     String? angle,
     String? hook,
+    String? campaign,
+    @JsonKey(name: 'campaign_title') String? campaignTitle,
+    @JsonKey(name: 'idea_group') String? ideaGroup,
+    @JsonKey(name: 'hook_no') String? hookNo,
     @JsonKey(unknownEnumValue: ProdRoute.unknown) ProdRoute? route,
     String? lane,
     String? batch,
@@ -12025,6 +12378,10 @@ class __$$StudioPieceImplCopyWithImpl<$Res>
     Object? whyItWon = freezed,
     Object? angle = freezed,
     Object? hook = freezed,
+    Object? campaign = freezed,
+    Object? campaignTitle = freezed,
+    Object? ideaGroup = freezed,
+    Object? hookNo = freezed,
     Object? route = freezed,
     Object? lane = freezed,
     Object? batch = freezed,
@@ -12204,6 +12561,22 @@ class __$$StudioPieceImplCopyWithImpl<$Res>
             ? _value.hook
             : hook // ignore: cast_nullable_to_non_nullable
                   as String?,
+        campaign: freezed == campaign
+            ? _value.campaign
+            : campaign // ignore: cast_nullable_to_non_nullable
+                  as String?,
+        campaignTitle: freezed == campaignTitle
+            ? _value.campaignTitle
+            : campaignTitle // ignore: cast_nullable_to_non_nullable
+                  as String?,
+        ideaGroup: freezed == ideaGroup
+            ? _value.ideaGroup
+            : ideaGroup // ignore: cast_nullable_to_non_nullable
+                  as String?,
+        hookNo: freezed == hookNo
+            ? _value.hookNo
+            : hookNo // ignore: cast_nullable_to_non_nullable
+                  as String?,
         route: freezed == route
             ? _value.route
             : route // ignore: cast_nullable_to_non_nullable
@@ -12365,6 +12738,10 @@ class _$StudioPieceImpl implements _StudioPiece {
     @JsonKey(name: 'why_it_won') this.whyItWon,
     this.angle,
     this.hook,
+    this.campaign,
+    @JsonKey(name: 'campaign_title') this.campaignTitle,
+    @JsonKey(name: 'idea_group') this.ideaGroup,
+    @JsonKey(name: 'hook_no') this.hookNo,
     @JsonKey(unknownEnumValue: ProdRoute.unknown) this.route,
     this.lane,
     this.batch,
@@ -12548,6 +12925,25 @@ class _$StudioPieceImpl implements _StudioPiece {
   /// additive 1.15: optional label (one of the 12 hook types)
   @override
   final String? hook;
+
+  /// additive 1.22: the Studio Campaign id; null on a piece made before campaigns
+  @override
+  final String? campaign;
+
+  /// additive 1.22
+  @override
+  @JsonKey(name: 'campaign_title')
+  final String? campaignTitle;
+
+  /// additive 1.22: the idea a hook belongs to
+  @override
+  @JsonKey(name: 'idea_group')
+  final String? ideaGroup;
+
+  /// additive 1.22: h1, h2, h3 (``hook`` stays the hook-type label of 1.15)
+  @override
+  @JsonKey(name: 'hook_no')
+  final String? hookNo;
   @override
   @JsonKey(unknownEnumValue: ProdRoute.unknown)
   final ProdRoute? route;
@@ -12686,7 +13082,7 @@ class _$StudioPieceImpl implements _StudioPiece {
 
   @override
   String toString() {
-    return 'StudioPiece(id: $id, legacyId: $legacyId, title: $title, titleAr: $titleAr, format: $format, use: $use, stage: $stage, parked: $parked, rejected: $rejected, persona: $persona, situation: $situation, layer: $layer, level: $level, series: $series, flavours: $flavours, noFlavour: $noFlavour, assignee: $assignee, assigneeTeam: $assigneeTeam, dueDate: $dueDate, picture: $picture, verdict: $verdict, currentVersion: $currentVersion, nextPost: $nextPost, paidState: $paidState, blocked: $blocked, modified: $modified, actions: $actions, useLane: $useLane, waitingFor: $waitingFor, adDecision: $adDecision, paidResult: $paidResult, origin: $origin, parentPiece: $parentPiece, reference: $reference, whyItWon: $whyItWon, angle: $angle, hook: $hook, route: $route, lane: $lane, batch: $batch, skipShootReason: $skipShootReason, script: $script, ownText: $ownText, adCopy: $adCopy, note: $note, why: $why, score: $score, sourceKey: $sourceKey, launch: $launch, parkedBy: $parkedBy, parkedAt: $parkedAt, rejectedBy: $rejectedBy, rejectedAt: $rejectedAt, created: $created, versions: $versions, posts: $posts, reads: $reads, ads: $ads, shots: $shots, verdicts: $verdicts, gate: $gate, nextMoves: $nextMoves, history: $history, historyTotal: $historyTotal, variations: $variations)';
+    return 'StudioPiece(id: $id, legacyId: $legacyId, title: $title, titleAr: $titleAr, format: $format, use: $use, stage: $stage, parked: $parked, rejected: $rejected, persona: $persona, situation: $situation, layer: $layer, level: $level, series: $series, flavours: $flavours, noFlavour: $noFlavour, assignee: $assignee, assigneeTeam: $assigneeTeam, dueDate: $dueDate, picture: $picture, verdict: $verdict, currentVersion: $currentVersion, nextPost: $nextPost, paidState: $paidState, blocked: $blocked, modified: $modified, actions: $actions, useLane: $useLane, waitingFor: $waitingFor, adDecision: $adDecision, paidResult: $paidResult, origin: $origin, parentPiece: $parentPiece, reference: $reference, whyItWon: $whyItWon, angle: $angle, hook: $hook, campaign: $campaign, campaignTitle: $campaignTitle, ideaGroup: $ideaGroup, hookNo: $hookNo, route: $route, lane: $lane, batch: $batch, skipShootReason: $skipShootReason, script: $script, ownText: $ownText, adCopy: $adCopy, note: $note, why: $why, score: $score, sourceKey: $sourceKey, launch: $launch, parkedBy: $parkedBy, parkedAt: $parkedAt, rejectedBy: $rejectedBy, rejectedAt: $rejectedAt, created: $created, versions: $versions, posts: $posts, reads: $reads, ads: $ads, shots: $shots, verdicts: $verdicts, gate: $gate, nextMoves: $nextMoves, history: $history, historyTotal: $historyTotal, variations: $variations)';
   }
 
   @override
@@ -12747,6 +13143,13 @@ class _$StudioPieceImpl implements _StudioPiece {
                 other.whyItWon == whyItWon) &&
             (identical(other.angle, angle) || other.angle == angle) &&
             (identical(other.hook, hook) || other.hook == hook) &&
+            (identical(other.campaign, campaign) ||
+                other.campaign == campaign) &&
+            (identical(other.campaignTitle, campaignTitle) ||
+                other.campaignTitle == campaignTitle) &&
+            (identical(other.ideaGroup, ideaGroup) ||
+                other.ideaGroup == ideaGroup) &&
+            (identical(other.hookNo, hookNo) || other.hookNo == hookNo) &&
             (identical(other.route, route) || other.route == route) &&
             (identical(other.lane, lane) || other.lane == lane) &&
             (identical(other.batch, batch) || other.batch == batch) &&
@@ -12831,6 +13234,10 @@ class _$StudioPieceImpl implements _StudioPiece {
     whyItWon,
     angle,
     hook,
+    campaign,
+    campaignTitle,
+    ideaGroup,
+    hookNo,
     route,
     lane,
     batch,
@@ -12919,6 +13326,10 @@ abstract class _StudioPiece implements StudioPiece {
     @JsonKey(name: 'why_it_won') final String? whyItWon,
     final String? angle,
     final String? hook,
+    final String? campaign,
+    @JsonKey(name: 'campaign_title') final String? campaignTitle,
+    @JsonKey(name: 'idea_group') final String? ideaGroup,
+    @JsonKey(name: 'hook_no') final String? hookNo,
     @JsonKey(unknownEnumValue: ProdRoute.unknown) final ProdRoute? route,
     final String? lane,
     final String? batch,
@@ -13079,6 +13490,25 @@ abstract class _StudioPiece implements StudioPiece {
   /// additive 1.15: optional label (one of the 12 hook types)
   @override
   String? get hook;
+
+  /// additive 1.22: the Studio Campaign id; null on a piece made before campaigns
+  @override
+  String? get campaign;
+
+  /// additive 1.22
+  @override
+  @JsonKey(name: 'campaign_title')
+  String? get campaignTitle;
+
+  /// additive 1.22: the idea a hook belongs to
+  @override
+  @JsonKey(name: 'idea_group')
+  String? get ideaGroup;
+
+  /// additive 1.22: h1, h2, h3 (``hook`` stays the hook-type label of 1.15)
+  @override
+  @JsonKey(name: 'hook_no')
+  String? get hookNo;
   @override
   @JsonKey(unknownEnumValue: ProdRoute.unknown)
   ProdRoute? get route;
@@ -31078,6 +31508,243 @@ abstract class _UploadBegin implements UploadBegin {
   @override
   @JsonKey(includeFromJson: false, includeToJson: false)
   _$$UploadBeginImplCopyWith<_$UploadBeginImpl> get copyWith =>
+      throw _privateConstructorUsedError;
+}
+
+MediaGap _$MediaGapFromJson(Map<String, dynamic> json) {
+  return _MediaGap.fromJson(json);
+}
+
+/// @nodoc
+mixin _$MediaGap {
+  StudioMedia get media => throw _privateConstructorUsedError;
+
+  /// 1.19: no real thumb yet (none, or the original's own link)
+  @JsonKey(name: 'needs_thumb')
+  bool get needsThumb => throw _privateConstructorUsedError;
+
+  /// 1.19: a video with no real poster yet; always false for an image
+  @JsonKey(name: 'needs_poster')
+  bool get needsPoster => throw _privateConstructorUsedError;
+
+  /// Serializes this MediaGap to a JSON map.
+  Map<String, dynamic> toJson() => throw _privateConstructorUsedError;
+
+  /// Create a copy of MediaGap
+  /// with the given fields replaced by the non-null parameter values.
+  @JsonKey(includeFromJson: false, includeToJson: false)
+  $MediaGapCopyWith<MediaGap> get copyWith =>
+      throw _privateConstructorUsedError;
+}
+
+/// @nodoc
+abstract class $MediaGapCopyWith<$Res> {
+  factory $MediaGapCopyWith(MediaGap value, $Res Function(MediaGap) then) =
+      _$MediaGapCopyWithImpl<$Res, MediaGap>;
+  @useResult
+  $Res call({
+    StudioMedia media,
+    @JsonKey(name: 'needs_thumb') bool needsThumb,
+    @JsonKey(name: 'needs_poster') bool needsPoster,
+  });
+
+  $StudioMediaCopyWith<$Res> get media;
+}
+
+/// @nodoc
+class _$MediaGapCopyWithImpl<$Res, $Val extends MediaGap>
+    implements $MediaGapCopyWith<$Res> {
+  _$MediaGapCopyWithImpl(this._value, this._then);
+
+  // ignore: unused_field
+  final $Val _value;
+  // ignore: unused_field
+  final $Res Function($Val) _then;
+
+  /// Create a copy of MediaGap
+  /// with the given fields replaced by the non-null parameter values.
+  @pragma('vm:prefer-inline')
+  @override
+  $Res call({
+    Object? media = null,
+    Object? needsThumb = null,
+    Object? needsPoster = null,
+  }) {
+    return _then(
+      _value.copyWith(
+            media: null == media
+                ? _value.media
+                : media // ignore: cast_nullable_to_non_nullable
+                      as StudioMedia,
+            needsThumb: null == needsThumb
+                ? _value.needsThumb
+                : needsThumb // ignore: cast_nullable_to_non_nullable
+                      as bool,
+            needsPoster: null == needsPoster
+                ? _value.needsPoster
+                : needsPoster // ignore: cast_nullable_to_non_nullable
+                      as bool,
+          )
+          as $Val,
+    );
+  }
+
+  /// Create a copy of MediaGap
+  /// with the given fields replaced by the non-null parameter values.
+  @override
+  @pragma('vm:prefer-inline')
+  $StudioMediaCopyWith<$Res> get media {
+    return $StudioMediaCopyWith<$Res>(_value.media, (value) {
+      return _then(_value.copyWith(media: value) as $Val);
+    });
+  }
+}
+
+/// @nodoc
+abstract class _$$MediaGapImplCopyWith<$Res>
+    implements $MediaGapCopyWith<$Res> {
+  factory _$$MediaGapImplCopyWith(
+    _$MediaGapImpl value,
+    $Res Function(_$MediaGapImpl) then,
+  ) = __$$MediaGapImplCopyWithImpl<$Res>;
+  @override
+  @useResult
+  $Res call({
+    StudioMedia media,
+    @JsonKey(name: 'needs_thumb') bool needsThumb,
+    @JsonKey(name: 'needs_poster') bool needsPoster,
+  });
+
+  @override
+  $StudioMediaCopyWith<$Res> get media;
+}
+
+/// @nodoc
+class __$$MediaGapImplCopyWithImpl<$Res>
+    extends _$MediaGapCopyWithImpl<$Res, _$MediaGapImpl>
+    implements _$$MediaGapImplCopyWith<$Res> {
+  __$$MediaGapImplCopyWithImpl(
+    _$MediaGapImpl _value,
+    $Res Function(_$MediaGapImpl) _then,
+  ) : super(_value, _then);
+
+  /// Create a copy of MediaGap
+  /// with the given fields replaced by the non-null parameter values.
+  @pragma('vm:prefer-inline')
+  @override
+  $Res call({
+    Object? media = null,
+    Object? needsThumb = null,
+    Object? needsPoster = null,
+  }) {
+    return _then(
+      _$MediaGapImpl(
+        media: null == media
+            ? _value.media
+            : media // ignore: cast_nullable_to_non_nullable
+                  as StudioMedia,
+        needsThumb: null == needsThumb
+            ? _value.needsThumb
+            : needsThumb // ignore: cast_nullable_to_non_nullable
+                  as bool,
+        needsPoster: null == needsPoster
+            ? _value.needsPoster
+            : needsPoster // ignore: cast_nullable_to_non_nullable
+                  as bool,
+      ),
+    );
+  }
+}
+
+/// @nodoc
+
+@JsonSerializable(explicitToJson: true)
+class _$MediaGapImpl implements _MediaGap {
+  const _$MediaGapImpl({
+    required this.media,
+    @JsonKey(name: 'needs_thumb') required this.needsThumb,
+    @JsonKey(name: 'needs_poster') required this.needsPoster,
+  });
+
+  factory _$MediaGapImpl.fromJson(Map<String, dynamic> json) =>
+      _$$MediaGapImplFromJson(json);
+
+  @override
+  final StudioMedia media;
+
+  /// 1.19: no real thumb yet (none, or the original's own link)
+  @override
+  @JsonKey(name: 'needs_thumb')
+  final bool needsThumb;
+
+  /// 1.19: a video with no real poster yet; always false for an image
+  @override
+  @JsonKey(name: 'needs_poster')
+  final bool needsPoster;
+
+  @override
+  String toString() {
+    return 'MediaGap(media: $media, needsThumb: $needsThumb, needsPoster: $needsPoster)';
+  }
+
+  @override
+  bool operator ==(Object other) {
+    return identical(this, other) ||
+        (other.runtimeType == runtimeType &&
+            other is _$MediaGapImpl &&
+            (identical(other.media, media) || other.media == media) &&
+            (identical(other.needsThumb, needsThumb) ||
+                other.needsThumb == needsThumb) &&
+            (identical(other.needsPoster, needsPoster) ||
+                other.needsPoster == needsPoster));
+  }
+
+  @JsonKey(includeFromJson: false, includeToJson: false)
+  @override
+  int get hashCode => Object.hash(runtimeType, media, needsThumb, needsPoster);
+
+  /// Create a copy of MediaGap
+  /// with the given fields replaced by the non-null parameter values.
+  @JsonKey(includeFromJson: false, includeToJson: false)
+  @override
+  @pragma('vm:prefer-inline')
+  _$$MediaGapImplCopyWith<_$MediaGapImpl> get copyWith =>
+      __$$MediaGapImplCopyWithImpl<_$MediaGapImpl>(this, _$identity);
+
+  @override
+  Map<String, dynamic> toJson() {
+    return _$$MediaGapImplToJson(this);
+  }
+}
+
+abstract class _MediaGap implements MediaGap {
+  const factory _MediaGap({
+    required final StudioMedia media,
+    @JsonKey(name: 'needs_thumb') required final bool needsThumb,
+    @JsonKey(name: 'needs_poster') required final bool needsPoster,
+  }) = _$MediaGapImpl;
+
+  factory _MediaGap.fromJson(Map<String, dynamic> json) =
+      _$MediaGapImpl.fromJson;
+
+  @override
+  StudioMedia get media;
+
+  /// 1.19: no real thumb yet (none, or the original's own link)
+  @override
+  @JsonKey(name: 'needs_thumb')
+  bool get needsThumb;
+
+  /// 1.19: a video with no real poster yet; always false for an image
+  @override
+  @JsonKey(name: 'needs_poster')
+  bool get needsPoster;
+
+  /// Create a copy of MediaGap
+  /// with the given fields replaced by the non-null parameter values.
+  @override
+  @JsonKey(includeFromJson: false, includeToJson: false)
+  _$$MediaGapImplCopyWith<_$MediaGapImpl> get copyWith =>
       throw _privateConstructorUsedError;
 }
 
@@ -54709,6 +55376,417 @@ abstract class _JobRun implements JobRun {
       throw _privateConstructorUsedError;
 }
 
+Requirement _$RequirementFromJson(Map<String, dynamic> json) {
+  return _Requirement.fromJson(json);
+}
+
+/// @nodoc
+mixin _$Requirement {
+  String get id => throw _privateConstructorUsedError;
+
+  /// required from this stage and every later one
+  @JsonKey(name: 'from_stage', unknownEnumValue: PieceStage.unknown)
+  PieceStage get fromStage => throw _privateConstructorUsedError;
+
+  /// null = every format
+  String? get format => throw _privateConstructorUsedError;
+
+  /// null = every use
+  String? get use => throw _privateConstructorUsedError;
+  @JsonKey(unknownEnumValue: RequirementField.unknown)
+  RequirementField get field => throw _privateConstructorUsedError;
+
+  /// From this stage on: that stage and every later one; Only entering this stage: the move into it only
+  @JsonKey(unknownEnumValue: RequirementScope.unknown)
+  RequirementScope get scope => throw _privateConstructorUsedError;
+
+  /// Warn shows on Today; Block also refuses the move and an edit that empties the field
+  @JsonKey(unknownEnumValue: RequirementMode.unknown)
+  RequirementMode get mode => throw _privateConstructorUsedError;
+  @JsonKey(name: 'valid_from')
+  String get validFrom => throw _privateConstructorUsedError;
+  String? get note => throw _privateConstructorUsedError;
+  bool get archived => throw _privateConstructorUsedError;
+
+  /// Serializes this Requirement to a JSON map.
+  Map<String, dynamic> toJson() => throw _privateConstructorUsedError;
+
+  /// Create a copy of Requirement
+  /// with the given fields replaced by the non-null parameter values.
+  @JsonKey(includeFromJson: false, includeToJson: false)
+  $RequirementCopyWith<Requirement> get copyWith =>
+      throw _privateConstructorUsedError;
+}
+
+/// @nodoc
+abstract class $RequirementCopyWith<$Res> {
+  factory $RequirementCopyWith(
+    Requirement value,
+    $Res Function(Requirement) then,
+  ) = _$RequirementCopyWithImpl<$Res, Requirement>;
+  @useResult
+  $Res call({
+    String id,
+    @JsonKey(name: 'from_stage', unknownEnumValue: PieceStage.unknown)
+    PieceStage fromStage,
+    String? format,
+    String? use,
+    @JsonKey(unknownEnumValue: RequirementField.unknown) RequirementField field,
+    @JsonKey(unknownEnumValue: RequirementScope.unknown) RequirementScope scope,
+    @JsonKey(unknownEnumValue: RequirementMode.unknown) RequirementMode mode,
+    @JsonKey(name: 'valid_from') String validFrom,
+    String? note,
+    bool archived,
+  });
+}
+
+/// @nodoc
+class _$RequirementCopyWithImpl<$Res, $Val extends Requirement>
+    implements $RequirementCopyWith<$Res> {
+  _$RequirementCopyWithImpl(this._value, this._then);
+
+  // ignore: unused_field
+  final $Val _value;
+  // ignore: unused_field
+  final $Res Function($Val) _then;
+
+  /// Create a copy of Requirement
+  /// with the given fields replaced by the non-null parameter values.
+  @pragma('vm:prefer-inline')
+  @override
+  $Res call({
+    Object? id = null,
+    Object? fromStage = null,
+    Object? format = freezed,
+    Object? use = freezed,
+    Object? field = null,
+    Object? scope = null,
+    Object? mode = null,
+    Object? validFrom = null,
+    Object? note = freezed,
+    Object? archived = null,
+  }) {
+    return _then(
+      _value.copyWith(
+            id: null == id
+                ? _value.id
+                : id // ignore: cast_nullable_to_non_nullable
+                      as String,
+            fromStage: null == fromStage
+                ? _value.fromStage
+                : fromStage // ignore: cast_nullable_to_non_nullable
+                      as PieceStage,
+            format: freezed == format
+                ? _value.format
+                : format // ignore: cast_nullable_to_non_nullable
+                      as String?,
+            use: freezed == use
+                ? _value.use
+                : use // ignore: cast_nullable_to_non_nullable
+                      as String?,
+            field: null == field
+                ? _value.field
+                : field // ignore: cast_nullable_to_non_nullable
+                      as RequirementField,
+            scope: null == scope
+                ? _value.scope
+                : scope // ignore: cast_nullable_to_non_nullable
+                      as RequirementScope,
+            mode: null == mode
+                ? _value.mode
+                : mode // ignore: cast_nullable_to_non_nullable
+                      as RequirementMode,
+            validFrom: null == validFrom
+                ? _value.validFrom
+                : validFrom // ignore: cast_nullable_to_non_nullable
+                      as String,
+            note: freezed == note
+                ? _value.note
+                : note // ignore: cast_nullable_to_non_nullable
+                      as String?,
+            archived: null == archived
+                ? _value.archived
+                : archived // ignore: cast_nullable_to_non_nullable
+                      as bool,
+          )
+          as $Val,
+    );
+  }
+}
+
+/// @nodoc
+abstract class _$$RequirementImplCopyWith<$Res>
+    implements $RequirementCopyWith<$Res> {
+  factory _$$RequirementImplCopyWith(
+    _$RequirementImpl value,
+    $Res Function(_$RequirementImpl) then,
+  ) = __$$RequirementImplCopyWithImpl<$Res>;
+  @override
+  @useResult
+  $Res call({
+    String id,
+    @JsonKey(name: 'from_stage', unknownEnumValue: PieceStage.unknown)
+    PieceStage fromStage,
+    String? format,
+    String? use,
+    @JsonKey(unknownEnumValue: RequirementField.unknown) RequirementField field,
+    @JsonKey(unknownEnumValue: RequirementScope.unknown) RequirementScope scope,
+    @JsonKey(unknownEnumValue: RequirementMode.unknown) RequirementMode mode,
+    @JsonKey(name: 'valid_from') String validFrom,
+    String? note,
+    bool archived,
+  });
+}
+
+/// @nodoc
+class __$$RequirementImplCopyWithImpl<$Res>
+    extends _$RequirementCopyWithImpl<$Res, _$RequirementImpl>
+    implements _$$RequirementImplCopyWith<$Res> {
+  __$$RequirementImplCopyWithImpl(
+    _$RequirementImpl _value,
+    $Res Function(_$RequirementImpl) _then,
+  ) : super(_value, _then);
+
+  /// Create a copy of Requirement
+  /// with the given fields replaced by the non-null parameter values.
+  @pragma('vm:prefer-inline')
+  @override
+  $Res call({
+    Object? id = null,
+    Object? fromStage = null,
+    Object? format = freezed,
+    Object? use = freezed,
+    Object? field = null,
+    Object? scope = null,
+    Object? mode = null,
+    Object? validFrom = null,
+    Object? note = freezed,
+    Object? archived = null,
+  }) {
+    return _then(
+      _$RequirementImpl(
+        id: null == id
+            ? _value.id
+            : id // ignore: cast_nullable_to_non_nullable
+                  as String,
+        fromStage: null == fromStage
+            ? _value.fromStage
+            : fromStage // ignore: cast_nullable_to_non_nullable
+                  as PieceStage,
+        format: freezed == format
+            ? _value.format
+            : format // ignore: cast_nullable_to_non_nullable
+                  as String?,
+        use: freezed == use
+            ? _value.use
+            : use // ignore: cast_nullable_to_non_nullable
+                  as String?,
+        field: null == field
+            ? _value.field
+            : field // ignore: cast_nullable_to_non_nullable
+                  as RequirementField,
+        scope: null == scope
+            ? _value.scope
+            : scope // ignore: cast_nullable_to_non_nullable
+                  as RequirementScope,
+        mode: null == mode
+            ? _value.mode
+            : mode // ignore: cast_nullable_to_non_nullable
+                  as RequirementMode,
+        validFrom: null == validFrom
+            ? _value.validFrom
+            : validFrom // ignore: cast_nullable_to_non_nullable
+                  as String,
+        note: freezed == note
+            ? _value.note
+            : note // ignore: cast_nullable_to_non_nullable
+                  as String?,
+        archived: null == archived
+            ? _value.archived
+            : archived // ignore: cast_nullable_to_non_nullable
+                  as bool,
+      ),
+    );
+  }
+}
+
+/// @nodoc
+
+@JsonSerializable(explicitToJson: true)
+class _$RequirementImpl implements _Requirement {
+  const _$RequirementImpl({
+    required this.id,
+    @JsonKey(name: 'from_stage', unknownEnumValue: PieceStage.unknown)
+    required this.fromStage,
+    this.format,
+    this.use,
+    @JsonKey(unknownEnumValue: RequirementField.unknown) required this.field,
+    @JsonKey(unknownEnumValue: RequirementScope.unknown) required this.scope,
+    @JsonKey(unknownEnumValue: RequirementMode.unknown) required this.mode,
+    @JsonKey(name: 'valid_from') required this.validFrom,
+    this.note,
+    required this.archived,
+  });
+
+  factory _$RequirementImpl.fromJson(Map<String, dynamic> json) =>
+      _$$RequirementImplFromJson(json);
+
+  @override
+  final String id;
+
+  /// required from this stage and every later one
+  @override
+  @JsonKey(name: 'from_stage', unknownEnumValue: PieceStage.unknown)
+  final PieceStage fromStage;
+
+  /// null = every format
+  @override
+  final String? format;
+
+  /// null = every use
+  @override
+  final String? use;
+  @override
+  @JsonKey(unknownEnumValue: RequirementField.unknown)
+  final RequirementField field;
+
+  /// From this stage on: that stage and every later one; Only entering this stage: the move into it only
+  @override
+  @JsonKey(unknownEnumValue: RequirementScope.unknown)
+  final RequirementScope scope;
+
+  /// Warn shows on Today; Block also refuses the move and an edit that empties the field
+  @override
+  @JsonKey(unknownEnumValue: RequirementMode.unknown)
+  final RequirementMode mode;
+  @override
+  @JsonKey(name: 'valid_from')
+  final String validFrom;
+  @override
+  final String? note;
+  @override
+  final bool archived;
+
+  @override
+  String toString() {
+    return 'Requirement(id: $id, fromStage: $fromStage, format: $format, use: $use, field: $field, scope: $scope, mode: $mode, validFrom: $validFrom, note: $note, archived: $archived)';
+  }
+
+  @override
+  bool operator ==(Object other) {
+    return identical(this, other) ||
+        (other.runtimeType == runtimeType &&
+            other is _$RequirementImpl &&
+            (identical(other.id, id) || other.id == id) &&
+            (identical(other.fromStage, fromStage) ||
+                other.fromStage == fromStage) &&
+            (identical(other.format, format) || other.format == format) &&
+            (identical(other.use, use) || other.use == use) &&
+            (identical(other.field, field) || other.field == field) &&
+            (identical(other.scope, scope) || other.scope == scope) &&
+            (identical(other.mode, mode) || other.mode == mode) &&
+            (identical(other.validFrom, validFrom) ||
+                other.validFrom == validFrom) &&
+            (identical(other.note, note) || other.note == note) &&
+            (identical(other.archived, archived) ||
+                other.archived == archived));
+  }
+
+  @JsonKey(includeFromJson: false, includeToJson: false)
+  @override
+  int get hashCode => Object.hash(
+    runtimeType,
+    id,
+    fromStage,
+    format,
+    use,
+    field,
+    scope,
+    mode,
+    validFrom,
+    note,
+    archived,
+  );
+
+  /// Create a copy of Requirement
+  /// with the given fields replaced by the non-null parameter values.
+  @JsonKey(includeFromJson: false, includeToJson: false)
+  @override
+  @pragma('vm:prefer-inline')
+  _$$RequirementImplCopyWith<_$RequirementImpl> get copyWith =>
+      __$$RequirementImplCopyWithImpl<_$RequirementImpl>(this, _$identity);
+
+  @override
+  Map<String, dynamic> toJson() {
+    return _$$RequirementImplToJson(this);
+  }
+}
+
+abstract class _Requirement implements Requirement {
+  const factory _Requirement({
+    required final String id,
+    @JsonKey(name: 'from_stage', unknownEnumValue: PieceStage.unknown)
+    required final PieceStage fromStage,
+    final String? format,
+    final String? use,
+    @JsonKey(unknownEnumValue: RequirementField.unknown)
+    required final RequirementField field,
+    @JsonKey(unknownEnumValue: RequirementScope.unknown)
+    required final RequirementScope scope,
+    @JsonKey(unknownEnumValue: RequirementMode.unknown)
+    required final RequirementMode mode,
+    @JsonKey(name: 'valid_from') required final String validFrom,
+    final String? note,
+    required final bool archived,
+  }) = _$RequirementImpl;
+
+  factory _Requirement.fromJson(Map<String, dynamic> json) =
+      _$RequirementImpl.fromJson;
+
+  @override
+  String get id;
+
+  /// required from this stage and every later one
+  @override
+  @JsonKey(name: 'from_stage', unknownEnumValue: PieceStage.unknown)
+  PieceStage get fromStage;
+
+  /// null = every format
+  @override
+  String? get format;
+
+  /// null = every use
+  @override
+  String? get use;
+  @override
+  @JsonKey(unknownEnumValue: RequirementField.unknown)
+  RequirementField get field;
+
+  /// From this stage on: that stage and every later one; Only entering this stage: the move into it only
+  @override
+  @JsonKey(unknownEnumValue: RequirementScope.unknown)
+  RequirementScope get scope;
+
+  /// Warn shows on Today; Block also refuses the move and an edit that empties the field
+  @override
+  @JsonKey(unknownEnumValue: RequirementMode.unknown)
+  RequirementMode get mode;
+  @override
+  @JsonKey(name: 'valid_from')
+  String get validFrom;
+  @override
+  String? get note;
+  @override
+  bool get archived;
+
+  /// Create a copy of Requirement
+  /// with the given fields replaced by the non-null parameter values.
+  @override
+  @JsonKey(includeFromJson: false, includeToJson: false)
+  _$$RequirementImplCopyWith<_$RequirementImpl> get copyWith =>
+      throw _privateConstructorUsedError;
+}
+
 ErrorBody _$ErrorBodyFromJson(Map<String, dynamic> json) {
   return _ErrorBody.fromJson(json);
 }
@@ -61044,6 +62122,3561 @@ abstract class _Winning implements Winning {
       throw _privateConstructorUsedError;
 }
 
+CampaignTotals _$CampaignTotalsFromJson(Map<String, dynamic> json) {
+  return _CampaignTotals.fromJson(json);
+}
+
+/// @nodoc
+mixin _$CampaignTotals {
+  /// pieces in play: not rejected and not marked Not used
+  int get pieces => throw _privateConstructorUsedError;
+  int get approved => throw _privateConstructorUsedError;
+
+  /// current version In review, waiting for the founder
+  int get waiting => throw _privateConstructorUsedError;
+  int get posted => throw _privateConstructorUsedError;
+  @JsonKey(name: 'in_ads')
+  int get inAds => throw _privateConstructorUsedError;
+
+  /// marked "Campaign closed: not used" plus the Library's Not used
+  @JsonKey(name: 'not_used')
+  int get notUsed => throw _privateConstructorUsedError;
+
+  /// distinct idea_group values among the pieces in play
+  @JsonKey(name: 'idea_groups')
+  int get ideaGroups => throw _privateConstructorUsedError;
+
+  /// Serializes this CampaignTotals to a JSON map.
+  Map<String, dynamic> toJson() => throw _privateConstructorUsedError;
+
+  /// Create a copy of CampaignTotals
+  /// with the given fields replaced by the non-null parameter values.
+  @JsonKey(includeFromJson: false, includeToJson: false)
+  $CampaignTotalsCopyWith<CampaignTotals> get copyWith =>
+      throw _privateConstructorUsedError;
+}
+
+/// @nodoc
+abstract class $CampaignTotalsCopyWith<$Res> {
+  factory $CampaignTotalsCopyWith(
+    CampaignTotals value,
+    $Res Function(CampaignTotals) then,
+  ) = _$CampaignTotalsCopyWithImpl<$Res, CampaignTotals>;
+  @useResult
+  $Res call({
+    int pieces,
+    int approved,
+    int waiting,
+    int posted,
+    @JsonKey(name: 'in_ads') int inAds,
+    @JsonKey(name: 'not_used') int notUsed,
+    @JsonKey(name: 'idea_groups') int ideaGroups,
+  });
+}
+
+/// @nodoc
+class _$CampaignTotalsCopyWithImpl<$Res, $Val extends CampaignTotals>
+    implements $CampaignTotalsCopyWith<$Res> {
+  _$CampaignTotalsCopyWithImpl(this._value, this._then);
+
+  // ignore: unused_field
+  final $Val _value;
+  // ignore: unused_field
+  final $Res Function($Val) _then;
+
+  /// Create a copy of CampaignTotals
+  /// with the given fields replaced by the non-null parameter values.
+  @pragma('vm:prefer-inline')
+  @override
+  $Res call({
+    Object? pieces = null,
+    Object? approved = null,
+    Object? waiting = null,
+    Object? posted = null,
+    Object? inAds = null,
+    Object? notUsed = null,
+    Object? ideaGroups = null,
+  }) {
+    return _then(
+      _value.copyWith(
+            pieces: null == pieces
+                ? _value.pieces
+                : pieces // ignore: cast_nullable_to_non_nullable
+                      as int,
+            approved: null == approved
+                ? _value.approved
+                : approved // ignore: cast_nullable_to_non_nullable
+                      as int,
+            waiting: null == waiting
+                ? _value.waiting
+                : waiting // ignore: cast_nullable_to_non_nullable
+                      as int,
+            posted: null == posted
+                ? _value.posted
+                : posted // ignore: cast_nullable_to_non_nullable
+                      as int,
+            inAds: null == inAds
+                ? _value.inAds
+                : inAds // ignore: cast_nullable_to_non_nullable
+                      as int,
+            notUsed: null == notUsed
+                ? _value.notUsed
+                : notUsed // ignore: cast_nullable_to_non_nullable
+                      as int,
+            ideaGroups: null == ideaGroups
+                ? _value.ideaGroups
+                : ideaGroups // ignore: cast_nullable_to_non_nullable
+                      as int,
+          )
+          as $Val,
+    );
+  }
+}
+
+/// @nodoc
+abstract class _$$CampaignTotalsImplCopyWith<$Res>
+    implements $CampaignTotalsCopyWith<$Res> {
+  factory _$$CampaignTotalsImplCopyWith(
+    _$CampaignTotalsImpl value,
+    $Res Function(_$CampaignTotalsImpl) then,
+  ) = __$$CampaignTotalsImplCopyWithImpl<$Res>;
+  @override
+  @useResult
+  $Res call({
+    int pieces,
+    int approved,
+    int waiting,
+    int posted,
+    @JsonKey(name: 'in_ads') int inAds,
+    @JsonKey(name: 'not_used') int notUsed,
+    @JsonKey(name: 'idea_groups') int ideaGroups,
+  });
+}
+
+/// @nodoc
+class __$$CampaignTotalsImplCopyWithImpl<$Res>
+    extends _$CampaignTotalsCopyWithImpl<$Res, _$CampaignTotalsImpl>
+    implements _$$CampaignTotalsImplCopyWith<$Res> {
+  __$$CampaignTotalsImplCopyWithImpl(
+    _$CampaignTotalsImpl _value,
+    $Res Function(_$CampaignTotalsImpl) _then,
+  ) : super(_value, _then);
+
+  /// Create a copy of CampaignTotals
+  /// with the given fields replaced by the non-null parameter values.
+  @pragma('vm:prefer-inline')
+  @override
+  $Res call({
+    Object? pieces = null,
+    Object? approved = null,
+    Object? waiting = null,
+    Object? posted = null,
+    Object? inAds = null,
+    Object? notUsed = null,
+    Object? ideaGroups = null,
+  }) {
+    return _then(
+      _$CampaignTotalsImpl(
+        pieces: null == pieces
+            ? _value.pieces
+            : pieces // ignore: cast_nullable_to_non_nullable
+                  as int,
+        approved: null == approved
+            ? _value.approved
+            : approved // ignore: cast_nullable_to_non_nullable
+                  as int,
+        waiting: null == waiting
+            ? _value.waiting
+            : waiting // ignore: cast_nullable_to_non_nullable
+                  as int,
+        posted: null == posted
+            ? _value.posted
+            : posted // ignore: cast_nullable_to_non_nullable
+                  as int,
+        inAds: null == inAds
+            ? _value.inAds
+            : inAds // ignore: cast_nullable_to_non_nullable
+                  as int,
+        notUsed: null == notUsed
+            ? _value.notUsed
+            : notUsed // ignore: cast_nullable_to_non_nullable
+                  as int,
+        ideaGroups: null == ideaGroups
+            ? _value.ideaGroups
+            : ideaGroups // ignore: cast_nullable_to_non_nullable
+                  as int,
+      ),
+    );
+  }
+}
+
+/// @nodoc
+
+@JsonSerializable(explicitToJson: true)
+class _$CampaignTotalsImpl implements _CampaignTotals {
+  const _$CampaignTotalsImpl({
+    required this.pieces,
+    required this.approved,
+    required this.waiting,
+    required this.posted,
+    @JsonKey(name: 'in_ads') required this.inAds,
+    @JsonKey(name: 'not_used') required this.notUsed,
+    @JsonKey(name: 'idea_groups') required this.ideaGroups,
+  });
+
+  factory _$CampaignTotalsImpl.fromJson(Map<String, dynamic> json) =>
+      _$$CampaignTotalsImplFromJson(json);
+
+  /// pieces in play: not rejected and not marked Not used
+  @override
+  final int pieces;
+  @override
+  final int approved;
+
+  /// current version In review, waiting for the founder
+  @override
+  final int waiting;
+  @override
+  final int posted;
+  @override
+  @JsonKey(name: 'in_ads')
+  final int inAds;
+
+  /// marked "Campaign closed: not used" plus the Library's Not used
+  @override
+  @JsonKey(name: 'not_used')
+  final int notUsed;
+
+  /// distinct idea_group values among the pieces in play
+  @override
+  @JsonKey(name: 'idea_groups')
+  final int ideaGroups;
+
+  @override
+  String toString() {
+    return 'CampaignTotals(pieces: $pieces, approved: $approved, waiting: $waiting, posted: $posted, inAds: $inAds, notUsed: $notUsed, ideaGroups: $ideaGroups)';
+  }
+
+  @override
+  bool operator ==(Object other) {
+    return identical(this, other) ||
+        (other.runtimeType == runtimeType &&
+            other is _$CampaignTotalsImpl &&
+            (identical(other.pieces, pieces) || other.pieces == pieces) &&
+            (identical(other.approved, approved) ||
+                other.approved == approved) &&
+            (identical(other.waiting, waiting) || other.waiting == waiting) &&
+            (identical(other.posted, posted) || other.posted == posted) &&
+            (identical(other.inAds, inAds) || other.inAds == inAds) &&
+            (identical(other.notUsed, notUsed) || other.notUsed == notUsed) &&
+            (identical(other.ideaGroups, ideaGroups) ||
+                other.ideaGroups == ideaGroups));
+  }
+
+  @JsonKey(includeFromJson: false, includeToJson: false)
+  @override
+  int get hashCode => Object.hash(
+    runtimeType,
+    pieces,
+    approved,
+    waiting,
+    posted,
+    inAds,
+    notUsed,
+    ideaGroups,
+  );
+
+  /// Create a copy of CampaignTotals
+  /// with the given fields replaced by the non-null parameter values.
+  @JsonKey(includeFromJson: false, includeToJson: false)
+  @override
+  @pragma('vm:prefer-inline')
+  _$$CampaignTotalsImplCopyWith<_$CampaignTotalsImpl> get copyWith =>
+      __$$CampaignTotalsImplCopyWithImpl<_$CampaignTotalsImpl>(
+        this,
+        _$identity,
+      );
+
+  @override
+  Map<String, dynamic> toJson() {
+    return _$$CampaignTotalsImplToJson(this);
+  }
+}
+
+abstract class _CampaignTotals implements CampaignTotals {
+  const factory _CampaignTotals({
+    required final int pieces,
+    required final int approved,
+    required final int waiting,
+    required final int posted,
+    @JsonKey(name: 'in_ads') required final int inAds,
+    @JsonKey(name: 'not_used') required final int notUsed,
+    @JsonKey(name: 'idea_groups') required final int ideaGroups,
+  }) = _$CampaignTotalsImpl;
+
+  factory _CampaignTotals.fromJson(Map<String, dynamic> json) =
+      _$CampaignTotalsImpl.fromJson;
+
+  /// pieces in play: not rejected and not marked Not used
+  @override
+  int get pieces;
+  @override
+  int get approved;
+
+  /// current version In review, waiting for the founder
+  @override
+  int get waiting;
+  @override
+  int get posted;
+  @override
+  @JsonKey(name: 'in_ads')
+  int get inAds;
+
+  /// marked "Campaign closed: not used" plus the Library's Not used
+  @override
+  @JsonKey(name: 'not_used')
+  int get notUsed;
+
+  /// distinct idea_group values among the pieces in play
+  @override
+  @JsonKey(name: 'idea_groups')
+  int get ideaGroups;
+
+  /// Create a copy of CampaignTotals
+  /// with the given fields replaced by the non-null parameter values.
+  @override
+  @JsonKey(includeFromJson: false, includeToJson: false)
+  _$$CampaignTotalsImplCopyWith<_$CampaignTotalsImpl> get copyWith =>
+      throw _privateConstructorUsedError;
+}
+
+CampaignShoot _$CampaignShootFromJson(Map<String, dynamic> json) {
+  return _CampaignShoot.fromJson(json);
+}
+
+/// @nodoc
+mixin _$CampaignShoot {
+  String get id => throw _privateConstructorUsedError;
+  String get title => throw _privateConstructorUsedError;
+  @JsonKey(name: 'shoot_date')
+  String? get shootDate => throw _privateConstructorUsedError;
+
+  /// Serializes this CampaignShoot to a JSON map.
+  Map<String, dynamic> toJson() => throw _privateConstructorUsedError;
+
+  /// Create a copy of CampaignShoot
+  /// with the given fields replaced by the non-null parameter values.
+  @JsonKey(includeFromJson: false, includeToJson: false)
+  $CampaignShootCopyWith<CampaignShoot> get copyWith =>
+      throw _privateConstructorUsedError;
+}
+
+/// @nodoc
+abstract class $CampaignShootCopyWith<$Res> {
+  factory $CampaignShootCopyWith(
+    CampaignShoot value,
+    $Res Function(CampaignShoot) then,
+  ) = _$CampaignShootCopyWithImpl<$Res, CampaignShoot>;
+  @useResult
+  $Res call({
+    String id,
+    String title,
+    @JsonKey(name: 'shoot_date') String? shootDate,
+  });
+}
+
+/// @nodoc
+class _$CampaignShootCopyWithImpl<$Res, $Val extends CampaignShoot>
+    implements $CampaignShootCopyWith<$Res> {
+  _$CampaignShootCopyWithImpl(this._value, this._then);
+
+  // ignore: unused_field
+  final $Val _value;
+  // ignore: unused_field
+  final $Res Function($Val) _then;
+
+  /// Create a copy of CampaignShoot
+  /// with the given fields replaced by the non-null parameter values.
+  @pragma('vm:prefer-inline')
+  @override
+  $Res call({
+    Object? id = null,
+    Object? title = null,
+    Object? shootDate = freezed,
+  }) {
+    return _then(
+      _value.copyWith(
+            id: null == id
+                ? _value.id
+                : id // ignore: cast_nullable_to_non_nullable
+                      as String,
+            title: null == title
+                ? _value.title
+                : title // ignore: cast_nullable_to_non_nullable
+                      as String,
+            shootDate: freezed == shootDate
+                ? _value.shootDate
+                : shootDate // ignore: cast_nullable_to_non_nullable
+                      as String?,
+          )
+          as $Val,
+    );
+  }
+}
+
+/// @nodoc
+abstract class _$$CampaignShootImplCopyWith<$Res>
+    implements $CampaignShootCopyWith<$Res> {
+  factory _$$CampaignShootImplCopyWith(
+    _$CampaignShootImpl value,
+    $Res Function(_$CampaignShootImpl) then,
+  ) = __$$CampaignShootImplCopyWithImpl<$Res>;
+  @override
+  @useResult
+  $Res call({
+    String id,
+    String title,
+    @JsonKey(name: 'shoot_date') String? shootDate,
+  });
+}
+
+/// @nodoc
+class __$$CampaignShootImplCopyWithImpl<$Res>
+    extends _$CampaignShootCopyWithImpl<$Res, _$CampaignShootImpl>
+    implements _$$CampaignShootImplCopyWith<$Res> {
+  __$$CampaignShootImplCopyWithImpl(
+    _$CampaignShootImpl _value,
+    $Res Function(_$CampaignShootImpl) _then,
+  ) : super(_value, _then);
+
+  /// Create a copy of CampaignShoot
+  /// with the given fields replaced by the non-null parameter values.
+  @pragma('vm:prefer-inline')
+  @override
+  $Res call({
+    Object? id = null,
+    Object? title = null,
+    Object? shootDate = freezed,
+  }) {
+    return _then(
+      _$CampaignShootImpl(
+        id: null == id
+            ? _value.id
+            : id // ignore: cast_nullable_to_non_nullable
+                  as String,
+        title: null == title
+            ? _value.title
+            : title // ignore: cast_nullable_to_non_nullable
+                  as String,
+        shootDate: freezed == shootDate
+            ? _value.shootDate
+            : shootDate // ignore: cast_nullable_to_non_nullable
+                  as String?,
+      ),
+    );
+  }
+}
+
+/// @nodoc
+
+@JsonSerializable(explicitToJson: true)
+class _$CampaignShootImpl implements _CampaignShoot {
+  const _$CampaignShootImpl({
+    required this.id,
+    required this.title,
+    @JsonKey(name: 'shoot_date') this.shootDate,
+  });
+
+  factory _$CampaignShootImpl.fromJson(Map<String, dynamic> json) =>
+      _$$CampaignShootImplFromJson(json);
+
+  @override
+  final String id;
+  @override
+  final String title;
+  @override
+  @JsonKey(name: 'shoot_date')
+  final String? shootDate;
+
+  @override
+  String toString() {
+    return 'CampaignShoot(id: $id, title: $title, shootDate: $shootDate)';
+  }
+
+  @override
+  bool operator ==(Object other) {
+    return identical(this, other) ||
+        (other.runtimeType == runtimeType &&
+            other is _$CampaignShootImpl &&
+            (identical(other.id, id) || other.id == id) &&
+            (identical(other.title, title) || other.title == title) &&
+            (identical(other.shootDate, shootDate) ||
+                other.shootDate == shootDate));
+  }
+
+  @JsonKey(includeFromJson: false, includeToJson: false)
+  @override
+  int get hashCode => Object.hash(runtimeType, id, title, shootDate);
+
+  /// Create a copy of CampaignShoot
+  /// with the given fields replaced by the non-null parameter values.
+  @JsonKey(includeFromJson: false, includeToJson: false)
+  @override
+  @pragma('vm:prefer-inline')
+  _$$CampaignShootImplCopyWith<_$CampaignShootImpl> get copyWith =>
+      __$$CampaignShootImplCopyWithImpl<_$CampaignShootImpl>(this, _$identity);
+
+  @override
+  Map<String, dynamic> toJson() {
+    return _$$CampaignShootImplToJson(this);
+  }
+}
+
+abstract class _CampaignShoot implements CampaignShoot {
+  const factory _CampaignShoot({
+    required final String id,
+    required final String title,
+    @JsonKey(name: 'shoot_date') final String? shootDate,
+  }) = _$CampaignShootImpl;
+
+  factory _CampaignShoot.fromJson(Map<String, dynamic> json) =
+      _$CampaignShootImpl.fromJson;
+
+  @override
+  String get id;
+  @override
+  String get title;
+  @override
+  @JsonKey(name: 'shoot_date')
+  String? get shootDate;
+
+  /// Create a copy of CampaignShoot
+  /// with the given fields replaced by the non-null parameter values.
+  @override
+  @JsonKey(includeFromJson: false, includeToJson: false)
+  _$$CampaignShootImplCopyWith<_$CampaignShootImpl> get copyWith =>
+      throw _privateConstructorUsedError;
+}
+
+CampaignVersion _$CampaignVersionFromJson(Map<String, dynamic> json) {
+  return _CampaignVersion.fromJson(json);
+}
+
+/// @nodoc
+mixin _$CampaignVersion {
+  String get id => throw _privateConstructorUsedError;
+  int get number => throw _privateConstructorUsedError;
+
+  /// the campaign round the version was made in; null for a piece with no campaign
+  int? get round => throw _privateConstructorUsedError;
+  StudioMedia? get thumb => throw _privateConstructorUsedError;
+
+  /// null while it waits | Approved | Fix
+  @JsonKey(unknownEnumValue: ReviewOutcome.unknown)
+  ReviewOutcome? get outcome => throw _privateConstructorUsedError;
+
+  /// Serializes this CampaignVersion to a JSON map.
+  Map<String, dynamic> toJson() => throw _privateConstructorUsedError;
+
+  /// Create a copy of CampaignVersion
+  /// with the given fields replaced by the non-null parameter values.
+  @JsonKey(includeFromJson: false, includeToJson: false)
+  $CampaignVersionCopyWith<CampaignVersion> get copyWith =>
+      throw _privateConstructorUsedError;
+}
+
+/// @nodoc
+abstract class $CampaignVersionCopyWith<$Res> {
+  factory $CampaignVersionCopyWith(
+    CampaignVersion value,
+    $Res Function(CampaignVersion) then,
+  ) = _$CampaignVersionCopyWithImpl<$Res, CampaignVersion>;
+  @useResult
+  $Res call({
+    String id,
+    int number,
+    int? round,
+    StudioMedia? thumb,
+    @JsonKey(unknownEnumValue: ReviewOutcome.unknown) ReviewOutcome? outcome,
+  });
+
+  $StudioMediaCopyWith<$Res>? get thumb;
+}
+
+/// @nodoc
+class _$CampaignVersionCopyWithImpl<$Res, $Val extends CampaignVersion>
+    implements $CampaignVersionCopyWith<$Res> {
+  _$CampaignVersionCopyWithImpl(this._value, this._then);
+
+  // ignore: unused_field
+  final $Val _value;
+  // ignore: unused_field
+  final $Res Function($Val) _then;
+
+  /// Create a copy of CampaignVersion
+  /// with the given fields replaced by the non-null parameter values.
+  @pragma('vm:prefer-inline')
+  @override
+  $Res call({
+    Object? id = null,
+    Object? number = null,
+    Object? round = freezed,
+    Object? thumb = freezed,
+    Object? outcome = freezed,
+  }) {
+    return _then(
+      _value.copyWith(
+            id: null == id
+                ? _value.id
+                : id // ignore: cast_nullable_to_non_nullable
+                      as String,
+            number: null == number
+                ? _value.number
+                : number // ignore: cast_nullable_to_non_nullable
+                      as int,
+            round: freezed == round
+                ? _value.round
+                : round // ignore: cast_nullable_to_non_nullable
+                      as int?,
+            thumb: freezed == thumb
+                ? _value.thumb
+                : thumb // ignore: cast_nullable_to_non_nullable
+                      as StudioMedia?,
+            outcome: freezed == outcome
+                ? _value.outcome
+                : outcome // ignore: cast_nullable_to_non_nullable
+                      as ReviewOutcome?,
+          )
+          as $Val,
+    );
+  }
+
+  /// Create a copy of CampaignVersion
+  /// with the given fields replaced by the non-null parameter values.
+  @override
+  @pragma('vm:prefer-inline')
+  $StudioMediaCopyWith<$Res>? get thumb {
+    if (_value.thumb == null) {
+      return null;
+    }
+
+    return $StudioMediaCopyWith<$Res>(_value.thumb!, (value) {
+      return _then(_value.copyWith(thumb: value) as $Val);
+    });
+  }
+}
+
+/// @nodoc
+abstract class _$$CampaignVersionImplCopyWith<$Res>
+    implements $CampaignVersionCopyWith<$Res> {
+  factory _$$CampaignVersionImplCopyWith(
+    _$CampaignVersionImpl value,
+    $Res Function(_$CampaignVersionImpl) then,
+  ) = __$$CampaignVersionImplCopyWithImpl<$Res>;
+  @override
+  @useResult
+  $Res call({
+    String id,
+    int number,
+    int? round,
+    StudioMedia? thumb,
+    @JsonKey(unknownEnumValue: ReviewOutcome.unknown) ReviewOutcome? outcome,
+  });
+
+  @override
+  $StudioMediaCopyWith<$Res>? get thumb;
+}
+
+/// @nodoc
+class __$$CampaignVersionImplCopyWithImpl<$Res>
+    extends _$CampaignVersionCopyWithImpl<$Res, _$CampaignVersionImpl>
+    implements _$$CampaignVersionImplCopyWith<$Res> {
+  __$$CampaignVersionImplCopyWithImpl(
+    _$CampaignVersionImpl _value,
+    $Res Function(_$CampaignVersionImpl) _then,
+  ) : super(_value, _then);
+
+  /// Create a copy of CampaignVersion
+  /// with the given fields replaced by the non-null parameter values.
+  @pragma('vm:prefer-inline')
+  @override
+  $Res call({
+    Object? id = null,
+    Object? number = null,
+    Object? round = freezed,
+    Object? thumb = freezed,
+    Object? outcome = freezed,
+  }) {
+    return _then(
+      _$CampaignVersionImpl(
+        id: null == id
+            ? _value.id
+            : id // ignore: cast_nullable_to_non_nullable
+                  as String,
+        number: null == number
+            ? _value.number
+            : number // ignore: cast_nullable_to_non_nullable
+                  as int,
+        round: freezed == round
+            ? _value.round
+            : round // ignore: cast_nullable_to_non_nullable
+                  as int?,
+        thumb: freezed == thumb
+            ? _value.thumb
+            : thumb // ignore: cast_nullable_to_non_nullable
+                  as StudioMedia?,
+        outcome: freezed == outcome
+            ? _value.outcome
+            : outcome // ignore: cast_nullable_to_non_nullable
+                  as ReviewOutcome?,
+      ),
+    );
+  }
+}
+
+/// @nodoc
+
+@JsonSerializable(explicitToJson: true)
+class _$CampaignVersionImpl implements _CampaignVersion {
+  const _$CampaignVersionImpl({
+    required this.id,
+    required this.number,
+    this.round,
+    this.thumb,
+    @JsonKey(unknownEnumValue: ReviewOutcome.unknown) this.outcome,
+  });
+
+  factory _$CampaignVersionImpl.fromJson(Map<String, dynamic> json) =>
+      _$$CampaignVersionImplFromJson(json);
+
+  @override
+  final String id;
+  @override
+  final int number;
+
+  /// the campaign round the version was made in; null for a piece with no campaign
+  @override
+  final int? round;
+  @override
+  final StudioMedia? thumb;
+
+  /// null while it waits | Approved | Fix
+  @override
+  @JsonKey(unknownEnumValue: ReviewOutcome.unknown)
+  final ReviewOutcome? outcome;
+
+  @override
+  String toString() {
+    return 'CampaignVersion(id: $id, number: $number, round: $round, thumb: $thumb, outcome: $outcome)';
+  }
+
+  @override
+  bool operator ==(Object other) {
+    return identical(this, other) ||
+        (other.runtimeType == runtimeType &&
+            other is _$CampaignVersionImpl &&
+            (identical(other.id, id) || other.id == id) &&
+            (identical(other.number, number) || other.number == number) &&
+            (identical(other.round, round) || other.round == round) &&
+            (identical(other.thumb, thumb) || other.thumb == thumb) &&
+            (identical(other.outcome, outcome) || other.outcome == outcome));
+  }
+
+  @JsonKey(includeFromJson: false, includeToJson: false)
+  @override
+  int get hashCode =>
+      Object.hash(runtimeType, id, number, round, thumb, outcome);
+
+  /// Create a copy of CampaignVersion
+  /// with the given fields replaced by the non-null parameter values.
+  @JsonKey(includeFromJson: false, includeToJson: false)
+  @override
+  @pragma('vm:prefer-inline')
+  _$$CampaignVersionImplCopyWith<_$CampaignVersionImpl> get copyWith =>
+      __$$CampaignVersionImplCopyWithImpl<_$CampaignVersionImpl>(
+        this,
+        _$identity,
+      );
+
+  @override
+  Map<String, dynamic> toJson() {
+    return _$$CampaignVersionImplToJson(this);
+  }
+}
+
+abstract class _CampaignVersion implements CampaignVersion {
+  const factory _CampaignVersion({
+    required final String id,
+    required final int number,
+    final int? round,
+    final StudioMedia? thumb,
+    @JsonKey(unknownEnumValue: ReviewOutcome.unknown)
+    final ReviewOutcome? outcome,
+  }) = _$CampaignVersionImpl;
+
+  factory _CampaignVersion.fromJson(Map<String, dynamic> json) =
+      _$CampaignVersionImpl.fromJson;
+
+  @override
+  String get id;
+  @override
+  int get number;
+
+  /// the campaign round the version was made in; null for a piece with no campaign
+  @override
+  int? get round;
+  @override
+  StudioMedia? get thumb;
+
+  /// null while it waits | Approved | Fix
+  @override
+  @JsonKey(unknownEnumValue: ReviewOutcome.unknown)
+  ReviewOutcome? get outcome;
+
+  /// Create a copy of CampaignVersion
+  /// with the given fields replaced by the non-null parameter values.
+  @override
+  @JsonKey(includeFromJson: false, includeToJson: false)
+  _$$CampaignVersionImplCopyWith<_$CampaignVersionImpl> get copyWith =>
+      throw _privateConstructorUsedError;
+}
+
+CampaignSell _$CampaignSellFromJson(Map<String, dynamic> json) {
+  return _CampaignSell.fromJson(json);
+}
+
+/// @nodoc
+mixin _$CampaignSell {
+  double? get score => throw _privateConstructorUsedError;
+  @JsonKey(unknownEnumValue: VerdictLabel.unknown)
+  VerdictLabel get verdict => throw _privateConstructorUsedError;
+
+  /// Serializes this CampaignSell to a JSON map.
+  Map<String, dynamic> toJson() => throw _privateConstructorUsedError;
+
+  /// Create a copy of CampaignSell
+  /// with the given fields replaced by the non-null parameter values.
+  @JsonKey(includeFromJson: false, includeToJson: false)
+  $CampaignSellCopyWith<CampaignSell> get copyWith =>
+      throw _privateConstructorUsedError;
+}
+
+/// @nodoc
+abstract class $CampaignSellCopyWith<$Res> {
+  factory $CampaignSellCopyWith(
+    CampaignSell value,
+    $Res Function(CampaignSell) then,
+  ) = _$CampaignSellCopyWithImpl<$Res, CampaignSell>;
+  @useResult
+  $Res call({
+    double? score,
+    @JsonKey(unknownEnumValue: VerdictLabel.unknown) VerdictLabel verdict,
+  });
+}
+
+/// @nodoc
+class _$CampaignSellCopyWithImpl<$Res, $Val extends CampaignSell>
+    implements $CampaignSellCopyWith<$Res> {
+  _$CampaignSellCopyWithImpl(this._value, this._then);
+
+  // ignore: unused_field
+  final $Val _value;
+  // ignore: unused_field
+  final $Res Function($Val) _then;
+
+  /// Create a copy of CampaignSell
+  /// with the given fields replaced by the non-null parameter values.
+  @pragma('vm:prefer-inline')
+  @override
+  $Res call({Object? score = freezed, Object? verdict = null}) {
+    return _then(
+      _value.copyWith(
+            score: freezed == score
+                ? _value.score
+                : score // ignore: cast_nullable_to_non_nullable
+                      as double?,
+            verdict: null == verdict
+                ? _value.verdict
+                : verdict // ignore: cast_nullable_to_non_nullable
+                      as VerdictLabel,
+          )
+          as $Val,
+    );
+  }
+}
+
+/// @nodoc
+abstract class _$$CampaignSellImplCopyWith<$Res>
+    implements $CampaignSellCopyWith<$Res> {
+  factory _$$CampaignSellImplCopyWith(
+    _$CampaignSellImpl value,
+    $Res Function(_$CampaignSellImpl) then,
+  ) = __$$CampaignSellImplCopyWithImpl<$Res>;
+  @override
+  @useResult
+  $Res call({
+    double? score,
+    @JsonKey(unknownEnumValue: VerdictLabel.unknown) VerdictLabel verdict,
+  });
+}
+
+/// @nodoc
+class __$$CampaignSellImplCopyWithImpl<$Res>
+    extends _$CampaignSellCopyWithImpl<$Res, _$CampaignSellImpl>
+    implements _$$CampaignSellImplCopyWith<$Res> {
+  __$$CampaignSellImplCopyWithImpl(
+    _$CampaignSellImpl _value,
+    $Res Function(_$CampaignSellImpl) _then,
+  ) : super(_value, _then);
+
+  /// Create a copy of CampaignSell
+  /// with the given fields replaced by the non-null parameter values.
+  @pragma('vm:prefer-inline')
+  @override
+  $Res call({Object? score = freezed, Object? verdict = null}) {
+    return _then(
+      _$CampaignSellImpl(
+        score: freezed == score
+            ? _value.score
+            : score // ignore: cast_nullable_to_non_nullable
+                  as double?,
+        verdict: null == verdict
+            ? _value.verdict
+            : verdict // ignore: cast_nullable_to_non_nullable
+                  as VerdictLabel,
+      ),
+    );
+  }
+}
+
+/// @nodoc
+
+@JsonSerializable(explicitToJson: true)
+class _$CampaignSellImpl implements _CampaignSell {
+  const _$CampaignSellImpl({
+    this.score,
+    @JsonKey(unknownEnumValue: VerdictLabel.unknown) required this.verdict,
+  });
+
+  factory _$CampaignSellImpl.fromJson(Map<String, dynamic> json) =>
+      _$$CampaignSellImplFromJson(json);
+
+  @override
+  final double? score;
+  @override
+  @JsonKey(unknownEnumValue: VerdictLabel.unknown)
+  final VerdictLabel verdict;
+
+  @override
+  String toString() {
+    return 'CampaignSell(score: $score, verdict: $verdict)';
+  }
+
+  @override
+  bool operator ==(Object other) {
+    return identical(this, other) ||
+        (other.runtimeType == runtimeType &&
+            other is _$CampaignSellImpl &&
+            (identical(other.score, score) || other.score == score) &&
+            (identical(other.verdict, verdict) || other.verdict == verdict));
+  }
+
+  @JsonKey(includeFromJson: false, includeToJson: false)
+  @override
+  int get hashCode => Object.hash(runtimeType, score, verdict);
+
+  /// Create a copy of CampaignSell
+  /// with the given fields replaced by the non-null parameter values.
+  @JsonKey(includeFromJson: false, includeToJson: false)
+  @override
+  @pragma('vm:prefer-inline')
+  _$$CampaignSellImplCopyWith<_$CampaignSellImpl> get copyWith =>
+      __$$CampaignSellImplCopyWithImpl<_$CampaignSellImpl>(this, _$identity);
+
+  @override
+  Map<String, dynamic> toJson() {
+    return _$$CampaignSellImplToJson(this);
+  }
+}
+
+abstract class _CampaignSell implements CampaignSell {
+  const factory _CampaignSell({
+    final double? score,
+    @JsonKey(unknownEnumValue: VerdictLabel.unknown)
+    required final VerdictLabel verdict,
+  }) = _$CampaignSellImpl;
+
+  factory _CampaignSell.fromJson(Map<String, dynamic> json) =
+      _$CampaignSellImpl.fromJson;
+
+  @override
+  double? get score;
+  @override
+  @JsonKey(unknownEnumValue: VerdictLabel.unknown)
+  VerdictLabel get verdict;
+
+  /// Create a copy of CampaignSell
+  /// with the given fields replaced by the non-null parameter values.
+  @override
+  @JsonKey(includeFromJson: false, includeToJson: false)
+  _$$CampaignSellImplCopyWith<_$CampaignSellImpl> get copyWith =>
+      throw _privateConstructorUsedError;
+}
+
+CampaignPiece _$CampaignPieceFromJson(Map<String, dynamic> json) {
+  return _CampaignPiece.fromJson(json);
+}
+
+/// @nodoc
+mixin _$CampaignPiece {
+  String get id => throw _privateConstructorUsedError;
+  String get title => throw _privateConstructorUsedError;
+  @JsonKey(unknownEnumValue: PieceFormat.unknown)
+  PieceFormat get format => throw _privateConstructorUsedError;
+
+  /// the piece's first flavour
+  FlavourRef? get flavour => throw _privateConstructorUsedError;
+
+  /// the idea a hook belongs to, e.g. "Pour reveal"
+  @JsonKey(name: 'idea_group')
+  String? get ideaGroup => throw _privateConstructorUsedError;
+
+  /// h1, h2, h3 (Studio Piece.hook_no; the piece's own ``hook`` stays the hook-type label)
+  String? get hook => throw _privateConstructorUsedError;
+  @JsonKey(unknownEnumValue: PieceStage.unknown)
+  PieceStage get stage => throw _privateConstructorUsedError;
+  @JsonKey(unknownEnumValue: PieceUse.unknown)
+  PieceUse? get use => throw _privateConstructorUsedError;
+
+  /// reason; null = not parked
+  String? get parked => throw _privateConstructorUsedError;
+  String? get rejected => throw _privateConstructorUsedError;
+  @JsonKey(name: 'current_version')
+  CampaignVersion? get currentVersion => throw _privateConstructorUsedError;
+
+  /// current version In review with no outcome yet
+  bool get waiting => throw _privateConstructorUsedError;
+  bool get posted => throw _privateConstructorUsedError;
+  @JsonKey(name: 'in_ads')
+  bool get inAds => throw _privateConstructorUsedError;
+
+  /// newest verdict of the piece; null = never judged
+  CampaignSell? get sell => throw _privateConstructorUsedError;
+
+  /// Serializes this CampaignPiece to a JSON map.
+  Map<String, dynamic> toJson() => throw _privateConstructorUsedError;
+
+  /// Create a copy of CampaignPiece
+  /// with the given fields replaced by the non-null parameter values.
+  @JsonKey(includeFromJson: false, includeToJson: false)
+  $CampaignPieceCopyWith<CampaignPiece> get copyWith =>
+      throw _privateConstructorUsedError;
+}
+
+/// @nodoc
+abstract class $CampaignPieceCopyWith<$Res> {
+  factory $CampaignPieceCopyWith(
+    CampaignPiece value,
+    $Res Function(CampaignPiece) then,
+  ) = _$CampaignPieceCopyWithImpl<$Res, CampaignPiece>;
+  @useResult
+  $Res call({
+    String id,
+    String title,
+    @JsonKey(unknownEnumValue: PieceFormat.unknown) PieceFormat format,
+    FlavourRef? flavour,
+    @JsonKey(name: 'idea_group') String? ideaGroup,
+    String? hook,
+    @JsonKey(unknownEnumValue: PieceStage.unknown) PieceStage stage,
+    @JsonKey(unknownEnumValue: PieceUse.unknown) PieceUse? use,
+    String? parked,
+    String? rejected,
+    @JsonKey(name: 'current_version') CampaignVersion? currentVersion,
+    bool waiting,
+    bool posted,
+    @JsonKey(name: 'in_ads') bool inAds,
+    CampaignSell? sell,
+  });
+
+  $FlavourRefCopyWith<$Res>? get flavour;
+  $CampaignVersionCopyWith<$Res>? get currentVersion;
+  $CampaignSellCopyWith<$Res>? get sell;
+}
+
+/// @nodoc
+class _$CampaignPieceCopyWithImpl<$Res, $Val extends CampaignPiece>
+    implements $CampaignPieceCopyWith<$Res> {
+  _$CampaignPieceCopyWithImpl(this._value, this._then);
+
+  // ignore: unused_field
+  final $Val _value;
+  // ignore: unused_field
+  final $Res Function($Val) _then;
+
+  /// Create a copy of CampaignPiece
+  /// with the given fields replaced by the non-null parameter values.
+  @pragma('vm:prefer-inline')
+  @override
+  $Res call({
+    Object? id = null,
+    Object? title = null,
+    Object? format = null,
+    Object? flavour = freezed,
+    Object? ideaGroup = freezed,
+    Object? hook = freezed,
+    Object? stage = null,
+    Object? use = freezed,
+    Object? parked = freezed,
+    Object? rejected = freezed,
+    Object? currentVersion = freezed,
+    Object? waiting = null,
+    Object? posted = null,
+    Object? inAds = null,
+    Object? sell = freezed,
+  }) {
+    return _then(
+      _value.copyWith(
+            id: null == id
+                ? _value.id
+                : id // ignore: cast_nullable_to_non_nullable
+                      as String,
+            title: null == title
+                ? _value.title
+                : title // ignore: cast_nullable_to_non_nullable
+                      as String,
+            format: null == format
+                ? _value.format
+                : format // ignore: cast_nullable_to_non_nullable
+                      as PieceFormat,
+            flavour: freezed == flavour
+                ? _value.flavour
+                : flavour // ignore: cast_nullable_to_non_nullable
+                      as FlavourRef?,
+            ideaGroup: freezed == ideaGroup
+                ? _value.ideaGroup
+                : ideaGroup // ignore: cast_nullable_to_non_nullable
+                      as String?,
+            hook: freezed == hook
+                ? _value.hook
+                : hook // ignore: cast_nullable_to_non_nullable
+                      as String?,
+            stage: null == stage
+                ? _value.stage
+                : stage // ignore: cast_nullable_to_non_nullable
+                      as PieceStage,
+            use: freezed == use
+                ? _value.use
+                : use // ignore: cast_nullable_to_non_nullable
+                      as PieceUse?,
+            parked: freezed == parked
+                ? _value.parked
+                : parked // ignore: cast_nullable_to_non_nullable
+                      as String?,
+            rejected: freezed == rejected
+                ? _value.rejected
+                : rejected // ignore: cast_nullable_to_non_nullable
+                      as String?,
+            currentVersion: freezed == currentVersion
+                ? _value.currentVersion
+                : currentVersion // ignore: cast_nullable_to_non_nullable
+                      as CampaignVersion?,
+            waiting: null == waiting
+                ? _value.waiting
+                : waiting // ignore: cast_nullable_to_non_nullable
+                      as bool,
+            posted: null == posted
+                ? _value.posted
+                : posted // ignore: cast_nullable_to_non_nullable
+                      as bool,
+            inAds: null == inAds
+                ? _value.inAds
+                : inAds // ignore: cast_nullable_to_non_nullable
+                      as bool,
+            sell: freezed == sell
+                ? _value.sell
+                : sell // ignore: cast_nullable_to_non_nullable
+                      as CampaignSell?,
+          )
+          as $Val,
+    );
+  }
+
+  /// Create a copy of CampaignPiece
+  /// with the given fields replaced by the non-null parameter values.
+  @override
+  @pragma('vm:prefer-inline')
+  $FlavourRefCopyWith<$Res>? get flavour {
+    if (_value.flavour == null) {
+      return null;
+    }
+
+    return $FlavourRefCopyWith<$Res>(_value.flavour!, (value) {
+      return _then(_value.copyWith(flavour: value) as $Val);
+    });
+  }
+
+  /// Create a copy of CampaignPiece
+  /// with the given fields replaced by the non-null parameter values.
+  @override
+  @pragma('vm:prefer-inline')
+  $CampaignVersionCopyWith<$Res>? get currentVersion {
+    if (_value.currentVersion == null) {
+      return null;
+    }
+
+    return $CampaignVersionCopyWith<$Res>(_value.currentVersion!, (value) {
+      return _then(_value.copyWith(currentVersion: value) as $Val);
+    });
+  }
+
+  /// Create a copy of CampaignPiece
+  /// with the given fields replaced by the non-null parameter values.
+  @override
+  @pragma('vm:prefer-inline')
+  $CampaignSellCopyWith<$Res>? get sell {
+    if (_value.sell == null) {
+      return null;
+    }
+
+    return $CampaignSellCopyWith<$Res>(_value.sell!, (value) {
+      return _then(_value.copyWith(sell: value) as $Val);
+    });
+  }
+}
+
+/// @nodoc
+abstract class _$$CampaignPieceImplCopyWith<$Res>
+    implements $CampaignPieceCopyWith<$Res> {
+  factory _$$CampaignPieceImplCopyWith(
+    _$CampaignPieceImpl value,
+    $Res Function(_$CampaignPieceImpl) then,
+  ) = __$$CampaignPieceImplCopyWithImpl<$Res>;
+  @override
+  @useResult
+  $Res call({
+    String id,
+    String title,
+    @JsonKey(unknownEnumValue: PieceFormat.unknown) PieceFormat format,
+    FlavourRef? flavour,
+    @JsonKey(name: 'idea_group') String? ideaGroup,
+    String? hook,
+    @JsonKey(unknownEnumValue: PieceStage.unknown) PieceStage stage,
+    @JsonKey(unknownEnumValue: PieceUse.unknown) PieceUse? use,
+    String? parked,
+    String? rejected,
+    @JsonKey(name: 'current_version') CampaignVersion? currentVersion,
+    bool waiting,
+    bool posted,
+    @JsonKey(name: 'in_ads') bool inAds,
+    CampaignSell? sell,
+  });
+
+  @override
+  $FlavourRefCopyWith<$Res>? get flavour;
+  @override
+  $CampaignVersionCopyWith<$Res>? get currentVersion;
+  @override
+  $CampaignSellCopyWith<$Res>? get sell;
+}
+
+/// @nodoc
+class __$$CampaignPieceImplCopyWithImpl<$Res>
+    extends _$CampaignPieceCopyWithImpl<$Res, _$CampaignPieceImpl>
+    implements _$$CampaignPieceImplCopyWith<$Res> {
+  __$$CampaignPieceImplCopyWithImpl(
+    _$CampaignPieceImpl _value,
+    $Res Function(_$CampaignPieceImpl) _then,
+  ) : super(_value, _then);
+
+  /// Create a copy of CampaignPiece
+  /// with the given fields replaced by the non-null parameter values.
+  @pragma('vm:prefer-inline')
+  @override
+  $Res call({
+    Object? id = null,
+    Object? title = null,
+    Object? format = null,
+    Object? flavour = freezed,
+    Object? ideaGroup = freezed,
+    Object? hook = freezed,
+    Object? stage = null,
+    Object? use = freezed,
+    Object? parked = freezed,
+    Object? rejected = freezed,
+    Object? currentVersion = freezed,
+    Object? waiting = null,
+    Object? posted = null,
+    Object? inAds = null,
+    Object? sell = freezed,
+  }) {
+    return _then(
+      _$CampaignPieceImpl(
+        id: null == id
+            ? _value.id
+            : id // ignore: cast_nullable_to_non_nullable
+                  as String,
+        title: null == title
+            ? _value.title
+            : title // ignore: cast_nullable_to_non_nullable
+                  as String,
+        format: null == format
+            ? _value.format
+            : format // ignore: cast_nullable_to_non_nullable
+                  as PieceFormat,
+        flavour: freezed == flavour
+            ? _value.flavour
+            : flavour // ignore: cast_nullable_to_non_nullable
+                  as FlavourRef?,
+        ideaGroup: freezed == ideaGroup
+            ? _value.ideaGroup
+            : ideaGroup // ignore: cast_nullable_to_non_nullable
+                  as String?,
+        hook: freezed == hook
+            ? _value.hook
+            : hook // ignore: cast_nullable_to_non_nullable
+                  as String?,
+        stage: null == stage
+            ? _value.stage
+            : stage // ignore: cast_nullable_to_non_nullable
+                  as PieceStage,
+        use: freezed == use
+            ? _value.use
+            : use // ignore: cast_nullable_to_non_nullable
+                  as PieceUse?,
+        parked: freezed == parked
+            ? _value.parked
+            : parked // ignore: cast_nullable_to_non_nullable
+                  as String?,
+        rejected: freezed == rejected
+            ? _value.rejected
+            : rejected // ignore: cast_nullable_to_non_nullable
+                  as String?,
+        currentVersion: freezed == currentVersion
+            ? _value.currentVersion
+            : currentVersion // ignore: cast_nullable_to_non_nullable
+                  as CampaignVersion?,
+        waiting: null == waiting
+            ? _value.waiting
+            : waiting // ignore: cast_nullable_to_non_nullable
+                  as bool,
+        posted: null == posted
+            ? _value.posted
+            : posted // ignore: cast_nullable_to_non_nullable
+                  as bool,
+        inAds: null == inAds
+            ? _value.inAds
+            : inAds // ignore: cast_nullable_to_non_nullable
+                  as bool,
+        sell: freezed == sell
+            ? _value.sell
+            : sell // ignore: cast_nullable_to_non_nullable
+                  as CampaignSell?,
+      ),
+    );
+  }
+}
+
+/// @nodoc
+
+@JsonSerializable(explicitToJson: true)
+class _$CampaignPieceImpl implements _CampaignPiece {
+  const _$CampaignPieceImpl({
+    required this.id,
+    required this.title,
+    @JsonKey(unknownEnumValue: PieceFormat.unknown) required this.format,
+    this.flavour,
+    @JsonKey(name: 'idea_group') this.ideaGroup,
+    this.hook,
+    @JsonKey(unknownEnumValue: PieceStage.unknown) required this.stage,
+    @JsonKey(unknownEnumValue: PieceUse.unknown) this.use,
+    this.parked,
+    this.rejected,
+    @JsonKey(name: 'current_version') this.currentVersion,
+    required this.waiting,
+    required this.posted,
+    @JsonKey(name: 'in_ads') required this.inAds,
+    this.sell,
+  });
+
+  factory _$CampaignPieceImpl.fromJson(Map<String, dynamic> json) =>
+      _$$CampaignPieceImplFromJson(json);
+
+  @override
+  final String id;
+  @override
+  final String title;
+  @override
+  @JsonKey(unknownEnumValue: PieceFormat.unknown)
+  final PieceFormat format;
+
+  /// the piece's first flavour
+  @override
+  final FlavourRef? flavour;
+
+  /// the idea a hook belongs to, e.g. "Pour reveal"
+  @override
+  @JsonKey(name: 'idea_group')
+  final String? ideaGroup;
+
+  /// h1, h2, h3 (Studio Piece.hook_no; the piece's own ``hook`` stays the hook-type label)
+  @override
+  final String? hook;
+  @override
+  @JsonKey(unknownEnumValue: PieceStage.unknown)
+  final PieceStage stage;
+  @override
+  @JsonKey(unknownEnumValue: PieceUse.unknown)
+  final PieceUse? use;
+
+  /// reason; null = not parked
+  @override
+  final String? parked;
+  @override
+  final String? rejected;
+  @override
+  @JsonKey(name: 'current_version')
+  final CampaignVersion? currentVersion;
+
+  /// current version In review with no outcome yet
+  @override
+  final bool waiting;
+  @override
+  final bool posted;
+  @override
+  @JsonKey(name: 'in_ads')
+  final bool inAds;
+
+  /// newest verdict of the piece; null = never judged
+  @override
+  final CampaignSell? sell;
+
+  @override
+  String toString() {
+    return 'CampaignPiece(id: $id, title: $title, format: $format, flavour: $flavour, ideaGroup: $ideaGroup, hook: $hook, stage: $stage, use: $use, parked: $parked, rejected: $rejected, currentVersion: $currentVersion, waiting: $waiting, posted: $posted, inAds: $inAds, sell: $sell)';
+  }
+
+  @override
+  bool operator ==(Object other) {
+    return identical(this, other) ||
+        (other.runtimeType == runtimeType &&
+            other is _$CampaignPieceImpl &&
+            (identical(other.id, id) || other.id == id) &&
+            (identical(other.title, title) || other.title == title) &&
+            (identical(other.format, format) || other.format == format) &&
+            (identical(other.flavour, flavour) || other.flavour == flavour) &&
+            (identical(other.ideaGroup, ideaGroup) ||
+                other.ideaGroup == ideaGroup) &&
+            (identical(other.hook, hook) || other.hook == hook) &&
+            (identical(other.stage, stage) || other.stage == stage) &&
+            (identical(other.use, use) || other.use == use) &&
+            (identical(other.parked, parked) || other.parked == parked) &&
+            (identical(other.rejected, rejected) ||
+                other.rejected == rejected) &&
+            (identical(other.currentVersion, currentVersion) ||
+                other.currentVersion == currentVersion) &&
+            (identical(other.waiting, waiting) || other.waiting == waiting) &&
+            (identical(other.posted, posted) || other.posted == posted) &&
+            (identical(other.inAds, inAds) || other.inAds == inAds) &&
+            (identical(other.sell, sell) || other.sell == sell));
+  }
+
+  @JsonKey(includeFromJson: false, includeToJson: false)
+  @override
+  int get hashCode => Object.hash(
+    runtimeType,
+    id,
+    title,
+    format,
+    flavour,
+    ideaGroup,
+    hook,
+    stage,
+    use,
+    parked,
+    rejected,
+    currentVersion,
+    waiting,
+    posted,
+    inAds,
+    sell,
+  );
+
+  /// Create a copy of CampaignPiece
+  /// with the given fields replaced by the non-null parameter values.
+  @JsonKey(includeFromJson: false, includeToJson: false)
+  @override
+  @pragma('vm:prefer-inline')
+  _$$CampaignPieceImplCopyWith<_$CampaignPieceImpl> get copyWith =>
+      __$$CampaignPieceImplCopyWithImpl<_$CampaignPieceImpl>(this, _$identity);
+
+  @override
+  Map<String, dynamic> toJson() {
+    return _$$CampaignPieceImplToJson(this);
+  }
+}
+
+abstract class _CampaignPiece implements CampaignPiece {
+  const factory _CampaignPiece({
+    required final String id,
+    required final String title,
+    @JsonKey(unknownEnumValue: PieceFormat.unknown)
+    required final PieceFormat format,
+    final FlavourRef? flavour,
+    @JsonKey(name: 'idea_group') final String? ideaGroup,
+    final String? hook,
+    @JsonKey(unknownEnumValue: PieceStage.unknown)
+    required final PieceStage stage,
+    @JsonKey(unknownEnumValue: PieceUse.unknown) final PieceUse? use,
+    final String? parked,
+    final String? rejected,
+    @JsonKey(name: 'current_version') final CampaignVersion? currentVersion,
+    required final bool waiting,
+    required final bool posted,
+    @JsonKey(name: 'in_ads') required final bool inAds,
+    final CampaignSell? sell,
+  }) = _$CampaignPieceImpl;
+
+  factory _CampaignPiece.fromJson(Map<String, dynamic> json) =
+      _$CampaignPieceImpl.fromJson;
+
+  @override
+  String get id;
+  @override
+  String get title;
+  @override
+  @JsonKey(unknownEnumValue: PieceFormat.unknown)
+  PieceFormat get format;
+
+  /// the piece's first flavour
+  @override
+  FlavourRef? get flavour;
+
+  /// the idea a hook belongs to, e.g. "Pour reveal"
+  @override
+  @JsonKey(name: 'idea_group')
+  String? get ideaGroup;
+
+  /// h1, h2, h3 (Studio Piece.hook_no; the piece's own ``hook`` stays the hook-type label)
+  @override
+  String? get hook;
+  @override
+  @JsonKey(unknownEnumValue: PieceStage.unknown)
+  PieceStage get stage;
+  @override
+  @JsonKey(unknownEnumValue: PieceUse.unknown)
+  PieceUse? get use;
+
+  /// reason; null = not parked
+  @override
+  String? get parked;
+  @override
+  String? get rejected;
+  @override
+  @JsonKey(name: 'current_version')
+  CampaignVersion? get currentVersion;
+
+  /// current version In review with no outcome yet
+  @override
+  bool get waiting;
+  @override
+  bool get posted;
+  @override
+  @JsonKey(name: 'in_ads')
+  bool get inAds;
+
+  /// newest verdict of the piece; null = never judged
+  @override
+  CampaignSell? get sell;
+
+  /// Create a copy of CampaignPiece
+  /// with the given fields replaced by the non-null parameter values.
+  @override
+  @JsonKey(includeFromJson: false, includeToJson: false)
+  _$$CampaignPieceImplCopyWith<_$CampaignPieceImpl> get copyWith =>
+      throw _privateConstructorUsedError;
+}
+
+CampaignRow _$CampaignRowFromJson(Map<String, dynamic> json) {
+  return _CampaignRow.fromJson(json);
+}
+
+/// @nodoc
+mixin _$CampaignRow {
+  String get id => throw _privateConstructorUsedError;
+
+  /// built by the server: <topic> · <kind> · <Mon YYYY>
+  String get title => throw _privateConstructorUsedError;
+  String get topic => throw _privateConstructorUsedError;
+  @JsonKey(unknownEnumValue: StudioCampaignKind.unknown)
+  StudioCampaignKind get kind => throw _privateConstructorUsedError;
+  String? get month => throw _privateConstructorUsedError;
+  FlavourRef? get flavour => throw _privateConstructorUsedError;
+  MomentRef? get launch => throw _privateConstructorUsedError;
+  @JsonKey(name: 'launch_date')
+  String? get launchDate => throw _privateConstructorUsedError;
+
+  /// on hold with no date: a launch with no date, or a Launch / Tease campaign with no launch
+  @JsonKey(name: 'no_date')
+  bool get noDate => throw _privateConstructorUsedError;
+
+  /// derived: Done | In review | Making | Live | Ready
+  @JsonKey(unknownEnumValue: StudioCampaignStatus.unknown)
+  StudioCampaignStatus get status => throw _privateConstructorUsedError;
+  bool get closed => throw _privateConstructorUsedError;
+  PersonRef? get owner => throw _privateConstructorUsedError;
+  @JsonKey(name: 'drive_folder')
+  String? get driveFolder => throw _privateConstructorUsedError;
+  @JsonKey(name: 'current_round')
+  int get currentRound => throw _privateConstructorUsedError;
+  @JsonKey(name: 'last_activity')
+  String? get lastActivity => throw _privateConstructorUsedError;
+  CampaignTotals get totals => throw _privateConstructorUsedError;
+
+  /// the picture of the newest version
+  @JsonKey(name: 'cover_thumb')
+  StudioMedia? get coverThumb => throw _privateConstructorUsedError;
+
+  /// Serializes this CampaignRow to a JSON map.
+  Map<String, dynamic> toJson() => throw _privateConstructorUsedError;
+
+  /// Create a copy of CampaignRow
+  /// with the given fields replaced by the non-null parameter values.
+  @JsonKey(includeFromJson: false, includeToJson: false)
+  $CampaignRowCopyWith<CampaignRow> get copyWith =>
+      throw _privateConstructorUsedError;
+}
+
+/// @nodoc
+abstract class $CampaignRowCopyWith<$Res> {
+  factory $CampaignRowCopyWith(
+    CampaignRow value,
+    $Res Function(CampaignRow) then,
+  ) = _$CampaignRowCopyWithImpl<$Res, CampaignRow>;
+  @useResult
+  $Res call({
+    String id,
+    String title,
+    String topic,
+    @JsonKey(unknownEnumValue: StudioCampaignKind.unknown)
+    StudioCampaignKind kind,
+    String? month,
+    FlavourRef? flavour,
+    MomentRef? launch,
+    @JsonKey(name: 'launch_date') String? launchDate,
+    @JsonKey(name: 'no_date') bool noDate,
+    @JsonKey(unknownEnumValue: StudioCampaignStatus.unknown)
+    StudioCampaignStatus status,
+    bool closed,
+    PersonRef? owner,
+    @JsonKey(name: 'drive_folder') String? driveFolder,
+    @JsonKey(name: 'current_round') int currentRound,
+    @JsonKey(name: 'last_activity') String? lastActivity,
+    CampaignTotals totals,
+    @JsonKey(name: 'cover_thumb') StudioMedia? coverThumb,
+  });
+
+  $FlavourRefCopyWith<$Res>? get flavour;
+  $MomentRefCopyWith<$Res>? get launch;
+  $PersonRefCopyWith<$Res>? get owner;
+  $CampaignTotalsCopyWith<$Res> get totals;
+  $StudioMediaCopyWith<$Res>? get coverThumb;
+}
+
+/// @nodoc
+class _$CampaignRowCopyWithImpl<$Res, $Val extends CampaignRow>
+    implements $CampaignRowCopyWith<$Res> {
+  _$CampaignRowCopyWithImpl(this._value, this._then);
+
+  // ignore: unused_field
+  final $Val _value;
+  // ignore: unused_field
+  final $Res Function($Val) _then;
+
+  /// Create a copy of CampaignRow
+  /// with the given fields replaced by the non-null parameter values.
+  @pragma('vm:prefer-inline')
+  @override
+  $Res call({
+    Object? id = null,
+    Object? title = null,
+    Object? topic = null,
+    Object? kind = null,
+    Object? month = freezed,
+    Object? flavour = freezed,
+    Object? launch = freezed,
+    Object? launchDate = freezed,
+    Object? noDate = null,
+    Object? status = null,
+    Object? closed = null,
+    Object? owner = freezed,
+    Object? driveFolder = freezed,
+    Object? currentRound = null,
+    Object? lastActivity = freezed,
+    Object? totals = null,
+    Object? coverThumb = freezed,
+  }) {
+    return _then(
+      _value.copyWith(
+            id: null == id
+                ? _value.id
+                : id // ignore: cast_nullable_to_non_nullable
+                      as String,
+            title: null == title
+                ? _value.title
+                : title // ignore: cast_nullable_to_non_nullable
+                      as String,
+            topic: null == topic
+                ? _value.topic
+                : topic // ignore: cast_nullable_to_non_nullable
+                      as String,
+            kind: null == kind
+                ? _value.kind
+                : kind // ignore: cast_nullable_to_non_nullable
+                      as StudioCampaignKind,
+            month: freezed == month
+                ? _value.month
+                : month // ignore: cast_nullable_to_non_nullable
+                      as String?,
+            flavour: freezed == flavour
+                ? _value.flavour
+                : flavour // ignore: cast_nullable_to_non_nullable
+                      as FlavourRef?,
+            launch: freezed == launch
+                ? _value.launch
+                : launch // ignore: cast_nullable_to_non_nullable
+                      as MomentRef?,
+            launchDate: freezed == launchDate
+                ? _value.launchDate
+                : launchDate // ignore: cast_nullable_to_non_nullable
+                      as String?,
+            noDate: null == noDate
+                ? _value.noDate
+                : noDate // ignore: cast_nullable_to_non_nullable
+                      as bool,
+            status: null == status
+                ? _value.status
+                : status // ignore: cast_nullable_to_non_nullable
+                      as StudioCampaignStatus,
+            closed: null == closed
+                ? _value.closed
+                : closed // ignore: cast_nullable_to_non_nullable
+                      as bool,
+            owner: freezed == owner
+                ? _value.owner
+                : owner // ignore: cast_nullable_to_non_nullable
+                      as PersonRef?,
+            driveFolder: freezed == driveFolder
+                ? _value.driveFolder
+                : driveFolder // ignore: cast_nullable_to_non_nullable
+                      as String?,
+            currentRound: null == currentRound
+                ? _value.currentRound
+                : currentRound // ignore: cast_nullable_to_non_nullable
+                      as int,
+            lastActivity: freezed == lastActivity
+                ? _value.lastActivity
+                : lastActivity // ignore: cast_nullable_to_non_nullable
+                      as String?,
+            totals: null == totals
+                ? _value.totals
+                : totals // ignore: cast_nullable_to_non_nullable
+                      as CampaignTotals,
+            coverThumb: freezed == coverThumb
+                ? _value.coverThumb
+                : coverThumb // ignore: cast_nullable_to_non_nullable
+                      as StudioMedia?,
+          )
+          as $Val,
+    );
+  }
+
+  /// Create a copy of CampaignRow
+  /// with the given fields replaced by the non-null parameter values.
+  @override
+  @pragma('vm:prefer-inline')
+  $FlavourRefCopyWith<$Res>? get flavour {
+    if (_value.flavour == null) {
+      return null;
+    }
+
+    return $FlavourRefCopyWith<$Res>(_value.flavour!, (value) {
+      return _then(_value.copyWith(flavour: value) as $Val);
+    });
+  }
+
+  /// Create a copy of CampaignRow
+  /// with the given fields replaced by the non-null parameter values.
+  @override
+  @pragma('vm:prefer-inline')
+  $MomentRefCopyWith<$Res>? get launch {
+    if (_value.launch == null) {
+      return null;
+    }
+
+    return $MomentRefCopyWith<$Res>(_value.launch!, (value) {
+      return _then(_value.copyWith(launch: value) as $Val);
+    });
+  }
+
+  /// Create a copy of CampaignRow
+  /// with the given fields replaced by the non-null parameter values.
+  @override
+  @pragma('vm:prefer-inline')
+  $PersonRefCopyWith<$Res>? get owner {
+    if (_value.owner == null) {
+      return null;
+    }
+
+    return $PersonRefCopyWith<$Res>(_value.owner!, (value) {
+      return _then(_value.copyWith(owner: value) as $Val);
+    });
+  }
+
+  /// Create a copy of CampaignRow
+  /// with the given fields replaced by the non-null parameter values.
+  @override
+  @pragma('vm:prefer-inline')
+  $CampaignTotalsCopyWith<$Res> get totals {
+    return $CampaignTotalsCopyWith<$Res>(_value.totals, (value) {
+      return _then(_value.copyWith(totals: value) as $Val);
+    });
+  }
+
+  /// Create a copy of CampaignRow
+  /// with the given fields replaced by the non-null parameter values.
+  @override
+  @pragma('vm:prefer-inline')
+  $StudioMediaCopyWith<$Res>? get coverThumb {
+    if (_value.coverThumb == null) {
+      return null;
+    }
+
+    return $StudioMediaCopyWith<$Res>(_value.coverThumb!, (value) {
+      return _then(_value.copyWith(coverThumb: value) as $Val);
+    });
+  }
+}
+
+/// @nodoc
+abstract class _$$CampaignRowImplCopyWith<$Res>
+    implements $CampaignRowCopyWith<$Res> {
+  factory _$$CampaignRowImplCopyWith(
+    _$CampaignRowImpl value,
+    $Res Function(_$CampaignRowImpl) then,
+  ) = __$$CampaignRowImplCopyWithImpl<$Res>;
+  @override
+  @useResult
+  $Res call({
+    String id,
+    String title,
+    String topic,
+    @JsonKey(unknownEnumValue: StudioCampaignKind.unknown)
+    StudioCampaignKind kind,
+    String? month,
+    FlavourRef? flavour,
+    MomentRef? launch,
+    @JsonKey(name: 'launch_date') String? launchDate,
+    @JsonKey(name: 'no_date') bool noDate,
+    @JsonKey(unknownEnumValue: StudioCampaignStatus.unknown)
+    StudioCampaignStatus status,
+    bool closed,
+    PersonRef? owner,
+    @JsonKey(name: 'drive_folder') String? driveFolder,
+    @JsonKey(name: 'current_round') int currentRound,
+    @JsonKey(name: 'last_activity') String? lastActivity,
+    CampaignTotals totals,
+    @JsonKey(name: 'cover_thumb') StudioMedia? coverThumb,
+  });
+
+  @override
+  $FlavourRefCopyWith<$Res>? get flavour;
+  @override
+  $MomentRefCopyWith<$Res>? get launch;
+  @override
+  $PersonRefCopyWith<$Res>? get owner;
+  @override
+  $CampaignTotalsCopyWith<$Res> get totals;
+  @override
+  $StudioMediaCopyWith<$Res>? get coverThumb;
+}
+
+/// @nodoc
+class __$$CampaignRowImplCopyWithImpl<$Res>
+    extends _$CampaignRowCopyWithImpl<$Res, _$CampaignRowImpl>
+    implements _$$CampaignRowImplCopyWith<$Res> {
+  __$$CampaignRowImplCopyWithImpl(
+    _$CampaignRowImpl _value,
+    $Res Function(_$CampaignRowImpl) _then,
+  ) : super(_value, _then);
+
+  /// Create a copy of CampaignRow
+  /// with the given fields replaced by the non-null parameter values.
+  @pragma('vm:prefer-inline')
+  @override
+  $Res call({
+    Object? id = null,
+    Object? title = null,
+    Object? topic = null,
+    Object? kind = null,
+    Object? month = freezed,
+    Object? flavour = freezed,
+    Object? launch = freezed,
+    Object? launchDate = freezed,
+    Object? noDate = null,
+    Object? status = null,
+    Object? closed = null,
+    Object? owner = freezed,
+    Object? driveFolder = freezed,
+    Object? currentRound = null,
+    Object? lastActivity = freezed,
+    Object? totals = null,
+    Object? coverThumb = freezed,
+  }) {
+    return _then(
+      _$CampaignRowImpl(
+        id: null == id
+            ? _value.id
+            : id // ignore: cast_nullable_to_non_nullable
+                  as String,
+        title: null == title
+            ? _value.title
+            : title // ignore: cast_nullable_to_non_nullable
+                  as String,
+        topic: null == topic
+            ? _value.topic
+            : topic // ignore: cast_nullable_to_non_nullable
+                  as String,
+        kind: null == kind
+            ? _value.kind
+            : kind // ignore: cast_nullable_to_non_nullable
+                  as StudioCampaignKind,
+        month: freezed == month
+            ? _value.month
+            : month // ignore: cast_nullable_to_non_nullable
+                  as String?,
+        flavour: freezed == flavour
+            ? _value.flavour
+            : flavour // ignore: cast_nullable_to_non_nullable
+                  as FlavourRef?,
+        launch: freezed == launch
+            ? _value.launch
+            : launch // ignore: cast_nullable_to_non_nullable
+                  as MomentRef?,
+        launchDate: freezed == launchDate
+            ? _value.launchDate
+            : launchDate // ignore: cast_nullable_to_non_nullable
+                  as String?,
+        noDate: null == noDate
+            ? _value.noDate
+            : noDate // ignore: cast_nullable_to_non_nullable
+                  as bool,
+        status: null == status
+            ? _value.status
+            : status // ignore: cast_nullable_to_non_nullable
+                  as StudioCampaignStatus,
+        closed: null == closed
+            ? _value.closed
+            : closed // ignore: cast_nullable_to_non_nullable
+                  as bool,
+        owner: freezed == owner
+            ? _value.owner
+            : owner // ignore: cast_nullable_to_non_nullable
+                  as PersonRef?,
+        driveFolder: freezed == driveFolder
+            ? _value.driveFolder
+            : driveFolder // ignore: cast_nullable_to_non_nullable
+                  as String?,
+        currentRound: null == currentRound
+            ? _value.currentRound
+            : currentRound // ignore: cast_nullable_to_non_nullable
+                  as int,
+        lastActivity: freezed == lastActivity
+            ? _value.lastActivity
+            : lastActivity // ignore: cast_nullable_to_non_nullable
+                  as String?,
+        totals: null == totals
+            ? _value.totals
+            : totals // ignore: cast_nullable_to_non_nullable
+                  as CampaignTotals,
+        coverThumb: freezed == coverThumb
+            ? _value.coverThumb
+            : coverThumb // ignore: cast_nullable_to_non_nullable
+                  as StudioMedia?,
+      ),
+    );
+  }
+}
+
+/// @nodoc
+
+@JsonSerializable(explicitToJson: true)
+class _$CampaignRowImpl implements _CampaignRow {
+  const _$CampaignRowImpl({
+    required this.id,
+    required this.title,
+    required this.topic,
+    @JsonKey(unknownEnumValue: StudioCampaignKind.unknown) required this.kind,
+    this.month,
+    this.flavour,
+    this.launch,
+    @JsonKey(name: 'launch_date') this.launchDate,
+    @JsonKey(name: 'no_date') required this.noDate,
+    @JsonKey(unknownEnumValue: StudioCampaignStatus.unknown)
+    required this.status,
+    required this.closed,
+    this.owner,
+    @JsonKey(name: 'drive_folder') this.driveFolder,
+    @JsonKey(name: 'current_round') required this.currentRound,
+    @JsonKey(name: 'last_activity') this.lastActivity,
+    required this.totals,
+    @JsonKey(name: 'cover_thumb') this.coverThumb,
+  });
+
+  factory _$CampaignRowImpl.fromJson(Map<String, dynamic> json) =>
+      _$$CampaignRowImplFromJson(json);
+
+  @override
+  final String id;
+
+  /// built by the server: <topic> · <kind> · <Mon YYYY>
+  @override
+  final String title;
+  @override
+  final String topic;
+  @override
+  @JsonKey(unknownEnumValue: StudioCampaignKind.unknown)
+  final StudioCampaignKind kind;
+  @override
+  final String? month;
+  @override
+  final FlavourRef? flavour;
+  @override
+  final MomentRef? launch;
+  @override
+  @JsonKey(name: 'launch_date')
+  final String? launchDate;
+
+  /// on hold with no date: a launch with no date, or a Launch / Tease campaign with no launch
+  @override
+  @JsonKey(name: 'no_date')
+  final bool noDate;
+
+  /// derived: Done | In review | Making | Live | Ready
+  @override
+  @JsonKey(unknownEnumValue: StudioCampaignStatus.unknown)
+  final StudioCampaignStatus status;
+  @override
+  final bool closed;
+  @override
+  final PersonRef? owner;
+  @override
+  @JsonKey(name: 'drive_folder')
+  final String? driveFolder;
+  @override
+  @JsonKey(name: 'current_round')
+  final int currentRound;
+  @override
+  @JsonKey(name: 'last_activity')
+  final String? lastActivity;
+  @override
+  final CampaignTotals totals;
+
+  /// the picture of the newest version
+  @override
+  @JsonKey(name: 'cover_thumb')
+  final StudioMedia? coverThumb;
+
+  @override
+  String toString() {
+    return 'CampaignRow(id: $id, title: $title, topic: $topic, kind: $kind, month: $month, flavour: $flavour, launch: $launch, launchDate: $launchDate, noDate: $noDate, status: $status, closed: $closed, owner: $owner, driveFolder: $driveFolder, currentRound: $currentRound, lastActivity: $lastActivity, totals: $totals, coverThumb: $coverThumb)';
+  }
+
+  @override
+  bool operator ==(Object other) {
+    return identical(this, other) ||
+        (other.runtimeType == runtimeType &&
+            other is _$CampaignRowImpl &&
+            (identical(other.id, id) || other.id == id) &&
+            (identical(other.title, title) || other.title == title) &&
+            (identical(other.topic, topic) || other.topic == topic) &&
+            (identical(other.kind, kind) || other.kind == kind) &&
+            (identical(other.month, month) || other.month == month) &&
+            (identical(other.flavour, flavour) || other.flavour == flavour) &&
+            (identical(other.launch, launch) || other.launch == launch) &&
+            (identical(other.launchDate, launchDate) ||
+                other.launchDate == launchDate) &&
+            (identical(other.noDate, noDate) || other.noDate == noDate) &&
+            (identical(other.status, status) || other.status == status) &&
+            (identical(other.closed, closed) || other.closed == closed) &&
+            (identical(other.owner, owner) || other.owner == owner) &&
+            (identical(other.driveFolder, driveFolder) ||
+                other.driveFolder == driveFolder) &&
+            (identical(other.currentRound, currentRound) ||
+                other.currentRound == currentRound) &&
+            (identical(other.lastActivity, lastActivity) ||
+                other.lastActivity == lastActivity) &&
+            (identical(other.totals, totals) || other.totals == totals) &&
+            (identical(other.coverThumb, coverThumb) ||
+                other.coverThumb == coverThumb));
+  }
+
+  @JsonKey(includeFromJson: false, includeToJson: false)
+  @override
+  int get hashCode => Object.hash(
+    runtimeType,
+    id,
+    title,
+    topic,
+    kind,
+    month,
+    flavour,
+    launch,
+    launchDate,
+    noDate,
+    status,
+    closed,
+    owner,
+    driveFolder,
+    currentRound,
+    lastActivity,
+    totals,
+    coverThumb,
+  );
+
+  /// Create a copy of CampaignRow
+  /// with the given fields replaced by the non-null parameter values.
+  @JsonKey(includeFromJson: false, includeToJson: false)
+  @override
+  @pragma('vm:prefer-inline')
+  _$$CampaignRowImplCopyWith<_$CampaignRowImpl> get copyWith =>
+      __$$CampaignRowImplCopyWithImpl<_$CampaignRowImpl>(this, _$identity);
+
+  @override
+  Map<String, dynamic> toJson() {
+    return _$$CampaignRowImplToJson(this);
+  }
+}
+
+abstract class _CampaignRow implements CampaignRow {
+  const factory _CampaignRow({
+    required final String id,
+    required final String title,
+    required final String topic,
+    @JsonKey(unknownEnumValue: StudioCampaignKind.unknown)
+    required final StudioCampaignKind kind,
+    final String? month,
+    final FlavourRef? flavour,
+    final MomentRef? launch,
+    @JsonKey(name: 'launch_date') final String? launchDate,
+    @JsonKey(name: 'no_date') required final bool noDate,
+    @JsonKey(unknownEnumValue: StudioCampaignStatus.unknown)
+    required final StudioCampaignStatus status,
+    required final bool closed,
+    final PersonRef? owner,
+    @JsonKey(name: 'drive_folder') final String? driveFolder,
+    @JsonKey(name: 'current_round') required final int currentRound,
+    @JsonKey(name: 'last_activity') final String? lastActivity,
+    required final CampaignTotals totals,
+    @JsonKey(name: 'cover_thumb') final StudioMedia? coverThumb,
+  }) = _$CampaignRowImpl;
+
+  factory _CampaignRow.fromJson(Map<String, dynamic> json) =
+      _$CampaignRowImpl.fromJson;
+
+  @override
+  String get id;
+
+  /// built by the server: <topic> · <kind> · <Mon YYYY>
+  @override
+  String get title;
+  @override
+  String get topic;
+  @override
+  @JsonKey(unknownEnumValue: StudioCampaignKind.unknown)
+  StudioCampaignKind get kind;
+  @override
+  String? get month;
+  @override
+  FlavourRef? get flavour;
+  @override
+  MomentRef? get launch;
+  @override
+  @JsonKey(name: 'launch_date')
+  String? get launchDate;
+
+  /// on hold with no date: a launch with no date, or a Launch / Tease campaign with no launch
+  @override
+  @JsonKey(name: 'no_date')
+  bool get noDate;
+
+  /// derived: Done | In review | Making | Live | Ready
+  @override
+  @JsonKey(unknownEnumValue: StudioCampaignStatus.unknown)
+  StudioCampaignStatus get status;
+  @override
+  bool get closed;
+  @override
+  PersonRef? get owner;
+  @override
+  @JsonKey(name: 'drive_folder')
+  String? get driveFolder;
+  @override
+  @JsonKey(name: 'current_round')
+  int get currentRound;
+  @override
+  @JsonKey(name: 'last_activity')
+  String? get lastActivity;
+  @override
+  CampaignTotals get totals;
+
+  /// the picture of the newest version
+  @override
+  @JsonKey(name: 'cover_thumb')
+  StudioMedia? get coverThumb;
+
+  /// Create a copy of CampaignRow
+  /// with the given fields replaced by the non-null parameter values.
+  @override
+  @JsonKey(includeFromJson: false, includeToJson: false)
+  _$$CampaignRowImplCopyWith<_$CampaignRowImpl> get copyWith =>
+      throw _privateConstructorUsedError;
+}
+
+Campaign _$CampaignFromJson(Map<String, dynamic> json) {
+  return _Campaign.fromJson(json);
+}
+
+/// @nodoc
+mixin _$Campaign {
+  String get id => throw _privateConstructorUsedError;
+
+  /// built by the server: <topic> · <kind> · <Mon YYYY>
+  String get title => throw _privateConstructorUsedError;
+  String get topic => throw _privateConstructorUsedError;
+  @JsonKey(unknownEnumValue: StudioCampaignKind.unknown)
+  StudioCampaignKind get kind => throw _privateConstructorUsedError;
+  String? get month => throw _privateConstructorUsedError;
+  FlavourRef? get flavour => throw _privateConstructorUsedError;
+  MomentRef? get launch => throw _privateConstructorUsedError;
+  @JsonKey(name: 'launch_date')
+  String? get launchDate => throw _privateConstructorUsedError;
+
+  /// on hold with no date: a launch with no date, or a Launch / Tease campaign with no launch
+  @JsonKey(name: 'no_date')
+  bool get noDate => throw _privateConstructorUsedError;
+
+  /// derived: Done | In review | Making | Live | Ready
+  @JsonKey(unknownEnumValue: StudioCampaignStatus.unknown)
+  StudioCampaignStatus get status => throw _privateConstructorUsedError;
+  bool get closed => throw _privateConstructorUsedError;
+  PersonRef? get owner => throw _privateConstructorUsedError;
+  @JsonKey(name: 'drive_folder')
+  String? get driveFolder => throw _privateConstructorUsedError;
+  @JsonKey(name: 'current_round')
+  int get currentRound => throw _privateConstructorUsedError;
+  @JsonKey(name: 'last_activity')
+  String? get lastActivity => throw _privateConstructorUsedError;
+  CampaignTotals get totals => throw _privateConstructorUsedError;
+
+  /// the picture of the newest version
+  @JsonKey(name: 'cover_thumb')
+  StudioMedia? get coverThumb => throw _privateConstructorUsedError;
+  String? get note => throw _privateConstructorUsedError;
+  List<CampaignShoot> get shoots => throw _privateConstructorUsedError;
+
+  /// 1..current_round
+  List<int> get rounds => throw _privateConstructorUsedError;
+
+  /// every piece that is not archived, grouped by idea_group then hook
+  List<CampaignPiece> get pieces => throw _privateConstructorUsedError;
+
+  /// Serializes this Campaign to a JSON map.
+  Map<String, dynamic> toJson() => throw _privateConstructorUsedError;
+
+  /// Create a copy of Campaign
+  /// with the given fields replaced by the non-null parameter values.
+  @JsonKey(includeFromJson: false, includeToJson: false)
+  $CampaignCopyWith<Campaign> get copyWith =>
+      throw _privateConstructorUsedError;
+}
+
+/// @nodoc
+abstract class $CampaignCopyWith<$Res> {
+  factory $CampaignCopyWith(Campaign value, $Res Function(Campaign) then) =
+      _$CampaignCopyWithImpl<$Res, Campaign>;
+  @useResult
+  $Res call({
+    String id,
+    String title,
+    String topic,
+    @JsonKey(unknownEnumValue: StudioCampaignKind.unknown)
+    StudioCampaignKind kind,
+    String? month,
+    FlavourRef? flavour,
+    MomentRef? launch,
+    @JsonKey(name: 'launch_date') String? launchDate,
+    @JsonKey(name: 'no_date') bool noDate,
+    @JsonKey(unknownEnumValue: StudioCampaignStatus.unknown)
+    StudioCampaignStatus status,
+    bool closed,
+    PersonRef? owner,
+    @JsonKey(name: 'drive_folder') String? driveFolder,
+    @JsonKey(name: 'current_round') int currentRound,
+    @JsonKey(name: 'last_activity') String? lastActivity,
+    CampaignTotals totals,
+    @JsonKey(name: 'cover_thumb') StudioMedia? coverThumb,
+    String? note,
+    List<CampaignShoot> shoots,
+    List<int> rounds,
+    List<CampaignPiece> pieces,
+  });
+
+  $FlavourRefCopyWith<$Res>? get flavour;
+  $MomentRefCopyWith<$Res>? get launch;
+  $PersonRefCopyWith<$Res>? get owner;
+  $CampaignTotalsCopyWith<$Res> get totals;
+  $StudioMediaCopyWith<$Res>? get coverThumb;
+}
+
+/// @nodoc
+class _$CampaignCopyWithImpl<$Res, $Val extends Campaign>
+    implements $CampaignCopyWith<$Res> {
+  _$CampaignCopyWithImpl(this._value, this._then);
+
+  // ignore: unused_field
+  final $Val _value;
+  // ignore: unused_field
+  final $Res Function($Val) _then;
+
+  /// Create a copy of Campaign
+  /// with the given fields replaced by the non-null parameter values.
+  @pragma('vm:prefer-inline')
+  @override
+  $Res call({
+    Object? id = null,
+    Object? title = null,
+    Object? topic = null,
+    Object? kind = null,
+    Object? month = freezed,
+    Object? flavour = freezed,
+    Object? launch = freezed,
+    Object? launchDate = freezed,
+    Object? noDate = null,
+    Object? status = null,
+    Object? closed = null,
+    Object? owner = freezed,
+    Object? driveFolder = freezed,
+    Object? currentRound = null,
+    Object? lastActivity = freezed,
+    Object? totals = null,
+    Object? coverThumb = freezed,
+    Object? note = freezed,
+    Object? shoots = null,
+    Object? rounds = null,
+    Object? pieces = null,
+  }) {
+    return _then(
+      _value.copyWith(
+            id: null == id
+                ? _value.id
+                : id // ignore: cast_nullable_to_non_nullable
+                      as String,
+            title: null == title
+                ? _value.title
+                : title // ignore: cast_nullable_to_non_nullable
+                      as String,
+            topic: null == topic
+                ? _value.topic
+                : topic // ignore: cast_nullable_to_non_nullable
+                      as String,
+            kind: null == kind
+                ? _value.kind
+                : kind // ignore: cast_nullable_to_non_nullable
+                      as StudioCampaignKind,
+            month: freezed == month
+                ? _value.month
+                : month // ignore: cast_nullable_to_non_nullable
+                      as String?,
+            flavour: freezed == flavour
+                ? _value.flavour
+                : flavour // ignore: cast_nullable_to_non_nullable
+                      as FlavourRef?,
+            launch: freezed == launch
+                ? _value.launch
+                : launch // ignore: cast_nullable_to_non_nullable
+                      as MomentRef?,
+            launchDate: freezed == launchDate
+                ? _value.launchDate
+                : launchDate // ignore: cast_nullable_to_non_nullable
+                      as String?,
+            noDate: null == noDate
+                ? _value.noDate
+                : noDate // ignore: cast_nullable_to_non_nullable
+                      as bool,
+            status: null == status
+                ? _value.status
+                : status // ignore: cast_nullable_to_non_nullable
+                      as StudioCampaignStatus,
+            closed: null == closed
+                ? _value.closed
+                : closed // ignore: cast_nullable_to_non_nullable
+                      as bool,
+            owner: freezed == owner
+                ? _value.owner
+                : owner // ignore: cast_nullable_to_non_nullable
+                      as PersonRef?,
+            driveFolder: freezed == driveFolder
+                ? _value.driveFolder
+                : driveFolder // ignore: cast_nullable_to_non_nullable
+                      as String?,
+            currentRound: null == currentRound
+                ? _value.currentRound
+                : currentRound // ignore: cast_nullable_to_non_nullable
+                      as int,
+            lastActivity: freezed == lastActivity
+                ? _value.lastActivity
+                : lastActivity // ignore: cast_nullable_to_non_nullable
+                      as String?,
+            totals: null == totals
+                ? _value.totals
+                : totals // ignore: cast_nullable_to_non_nullable
+                      as CampaignTotals,
+            coverThumb: freezed == coverThumb
+                ? _value.coverThumb
+                : coverThumb // ignore: cast_nullable_to_non_nullable
+                      as StudioMedia?,
+            note: freezed == note
+                ? _value.note
+                : note // ignore: cast_nullable_to_non_nullable
+                      as String?,
+            shoots: null == shoots
+                ? _value.shoots
+                : shoots // ignore: cast_nullable_to_non_nullable
+                      as List<CampaignShoot>,
+            rounds: null == rounds
+                ? _value.rounds
+                : rounds // ignore: cast_nullable_to_non_nullable
+                      as List<int>,
+            pieces: null == pieces
+                ? _value.pieces
+                : pieces // ignore: cast_nullable_to_non_nullable
+                      as List<CampaignPiece>,
+          )
+          as $Val,
+    );
+  }
+
+  /// Create a copy of Campaign
+  /// with the given fields replaced by the non-null parameter values.
+  @override
+  @pragma('vm:prefer-inline')
+  $FlavourRefCopyWith<$Res>? get flavour {
+    if (_value.flavour == null) {
+      return null;
+    }
+
+    return $FlavourRefCopyWith<$Res>(_value.flavour!, (value) {
+      return _then(_value.copyWith(flavour: value) as $Val);
+    });
+  }
+
+  /// Create a copy of Campaign
+  /// with the given fields replaced by the non-null parameter values.
+  @override
+  @pragma('vm:prefer-inline')
+  $MomentRefCopyWith<$Res>? get launch {
+    if (_value.launch == null) {
+      return null;
+    }
+
+    return $MomentRefCopyWith<$Res>(_value.launch!, (value) {
+      return _then(_value.copyWith(launch: value) as $Val);
+    });
+  }
+
+  /// Create a copy of Campaign
+  /// with the given fields replaced by the non-null parameter values.
+  @override
+  @pragma('vm:prefer-inline')
+  $PersonRefCopyWith<$Res>? get owner {
+    if (_value.owner == null) {
+      return null;
+    }
+
+    return $PersonRefCopyWith<$Res>(_value.owner!, (value) {
+      return _then(_value.copyWith(owner: value) as $Val);
+    });
+  }
+
+  /// Create a copy of Campaign
+  /// with the given fields replaced by the non-null parameter values.
+  @override
+  @pragma('vm:prefer-inline')
+  $CampaignTotalsCopyWith<$Res> get totals {
+    return $CampaignTotalsCopyWith<$Res>(_value.totals, (value) {
+      return _then(_value.copyWith(totals: value) as $Val);
+    });
+  }
+
+  /// Create a copy of Campaign
+  /// with the given fields replaced by the non-null parameter values.
+  @override
+  @pragma('vm:prefer-inline')
+  $StudioMediaCopyWith<$Res>? get coverThumb {
+    if (_value.coverThumb == null) {
+      return null;
+    }
+
+    return $StudioMediaCopyWith<$Res>(_value.coverThumb!, (value) {
+      return _then(_value.copyWith(coverThumb: value) as $Val);
+    });
+  }
+}
+
+/// @nodoc
+abstract class _$$CampaignImplCopyWith<$Res>
+    implements $CampaignCopyWith<$Res> {
+  factory _$$CampaignImplCopyWith(
+    _$CampaignImpl value,
+    $Res Function(_$CampaignImpl) then,
+  ) = __$$CampaignImplCopyWithImpl<$Res>;
+  @override
+  @useResult
+  $Res call({
+    String id,
+    String title,
+    String topic,
+    @JsonKey(unknownEnumValue: StudioCampaignKind.unknown)
+    StudioCampaignKind kind,
+    String? month,
+    FlavourRef? flavour,
+    MomentRef? launch,
+    @JsonKey(name: 'launch_date') String? launchDate,
+    @JsonKey(name: 'no_date') bool noDate,
+    @JsonKey(unknownEnumValue: StudioCampaignStatus.unknown)
+    StudioCampaignStatus status,
+    bool closed,
+    PersonRef? owner,
+    @JsonKey(name: 'drive_folder') String? driveFolder,
+    @JsonKey(name: 'current_round') int currentRound,
+    @JsonKey(name: 'last_activity') String? lastActivity,
+    CampaignTotals totals,
+    @JsonKey(name: 'cover_thumb') StudioMedia? coverThumb,
+    String? note,
+    List<CampaignShoot> shoots,
+    List<int> rounds,
+    List<CampaignPiece> pieces,
+  });
+
+  @override
+  $FlavourRefCopyWith<$Res>? get flavour;
+  @override
+  $MomentRefCopyWith<$Res>? get launch;
+  @override
+  $PersonRefCopyWith<$Res>? get owner;
+  @override
+  $CampaignTotalsCopyWith<$Res> get totals;
+  @override
+  $StudioMediaCopyWith<$Res>? get coverThumb;
+}
+
+/// @nodoc
+class __$$CampaignImplCopyWithImpl<$Res>
+    extends _$CampaignCopyWithImpl<$Res, _$CampaignImpl>
+    implements _$$CampaignImplCopyWith<$Res> {
+  __$$CampaignImplCopyWithImpl(
+    _$CampaignImpl _value,
+    $Res Function(_$CampaignImpl) _then,
+  ) : super(_value, _then);
+
+  /// Create a copy of Campaign
+  /// with the given fields replaced by the non-null parameter values.
+  @pragma('vm:prefer-inline')
+  @override
+  $Res call({
+    Object? id = null,
+    Object? title = null,
+    Object? topic = null,
+    Object? kind = null,
+    Object? month = freezed,
+    Object? flavour = freezed,
+    Object? launch = freezed,
+    Object? launchDate = freezed,
+    Object? noDate = null,
+    Object? status = null,
+    Object? closed = null,
+    Object? owner = freezed,
+    Object? driveFolder = freezed,
+    Object? currentRound = null,
+    Object? lastActivity = freezed,
+    Object? totals = null,
+    Object? coverThumb = freezed,
+    Object? note = freezed,
+    Object? shoots = null,
+    Object? rounds = null,
+    Object? pieces = null,
+  }) {
+    return _then(
+      _$CampaignImpl(
+        id: null == id
+            ? _value.id
+            : id // ignore: cast_nullable_to_non_nullable
+                  as String,
+        title: null == title
+            ? _value.title
+            : title // ignore: cast_nullable_to_non_nullable
+                  as String,
+        topic: null == topic
+            ? _value.topic
+            : topic // ignore: cast_nullable_to_non_nullable
+                  as String,
+        kind: null == kind
+            ? _value.kind
+            : kind // ignore: cast_nullable_to_non_nullable
+                  as StudioCampaignKind,
+        month: freezed == month
+            ? _value.month
+            : month // ignore: cast_nullable_to_non_nullable
+                  as String?,
+        flavour: freezed == flavour
+            ? _value.flavour
+            : flavour // ignore: cast_nullable_to_non_nullable
+                  as FlavourRef?,
+        launch: freezed == launch
+            ? _value.launch
+            : launch // ignore: cast_nullable_to_non_nullable
+                  as MomentRef?,
+        launchDate: freezed == launchDate
+            ? _value.launchDate
+            : launchDate // ignore: cast_nullable_to_non_nullable
+                  as String?,
+        noDate: null == noDate
+            ? _value.noDate
+            : noDate // ignore: cast_nullable_to_non_nullable
+                  as bool,
+        status: null == status
+            ? _value.status
+            : status // ignore: cast_nullable_to_non_nullable
+                  as StudioCampaignStatus,
+        closed: null == closed
+            ? _value.closed
+            : closed // ignore: cast_nullable_to_non_nullable
+                  as bool,
+        owner: freezed == owner
+            ? _value.owner
+            : owner // ignore: cast_nullable_to_non_nullable
+                  as PersonRef?,
+        driveFolder: freezed == driveFolder
+            ? _value.driveFolder
+            : driveFolder // ignore: cast_nullable_to_non_nullable
+                  as String?,
+        currentRound: null == currentRound
+            ? _value.currentRound
+            : currentRound // ignore: cast_nullable_to_non_nullable
+                  as int,
+        lastActivity: freezed == lastActivity
+            ? _value.lastActivity
+            : lastActivity // ignore: cast_nullable_to_non_nullable
+                  as String?,
+        totals: null == totals
+            ? _value.totals
+            : totals // ignore: cast_nullable_to_non_nullable
+                  as CampaignTotals,
+        coverThumb: freezed == coverThumb
+            ? _value.coverThumb
+            : coverThumb // ignore: cast_nullable_to_non_nullable
+                  as StudioMedia?,
+        note: freezed == note
+            ? _value.note
+            : note // ignore: cast_nullable_to_non_nullable
+                  as String?,
+        shoots: null == shoots
+            ? _value._shoots
+            : shoots // ignore: cast_nullable_to_non_nullable
+                  as List<CampaignShoot>,
+        rounds: null == rounds
+            ? _value._rounds
+            : rounds // ignore: cast_nullable_to_non_nullable
+                  as List<int>,
+        pieces: null == pieces
+            ? _value._pieces
+            : pieces // ignore: cast_nullable_to_non_nullable
+                  as List<CampaignPiece>,
+      ),
+    );
+  }
+}
+
+/// @nodoc
+
+@JsonSerializable(explicitToJson: true)
+class _$CampaignImpl implements _Campaign {
+  const _$CampaignImpl({
+    required this.id,
+    required this.title,
+    required this.topic,
+    @JsonKey(unknownEnumValue: StudioCampaignKind.unknown) required this.kind,
+    this.month,
+    this.flavour,
+    this.launch,
+    @JsonKey(name: 'launch_date') this.launchDate,
+    @JsonKey(name: 'no_date') required this.noDate,
+    @JsonKey(unknownEnumValue: StudioCampaignStatus.unknown)
+    required this.status,
+    required this.closed,
+    this.owner,
+    @JsonKey(name: 'drive_folder') this.driveFolder,
+    @JsonKey(name: 'current_round') required this.currentRound,
+    @JsonKey(name: 'last_activity') this.lastActivity,
+    required this.totals,
+    @JsonKey(name: 'cover_thumb') this.coverThumb,
+    this.note,
+    required final List<CampaignShoot> shoots,
+    required final List<int> rounds,
+    required final List<CampaignPiece> pieces,
+  }) : _shoots = shoots,
+       _rounds = rounds,
+       _pieces = pieces;
+
+  factory _$CampaignImpl.fromJson(Map<String, dynamic> json) =>
+      _$$CampaignImplFromJson(json);
+
+  @override
+  final String id;
+
+  /// built by the server: <topic> · <kind> · <Mon YYYY>
+  @override
+  final String title;
+  @override
+  final String topic;
+  @override
+  @JsonKey(unknownEnumValue: StudioCampaignKind.unknown)
+  final StudioCampaignKind kind;
+  @override
+  final String? month;
+  @override
+  final FlavourRef? flavour;
+  @override
+  final MomentRef? launch;
+  @override
+  @JsonKey(name: 'launch_date')
+  final String? launchDate;
+
+  /// on hold with no date: a launch with no date, or a Launch / Tease campaign with no launch
+  @override
+  @JsonKey(name: 'no_date')
+  final bool noDate;
+
+  /// derived: Done | In review | Making | Live | Ready
+  @override
+  @JsonKey(unknownEnumValue: StudioCampaignStatus.unknown)
+  final StudioCampaignStatus status;
+  @override
+  final bool closed;
+  @override
+  final PersonRef? owner;
+  @override
+  @JsonKey(name: 'drive_folder')
+  final String? driveFolder;
+  @override
+  @JsonKey(name: 'current_round')
+  final int currentRound;
+  @override
+  @JsonKey(name: 'last_activity')
+  final String? lastActivity;
+  @override
+  final CampaignTotals totals;
+
+  /// the picture of the newest version
+  @override
+  @JsonKey(name: 'cover_thumb')
+  final StudioMedia? coverThumb;
+  @override
+  final String? note;
+  final List<CampaignShoot> _shoots;
+  @override
+  List<CampaignShoot> get shoots {
+    if (_shoots is EqualUnmodifiableListView) return _shoots;
+    // ignore: implicit_dynamic_type
+    return EqualUnmodifiableListView(_shoots);
+  }
+
+  /// 1..current_round
+  final List<int> _rounds;
+
+  /// 1..current_round
+  @override
+  List<int> get rounds {
+    if (_rounds is EqualUnmodifiableListView) return _rounds;
+    // ignore: implicit_dynamic_type
+    return EqualUnmodifiableListView(_rounds);
+  }
+
+  /// every piece that is not archived, grouped by idea_group then hook
+  final List<CampaignPiece> _pieces;
+
+  /// every piece that is not archived, grouped by idea_group then hook
+  @override
+  List<CampaignPiece> get pieces {
+    if (_pieces is EqualUnmodifiableListView) return _pieces;
+    // ignore: implicit_dynamic_type
+    return EqualUnmodifiableListView(_pieces);
+  }
+
+  @override
+  String toString() {
+    return 'Campaign(id: $id, title: $title, topic: $topic, kind: $kind, month: $month, flavour: $flavour, launch: $launch, launchDate: $launchDate, noDate: $noDate, status: $status, closed: $closed, owner: $owner, driveFolder: $driveFolder, currentRound: $currentRound, lastActivity: $lastActivity, totals: $totals, coverThumb: $coverThumb, note: $note, shoots: $shoots, rounds: $rounds, pieces: $pieces)';
+  }
+
+  @override
+  bool operator ==(Object other) {
+    return identical(this, other) ||
+        (other.runtimeType == runtimeType &&
+            other is _$CampaignImpl &&
+            (identical(other.id, id) || other.id == id) &&
+            (identical(other.title, title) || other.title == title) &&
+            (identical(other.topic, topic) || other.topic == topic) &&
+            (identical(other.kind, kind) || other.kind == kind) &&
+            (identical(other.month, month) || other.month == month) &&
+            (identical(other.flavour, flavour) || other.flavour == flavour) &&
+            (identical(other.launch, launch) || other.launch == launch) &&
+            (identical(other.launchDate, launchDate) ||
+                other.launchDate == launchDate) &&
+            (identical(other.noDate, noDate) || other.noDate == noDate) &&
+            (identical(other.status, status) || other.status == status) &&
+            (identical(other.closed, closed) || other.closed == closed) &&
+            (identical(other.owner, owner) || other.owner == owner) &&
+            (identical(other.driveFolder, driveFolder) ||
+                other.driveFolder == driveFolder) &&
+            (identical(other.currentRound, currentRound) ||
+                other.currentRound == currentRound) &&
+            (identical(other.lastActivity, lastActivity) ||
+                other.lastActivity == lastActivity) &&
+            (identical(other.totals, totals) || other.totals == totals) &&
+            (identical(other.coverThumb, coverThumb) ||
+                other.coverThumb == coverThumb) &&
+            (identical(other.note, note) || other.note == note) &&
+            const DeepCollectionEquality().equals(other._shoots, _shoots) &&
+            const DeepCollectionEquality().equals(other._rounds, _rounds) &&
+            const DeepCollectionEquality().equals(other._pieces, _pieces));
+  }
+
+  @JsonKey(includeFromJson: false, includeToJson: false)
+  @override
+  int get hashCode => Object.hashAll([
+    runtimeType,
+    id,
+    title,
+    topic,
+    kind,
+    month,
+    flavour,
+    launch,
+    launchDate,
+    noDate,
+    status,
+    closed,
+    owner,
+    driveFolder,
+    currentRound,
+    lastActivity,
+    totals,
+    coverThumb,
+    note,
+    const DeepCollectionEquality().hash(_shoots),
+    const DeepCollectionEquality().hash(_rounds),
+    const DeepCollectionEquality().hash(_pieces),
+  ]);
+
+  /// Create a copy of Campaign
+  /// with the given fields replaced by the non-null parameter values.
+  @JsonKey(includeFromJson: false, includeToJson: false)
+  @override
+  @pragma('vm:prefer-inline')
+  _$$CampaignImplCopyWith<_$CampaignImpl> get copyWith =>
+      __$$CampaignImplCopyWithImpl<_$CampaignImpl>(this, _$identity);
+
+  @override
+  Map<String, dynamic> toJson() {
+    return _$$CampaignImplToJson(this);
+  }
+}
+
+abstract class _Campaign implements Campaign {
+  const factory _Campaign({
+    required final String id,
+    required final String title,
+    required final String topic,
+    @JsonKey(unknownEnumValue: StudioCampaignKind.unknown)
+    required final StudioCampaignKind kind,
+    final String? month,
+    final FlavourRef? flavour,
+    final MomentRef? launch,
+    @JsonKey(name: 'launch_date') final String? launchDate,
+    @JsonKey(name: 'no_date') required final bool noDate,
+    @JsonKey(unknownEnumValue: StudioCampaignStatus.unknown)
+    required final StudioCampaignStatus status,
+    required final bool closed,
+    final PersonRef? owner,
+    @JsonKey(name: 'drive_folder') final String? driveFolder,
+    @JsonKey(name: 'current_round') required final int currentRound,
+    @JsonKey(name: 'last_activity') final String? lastActivity,
+    required final CampaignTotals totals,
+    @JsonKey(name: 'cover_thumb') final StudioMedia? coverThumb,
+    final String? note,
+    required final List<CampaignShoot> shoots,
+    required final List<int> rounds,
+    required final List<CampaignPiece> pieces,
+  }) = _$CampaignImpl;
+
+  factory _Campaign.fromJson(Map<String, dynamic> json) =
+      _$CampaignImpl.fromJson;
+
+  @override
+  String get id;
+
+  /// built by the server: <topic> · <kind> · <Mon YYYY>
+  @override
+  String get title;
+  @override
+  String get topic;
+  @override
+  @JsonKey(unknownEnumValue: StudioCampaignKind.unknown)
+  StudioCampaignKind get kind;
+  @override
+  String? get month;
+  @override
+  FlavourRef? get flavour;
+  @override
+  MomentRef? get launch;
+  @override
+  @JsonKey(name: 'launch_date')
+  String? get launchDate;
+
+  /// on hold with no date: a launch with no date, or a Launch / Tease campaign with no launch
+  @override
+  @JsonKey(name: 'no_date')
+  bool get noDate;
+
+  /// derived: Done | In review | Making | Live | Ready
+  @override
+  @JsonKey(unknownEnumValue: StudioCampaignStatus.unknown)
+  StudioCampaignStatus get status;
+  @override
+  bool get closed;
+  @override
+  PersonRef? get owner;
+  @override
+  @JsonKey(name: 'drive_folder')
+  String? get driveFolder;
+  @override
+  @JsonKey(name: 'current_round')
+  int get currentRound;
+  @override
+  @JsonKey(name: 'last_activity')
+  String? get lastActivity;
+  @override
+  CampaignTotals get totals;
+
+  /// the picture of the newest version
+  @override
+  @JsonKey(name: 'cover_thumb')
+  StudioMedia? get coverThumb;
+  @override
+  String? get note;
+  @override
+  List<CampaignShoot> get shoots;
+
+  /// 1..current_round
+  @override
+  List<int> get rounds;
+
+  /// every piece that is not archived, grouped by idea_group then hook
+  @override
+  List<CampaignPiece> get pieces;
+
+  /// Create a copy of Campaign
+  /// with the given fields replaced by the non-null parameter values.
+  @override
+  @JsonKey(includeFromJson: false, includeToJson: false)
+  _$$CampaignImplCopyWith<_$CampaignImpl> get copyWith =>
+      throw _privateConstructorUsedError;
+}
+
+CampaignList _$CampaignListFromJson(Map<String, dynamic> json) {
+  return _CampaignList.fromJson(json);
+}
+
+/// @nodoc
+mixin _$CampaignList {
+  /// newest activity first
+  List<CampaignRow> get items => throw _privateConstructorUsedError;
+  @JsonKey(name: 'next_cursor')
+  String? get nextCursor => throw _privateConstructorUsedError;
+
+  /// Serializes this CampaignList to a JSON map.
+  Map<String, dynamic> toJson() => throw _privateConstructorUsedError;
+
+  /// Create a copy of CampaignList
+  /// with the given fields replaced by the non-null parameter values.
+  @JsonKey(includeFromJson: false, includeToJson: false)
+  $CampaignListCopyWith<CampaignList> get copyWith =>
+      throw _privateConstructorUsedError;
+}
+
+/// @nodoc
+abstract class $CampaignListCopyWith<$Res> {
+  factory $CampaignListCopyWith(
+    CampaignList value,
+    $Res Function(CampaignList) then,
+  ) = _$CampaignListCopyWithImpl<$Res, CampaignList>;
+  @useResult
+  $Res call({
+    List<CampaignRow> items,
+    @JsonKey(name: 'next_cursor') String? nextCursor,
+  });
+}
+
+/// @nodoc
+class _$CampaignListCopyWithImpl<$Res, $Val extends CampaignList>
+    implements $CampaignListCopyWith<$Res> {
+  _$CampaignListCopyWithImpl(this._value, this._then);
+
+  // ignore: unused_field
+  final $Val _value;
+  // ignore: unused_field
+  final $Res Function($Val) _then;
+
+  /// Create a copy of CampaignList
+  /// with the given fields replaced by the non-null parameter values.
+  @pragma('vm:prefer-inline')
+  @override
+  $Res call({Object? items = null, Object? nextCursor = freezed}) {
+    return _then(
+      _value.copyWith(
+            items: null == items
+                ? _value.items
+                : items // ignore: cast_nullable_to_non_nullable
+                      as List<CampaignRow>,
+            nextCursor: freezed == nextCursor
+                ? _value.nextCursor
+                : nextCursor // ignore: cast_nullable_to_non_nullable
+                      as String?,
+          )
+          as $Val,
+    );
+  }
+}
+
+/// @nodoc
+abstract class _$$CampaignListImplCopyWith<$Res>
+    implements $CampaignListCopyWith<$Res> {
+  factory _$$CampaignListImplCopyWith(
+    _$CampaignListImpl value,
+    $Res Function(_$CampaignListImpl) then,
+  ) = __$$CampaignListImplCopyWithImpl<$Res>;
+  @override
+  @useResult
+  $Res call({
+    List<CampaignRow> items,
+    @JsonKey(name: 'next_cursor') String? nextCursor,
+  });
+}
+
+/// @nodoc
+class __$$CampaignListImplCopyWithImpl<$Res>
+    extends _$CampaignListCopyWithImpl<$Res, _$CampaignListImpl>
+    implements _$$CampaignListImplCopyWith<$Res> {
+  __$$CampaignListImplCopyWithImpl(
+    _$CampaignListImpl _value,
+    $Res Function(_$CampaignListImpl) _then,
+  ) : super(_value, _then);
+
+  /// Create a copy of CampaignList
+  /// with the given fields replaced by the non-null parameter values.
+  @pragma('vm:prefer-inline')
+  @override
+  $Res call({Object? items = null, Object? nextCursor = freezed}) {
+    return _then(
+      _$CampaignListImpl(
+        items: null == items
+            ? _value._items
+            : items // ignore: cast_nullable_to_non_nullable
+                  as List<CampaignRow>,
+        nextCursor: freezed == nextCursor
+            ? _value.nextCursor
+            : nextCursor // ignore: cast_nullable_to_non_nullable
+                  as String?,
+      ),
+    );
+  }
+}
+
+/// @nodoc
+
+@JsonSerializable(explicitToJson: true)
+class _$CampaignListImpl implements _CampaignList {
+  const _$CampaignListImpl({
+    required final List<CampaignRow> items,
+    @JsonKey(name: 'next_cursor') this.nextCursor,
+  }) : _items = items;
+
+  factory _$CampaignListImpl.fromJson(Map<String, dynamic> json) =>
+      _$$CampaignListImplFromJson(json);
+
+  /// newest activity first
+  final List<CampaignRow> _items;
+
+  /// newest activity first
+  @override
+  List<CampaignRow> get items {
+    if (_items is EqualUnmodifiableListView) return _items;
+    // ignore: implicit_dynamic_type
+    return EqualUnmodifiableListView(_items);
+  }
+
+  @override
+  @JsonKey(name: 'next_cursor')
+  final String? nextCursor;
+
+  @override
+  String toString() {
+    return 'CampaignList(items: $items, nextCursor: $nextCursor)';
+  }
+
+  @override
+  bool operator ==(Object other) {
+    return identical(this, other) ||
+        (other.runtimeType == runtimeType &&
+            other is _$CampaignListImpl &&
+            const DeepCollectionEquality().equals(other._items, _items) &&
+            (identical(other.nextCursor, nextCursor) ||
+                other.nextCursor == nextCursor));
+  }
+
+  @JsonKey(includeFromJson: false, includeToJson: false)
+  @override
+  int get hashCode => Object.hash(
+    runtimeType,
+    const DeepCollectionEquality().hash(_items),
+    nextCursor,
+  );
+
+  /// Create a copy of CampaignList
+  /// with the given fields replaced by the non-null parameter values.
+  @JsonKey(includeFromJson: false, includeToJson: false)
+  @override
+  @pragma('vm:prefer-inline')
+  _$$CampaignListImplCopyWith<_$CampaignListImpl> get copyWith =>
+      __$$CampaignListImplCopyWithImpl<_$CampaignListImpl>(this, _$identity);
+
+  @override
+  Map<String, dynamic> toJson() {
+    return _$$CampaignListImplToJson(this);
+  }
+}
+
+abstract class _CampaignList implements CampaignList {
+  const factory _CampaignList({
+    required final List<CampaignRow> items,
+    @JsonKey(name: 'next_cursor') final String? nextCursor,
+  }) = _$CampaignListImpl;
+
+  factory _CampaignList.fromJson(Map<String, dynamic> json) =
+      _$CampaignListImpl.fromJson;
+
+  /// newest activity first
+  @override
+  List<CampaignRow> get items;
+  @override
+  @JsonKey(name: 'next_cursor')
+  String? get nextCursor;
+
+  /// Create a copy of CampaignList
+  /// with the given fields replaced by the non-null parameter values.
+  @override
+  @JsonKey(includeFromJson: false, includeToJson: false)
+  _$$CampaignListImplCopyWith<_$CampaignListImpl> get copyWith =>
+      throw _privateConstructorUsedError;
+}
+
+CampaignTopics _$CampaignTopicsFromJson(Map<String, dynamic> json) {
+  return _CampaignTopics.fromJson(json);
+}
+
+/// @nodoc
+mixin _$CampaignTopics {
+  /// the controlled list: flavours, the series, Brand, One-offs
+  List<String> get topics => throw _privateConstructorUsedError;
+  @JsonKey(unknownEnumValue: StudioCampaignKind.unknown)
+  List<StudioCampaignKind> get kinds => throw _privateConstructorUsedError;
+
+  /// Serializes this CampaignTopics to a JSON map.
+  Map<String, dynamic> toJson() => throw _privateConstructorUsedError;
+
+  /// Create a copy of CampaignTopics
+  /// with the given fields replaced by the non-null parameter values.
+  @JsonKey(includeFromJson: false, includeToJson: false)
+  $CampaignTopicsCopyWith<CampaignTopics> get copyWith =>
+      throw _privateConstructorUsedError;
+}
+
+/// @nodoc
+abstract class $CampaignTopicsCopyWith<$Res> {
+  factory $CampaignTopicsCopyWith(
+    CampaignTopics value,
+    $Res Function(CampaignTopics) then,
+  ) = _$CampaignTopicsCopyWithImpl<$Res, CampaignTopics>;
+  @useResult
+  $Res call({
+    List<String> topics,
+    @JsonKey(unknownEnumValue: StudioCampaignKind.unknown)
+    List<StudioCampaignKind> kinds,
+  });
+}
+
+/// @nodoc
+class _$CampaignTopicsCopyWithImpl<$Res, $Val extends CampaignTopics>
+    implements $CampaignTopicsCopyWith<$Res> {
+  _$CampaignTopicsCopyWithImpl(this._value, this._then);
+
+  // ignore: unused_field
+  final $Val _value;
+  // ignore: unused_field
+  final $Res Function($Val) _then;
+
+  /// Create a copy of CampaignTopics
+  /// with the given fields replaced by the non-null parameter values.
+  @pragma('vm:prefer-inline')
+  @override
+  $Res call({Object? topics = null, Object? kinds = null}) {
+    return _then(
+      _value.copyWith(
+            topics: null == topics
+                ? _value.topics
+                : topics // ignore: cast_nullable_to_non_nullable
+                      as List<String>,
+            kinds: null == kinds
+                ? _value.kinds
+                : kinds // ignore: cast_nullable_to_non_nullable
+                      as List<StudioCampaignKind>,
+          )
+          as $Val,
+    );
+  }
+}
+
+/// @nodoc
+abstract class _$$CampaignTopicsImplCopyWith<$Res>
+    implements $CampaignTopicsCopyWith<$Res> {
+  factory _$$CampaignTopicsImplCopyWith(
+    _$CampaignTopicsImpl value,
+    $Res Function(_$CampaignTopicsImpl) then,
+  ) = __$$CampaignTopicsImplCopyWithImpl<$Res>;
+  @override
+  @useResult
+  $Res call({
+    List<String> topics,
+    @JsonKey(unknownEnumValue: StudioCampaignKind.unknown)
+    List<StudioCampaignKind> kinds,
+  });
+}
+
+/// @nodoc
+class __$$CampaignTopicsImplCopyWithImpl<$Res>
+    extends _$CampaignTopicsCopyWithImpl<$Res, _$CampaignTopicsImpl>
+    implements _$$CampaignTopicsImplCopyWith<$Res> {
+  __$$CampaignTopicsImplCopyWithImpl(
+    _$CampaignTopicsImpl _value,
+    $Res Function(_$CampaignTopicsImpl) _then,
+  ) : super(_value, _then);
+
+  /// Create a copy of CampaignTopics
+  /// with the given fields replaced by the non-null parameter values.
+  @pragma('vm:prefer-inline')
+  @override
+  $Res call({Object? topics = null, Object? kinds = null}) {
+    return _then(
+      _$CampaignTopicsImpl(
+        topics: null == topics
+            ? _value._topics
+            : topics // ignore: cast_nullable_to_non_nullable
+                  as List<String>,
+        kinds: null == kinds
+            ? _value._kinds
+            : kinds // ignore: cast_nullable_to_non_nullable
+                  as List<StudioCampaignKind>,
+      ),
+    );
+  }
+}
+
+/// @nodoc
+
+@JsonSerializable(explicitToJson: true)
+class _$CampaignTopicsImpl implements _CampaignTopics {
+  const _$CampaignTopicsImpl({
+    required final List<String> topics,
+    @JsonKey(unknownEnumValue: StudioCampaignKind.unknown)
+    required final List<StudioCampaignKind> kinds,
+  }) : _topics = topics,
+       _kinds = kinds;
+
+  factory _$CampaignTopicsImpl.fromJson(Map<String, dynamic> json) =>
+      _$$CampaignTopicsImplFromJson(json);
+
+  /// the controlled list: flavours, the series, Brand, One-offs
+  final List<String> _topics;
+
+  /// the controlled list: flavours, the series, Brand, One-offs
+  @override
+  List<String> get topics {
+    if (_topics is EqualUnmodifiableListView) return _topics;
+    // ignore: implicit_dynamic_type
+    return EqualUnmodifiableListView(_topics);
+  }
+
+  final List<StudioCampaignKind> _kinds;
+  @override
+  @JsonKey(unknownEnumValue: StudioCampaignKind.unknown)
+  List<StudioCampaignKind> get kinds {
+    if (_kinds is EqualUnmodifiableListView) return _kinds;
+    // ignore: implicit_dynamic_type
+    return EqualUnmodifiableListView(_kinds);
+  }
+
+  @override
+  String toString() {
+    return 'CampaignTopics(topics: $topics, kinds: $kinds)';
+  }
+
+  @override
+  bool operator ==(Object other) {
+    return identical(this, other) ||
+        (other.runtimeType == runtimeType &&
+            other is _$CampaignTopicsImpl &&
+            const DeepCollectionEquality().equals(other._topics, _topics) &&
+            const DeepCollectionEquality().equals(other._kinds, _kinds));
+  }
+
+  @JsonKey(includeFromJson: false, includeToJson: false)
+  @override
+  int get hashCode => Object.hash(
+    runtimeType,
+    const DeepCollectionEquality().hash(_topics),
+    const DeepCollectionEquality().hash(_kinds),
+  );
+
+  /// Create a copy of CampaignTopics
+  /// with the given fields replaced by the non-null parameter values.
+  @JsonKey(includeFromJson: false, includeToJson: false)
+  @override
+  @pragma('vm:prefer-inline')
+  _$$CampaignTopicsImplCopyWith<_$CampaignTopicsImpl> get copyWith =>
+      __$$CampaignTopicsImplCopyWithImpl<_$CampaignTopicsImpl>(
+        this,
+        _$identity,
+      );
+
+  @override
+  Map<String, dynamic> toJson() {
+    return _$$CampaignTopicsImplToJson(this);
+  }
+}
+
+abstract class _CampaignTopics implements CampaignTopics {
+  const factory _CampaignTopics({
+    required final List<String> topics,
+    @JsonKey(unknownEnumValue: StudioCampaignKind.unknown)
+    required final List<StudioCampaignKind> kinds,
+  }) = _$CampaignTopicsImpl;
+
+  factory _CampaignTopics.fromJson(Map<String, dynamic> json) =
+      _$CampaignTopicsImpl.fromJson;
+
+  /// the controlled list: flavours, the series, Brand, One-offs
+  @override
+  List<String> get topics;
+  @override
+  @JsonKey(unknownEnumValue: StudioCampaignKind.unknown)
+  List<StudioCampaignKind> get kinds;
+
+  /// Create a copy of CampaignTopics
+  /// with the given fields replaced by the non-null parameter values.
+  @override
+  @JsonKey(includeFromJson: false, includeToJson: false)
+  _$$CampaignTopicsImplCopyWith<_$CampaignTopicsImpl> get copyWith =>
+      throw _privateConstructorUsedError;
+}
+
+CampaignSimilar _$CampaignSimilarFromJson(Map<String, dynamic> json) {
+  return _CampaignSimilar.fromJson(json);
+}
+
+/// @nodoc
+mixin _$CampaignSimilar {
+  /// campaigns.create answer when an open campaign with the same topic and kind exists and confirm_new is not set; nothing was created
+  List<CampaignRow> get similar => throw _privateConstructorUsedError;
+
+  /// Serializes this CampaignSimilar to a JSON map.
+  Map<String, dynamic> toJson() => throw _privateConstructorUsedError;
+
+  /// Create a copy of CampaignSimilar
+  /// with the given fields replaced by the non-null parameter values.
+  @JsonKey(includeFromJson: false, includeToJson: false)
+  $CampaignSimilarCopyWith<CampaignSimilar> get copyWith =>
+      throw _privateConstructorUsedError;
+}
+
+/// @nodoc
+abstract class $CampaignSimilarCopyWith<$Res> {
+  factory $CampaignSimilarCopyWith(
+    CampaignSimilar value,
+    $Res Function(CampaignSimilar) then,
+  ) = _$CampaignSimilarCopyWithImpl<$Res, CampaignSimilar>;
+  @useResult
+  $Res call({List<CampaignRow> similar});
+}
+
+/// @nodoc
+class _$CampaignSimilarCopyWithImpl<$Res, $Val extends CampaignSimilar>
+    implements $CampaignSimilarCopyWith<$Res> {
+  _$CampaignSimilarCopyWithImpl(this._value, this._then);
+
+  // ignore: unused_field
+  final $Val _value;
+  // ignore: unused_field
+  final $Res Function($Val) _then;
+
+  /// Create a copy of CampaignSimilar
+  /// with the given fields replaced by the non-null parameter values.
+  @pragma('vm:prefer-inline')
+  @override
+  $Res call({Object? similar = null}) {
+    return _then(
+      _value.copyWith(
+            similar: null == similar
+                ? _value.similar
+                : similar // ignore: cast_nullable_to_non_nullable
+                      as List<CampaignRow>,
+          )
+          as $Val,
+    );
+  }
+}
+
+/// @nodoc
+abstract class _$$CampaignSimilarImplCopyWith<$Res>
+    implements $CampaignSimilarCopyWith<$Res> {
+  factory _$$CampaignSimilarImplCopyWith(
+    _$CampaignSimilarImpl value,
+    $Res Function(_$CampaignSimilarImpl) then,
+  ) = __$$CampaignSimilarImplCopyWithImpl<$Res>;
+  @override
+  @useResult
+  $Res call({List<CampaignRow> similar});
+}
+
+/// @nodoc
+class __$$CampaignSimilarImplCopyWithImpl<$Res>
+    extends _$CampaignSimilarCopyWithImpl<$Res, _$CampaignSimilarImpl>
+    implements _$$CampaignSimilarImplCopyWith<$Res> {
+  __$$CampaignSimilarImplCopyWithImpl(
+    _$CampaignSimilarImpl _value,
+    $Res Function(_$CampaignSimilarImpl) _then,
+  ) : super(_value, _then);
+
+  /// Create a copy of CampaignSimilar
+  /// with the given fields replaced by the non-null parameter values.
+  @pragma('vm:prefer-inline')
+  @override
+  $Res call({Object? similar = null}) {
+    return _then(
+      _$CampaignSimilarImpl(
+        similar: null == similar
+            ? _value._similar
+            : similar // ignore: cast_nullable_to_non_nullable
+                  as List<CampaignRow>,
+      ),
+    );
+  }
+}
+
+/// @nodoc
+
+@JsonSerializable(explicitToJson: true)
+class _$CampaignSimilarImpl implements _CampaignSimilar {
+  const _$CampaignSimilarImpl({required final List<CampaignRow> similar})
+    : _similar = similar;
+
+  factory _$CampaignSimilarImpl.fromJson(Map<String, dynamic> json) =>
+      _$$CampaignSimilarImplFromJson(json);
+
+  /// campaigns.create answer when an open campaign with the same topic and kind exists and confirm_new is not set; nothing was created
+  final List<CampaignRow> _similar;
+
+  /// campaigns.create answer when an open campaign with the same topic and kind exists and confirm_new is not set; nothing was created
+  @override
+  List<CampaignRow> get similar {
+    if (_similar is EqualUnmodifiableListView) return _similar;
+    // ignore: implicit_dynamic_type
+    return EqualUnmodifiableListView(_similar);
+  }
+
+  @override
+  String toString() {
+    return 'CampaignSimilar(similar: $similar)';
+  }
+
+  @override
+  bool operator ==(Object other) {
+    return identical(this, other) ||
+        (other.runtimeType == runtimeType &&
+            other is _$CampaignSimilarImpl &&
+            const DeepCollectionEquality().equals(other._similar, _similar));
+  }
+
+  @JsonKey(includeFromJson: false, includeToJson: false)
+  @override
+  int get hashCode =>
+      Object.hash(runtimeType, const DeepCollectionEquality().hash(_similar));
+
+  /// Create a copy of CampaignSimilar
+  /// with the given fields replaced by the non-null parameter values.
+  @JsonKey(includeFromJson: false, includeToJson: false)
+  @override
+  @pragma('vm:prefer-inline')
+  _$$CampaignSimilarImplCopyWith<_$CampaignSimilarImpl> get copyWith =>
+      __$$CampaignSimilarImplCopyWithImpl<_$CampaignSimilarImpl>(
+        this,
+        _$identity,
+      );
+
+  @override
+  Map<String, dynamic> toJson() {
+    return _$$CampaignSimilarImplToJson(this);
+  }
+}
+
+abstract class _CampaignSimilar implements CampaignSimilar {
+  const factory _CampaignSimilar({required final List<CampaignRow> similar}) =
+      _$CampaignSimilarImpl;
+
+  factory _CampaignSimilar.fromJson(Map<String, dynamic> json) =
+      _$CampaignSimilarImpl.fromJson;
+
+  /// campaigns.create answer when an open campaign with the same topic and kind exists and confirm_new is not set; nothing was created
+  @override
+  List<CampaignRow> get similar;
+
+  /// Create a copy of CampaignSimilar
+  /// with the given fields replaced by the non-null parameter values.
+  @override
+  @JsonKey(includeFromJson: false, includeToJson: false)
+  _$$CampaignSimilarImplCopyWith<_$CampaignSimilarImpl> get copyWith =>
+      throw _privateConstructorUsedError;
+}
+
 ApproveCardPage _$ApproveCardPageFromJson(Map<String, dynamic> json) {
   return _ApproveCardPage.fromJson(json);
 }
@@ -61591,6 +66224,186 @@ abstract class _JobRunPage implements JobRunPage {
   @override
   @JsonKey(includeFromJson: false, includeToJson: false)
   _$$JobRunPageImplCopyWith<_$JobRunPageImpl> get copyWith =>
+      throw _privateConstructorUsedError;
+}
+
+MediaGapPage _$MediaGapPageFromJson(Map<String, dynamic> json) {
+  return _MediaGapPage.fromJson(json);
+}
+
+/// @nodoc
+mixin _$MediaGapPage {
+  List<MediaGap> get items => throw _privateConstructorUsedError;
+  String? get next => throw _privateConstructorUsedError;
+
+  /// Serializes this MediaGapPage to a JSON map.
+  Map<String, dynamic> toJson() => throw _privateConstructorUsedError;
+
+  /// Create a copy of MediaGapPage
+  /// with the given fields replaced by the non-null parameter values.
+  @JsonKey(includeFromJson: false, includeToJson: false)
+  $MediaGapPageCopyWith<MediaGapPage> get copyWith =>
+      throw _privateConstructorUsedError;
+}
+
+/// @nodoc
+abstract class $MediaGapPageCopyWith<$Res> {
+  factory $MediaGapPageCopyWith(
+    MediaGapPage value,
+    $Res Function(MediaGapPage) then,
+  ) = _$MediaGapPageCopyWithImpl<$Res, MediaGapPage>;
+  @useResult
+  $Res call({List<MediaGap> items, String? next});
+}
+
+/// @nodoc
+class _$MediaGapPageCopyWithImpl<$Res, $Val extends MediaGapPage>
+    implements $MediaGapPageCopyWith<$Res> {
+  _$MediaGapPageCopyWithImpl(this._value, this._then);
+
+  // ignore: unused_field
+  final $Val _value;
+  // ignore: unused_field
+  final $Res Function($Val) _then;
+
+  /// Create a copy of MediaGapPage
+  /// with the given fields replaced by the non-null parameter values.
+  @pragma('vm:prefer-inline')
+  @override
+  $Res call({Object? items = null, Object? next = freezed}) {
+    return _then(
+      _value.copyWith(
+            items: null == items
+                ? _value.items
+                : items // ignore: cast_nullable_to_non_nullable
+                      as List<MediaGap>,
+            next: freezed == next
+                ? _value.next
+                : next // ignore: cast_nullable_to_non_nullable
+                      as String?,
+          )
+          as $Val,
+    );
+  }
+}
+
+/// @nodoc
+abstract class _$$MediaGapPageImplCopyWith<$Res>
+    implements $MediaGapPageCopyWith<$Res> {
+  factory _$$MediaGapPageImplCopyWith(
+    _$MediaGapPageImpl value,
+    $Res Function(_$MediaGapPageImpl) then,
+  ) = __$$MediaGapPageImplCopyWithImpl<$Res>;
+  @override
+  @useResult
+  $Res call({List<MediaGap> items, String? next});
+}
+
+/// @nodoc
+class __$$MediaGapPageImplCopyWithImpl<$Res>
+    extends _$MediaGapPageCopyWithImpl<$Res, _$MediaGapPageImpl>
+    implements _$$MediaGapPageImplCopyWith<$Res> {
+  __$$MediaGapPageImplCopyWithImpl(
+    _$MediaGapPageImpl _value,
+    $Res Function(_$MediaGapPageImpl) _then,
+  ) : super(_value, _then);
+
+  /// Create a copy of MediaGapPage
+  /// with the given fields replaced by the non-null parameter values.
+  @pragma('vm:prefer-inline')
+  @override
+  $Res call({Object? items = null, Object? next = freezed}) {
+    return _then(
+      _$MediaGapPageImpl(
+        items: null == items
+            ? _value._items
+            : items // ignore: cast_nullable_to_non_nullable
+                  as List<MediaGap>,
+        next: freezed == next
+            ? _value.next
+            : next // ignore: cast_nullable_to_non_nullable
+                  as String?,
+      ),
+    );
+  }
+}
+
+/// @nodoc
+
+@JsonSerializable(explicitToJson: true, fieldRename: FieldRename.snake)
+class _$MediaGapPageImpl implements _MediaGapPage {
+  const _$MediaGapPageImpl({required final List<MediaGap> items, this.next})
+    : _items = items;
+
+  factory _$MediaGapPageImpl.fromJson(Map<String, dynamic> json) =>
+      _$$MediaGapPageImplFromJson(json);
+
+  final List<MediaGap> _items;
+  @override
+  List<MediaGap> get items {
+    if (_items is EqualUnmodifiableListView) return _items;
+    // ignore: implicit_dynamic_type
+    return EqualUnmodifiableListView(_items);
+  }
+
+  @override
+  final String? next;
+
+  @override
+  String toString() {
+    return 'MediaGapPage(items: $items, next: $next)';
+  }
+
+  @override
+  bool operator ==(Object other) {
+    return identical(this, other) ||
+        (other.runtimeType == runtimeType &&
+            other is _$MediaGapPageImpl &&
+            const DeepCollectionEquality().equals(other._items, _items) &&
+            (identical(other.next, next) || other.next == next));
+  }
+
+  @JsonKey(includeFromJson: false, includeToJson: false)
+  @override
+  int get hashCode => Object.hash(
+    runtimeType,
+    const DeepCollectionEquality().hash(_items),
+    next,
+  );
+
+  /// Create a copy of MediaGapPage
+  /// with the given fields replaced by the non-null parameter values.
+  @JsonKey(includeFromJson: false, includeToJson: false)
+  @override
+  @pragma('vm:prefer-inline')
+  _$$MediaGapPageImplCopyWith<_$MediaGapPageImpl> get copyWith =>
+      __$$MediaGapPageImplCopyWithImpl<_$MediaGapPageImpl>(this, _$identity);
+
+  @override
+  Map<String, dynamic> toJson() {
+    return _$$MediaGapPageImplToJson(this);
+  }
+}
+
+abstract class _MediaGapPage implements MediaGapPage {
+  const factory _MediaGapPage({
+    required final List<MediaGap> items,
+    final String? next,
+  }) = _$MediaGapPageImpl;
+
+  factory _MediaGapPage.fromJson(Map<String, dynamic> json) =
+      _$MediaGapPageImpl.fromJson;
+
+  @override
+  List<MediaGap> get items;
+  @override
+  String? get next;
+
+  /// Create a copy of MediaGapPage
+  /// with the given fields replaced by the non-null parameter values.
+  @override
+  @JsonKey(includeFromJson: false, includeToJson: false)
+  _$$MediaGapPageImplCopyWith<_$MediaGapPageImpl> get copyWith =>
       throw _privateConstructorUsedError;
 }
 

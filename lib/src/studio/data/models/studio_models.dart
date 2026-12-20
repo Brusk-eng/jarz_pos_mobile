@@ -221,6 +221,9 @@ abstract class VersionBrief with _$VersionBrief {
     @JsonKey(name: 'awaiting_review') required bool awaitingReview,
     @JsonKey(name: 'is_current') required bool isCurrent,
     StudioMedia? thumb,
+
+    /// additive 1.22: the campaign round the version was made in
+    int? round,
   }) = _VersionBrief;
 
   factory VersionBrief.fromJson(Map<String, dynamic> json) =>
@@ -370,6 +373,18 @@ abstract class PieceSummary with _$PieceSummary {
 
     /// additive 1.15: optional label (one of the 12 hook types)
     String? hook,
+
+    /// additive 1.22: the Studio Campaign id; null on a piece made before campaigns
+    String? campaign,
+
+    /// additive 1.22
+    @JsonKey(name: 'campaign_title') String? campaignTitle,
+
+    /// additive 1.22: the idea a hook belongs to
+    @JsonKey(name: 'idea_group') String? ideaGroup,
+
+    /// additive 1.22: h1, h2, h3 (``hook`` stays the hook-type label of 1.15)
+    @JsonKey(name: 'hook_no') String? hookNo,
   }) = _PieceSummary;
 
   factory PieceSummary.fromJson(Map<String, dynamic> json) =>
@@ -680,6 +695,18 @@ abstract class StoryFrame with _$StoryFrame {
     @JsonKey(name: 'set_by') PersonRef? setBy,
     @JsonKey(name: 'set_at') String? setAt,
     @JsonKey(name: 'comments_count') required int commentsCount,
+
+    /// 1.18: the line typed on the frame (baked into the clip before the system posts it)
+    @JsonKey(name: 'overlay_text') String? overlayText,
+
+    /// 1.18: the smaller line under it
+    @JsonKey(name: 'overlay_small') String? overlaySmall,
+
+    /// 1.18: on a post: the key a rendered clip must be filed under; null = the frame is posted as it is
+    @JsonKey(name: 'bake_key') String? bakeKey,
+
+    /// 1.18: on a post: the current rendered clip; null = none yet (or stale)
+    StudioMedia? baked,
   }) = _StoryFrame;
 
   factory StoryFrame.fromJson(Map<String, dynamic> json) =>
@@ -755,6 +782,9 @@ abstract class PieceVersion with _$PieceVersion {
 
     /// additive 1.14: the other version ids of the same variant group (empty when none)
     @JsonKey(includeIfNull: false) List<String>? siblings,
+
+    /// additive 1.22
+    int? round,
   }) = _PieceVersion;
 
   factory PieceVersion.fromJson(Map<String, dynamic> json) =>
@@ -838,6 +868,18 @@ abstract class StudioPiece with _$StudioPiece {
 
     /// additive 1.15: optional label (one of the 12 hook types)
     String? hook,
+
+    /// additive 1.22: the Studio Campaign id; null on a piece made before campaigns
+    String? campaign,
+
+    /// additive 1.22
+    @JsonKey(name: 'campaign_title') String? campaignTitle,
+
+    /// additive 1.22: the idea a hook belongs to
+    @JsonKey(name: 'idea_group') String? ideaGroup,
+
+    /// additive 1.22: h1, h2, h3 (``hook`` stays the hook-type label of 1.15)
+    @JsonKey(name: 'hook_no') String? hookNo,
     @JsonKey(unknownEnumValue: ProdRoute.unknown) ProdRoute? route,
     String? lane,
     String? batch,
@@ -2013,6 +2055,24 @@ abstract class UploadBegin with _$UploadBegin {
 
   factory UploadBegin.fromJson(Map<String, dynamic> json) =>
       _$UploadBeginFromJson(json);
+}
+
+/// Contract shape `MediaGap`.
+@freezed
+abstract class MediaGap with _$MediaGap {
+  @JsonSerializable(explicitToJson: true)
+  const factory MediaGap({
+    required StudioMedia media,
+
+    /// 1.19: no real thumb yet (none, or the original's own link)
+    @JsonKey(name: 'needs_thumb') required bool needsThumb,
+
+    /// 1.19: a video with no real poster yet; always false for an image
+    @JsonKey(name: 'needs_poster') required bool needsPoster,
+  }) = _MediaGap;
+
+  factory MediaGap.fromJson(Map<String, dynamic> json) =>
+      _$MediaGapFromJson(json);
 }
 
 /// Contract shape `DownloadLink`.
@@ -3519,6 +3579,41 @@ abstract class JobRun with _$JobRun {
   factory JobRun.fromJson(Map<String, dynamic> json) => _$JobRunFromJson(json);
 }
 
+/// Contract shape `Requirement`.
+@freezed
+abstract class Requirement with _$Requirement {
+  @JsonSerializable(explicitToJson: true)
+  const factory Requirement({
+    required String id,
+
+    /// required from this stage and every later one
+    @JsonKey(name: 'from_stage', unknownEnumValue: PieceStage.unknown)
+    required PieceStage fromStage,
+
+    /// null = every format
+    String? format,
+
+    /// null = every use
+    String? use,
+    @JsonKey(unknownEnumValue: RequirementField.unknown)
+    required RequirementField field,
+
+    /// From this stage on: that stage and every later one; Only entering this stage: the move into it only
+    @JsonKey(unknownEnumValue: RequirementScope.unknown)
+    required RequirementScope scope,
+
+    /// Warn shows on Today; Block also refuses the move and an edit that empties the field
+    @JsonKey(unknownEnumValue: RequirementMode.unknown)
+    required RequirementMode mode,
+    @JsonKey(name: 'valid_from') required String validFrom,
+    String? note,
+    required bool archived,
+  }) = _Requirement;
+
+  factory Requirement.fromJson(Map<String, dynamic> json) =>
+      _$RequirementFromJson(json);
+}
+
 /// Contract shape `ErrorBody`.
 @freezed
 abstract class ErrorBody with _$ErrorBody {
@@ -3959,6 +4054,243 @@ abstract class Winning with _$Winning {
       _$WinningFromJson(json);
 }
 
+/// Contract shape `CampaignTotals`.
+@freezed
+abstract class CampaignTotals with _$CampaignTotals {
+  @JsonSerializable(explicitToJson: true)
+  const factory CampaignTotals({
+    /// pieces in play: not rejected and not marked Not used
+    required int pieces,
+    required int approved,
+
+    /// current version In review, waiting for the founder
+    required int waiting,
+    required int posted,
+    @JsonKey(name: 'in_ads') required int inAds,
+
+    /// marked "Campaign closed: not used" plus the Library's Not used
+    @JsonKey(name: 'not_used') required int notUsed,
+
+    /// distinct idea_group values among the pieces in play
+    @JsonKey(name: 'idea_groups') required int ideaGroups,
+  }) = _CampaignTotals;
+
+  factory CampaignTotals.fromJson(Map<String, dynamic> json) =>
+      _$CampaignTotalsFromJson(json);
+}
+
+/// Contract shape `CampaignShoot`.
+@freezed
+abstract class CampaignShoot with _$CampaignShoot {
+  @JsonSerializable(explicitToJson: true)
+  const factory CampaignShoot({
+    required String id,
+    required String title,
+    @JsonKey(name: 'shoot_date') String? shootDate,
+  }) = _CampaignShoot;
+
+  factory CampaignShoot.fromJson(Map<String, dynamic> json) =>
+      _$CampaignShootFromJson(json);
+}
+
+/// Contract shape `CampaignVersion`.
+@freezed
+abstract class CampaignVersion with _$CampaignVersion {
+  @JsonSerializable(explicitToJson: true)
+  const factory CampaignVersion({
+    required String id,
+    required int number,
+
+    /// the campaign round the version was made in; null for a piece with no campaign
+    int? round,
+    StudioMedia? thumb,
+
+    /// null while it waits | Approved | Fix
+    @JsonKey(unknownEnumValue: ReviewOutcome.unknown) ReviewOutcome? outcome,
+  }) = _CampaignVersion;
+
+  factory CampaignVersion.fromJson(Map<String, dynamic> json) =>
+      _$CampaignVersionFromJson(json);
+}
+
+/// Contract shape `CampaignSell`.
+@freezed
+abstract class CampaignSell with _$CampaignSell {
+  @JsonSerializable(explicitToJson: true)
+  const factory CampaignSell({
+    double? score,
+    @JsonKey(unknownEnumValue: VerdictLabel.unknown)
+    required VerdictLabel verdict,
+  }) = _CampaignSell;
+
+  factory CampaignSell.fromJson(Map<String, dynamic> json) =>
+      _$CampaignSellFromJson(json);
+}
+
+/// Contract shape `CampaignPiece`.
+@freezed
+abstract class CampaignPiece with _$CampaignPiece {
+  @JsonSerializable(explicitToJson: true)
+  const factory CampaignPiece({
+    required String id,
+    required String title,
+    @JsonKey(unknownEnumValue: PieceFormat.unknown) required PieceFormat format,
+
+    /// the piece's first flavour
+    FlavourRef? flavour,
+
+    /// the idea a hook belongs to, e.g. "Pour reveal"
+    @JsonKey(name: 'idea_group') String? ideaGroup,
+
+    /// h1, h2, h3 (Studio Piece.hook_no; the piece's own ``hook`` stays the hook-type label)
+    String? hook,
+    @JsonKey(unknownEnumValue: PieceStage.unknown) required PieceStage stage,
+    @JsonKey(unknownEnumValue: PieceUse.unknown) PieceUse? use,
+
+    /// reason; null = not parked
+    String? parked,
+    String? rejected,
+    @JsonKey(name: 'current_version') CampaignVersion? currentVersion,
+
+    /// current version In review with no outcome yet
+    required bool waiting,
+    required bool posted,
+    @JsonKey(name: 'in_ads') required bool inAds,
+
+    /// newest verdict of the piece; null = never judged
+    CampaignSell? sell,
+  }) = _CampaignPiece;
+
+  factory CampaignPiece.fromJson(Map<String, dynamic> json) =>
+      _$CampaignPieceFromJson(json);
+}
+
+/// Contract shape `CampaignRow`.
+@freezed
+abstract class CampaignRow with _$CampaignRow {
+  @JsonSerializable(explicitToJson: true)
+  const factory CampaignRow({
+    required String id,
+
+    /// built by the server: <topic> · <kind> · <Mon YYYY>
+    required String title,
+    required String topic,
+    @JsonKey(unknownEnumValue: StudioCampaignKind.unknown)
+    required StudioCampaignKind kind,
+    String? month,
+    FlavourRef? flavour,
+    MomentRef? launch,
+    @JsonKey(name: 'launch_date') String? launchDate,
+
+    /// on hold with no date: a launch with no date, or a Launch / Tease campaign with no launch
+    @JsonKey(name: 'no_date') required bool noDate,
+
+    /// derived: Done | In review | Making | Live | Ready
+    @JsonKey(unknownEnumValue: StudioCampaignStatus.unknown)
+    required StudioCampaignStatus status,
+    required bool closed,
+    PersonRef? owner,
+    @JsonKey(name: 'drive_folder') String? driveFolder,
+    @JsonKey(name: 'current_round') required int currentRound,
+    @JsonKey(name: 'last_activity') String? lastActivity,
+    required CampaignTotals totals,
+
+    /// the picture of the newest version
+    @JsonKey(name: 'cover_thumb') StudioMedia? coverThumb,
+  }) = _CampaignRow;
+
+  factory CampaignRow.fromJson(Map<String, dynamic> json) =>
+      _$CampaignRowFromJson(json);
+}
+
+/// Contract shape `Campaign`.
+@freezed
+abstract class Campaign with _$Campaign {
+  @JsonSerializable(explicitToJson: true)
+  const factory Campaign({
+    required String id,
+
+    /// built by the server: <topic> · <kind> · <Mon YYYY>
+    required String title,
+    required String topic,
+    @JsonKey(unknownEnumValue: StudioCampaignKind.unknown)
+    required StudioCampaignKind kind,
+    String? month,
+    FlavourRef? flavour,
+    MomentRef? launch,
+    @JsonKey(name: 'launch_date') String? launchDate,
+
+    /// on hold with no date: a launch with no date, or a Launch / Tease campaign with no launch
+    @JsonKey(name: 'no_date') required bool noDate,
+
+    /// derived: Done | In review | Making | Live | Ready
+    @JsonKey(unknownEnumValue: StudioCampaignStatus.unknown)
+    required StudioCampaignStatus status,
+    required bool closed,
+    PersonRef? owner,
+    @JsonKey(name: 'drive_folder') String? driveFolder,
+    @JsonKey(name: 'current_round') required int currentRound,
+    @JsonKey(name: 'last_activity') String? lastActivity,
+    required CampaignTotals totals,
+
+    /// the picture of the newest version
+    @JsonKey(name: 'cover_thumb') StudioMedia? coverThumb,
+    String? note,
+    required List<CampaignShoot> shoots,
+
+    /// 1..current_round
+    required List<int> rounds,
+
+    /// every piece that is not archived, grouped by idea_group then hook
+    required List<CampaignPiece> pieces,
+  }) = _Campaign;
+
+  factory Campaign.fromJson(Map<String, dynamic> json) =>
+      _$CampaignFromJson(json);
+}
+
+/// Contract shape `CampaignList`.
+@freezed
+abstract class CampaignList with _$CampaignList {
+  @JsonSerializable(explicitToJson: true)
+  const factory CampaignList({
+    /// newest activity first
+    required List<CampaignRow> items,
+    @JsonKey(name: 'next_cursor') String? nextCursor,
+  }) = _CampaignList;
+
+  factory CampaignList.fromJson(Map<String, dynamic> json) =>
+      _$CampaignListFromJson(json);
+}
+
+/// Contract shape `CampaignTopics`.
+@freezed
+abstract class CampaignTopics with _$CampaignTopics {
+  @JsonSerializable(explicitToJson: true)
+  const factory CampaignTopics({
+    /// the controlled list: flavours, the series, Brand, One-offs
+    required List<String> topics,
+    @JsonKey(unknownEnumValue: StudioCampaignKind.unknown)
+    required List<StudioCampaignKind> kinds,
+  }) = _CampaignTopics;
+
+  factory CampaignTopics.fromJson(Map<String, dynamic> json) =>
+      _$CampaignTopicsFromJson(json);
+}
+
+/// Contract shape `CampaignSimilar`.
+@freezed
+abstract class CampaignSimilar with _$CampaignSimilar {
+  @JsonSerializable(explicitToJson: true)
+  const factory CampaignSimilar({
+    /// campaigns.create answer when an open campaign with the same topic and kind exists and confirm_new is not set; nothing was created
+    required List<CampaignRow> similar,
+  }) = _CampaignSimilar;
+
+  factory CampaignSimilar.fromJson(Map<String, dynamic> json) =>
+      _$CampaignSimilarFromJson(json);
+}
+
 /// `Page<ApproveCard>` from the contract (cursor paging).
 @freezed
 abstract class ApproveCardPage
@@ -3998,6 +4330,17 @@ abstract class JobRunPage with _$JobRunPage implements PageLike<JobRun> {
 
   factory JobRunPage.fromJson(Map<String, dynamic> json) =>
       _$JobRunPageFromJson(json);
+}
+
+/// `Page<MediaGap>` from the contract (cursor paging).
+@freezed
+abstract class MediaGapPage with _$MediaGapPage implements PageLike<MediaGap> {
+  @JsonSerializable(explicitToJson: true, fieldRename: FieldRename.snake)
+  const factory MediaGapPage({required List<MediaGap> items, String? next}) =
+      _MediaGapPage;
+
+  factory MediaGapPage.fromJson(Map<String, dynamic> json) =>
+      _$MediaGapPageFromJson(json);
 }
 
 /// `Page<NotificationItem>` from the contract (cursor paging).

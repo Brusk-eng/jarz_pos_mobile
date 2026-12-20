@@ -19,6 +19,7 @@ mixin StudioApiReview on StudioApiCore {
     String? excludeFormat,
     bool? ratedByMe,
     bool? parked,
+    String? campaign,
   }) async {
     final d = await call(
       'jarz_social.api.studio.review.queue',
@@ -33,6 +34,7 @@ mixin StudioApiReview on StudioApiCore {
         if (excludeFormat != null) 'exclude_format': excludeFormat,
         if (ratedByMe != null) 'rated_by_me': ratedByMe,
         if (parked != null) 'parked': parked,
+        if (campaign != null) 'campaign': campaign,
       },
       get: true,
     );
@@ -50,6 +52,7 @@ mixin StudioApiReview on StudioApiCore {
     String? excludeFormat,
     bool? ratedByMe,
     bool? parked,
+    String? campaign,
   }) async {
     final d = await call(
       'jarz_social.api.studio.review.item',
@@ -63,6 +66,7 @@ mixin StudioApiReview on StudioApiCore {
         if (excludeFormat != null) 'exclude_format': excludeFormat,
         if (ratedByMe != null) 'rated_by_me': ratedByMe,
         if (parked != null) 'parked': parked,
+        if (campaign != null) 'campaign': campaign,
       },
       get: true,
     );

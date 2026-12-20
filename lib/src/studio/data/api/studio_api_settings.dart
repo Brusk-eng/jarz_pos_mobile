@@ -224,4 +224,48 @@ mixin StudioApiSettings on StudioApiCore {
     );
     return NotificationPrefs.fromJson(Map<String, dynamic>.from(d as Map));
   }
+
+  /// `settings.requirements` (GET).
+  Future<List<Requirement>> settingsRequirements() async {
+    final d = await call(
+      'jarz_social.api.studio.settings.requirements',
+      get: true,
+    );
+    return (d as List)
+        .map((e) => Requirement.fromJson(Map<String, dynamic>.from(e as Map)))
+        .toList();
+  }
+
+  /// `settings.requirement_set` (POST).
+  Future<Requirement> settingsRequirementSet({
+    String? requirementId,
+    String? fromStage,
+    String? field,
+    String? mode,
+    String? validFrom,
+    String? format,
+    String? use,
+    String? note,
+    String? scope,
+    bool? archived,
+    String? requestId,
+  }) async {
+    final d = await call(
+      'jarz_social.api.studio.settings.requirement_set',
+      params: {
+        if (requirementId != null) 'requirement_id': requirementId,
+        if (fromStage != null) 'from_stage': fromStage,
+        if (field != null) 'field': field,
+        if (mode != null) 'mode': mode,
+        if (validFrom != null) 'valid_from': validFrom,
+        if (format != null) 'format': format,
+        if (use != null) 'use': use,
+        if (note != null) 'note': note,
+        if (scope != null) 'scope': scope,
+        if (archived != null) 'archived': archived,
+        'request_id': requestId ?? newRequestId(),
+      },
+    );
+    return Requirement.fromJson(Map<String, dynamic>.from(d as Map));
+  }
 }

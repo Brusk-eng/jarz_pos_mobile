@@ -373,6 +373,9 @@ def gen_test_tables(calls):
         key = f.stem
         if f.name in EXTRA:
             typ = EXTRA[f.name]
+        elif key in getattr(cf, "VARIANT_TYPES", {}):
+            # a variant fixture answered with another type (campaigns.create.similar)
+            typ = cf.VARIANT_TYPES[key]
         else:
             base = key if key in ENDPOINTS else ".".join(key.split(".")[:2])
             typ = ENDPOINTS[base]

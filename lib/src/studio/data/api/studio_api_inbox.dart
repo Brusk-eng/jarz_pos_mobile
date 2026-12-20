@@ -23,6 +23,7 @@ mixin StudioApiInbox on StudioApiCore {
     String? after,
     String? scope,
     String? excludeFormat,
+    String? campaign,
   }) async {
     final d = await call(
       'jarz_social.api.studio.inbox.to_approve',
@@ -31,6 +32,7 @@ mixin StudioApiInbox on StudioApiCore {
         if (after != null) 'after': after,
         if (scope != null) 'scope': scope,
         if (excludeFormat != null) 'exclude_format': excludeFormat,
+        if (campaign != null) 'campaign': campaign,
       },
       get: true,
     );

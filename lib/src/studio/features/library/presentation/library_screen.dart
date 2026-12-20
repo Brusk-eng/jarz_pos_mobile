@@ -13,6 +13,7 @@ import '../../../data/models/studio_models.dart';
 import '../../../shared/studio_async_view.dart';
 import '../../../shared/studio_toast.dart';
 import '../../../shared/view_edit_scaffold.dart';
+import '../../campaigns/presentation/campaigns_workspace.dart';
 import '../../paid_cycle/paid_cycle_strings.dart';
 import '../../paid_cycle/presentation/winning_pane.dart';
 import '../../pieces/presentation/piece_panel.dart';
@@ -43,6 +44,10 @@ class LibraryScreen extends ConsumerWidget {
       params,
       defaultAds: role == StudioRole.lead,
     );
+    // Library > Campaigns: the list and a campaign's page.
+    if (query.view == LibraryView.campaigns) {
+      return CampaignsWorkspace(query: query);
+    }
     final host = PanelHost(
       closePath: query.toLocation(),
       addVersionPath: libraryAddVersionPath,

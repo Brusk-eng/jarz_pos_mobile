@@ -31,6 +31,7 @@ Widget _workspace(
     sort: q['sort'],
     parked: q['parked'] == '1',
     ratedByMe: q['mine'] == '1',
+    campaign: (q['campaign'] ?? '').isEmpty ? null : q['campaign'],
     page: page,
   );
 }

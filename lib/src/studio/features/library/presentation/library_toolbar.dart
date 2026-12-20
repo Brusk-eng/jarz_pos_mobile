@@ -10,6 +10,7 @@ import '../../../data/models/studio_enums.dart';
 import '../../../data/models/studio_models.dart';
 import '../../../shared/hide_stories.dart';
 import '../../../shared/studio_chips.dart';
+import '../../campaigns/presentation/campaign_widgets.dart';
 import '../../frame/frame_search.dart';
 import '../../paid_cycle/paid_cycle_data.dart' show canDecideAdsProvider;
 import '../../paid_cycle/paid_cycle_strings.dart';
@@ -95,6 +96,11 @@ class _LibraryToolbarState extends ConsumerState<LibraryToolbar> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
+          const SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            child: LibrarySectionSwitch(campaigns: false),
+          ),
+          const SizedBox(height: StudioSpacing.sm),
           SingleChildScrollView(
             scrollDirection: Axis.horizontal,
             child: SegmentedButton<LibraryView>(
@@ -160,6 +166,7 @@ class _LibraryToolbarState extends ConsumerState<LibraryToolbar> {
               runSpacing: StudioSpacing.xs,
               crossAxisAlignment: WrapCrossAlignment.center,
               children: [
+                if (q.campaignId != null) _campaignChip(context, q, go),
                 SizedBox(
                   width: 240,
                   child: LibrarySearchField(
@@ -233,6 +240,21 @@ class _LibraryToolbarState extends ConsumerState<LibraryToolbar> {
         avatar: const Icon(Icons.arrow_drop_down, size: 18),
         backgroundColor: value == null ? null : StudioColors.softBlush,
       ),
+    );
+  }
+
+  /// "Campaign: <title>" with a cross: the list shows one campaign's pieces.
+  Widget _campaignChip(
+    BuildContext context,
+    LibraryQuery q,
+    void Function(LibraryQuery) go,
+  ) {
+    final id = q.campaignId!;
+    return CampaignFilterChip(
+      key: const ValueKey('library-campaign-chip'),
+      campaignId: id,
+      onOpen: () => context.go('/library/campaign/$id?view=campaigns'),
+      onRemove: () => go(q.copyWith(campaignId: null)),
     );
   }
 
@@ -329,10 +351,15 @@ class LibrarySearchField extends ConsumerStatefulWidget {
     super.key,
     required this.query,
     required this.onSubmit,
+    this.hint,
   });
 
   final String query;
   final ValueChanged<String> onSubmit;
+
+  /// Replaces the Library's own search hint (the campaigns list searches
+  /// campaigns).
+  final String? hint;
 
   @override
   ConsumerState<LibrarySearchField> createState() => _LibrarySearchFieldState();
@@ -384,7 +411,7 @@ class _LibrarySearchFieldState extends ConsumerState<LibrarySearchField> {
         textInputAction: TextInputAction.search,
         decoration: InputDecoration(
           isDense: true,
-          hintText: t.searchHint,
+          hintText: widget.hint ?? t.searchHint,
           prefixIcon: const Icon(Icons.search, size: 20),
           suffixIcon: _controller.text.isEmpty
               ? null

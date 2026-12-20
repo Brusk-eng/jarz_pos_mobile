@@ -23,9 +23,13 @@ class ReviewQueueArgs {
     this.sort,
     this.parked = false,
     this.ratedByMe = false,
+    this.campaign,
   });
 
   final ReviewQueueKey queue;
+
+  /// To approve: only this campaign's versions (`/review?campaign=CMP-...`).
+  final String? campaign;
 
   /// approve: `slot` (default) or `wait`; rate: `newest`, `oldest`,
   /// `lowest_rated_first`; blank is the server's default.
@@ -42,14 +46,16 @@ class ReviewQueueArgs {
     bool clearSort = false,
     bool? parked,
     bool? ratedByMe,
+    bool clearCampaign = false,
   }) => ReviewQueueArgs(
     queue,
     sort: clearSort ? null : (sort ?? this.sort),
     parked: parked ?? this.parked,
     ratedByMe: ratedByMe ?? this.ratedByMe,
+    campaign: clearCampaign ? null : campaign,
   );
 
-  bool get filtered => sort != null || parked || ratedByMe;
+  bool get filtered => sort != null || parked || ratedByMe || campaign != null;
 
   @override
   bool operator ==(Object other) =>
@@ -57,10 +63,11 @@ class ReviewQueueArgs {
       other.queue == queue &&
       other.sort == sort &&
       other.parked == parked &&
+      other.campaign == campaign &&
       other.ratedByMe == ratedByMe;
 
   @override
-  int get hashCode => Object.hash(queue, sort, parked, ratedByMe);
+  int get hashCode => Object.hash(queue, sort, parked, ratedByMe, campaign);
 }
 
 /// False once the server has shown it does not know `review.*` (an older
@@ -88,6 +95,7 @@ class ReviewWsRepository {
           sort: a.sort,
           ratedByMe: a.ratedByMe ? true : null,
           parked: a.parked ? true : null,
+          campaign: a.campaign,
           excludeFormat: _exclude,
         );
       } on StudioNotFound {
@@ -238,12 +246,14 @@ class ReviewWsRepository {
     String versionId,
     ReviewQueueKey queue, {
     ReviewRow? row,
+    String? campaign,
   }) async {
     if (_supported) {
       try {
         final r = await _api.reviewItem(
           versionId: versionId,
           queue: queue == ReviewQueueKey.rate ? 'rate' : 'approve',
+          campaign: campaign,
           excludeFormat: _exclude,
         );
         return ReviewItemData.fromItem(r);
@@ -281,24 +291,29 @@ final reviewHiddenProvider = StateProvider<Set<String>>((ref) => const {});
 String reviewRowKey(ReviewRow r) => '${r.queue.wire}:${r.id}';
 
 class ReviewItemArgs {
-  const ReviewItemArgs(this.versionId, this.queue);
+  const ReviewItemArgs(this.versionId, this.queue, {this.campaign});
   final String versionId;
   final ReviewQueueKey queue;
+
+  /// Keeps `prev_id` / `next_id` inside this campaign.
+  final String? campaign;
 
   @override
   bool operator ==(Object other) =>
       other is ReviewItemArgs &&
       other.versionId == versionId &&
-      other.queue == queue;
+      other.queue == queue &&
+      other.campaign == campaign;
 
   @override
-  int get hashCode => Object.hash(versionId, queue);
+  int get hashCode => Object.hash(versionId, queue, campaign);
 }
 
 final reviewItemProvider = FutureProvider.autoDispose
     .family<ReviewItemData, ReviewItemArgs>(
-      (ref, a) =>
-          ref.watch(reviewWsRepositoryProvider).item(a.versionId, a.queue),
+      (ref, a) => ref
+          .watch(reviewWsRepositoryProvider)
+          .item(a.versionId, a.queue, campaign: a.campaign),
     );
 
 /// What the middle and right columns of one version need, from `review.item`

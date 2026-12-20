@@ -70,4 +70,22 @@ mixin StudioApiMedia on StudioApiCore {
     );
     return DownloadLink.fromJson(Map<String, dynamic>.from(d as Map));
   }
+
+  /// `media.missing_thumbs` (GET).
+  Future<MediaGapPage> mediaMissingThumbs({
+    String? after,
+    int? limit,
+    String? kind,
+  }) async {
+    final d = await call(
+      'jarz_social.api.studio.media.missing_thumbs',
+      params: {
+        if (after != null) 'after': after,
+        if (limit != null) 'limit': limit,
+        if (kind != null) 'kind': kind,
+      },
+      get: true,
+    );
+    return MediaGapPage.fromJson(Map<String, dynamic>.from(d as Map));
+  }
 }

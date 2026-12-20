@@ -2240,6 +2240,96 @@ enum ReportKind {
   );
 }
 
+/// Contract enum `RequirementField`. `unknown` stands in for a value this app does not know yet.
+enum RequirementField {
+  @JsonValue('persona')
+  persona,
+  @JsonValue('situation')
+  situation,
+  @JsonValue('layer')
+  layer,
+  @JsonValue('level')
+  level,
+  @JsonValue('flavours')
+  flavours,
+  @JsonValue('title_ar')
+  titleAr,
+  @JsonValue('script')
+  script,
+  @JsonValue('caption')
+  caption,
+  @JsonValue('__unknown__')
+  unknown;
+
+  /// The exact string on the wire.
+  String get wire => switch (this) {
+    RequirementField.persona => 'persona',
+    RequirementField.situation => 'situation',
+    RequirementField.layer => 'layer',
+    RequirementField.level => 'level',
+    RequirementField.flavours => 'flavours',
+    RequirementField.titleAr => 'title_ar',
+    RequirementField.script => 'script',
+    RequirementField.caption => 'caption',
+    RequirementField.unknown => '__unknown__',
+  };
+
+  /// Parses a wire string; anything not listed becomes `unknown`.
+  static RequirementField parse(String? value) =>
+      RequirementField.values.firstWhere(
+        (e) => e.wire == value,
+        orElse: () => RequirementField.unknown,
+      );
+}
+
+/// Contract enum `RequirementMode`. `unknown` stands in for a value this app does not know yet.
+enum RequirementMode {
+  @JsonValue('Warn')
+  warn,
+  @JsonValue('Block')
+  block,
+  @JsonValue('__unknown__')
+  unknown;
+
+  /// The exact string on the wire.
+  String get wire => switch (this) {
+    RequirementMode.warn => 'Warn',
+    RequirementMode.block => 'Block',
+    RequirementMode.unknown => '__unknown__',
+  };
+
+  /// Parses a wire string; anything not listed becomes `unknown`.
+  static RequirementMode parse(String? value) =>
+      RequirementMode.values.firstWhere(
+        (e) => e.wire == value,
+        orElse: () => RequirementMode.unknown,
+      );
+}
+
+/// Contract enum `RequirementScope`. `unknown` stands in for a value this app does not know yet.
+enum RequirementScope {
+  @JsonValue('From this stage on')
+  fromThisStageOn,
+  @JsonValue('Only entering this stage')
+  onlyEnteringThisStage,
+  @JsonValue('__unknown__')
+  unknown;
+
+  /// The exact string on the wire.
+  String get wire => switch (this) {
+    RequirementScope.fromThisStageOn => 'From this stage on',
+    RequirementScope.onlyEnteringThisStage => 'Only entering this stage',
+    RequirementScope.unknown => '__unknown__',
+  };
+
+  /// Parses a wire string; anything not listed becomes `unknown`.
+  static RequirementScope parse(String? value) =>
+      RequirementScope.values.firstWhere(
+        (e) => e.wire == value,
+        orElse: () => RequirementScope.unknown,
+      );
+}
+
 /// Contract enum `ReviewKind`. `unknown` stands in for a value this app does not know yet.
 enum ReviewKind {
   @JsonValue('version')
@@ -2557,6 +2647,75 @@ enum SocialPlatform {
   /// Parses a wire string; anything not listed becomes `unknown`.
   static SocialPlatform parse(String? value) => SocialPlatform.values
       .firstWhere((e) => e.wire == value, orElse: () => SocialPlatform.unknown);
+}
+
+/// Contract enum `StudioCampaignKind`. `unknown` stands in for a value this app does not know yet.
+enum StudioCampaignKind {
+  @JsonValue('Launch')
+  launch,
+  @JsonValue('Tease')
+  tease,
+  @JsonValue('Shoot batch')
+  shootBatch,
+  @JsonValue('Series season')
+  seriesSeason,
+  @JsonValue('Seasonal')
+  seasonal,
+  @JsonValue('One-offs')
+  oneOffs,
+  @JsonValue('__unknown__')
+  unknown;
+
+  /// The exact string on the wire.
+  String get wire => switch (this) {
+    StudioCampaignKind.launch => 'Launch',
+    StudioCampaignKind.tease => 'Tease',
+    StudioCampaignKind.shootBatch => 'Shoot batch',
+    StudioCampaignKind.seriesSeason => 'Series season',
+    StudioCampaignKind.seasonal => 'Seasonal',
+    StudioCampaignKind.oneOffs => 'One-offs',
+    StudioCampaignKind.unknown => '__unknown__',
+  };
+
+  /// Parses a wire string; anything not listed becomes `unknown`.
+  static StudioCampaignKind parse(String? value) =>
+      StudioCampaignKind.values.firstWhere(
+        (e) => e.wire == value,
+        orElse: () => StudioCampaignKind.unknown,
+      );
+}
+
+/// Contract enum `StudioCampaignStatus`. `unknown` stands in for a value this app does not know yet.
+enum StudioCampaignStatus {
+  @JsonValue('Making')
+  making,
+  @JsonValue('In review')
+  inReview,
+  @JsonValue('Ready')
+  ready,
+  @JsonValue('Live')
+  live,
+  @JsonValue('Done')
+  done,
+  @JsonValue('__unknown__')
+  unknown;
+
+  /// The exact string on the wire.
+  String get wire => switch (this) {
+    StudioCampaignStatus.making => 'Making',
+    StudioCampaignStatus.inReview => 'In review',
+    StudioCampaignStatus.ready => 'Ready',
+    StudioCampaignStatus.live => 'Live',
+    StudioCampaignStatus.done => 'Done',
+    StudioCampaignStatus.unknown => '__unknown__',
+  };
+
+  /// Parses a wire string; anything not listed becomes `unknown`.
+  static StudioCampaignStatus parse(String? value) =>
+      StudioCampaignStatus.values.firstWhere(
+        (e) => e.wire == value,
+        orElse: () => StudioCampaignStatus.unknown,
+      );
 }
 
 /// Contract enum `Lang`. `unknown` stands in for a value this app does not know yet.

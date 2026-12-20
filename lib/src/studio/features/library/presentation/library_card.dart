@@ -8,6 +8,7 @@ import '../../../data/models/studio_models.dart';
 import '../../../shared/media/studio_media_widgets.dart';
 import '../../../shared/share/studio_share.dart';
 import '../../calendar/state/cairo_format.dart';
+import '../../campaigns/presentation/campaign_widgets.dart' show CampaignPill;
 import '../../calendar/state/cairo_time.dart';
 import '../../calendar/state/calendar_state.dart';
 import '../../paid_cycle/paid_cycle_data.dart' show PaidPiece;
@@ -78,6 +79,14 @@ class LibraryCard extends ConsumerWidget {
             ),
             if (piece.use != null && piece.use != PieceUse.unknown)
               UseChip(use: piece.use!),
+            if (piece.campaignTitle != null)
+              ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 220),
+                child: CampaignPill(
+                  key: ValueKey('library-campaign-${piece.id}'),
+                  label: piece.campaignTitle!,
+                ),
+              ),
             if (forAds && piece.flavours.isNotEmpty)
               Text(
                 piece.flavours.map((f) => f.name).join(', '),

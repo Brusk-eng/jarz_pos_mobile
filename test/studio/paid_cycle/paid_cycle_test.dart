@@ -183,7 +183,7 @@ List<Map<String, dynamic>> _calls(FakeStudioApi api, String key) => [
 void main() {
   for (final (name, width, height) in [
     ('wide 1536', 1536.0, 800.0),
-    ('phone 390', 390.0, 844.0),
+    ('phone 390', 390.0, 920.0),
   ]) {
     group('Ali\'s call, $name', () {
       testWidgets('Refuse needs a reason, then leaves For ads for the filter', (

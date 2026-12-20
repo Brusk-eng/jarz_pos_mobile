@@ -73,6 +73,7 @@ class LibraryRepository {
         after: after,
         limit: limit,
         excludeFormat: excludeFormat,
+        campaign: q.campaignId,
       );
     } on StudioNotFound {
       return _fallback(q);
@@ -92,6 +93,7 @@ class LibraryRepository {
           format: q.format?.wire,
           q: q.q.isEmpty ? null : q.q,
           excludeFormat: excludeFormat,
+          campaign: q.campaignId,
         ),
     ]);
     final readyIds = <String>{};

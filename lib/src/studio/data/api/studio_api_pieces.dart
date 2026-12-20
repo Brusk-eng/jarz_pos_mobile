@@ -75,6 +75,7 @@ mixin StudioApiPieces on StudioApiCore {
     String? after,
     String? excludeFormat,
     String? mode,
+    String? campaign,
   }) async {
     final d = await call(
       'jarz_social.api.studio.pieces.list',
@@ -97,6 +98,7 @@ mixin StudioApiPieces on StudioApiCore {
         if (after != null) 'after': after,
         if (excludeFormat != null) 'exclude_format': excludeFormat,
         if (mode != null) 'mode': mode,
+        if (campaign != null) 'campaign': campaign,
       },
       get: true,
     );
@@ -169,6 +171,9 @@ mixin StudioApiPieces on StudioApiCore {
     String? lane,
     String? note,
     String? requestId,
+    String? campaign,
+    String? ideaGroup,
+    String? hookNo,
   }) async {
     final d = await call(
       'jarz_social.api.studio.pieces.create',
@@ -191,6 +196,9 @@ mixin StudioApiPieces on StudioApiCore {
         if (lane != null) 'lane': lane,
         if (note != null) 'note': note,
         'request_id': requestId ?? newRequestId(),
+        if (campaign != null) 'campaign': campaign,
+        if (ideaGroup != null) 'idea_group': ideaGroup,
+        if (hookNo != null) 'hook_no': hookNo,
       },
     );
     return StudioPiece.fromJson(Map<String, dynamic>.from(d as Map));
@@ -359,6 +367,7 @@ mixin StudioApiPieces on StudioApiCore {
     int? limit,
     bool? includeRejected,
     String? excludeFormat,
+    String? campaign,
   }) async {
     final d = await call(
       'jarz_social.api.studio.pieces.library',
@@ -372,6 +381,7 @@ mixin StudioApiPieces on StudioApiCore {
         if (limit != null) 'limit': limit,
         if (includeRejected != null) 'include_rejected': includeRejected,
         if (excludeFormat != null) 'exclude_format': excludeFormat,
+        if (campaign != null) 'campaign': campaign,
       },
       get: true,
     );

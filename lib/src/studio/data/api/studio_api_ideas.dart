@@ -88,6 +88,7 @@ mixin StudioApiIdeas on StudioApiCore {
     required String ideaId,
     String? assignee,
     String? requestId,
+    String? campaign,
   }) async {
     final d = await call(
       'jarz_social.api.studio.ideas.keep',
@@ -95,6 +96,7 @@ mixin StudioApiIdeas on StudioApiCore {
         'idea_id': ideaId,
         if (assignee != null) 'assignee': assignee,
         'request_id': requestId ?? newRequestId(),
+        if (campaign != null) 'campaign': campaign,
       },
     );
     return IdeaKeepResult.fromJson(Map<String, dynamic>.from(d as Map));

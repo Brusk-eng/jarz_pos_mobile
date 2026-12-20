@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../core/network/studio_api.dart';
 import '../features/calendar/data/calendar_repository.dart';
+import '../features/campaigns/campaigns_data.dart';
 import '../features/decisions/data/decisions_repository.dart';
 import '../features/ideas/data/ideas_repository.dart';
 import '../features/library/library_data.dart';
@@ -41,6 +42,9 @@ final Map<String, List<ProviderOrFamily>> studioWriteRefreshes = () {
     thisWeekProvider,
     readyViewProvider,
     readyCountsProvider,
+    // A piece's status and its campaign's counts move together.
+    campaignProvider,
+    campaignListProvider,
   ];
   // Everywhere a post appears.
   final posts = <ProviderOrFamily>[
@@ -109,6 +113,12 @@ final Map<String, List<ProviderOrFamily>> studioWriteRefreshes = () {
     ...pieces,
     pieceHistoryProvider,
     scorecardProvider,
+  ];
+  final campaigns = <ProviderOrFamily>[
+    ...badges,
+    ...pieces,
+    libraryListProvider,
+    reviewQueueProvider,
   ];
   final competitors = <ProviderOrFamily>[
     competitorListProvider,
@@ -193,6 +203,12 @@ final Map<String, List<ProviderOrFamily>> studioWriteRefreshes = () {
     'pieces.unpark': piece,
     'pieces.update': piece,
     'pieces.create': piece,
+    // Campaigns: the lists, the open campaign, the Library chips and the
+    // Review queue (a close can park pieces).
+    'campaigns.create': campaigns,
+    'campaigns.update': campaigns,
+    'campaigns.close': campaigns,
+    'campaigns.reopen': campaigns,
     // The assistant posts through those endpoints in-process, so the app sees
     // only this call: refresh everything a confirmed draft can change.
     // Posts and the calendar, the review queue and versions, decisions, paid

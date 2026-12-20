@@ -268,6 +268,11 @@ final _shown = <String, ({List<Enum> values, _Label label})>{
 /// machinery, internal grades and tags of a reference, and errors (which have
 /// their own sentences in `studio_error_text.dart`).
 const _notShownAsWords = {
+  'RequirementField', // worded by the Requirements screen (not in the app yet)
+  'RequirementMode', // same
+  'RequirementScope', // same
+  'StudioCampaignKind', // worded by CampaignsStrings (kind)
+  'StudioCampaignStatus', // worded by CampaignsStrings (status)
   'AdDecide', // the creative_decide request value (take, refuse, ask_edit)
   'AdDecision', // worded by PaidCycleStrings (decision lines)
   'PaidVerdict', // worded by PaidCycleStrings (the verdict chip)

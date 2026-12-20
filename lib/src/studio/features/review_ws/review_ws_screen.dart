@@ -22,6 +22,7 @@ import '../review/review_strings.dart';
 import '../review/state/action_outcome.dart';
 import '../session/state/studio_session_notifier.dart';
 import 'review_ws_creative.dart';
+import '../campaigns/presentation/campaign_widgets.dart';
 import 'review_ws_data.dart';
 import 'review_ws_decision.dart';
 import 'review_ws_other.dart';
@@ -45,6 +46,7 @@ String reviewLocation(
     if (args?.sort != null) 'sort': args!.sort!,
     if (args?.parked ?? false) 'parked': '1',
     if (args?.ratedByMe ?? false) 'mine': '1',
+    if (args?.campaign != null) 'campaign': args!.campaign!,
   };
   final path = page && item != null
       ? '/review/${switch (kind) {
@@ -71,6 +73,7 @@ class ReviewWorkspace extends ConsumerStatefulWidget {
     this.sort,
     this.parked = false,
     this.ratedByMe = false,
+    this.campaign,
     this.page = false,
   });
 
@@ -80,6 +83,9 @@ class ReviewWorkspace extends ConsumerStatefulWidget {
   final String? sort;
   final bool parked;
   final bool ratedByMe;
+
+  /// To approve, one campaign only (`/review?queue=approve&campaign=...`).
+  final String? campaign;
 
   /// The route was a full-page one (`/review/v/:id`): on a phone it is the
   /// item page, on a wide window the same workspace.
@@ -164,6 +170,7 @@ class _ReviewWorkspaceState extends ConsumerState<ReviewWorkspace> {
         : null,
     parked: _queue == ReviewQueueKey.rate && _parked,
     ratedByMe: _queue == ReviewQueueKey.rate && _mine,
+    campaign: _queue == ReviewQueueKey.approve ? widget.campaign : null,
   );
 
   _Layout _layoutFor(BuildContext context) {
@@ -868,6 +875,29 @@ class _ReviewWorkspaceState extends ConsumerState<ReviewWorkspace> {
 
   // --------------------------------------------------------- queue column
 
+  /// "Campaign: <title>" above the queue while one campaign filters it; the
+  /// cross shows every waiting version again.
+  Widget _campaignChip() {
+    final id = _args.campaign;
+    if (id == null) return const SizedBox.shrink();
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(
+        StudioSpacing.md,
+        StudioSpacing.sm,
+        StudioSpacing.md,
+        0,
+      ),
+      child: Align(
+        alignment: AlignmentDirectional.centerStart,
+        child: CampaignFilterChip(
+          campaignId: id,
+          onOpen: () => GoRouter.of(context).go('/library/campaign/$id'),
+          onRemove: () => _setFilters(_args.copyWith(clearCampaign: true)),
+        ),
+      ),
+    );
+  }
+
   Widget _queueColumn(
     BuildContext context,
     ReviewQueue q, {
@@ -890,6 +920,7 @@ class _ReviewWorkspaceState extends ConsumerState<ReviewWorkspace> {
               },
             ),
           ),
+        _campaignChip(),
         if (_queue == ReviewQueueKey.rate)
           Padding(
             padding: const EdgeInsets.fromLTRB(
@@ -1044,7 +1075,9 @@ class _ReviewWorkspaceState extends ConsumerState<ReviewWorkspace> {
     if (kind == ReviewKind.asset) {
       return _assetColumns(context, row, id);
     }
-    final async = ref.watch(reviewItemProvider(ReviewItemArgs(id, _queue)));
+    final async = ref.watch(
+      reviewItemProvider(ReviewItemArgs(id, _queue, campaign: _args.campaign)),
+    );
     final cols = async.when(
       loading: () => <Widget>[
         const Expanded(child: Center(child: CircularProgressIndicator())),
@@ -1058,7 +1091,9 @@ class _ReviewWorkspaceState extends ConsumerState<ReviewWorkspace> {
                 Text(t.itemGone),
                 TextButton(
                   onPressed: () => ref.invalidate(
-                    reviewItemProvider(ReviewItemArgs(id, _queue)),
+                    reviewItemProvider(
+                      ReviewItemArgs(id, _queue, campaign: _args.campaign),
+                    ),
                   ),
                   child: Text(t.retry),
                 ),
@@ -1232,6 +1267,7 @@ class _ReviewWorkspaceState extends ConsumerState<ReviewWorkspace> {
             ],
           ),
         ),
+        _campaignChip(),
         if (_queue == ReviewQueueKey.rate)
           Padding(
             padding: const EdgeInsets.symmetric(
@@ -1406,7 +1442,9 @@ class _ReviewWorkspaceState extends ConsumerState<ReviewWorkspace> {
         ],
       );
     }
-    final async = ref.watch(reviewItemProvider(ReviewItemArgs(id, _queue)));
+    final async = ref.watch(
+      reviewItemProvider(ReviewItemArgs(id, _queue, campaign: _args.campaign)),
+    );
     return async.when(
       loading: () => Column(
         children: [
@@ -1425,7 +1463,9 @@ class _ReviewWorkspaceState extends ConsumerState<ReviewWorkspace> {
                   Text(t.itemGone),
                   TextButton(
                     onPressed: () => ref.invalidate(
-                      reviewItemProvider(ReviewItemArgs(id, _queue)),
+                      reviewItemProvider(
+                        ReviewItemArgs(id, _queue, campaign: _args.campaign),
+                      ),
                     ),
                     child: Text(t.retry),
                   ),

@@ -101,6 +101,38 @@ fixtureCodecs = {
     parse: (d) => ReadyPostPage.fromJson(Map<String, dynamic>.from(d as Map)),
     toJson: (v) => (v as dynamic).toJson(),
   ),
+  'campaigns.close': (
+    parse: (d) => Campaign.fromJson(Map<String, dynamic>.from(d as Map)),
+    toJson: (v) => (v as dynamic).toJson(),
+  ),
+  'campaigns.create': (
+    parse: (d) => Campaign.fromJson(Map<String, dynamic>.from(d as Map)),
+    toJson: (v) => (v as dynamic).toJson(),
+  ),
+  'campaigns.create.similar': (
+    parse: (d) => CampaignSimilar.fromJson(Map<String, dynamic>.from(d as Map)),
+    toJson: (v) => (v as dynamic).toJson(),
+  ),
+  'campaigns.get': (
+    parse: (d) => Campaign.fromJson(Map<String, dynamic>.from(d as Map)),
+    toJson: (v) => (v as dynamic).toJson(),
+  ),
+  'campaigns.list': (
+    parse: (d) => CampaignList.fromJson(Map<String, dynamic>.from(d as Map)),
+    toJson: (v) => (v as dynamic).toJson(),
+  ),
+  'campaigns.reopen': (
+    parse: (d) => Campaign.fromJson(Map<String, dynamic>.from(d as Map)),
+    toJson: (v) => (v as dynamic).toJson(),
+  ),
+  'campaigns.topics': (
+    parse: (d) => CampaignTopics.fromJson(Map<String, dynamic>.from(d as Map)),
+    toJson: (v) => (v as dynamic).toJson(),
+  ),
+  'campaigns.update': (
+    parse: (d) => Campaign.fromJson(Map<String, dynamic>.from(d as Map)),
+    toJson: (v) => (v as dynamic).toJson(),
+  ),
   'decisions.answer': (
     parse: (d) => StudioDecision.fromJson(Map<String, dynamic>.from(d as Map)),
     toJson: (v) => (v as dynamic).toJson(),
@@ -224,6 +256,10 @@ fixtureCodecs = {
   ),
   'media.download_link': (
     parse: (d) => DownloadLink.fromJson(Map<String, dynamic>.from(d as Map)),
+    toJson: (v) => (v as dynamic).toJson(),
+  ),
+  'media.missing_thumbs': (
+    parse: (d) => MediaGapPage.fromJson(Map<String, dynamic>.from(d as Map)),
     toJson: (v) => (v as dynamic).toJson(),
   ),
   'notifications.list': (
@@ -505,6 +541,14 @@ fixtureCodecs = {
     parse: (d) => IdeasBulk.fromJson(Map<String, dynamic>.from(d as Map)),
     toJson: (v) => (v as dynamic).toJson(),
   ),
+  'service.media_thumb_set': (
+    parse: (d) => StudioMedia.fromJson(Map<String, dynamic>.from(d as Map)),
+    toJson: (v) => (v as dynamic).toJson(),
+  ),
+  'service.piece_reject': (
+    parse: (d) => StudioPiece.fromJson(Map<String, dynamic>.from(d as Map)),
+    toJson: (v) => (v as dynamic).toJson(),
+  ),
   'service.piece_upsert': (
     parse: (d) => StudioPiece.fromJson(Map<String, dynamic>.from(d as Map)),
     toJson: (v) => (v as dynamic).toJson(),
@@ -525,6 +569,10 @@ fixtureCodecs = {
     parse: (d) => StudioReport.fromJson(Map<String, dynamic>.from(d as Map)),
     toJson: (v) => (v as dynamic).toJson(),
   ),
+  'service.requirement_set': (
+    parse: (d) => Requirement.fromJson(Map<String, dynamic>.from(d as Map)),
+    toJson: (v) => (v as dynamic).toJson(),
+  ),
   'service.rule_set': (
     parse: (d) => StudioRule.fromJson(Map<String, dynamic>.from(d as Map)),
     toJson: (v) => (v as dynamic).toJson(),
@@ -539,6 +587,14 @@ fixtureCodecs = {
   ),
   'service.signals_write': (
     parse: (d) => SignalsWritten.fromJson(Map<String, dynamic>.from(d as Map)),
+    toJson: (v) => (v as dynamic).toJson(),
+  ),
+  'service.story_frame_bake_set': (
+    parse: (d) => SocialPost.fromJson(Map<String, dynamic>.from(d as Map)),
+    toJson: (v) => (v as dynamic).toJson(),
+  ),
+  'service.story_frame_overlay_set': (
+    parse: (d) => SocialPost.fromJson(Map<String, dynamic>.from(d as Map)),
     toJson: (v) => (v as dynamic).toJson(),
   ),
   'service.task_create': (
@@ -616,6 +672,21 @@ fixtureCodecs = {
   'settings.person_set': (
     parse: (d) => StudioPerson.fromJson(Map<String, dynamic>.from(d as Map)),
     toJson: (v) => (v as dynamic).toJson(),
+  ),
+  'settings.requirement_set': (
+    parse: (d) => Requirement.fromJson(Map<String, dynamic>.from(d as Map)),
+    toJson: (v) => (v as dynamic).toJson(),
+  ),
+  'settings.requirements': (
+    parse: (d) => (d as List)
+        .map(
+          (e) =>
+              ((d) =>
+                  Requirement.fromJson(Map<String, dynamic>.from(d as Map)))(e),
+        )
+        .toList(),
+    toJson: (v) =>
+        (v as List).map((e) => ((v) => (v as dynamic).toJson())(e)).toList(),
   ),
   'settings.rule_set': (
     parse: (d) => StudioRule.fromJson(Map<String, dynamic>.from(d as Map)),
