@@ -26,8 +26,6 @@ import '../../session/state/studio_session_notifier.dart';
 import '../../calendar/calendar_strings.dart';
 import '../../calendar/data/calendar_repository.dart';
 import '../../calendar/presentation/post_state_widgets.dart';
-import '../../ideas/presentation/ideas_strings.dart';
-import '../../ideas/presentation/my_ideas_screen.dart' show myIdeasPath;
 import '../../pieces/presentation/piece_widgets.dart' show askText;
 import '../../results/presentation/piece_results_screen.dart' show fileReadFlow;
 import '../data/today_repository.dart';
@@ -38,7 +36,7 @@ import 'task_form.dart';
 import 'today_strings.dart';
 import '../../../shared/studio_error_text.dart';
 import '../../../shared/hide_stories.dart';
-import '../../paid/presentation/paid_results_screen.dart';
+import '../../../core/router/studio_parked.dart' show isParkedPath;
 import '../../library/presentation/library_snapshot_card.dart';
 import '../../pieces/presentation/ready_card.dart';
 import '../../../shared/posted_group.dart';
@@ -164,9 +162,6 @@ class TodayBody extends ConsumerWidget {
                         style: Theme.of(context).textTheme.bodySmall,
                       ),
                     ),
-                  if (!other &&
-                      (role == StudioRole.creator || role == StudioRole.story))
-                    const _MyIdeasLink(),
                   if (!other) _TasksSection(role: role),
                 ],
               ),
@@ -186,7 +181,6 @@ class TodayBody extends ConsumerWidget {
                 ? const LibrarySnapshotCard()
                 : const ReadyCountCard(),
           ),
-        if (!other && role == StudioRole.founder) const PaidWeekCard(),
         if (!other && role == StudioRole.founder) const JobsWaitingLine(),
         Expanded(child: lines),
       ],
@@ -386,9 +380,6 @@ class _WideToday extends ConsumerWidget {
                 style: theme.textTheme.bodySmall,
               ),
             ),
-          if (!other &&
-              (role == StudioRole.creator || role == StudioRole.story))
-            const _MyIdeasLink(),
         ],
       ),
     );
@@ -526,18 +517,18 @@ class _BlockCardState extends ConsumerState<_BlockCard> {
               alignment: AlignmentDirectional.centerStart,
               child: TextButton(
                 key: ValueKey('today-expand-${block.key.name}'),
-                onPressed: () => block.moreRoute != null
-                    ? context.push(block.moreRoute!)
+                onPressed: () => _seeAllRoute(block) != null
+                    ? context.push(_seeAllRoute(block)!)
                     : setState(() => _expanded = true),
                 child: Text(t.seeAll(block.count)),
               ),
             )
-          else if (block.moreRoute != null && block.count > lines.length)
+          else if (_seeAllRoute(block) != null && block.count > lines.length)
             Align(
               alignment: AlignmentDirectional.centerStart,
               child: TextButton(
                 key: ValueKey('today-more-${block.key.name}'),
-                onPressed: () => context.push(block.moreRoute!),
+                onPressed: () => context.push(_seeAllRoute(block)!),
                 child: Text(t.seeAll(block.count)),
               ),
             ),
@@ -545,6 +536,13 @@ class _BlockCardState extends ConsumerState<_BlockCard> {
       ),
     );
   }
+}
+
+/// Where a block's "see all" goes: the server's `more_route`, unless it is a
+/// parked page (those have no link).
+String? _seeAllRoute(TodayBlock block) {
+  final r = block.moreRoute;
+  return r == null || isParkedPath(r) ? null : r;
 }
 
 /// A section's lines as big cards, in as many columns as the page holds.
@@ -607,26 +605,6 @@ const _lineActions = {
 
 /// One line of a block. Tapping it opens `line.route`; inline buttons come
 /// only from `line.actions`.
-/// Creator and story lead: a way back to the ideas they brought.
-class _MyIdeasLink extends StatelessWidget {
-  const _MyIdeasLink();
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.only(bottom: StudioSpacing.md),
-      child: Align(
-        alignment: AlignmentDirectional.centerStart,
-        child: TextButton.icon(
-          key: const ValueKey('today-my-ideas'),
-          onPressed: () => context.push(myIdeasPath),
-          icon: const Icon(Icons.lightbulb_outline, size: 18),
-          label: Text(IdeasStrings.of(context).myIdeas),
-        ),
-      ),
-    );
-  }
-}
 
 class TodayLineTile extends ConsumerStatefulWidget {
   const TodayLineTile({super.key, required this.line, this.large = false});

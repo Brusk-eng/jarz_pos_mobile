@@ -1,3 +1,5 @@
+import 'package:jarz_pos/src/studio/core/router/studio_parked.dart'
+    show studioParkingOnProvider;
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -35,6 +37,7 @@ Future<ProviderContainer> _app(
     ProviderScope(
       overrides: [
         studioFakeProvider.overrideWithValue(true),
+        studioParkingOnProvider.overrideWithValue(false),
         studioFrameOverrideProvider.overrideWithValue(false),
         studioApiProvider.overrideWithValue(api),
         studioFakeRoleProvider.overrideWithValue(api.role),

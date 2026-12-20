@@ -165,24 +165,18 @@ void main() {
   });
 
   group('Plan, wide (1536x790)', () {
-    testWidgets('lanes: Organic and Paid for the founder', (tester) async {
+    testWidgets('Organic only for the founder: no Paid lane, no chips', (
+      tester,
+    ) async {
+      // The Paid lane is parked (20 Dec 2026); its code stays.
       await pumpPlan(tester);
-      expect(_k('plan-lane-chips'), findsOneWidget);
+      expect(_k('plan-lane-chips'), findsNothing);
+      expect(_k('plan-lane-paid'), findsNothing);
       expect(_k('week-wide'), findsOneWidget);
-      expect(_k('paid-item-R4-launch'), findsOneWidget);
-      expect(find.text('R4 launch'), findsOneWidget);
-      expect(_k('paid-item-R3-d7'), findsOneWidget);
-      expect(_k('post-tile-SP-2026-00218'), findsOneWidget);
-      // Paid only: the posts go.
-      await tester.tap(_k('plan-lane-paid'));
-      await tester.pumpAndSettle();
-      expect(_k('post-tile-SP-2026-00218'), findsNothing);
-      expect(_k('paid-item-R4-launch'), findsOneWidget);
-      // Organic only: the paid entries go.
-      await tester.tap(_k('plan-lane-organic'));
-      await tester.pumpAndSettle();
-      expect(_k('post-tile-SP-2026-00218'), findsOneWidget);
       expect(_k('paid-item-R4-launch'), findsNothing);
+      expect(find.text('R4 launch'), findsNothing);
+      expect(_k('paid-item-R3-d7'), findsNothing);
+      expect(_k('post-tile-SP-2026-00218'), findsOneWidget);
     });
 
     testWidgets('a creator sees no Paid lane', (tester) async {

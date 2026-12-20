@@ -11,19 +11,17 @@ Finder tile(String name) => find.byKey(ValueKey('inbox-tab-$name'));
 
 void main() {
   group('Inbox hub shows only the tiles a role works in', () {
-    testWidgets('founder: five tiles with their counts', (tester) async {
+    testWidgets('founder: four tiles with their counts; no Notifications', (
+      tester,
+    ) async {
       usePhone(tester, height: 900);
       final c = await pumpStudioWith(tester, fakeApi());
       await goTo(tester, c, '/inbox/approve');
-      for (final n in [
-        'approve',
-        'rate',
-        'decisions',
-        'ideas',
-        'notifications',
-      ]) {
+      for (final n in ['approve', 'rate', 'decisions', 'ideas']) {
         expect(tile(n), findsOneWidget, reason: n);
       }
+      // Notifications is parked (20 Dec 2026): no tile leads to it.
+      expect(tile('notifications'), findsNothing);
       String count(String n) => (tester.widget<Text>(
         find.descendant(
           of: tile(n),
@@ -34,7 +32,6 @@ void main() {
       expect(count('rate'), '2');
       expect(count('decisions'), '1');
       expect(count('ideas'), '7');
-      expect(count('notifications'), '4');
     });
 
     testWidgets('lead: no To approve tile, lands on Decisions', (tester) async {
@@ -47,7 +44,7 @@ void main() {
     });
 
     for (final role in ['creator', 'story']) {
-      testWidgets('$role: rate, ideas, notifications only', (tester) async {
+      testWidgets('$role: rate and ideas only', (tester) async {
         usePhone(tester, height: 900);
         final c = await pumpStudioWith(tester, fakeApi(role: role));
         await goTo(tester, c, '/inbox/approve');
@@ -55,7 +52,7 @@ void main() {
         expect(tile('decisions'), findsNothing);
         expect(tile('rate'), findsOneWidget);
         expect(tile('ideas'), findsOneWidget);
-        expect(tile('notifications'), findsOneWidget);
+        expect(tile('notifications'), findsNothing);
         expect(currentLocation(c), '/inbox/ideas');
       });
     }
@@ -74,25 +71,15 @@ void main() {
       expect(topLocation(c), '/inbox/rate');
     });
 
-    testWidgets('the notifications tile opens the notifications route', (
-      tester,
-    ) async {
-      usePhone(tester, height: 900);
-      final c = await pumpStudioWith(tester, fakeApi());
-      await goTo(tester, c, '/inbox/approve');
-      await tester.tap(tile('notifications'));
-      await tester.pumpAndSettle();
-      expect(topLocation(c), '/inbox/notifications');
-    });
-
     testWidgets('the badge provider follows the counts', (tester) async {
       usePhone(tester, height: 900);
       final c = await pumpStudioWith(tester, fakeApi());
       final sub = c.listen(inboxCountsProvider, (_, _) {});
       addTearDown(sub.close);
       await tester.pumpAndSettle();
-      // to approve 3 + to rate 2 + decisions 1 + ideas 7 + unread 4
-      expect(c.read(inboxBadgeProvider), 17);
+      // to approve 3 + to rate 2 + decisions 1 + ideas 7 (unread
+      // notifications are parked, so not counted)
+      expect(c.read(inboxBadgeProvider), 13);
     });
 
     testWidgets('Arabic hub uses Arabic words and runs RTL', (tester) async {
@@ -100,7 +87,6 @@ void main() {
       final c = await pumpStudioWith(tester, fakeApi(), locale: 'ar');
       await goTo(tester, c, '/inbox/approve');
       expect(find.text('للموافقة'), findsWidgets);
-      expect(find.text('الإشعارات'), findsWidgets);
       expect(
         Directionality.of(tester.element(tile('approve'))),
         TextDirection.rtl,

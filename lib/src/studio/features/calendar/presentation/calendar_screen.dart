@@ -742,11 +742,11 @@ class _DayMomentsAndShoots extends StatelessWidget {
                   : MomentSheet.show(context, m),
             ),
           for (final s in shoots)
-            StudioActionChip(
+            // Shoots are parked: shown, not linked.
+            Chip(
               avatar: const Icon(Icons.videocam_outlined, size: 16),
               label: Text(s.title),
               visualDensity: VisualDensity.compact,
-              onPressed: () => context.push('/shoots/${s.id}'),
             ),
         ],
       ),

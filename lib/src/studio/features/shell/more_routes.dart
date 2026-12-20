@@ -19,6 +19,7 @@ import '../settings/presentation/flavours_screens.dart';
 import '../settings/presentation/people_screens.dart';
 import '../settings/presentation/rules_screens.dart';
 import '../settings/presentation/settings_hub_screen.dart';
+import 'presentation/parked_screen.dart';
 
 /// The routes of the More section: References, Paid, Results, Reports and
 /// Settings. They are written as children of `/more` (relative paths), so an
@@ -58,6 +59,9 @@ List<RouteBase> moreRoutes() => [
       ),
     ],
   ),
+  // Parked: the list of the pages the team does not use for now. Linked from
+  // nowhere; the router sends everyone but the founder to Today.
+  GoRoute(path: 'parked', builder: (_, _) => const StudioParkedScreen()),
   // Paid.
   GoRoute(
     path: 'paid',

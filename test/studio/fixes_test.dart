@@ -1,3 +1,5 @@
+import 'package:jarz_pos/src/studio/core/router/studio_parked.dart'
+    show studioParkingOnProvider;
 import 'package:jarz_pos/src/studio/core/offline/kv_store.dart';
 import 'dart:async';
 import 'dart:convert';
@@ -50,6 +52,7 @@ Future<void> _mount(WidgetTester tester, FakeStudioApi api, Widget home) async {
     ProviderScope(
       overrides: [
         studioFakeProvider.overrideWithValue(true),
+        studioParkingOnProvider.overrideWithValue(false),
         studioFrameOverrideProvider.overrideWithValue(false),
         studioApiProvider.overrideWithValue(api),
         studioKvStoreProvider.overrideWithValue(MemoryKvStore()),

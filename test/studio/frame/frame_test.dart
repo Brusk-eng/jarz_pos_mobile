@@ -86,17 +86,21 @@ void main() {
       expect(currentLocation(c), '/inbox/approve');
     });
 
-    testWidgets('on: the six-item frame', (tester) async {
+    testWidgets('on: the five-item frame (Make is parked)', (tester) async {
       await pumpFrame(tester, frame: true);
       expect(_rail, findsOneWidget);
       expect(find.byKey(const ValueKey('shell-rail')), findsNothing);
-      for (final l in ['Today', 'Review', 'Plan', 'Make', 'Library', 'More']) {
+      for (final l in ['Today', 'Review', 'Plan', 'Library', 'More']) {
         expect(
           find.descendant(of: _rail, matching: find.text(l)),
           findsOneWidget,
           reason: l,
         );
       }
+      expect(
+        find.descendant(of: _rail, matching: find.text('Make')),
+        findsNothing,
+      );
     });
 
     test('me.features parses; an older server leaves it out', () {
@@ -133,22 +137,22 @@ void main() {
 
   group('rail and bottom bar', () {
     for (final w in [1024.0, 1440.0, 1536.0]) {
-      testWidgets('rail with six items at $w px', (tester) async {
+      testWidgets('rail with five items at $w px', (tester) async {
         await pumpFrame(tester, frame: true, width: w);
         expect(_rail, findsOneWidget);
         expect(_bar, findsNothing);
-        expect(tester.widget<NavigationRail>(_rail).destinations, hasLength(6));
+        expect(tester.widget<NavigationRail>(_rail).destinations, hasLength(5));
       });
     }
 
-    testWidgets('bottom bar with five items at 390 px; Library in More', (
+    testWidgets('bottom bar with five items at 390 px; Library in the bar', (
       tester,
     ) async {
       final c = await pumpFrame(tester, frame: true, width: 390, height: 844);
       expect(_bar, findsOneWidget);
       expect(_rail, findsNothing);
       expect(tester.widget<NavigationBar>(_bar).destinations, hasLength(5));
-      for (final l in ['Today', 'Review', 'Plan', 'Make', 'More']) {
+      for (final l in ['Today', 'Review', 'Plan', 'Library', 'More']) {
         expect(
           find.descendant(of: _bar, matching: find.text(l)),
           findsOneWidget,
@@ -156,15 +160,18 @@ void main() {
         );
       }
       expect(
-        find.descendant(of: _bar, matching: find.text('Library')),
+        find.descendant(of: _bar, matching: find.text('Make')),
         findsNothing,
       );
-      await tester.tap(find.descendant(of: _bar, matching: find.text('More')));
-      await tester.pumpAndSettle();
-      expect(find.byKey(const ValueKey('more-library-tab')), findsOneWidget);
-      await tester.tap(find.byKey(const ValueKey('more-library-tab')));
+      await tester.tap(
+        find.descendant(of: _bar, matching: find.text('Library')),
+      );
       await tester.pumpAndSettle();
       expect(currentLocation(c), '/library');
+      // The old "Library inside More" row is gone: the bar has it.
+      await tester.tap(find.descendant(of: _bar, matching: find.text('More')));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const ValueKey('more-library-tab')), findsNothing);
     });
 
     testWidgets('the rail stays on a detail route', (tester) async {
@@ -180,23 +187,18 @@ void main() {
       tester,
     ) async {
       await pumpFrame(tester, frame: true, locale: 'ar');
-      for (final l in [
-        'النهارده',
-        'المراجعة',
-        'الخطة',
-        'الشغل',
-        'المكتبة',
-        'المزيد',
-      ]) {
+      for (final l in ['النهارده', 'المراجعة', 'الخطة', 'المكتبة', 'المزيد']) {
         expect(
           find.descendant(of: _rail, matching: find.text(l)),
           findsOneWidget,
           reason: l,
         );
       }
-      for (var i = 0; i < 6; i++) {
+      // Make (branch 3) is parked: no item, no small English word.
+      for (final i in [0, 1, 2, 4, 5]) {
         expect(find.byKey(ValueKey('frame-en-$i')), findsOneWidget);
       }
+      expect(find.byKey(const ValueKey('frame-en-3')), findsNothing);
       expect(
         find.descendant(of: _rail, matching: find.text('Review')),
         findsOneWidget,
@@ -239,7 +241,8 @@ void main() {
       '/pieces': '/make',
       '/pieces/ready': '/library?f=ready',
       '/pieces/PC-00163': '/library/piece/PC-00163',
-      '/pieces/PC-00163/add-version': '/make/piece/PC-00163/add-version',
+      '/pieces/PC-00163/add-version': '/library/piece/PC-00163/add-version',
+      '/make/piece/PC-00163/add-version': '/library/piece/PC-00163/add-version',
       '/shoots': '/make/shoots',
       '/shoots/new': '/make/shoots/new',
       '/shoots/S-1': '/make/shoots/S-1',
@@ -321,7 +324,7 @@ void main() {
   });
 
   group('keyboard (wide)', () {
-    testWidgets('g r / p / m / l jump to tabs', (tester) async {
+    testWidgets('g r / p / l jump to tabs; g m is gone', (tester) async {
       final c = await pumpFrame(tester, frame: true);
       Future<void> chord(LogicalKeyboardKey second) async {
         await tester.sendKeyEvent(LogicalKeyboardKey.keyG);
@@ -333,9 +336,9 @@ void main() {
       expect(currentLocation(c), startsWith('/review'));
       await chord(LogicalKeyboardKey.keyP);
       expect(currentLocation(c), startsWith('/plan'));
-      await chord(LogicalKeyboardKey.keyM);
-      expect(currentLocation(c), startsWith('/make'));
       await chord(LogicalKeyboardKey.keyL);
+      expect(currentLocation(c), startsWith('/library'));
+      await chord(LogicalKeyboardKey.keyM);
       expect(currentLocation(c), startsWith('/library'));
     });
 

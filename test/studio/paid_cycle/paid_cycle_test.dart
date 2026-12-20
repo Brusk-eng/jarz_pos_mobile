@@ -1,5 +1,7 @@
 import 'dart:convert';
 
+import 'package:jarz_pos/src/studio/core/router/studio_parked.dart'
+    show studioParkingOnProvider;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -141,6 +143,7 @@ Future<({ProviderContainer c, FakeStudioApi api})> _pump(
     ProviderScope(
       overrides: [
         studioFakeProvider.overrideWithValue(true),
+        studioParkingOnProvider.overrideWithValue(false),
         studioApiProvider.overrideWithValue(api),
         studioKvStoreProvider.overrideWithValue(
           MemoryKvStore({'studio.lang.device': locale}),
@@ -356,31 +359,32 @@ void main() {
     });
 
     group('Make a variation, $name', () {
-      testWidgets('a winner offers it; the brief is required; opens in Make', (
-        tester,
-      ) async {
-        final fx = _fixtures();
-        final g = jsonDecode(fx['pieces.get']!) as Map<String, dynamic>;
-        g['paid_result'] = _winner();
-        fx['pieces.get'] = jsonEncode(g);
-        final (:c, :api) = await _pump(
-          tester,
-          width: width,
-          height: height,
-          location: '/library/piece/PC-00379',
-          fixtures: fx,
-        );
-        await _tap(tester, 'make-variation-PC-00379');
-        await _tap(tester, 'pc-ask-confirm');
-        expect(find.text('Write at least 5 characters.'), findsOneWidget);
-        expect(_calls(api, 'pieces.variation_from'), isEmpty);
-        await _type(tester, 'pc-ask-field-0', 'Same hook, Mango flavour');
-        await _tap(tester, 'pc-ask-confirm');
-        final sent = _calls(api, 'pieces.variation_from').single;
-        expect(sent['piece_id'], 'PC-00379');
-        expect(sent['brief'], 'Same hook, Mango flavour');
-        expect(currentLocation(c), startsWith('/make/piece/PC-'));
-      });
+      testWidgets(
+        'a winner offers it; the brief is required; opens in the Library',
+        (tester) async {
+          final fx = _fixtures();
+          final g = jsonDecode(fx['pieces.get']!) as Map<String, dynamic>;
+          g['paid_result'] = _winner();
+          fx['pieces.get'] = jsonEncode(g);
+          final (:c, :api) = await _pump(
+            tester,
+            width: width,
+            height: height,
+            location: '/library/piece/PC-00379',
+            fixtures: fx,
+          );
+          await _tap(tester, 'make-variation-PC-00379');
+          await _tap(tester, 'pc-ask-confirm');
+          expect(find.text('Write at least 5 characters.'), findsOneWidget);
+          expect(_calls(api, 'pieces.variation_from'), isEmpty);
+          await _type(tester, 'pc-ask-field-0', 'Same hook, Mango flavour');
+          await _tap(tester, 'pc-ask-confirm');
+          final sent = _calls(api, 'pieces.variation_from').single;
+          expect(sent['piece_id'], 'PC-00379');
+          expect(sent['brief'], 'Same hook, Mango flavour');
+          expect(currentLocation(c), startsWith('/library/piece/PC-'));
+        },
+      );
 
       testWidgets('every piece panel has it for the lead', (tester) async {
         await _pump(
@@ -438,7 +442,7 @@ void main() {
           expect(sent['why_it_won'], 'The spoon lifts out in the first frame');
           expect(sent['brief'], 'Our jar, Mango');
           expect(sent['use'], 'Feed + paid');
-          expect(currentLocation(c), startsWith('/make/piece/PC-'));
+          expect(currentLocation(c), startsWith('/library/piece/PC-'));
         },
       );
 

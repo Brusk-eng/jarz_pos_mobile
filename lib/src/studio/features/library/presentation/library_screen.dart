@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../core/roles/studio_role.dart';
+import '../../../core/router/studio_parked.dart' show libraryAddVersionPath;
 import '../../../core/router/studio_screen.dart';
 import '../../../core/theme/studio_tokens.dart';
 import '../../../shared/layout/studio_layout.dart';
@@ -44,7 +45,7 @@ class LibraryScreen extends ConsumerWidget {
     );
     final host = PanelHost(
       closePath: query.toLocation(),
-      addVersionPath: (id) => '/make/piece/$id/add-version',
+      addVersionPath: libraryAddVersionPath,
       versionPath: (id) => '/library/v/$id',
       onChanged: () => ref.invalidate(libraryListProvider),
     );

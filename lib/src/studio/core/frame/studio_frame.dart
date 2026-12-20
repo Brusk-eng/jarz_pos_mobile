@@ -101,7 +101,10 @@ String? studioFrameRedirect(String location) {
   m = RegExp(r'^/calendar/post/([^/]+)$').firstMatch(path);
   if (m != null) return to('/plan/post/${m.group(1)}');
   m = RegExp(r'^/pieces/([^/]+)/add-version$').firstMatch(path);
-  if (m != null) return to('/make/piece/${m.group(1)}/add-version');
+  if (m != null) return to('/library/piece/${m.group(1)}/add-version');
+  // Add version is a function, not a page: it left Make with the tab.
+  m = RegExp(r'^/make/piece/([^/]+)/add-version$').firstMatch(path);
+  if (m != null) return to('/library/piece/${m.group(1)}/add-version');
   m = RegExp(r'^/pieces/([^/]+)$').firstMatch(path);
   if (m != null) return to('/library/piece/${m.group(1)}');
   m = RegExp(r'^/shoots/([^/]+)(/edit)?$').firstMatch(path);

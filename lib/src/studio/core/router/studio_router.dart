@@ -24,6 +24,7 @@ import '../../shared/studio_toast.dart';
 import '../frame/studio_frame.dart';
 import '../l10n/studio_locale.dart';
 import '../push/studio_push_router.dart';
+import 'studio_parked.dart';
 import 'studio_role_guard.dart';
 import 'studio_screen.dart';
 
@@ -78,7 +79,17 @@ final studioRouterProvider = Provider<GoRouter>((ref) {
     final here = state.uri.toString();
     memory.last = here;
     final mapped = mapLocation(here);
-    if (mapped != here) return mapped;
+    if (mapped != here) {
+      // An old or contract address that maps onto a parked page (`/shoots`
+      // to `/make/shoots`): a non-founder goes straight to Today.
+      final who = session.valueOrNull;
+      if (who != null &&
+          ref.read(studioParkingOnProvider) &&
+          studioParkedRedirect(who, mapped) != null) {
+        return StudioRoutes.today;
+      }
+      return mapped;
+    }
     if (loc.startsWith('/prep/')) return null; // public read-only page
 
     if (session.isLoading || session.hasError) {
@@ -98,6 +109,12 @@ final studioRouterProvider = Provider<GoRouter>((ref) {
     if (_authRoutes.contains(loc)) {
       final from = state.uri.queryParameters['from'];
       return from == null ? StudioRoutes.today : mapLocation(from);
+    }
+    // Parked pages (and the Parked list itself) are the founder's: anyone
+    // else typing one of those addresses lands on Today, quietly.
+    if (ref.read(studioParkingOnProvider) &&
+        studioParkedRedirect(me, here) != null) {
+      return StudioRoutes.today;
     }
     // A screen the role's menu does not offer is not opened by typing its
     // address: back to Today, with a short word on why.

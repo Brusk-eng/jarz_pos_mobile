@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:go_router/go_router.dart';
 
 import 'harness.dart';
 
@@ -97,20 +96,14 @@ void main() {
       expect(find.text('محتاجة تصليح للإعلانات · 1'), findsOneWidget);
     });
 
-    testWidgets('a link to the results (More > Paid)', (tester) async {
-      final h = await pumpFeature(
-        tester,
-        prefs: _paidPrefs,
-        height: 3000,
-        extraRoutes: [
-          GoRoute(
-            path: '/more/paid',
-            builder: (_, _) => const Scaffold(body: Text('PAID RESULTS')),
-          ),
-        ],
+    testWidgets('no link to the Paid results (parked, 20 Dec 2026)', (
+      tester,
+    ) async {
+      await pumpFeature(tester, prefs: _paidPrefs, height: 3000);
+      expect(
+        find.byKey(const ValueKey('paid-view-open-results')),
+        findsNothing,
       );
-      await tapKey(tester, 'paid-view-open-results');
-      expect(locationOf(h), '/more/paid');
     });
   });
 }

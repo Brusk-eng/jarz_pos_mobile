@@ -74,14 +74,6 @@ class WalkthroughStrings {
           'نسخ للموافقة أو الرجوع، وقرارات تحسمها، وأفكار تحتفظ بيها أو تسيبها، وبوستات تنشرها بإيدك. كلها في الوارد وفي النهارده.',
         ),
       ),
-      WalkthroughCard(
-        icon: Icons.campaign_outlined,
-        title: tr('Your main job screens', 'شاشات شغلك الأساسية'),
-        body: tr(
-          'Inbox is where you approve. Paid results are read-only in More > Paid: each round, each ad, what it spent and sold. The lead runs the rounds. Results are in More > Results.',
-          'الوارد هو مكان الموافقة. نتايج الإعلانات للقراءة بس في المزيد > الإعلانات: كل جولة وكل إعلان وصرف كام وباع كام. مسؤول التسويق هو اللي بيشغّل الجولات. النتايج في المزيد > النتائج.',
-        ),
-      ),
       _help,
     ],
     StudioRole.lead => [
@@ -98,8 +90,8 @@ class WalkthroughStrings {
         icon: Icons.calendar_month_outlined,
         title: tr('Your main job screens', 'شاشات شغلك الأساسية'),
         body: tr(
-          'Pieces > This week: give every piece an owner and a date. Calendar: fill the slots and fix what did not go out. Paid rounds, the queue and the budget steps are yours, in More > Paid.',
-          'المحتوى > الأسبوع ده: اديّ كل قطعة صاحب وميعاد. التقويم: املا المواعيد وصلّح اللي ما نزلش. جولات الإعلانات والطابور وخطوات الميزانية بتاعتك، في المزيد > الإعلانات.',
+          'Pieces > This week: give every piece an owner and a date. Calendar: fill the slots and fix what did not go out.',
+          'المحتوى > الأسبوع ده: اديّ كل قطعة صاحب وميعاد. التقويم: املا المواعيد وصلّح اللي ما نزلش.',
         ),
       ),
       _help,
@@ -110,24 +102,24 @@ class WalkthroughStrings {
         icon: Icons.videocam_outlined,
         title: tr('What waits on you', 'اللي مستنيك'),
         body: tr(
-          'Pieces sent back to you with the reason, what is due today and the shoot tomorrow.',
-          'قطع اترجعتلك مع السبب، واللي ميعاده النهارده، والتصوير بكرة.',
+          'Pieces sent back to you with the reason and what is due today.',
+          'قطع اترجعتلك مع السبب، واللي ميعاده النهارده.',
         ),
       ),
       WalkthroughCard(
         icon: Icons.photo_library_outlined,
         title: tr('Your main job screens', 'شاشات شغلك الأساسية'),
         body: tr(
-          'More > Shoots: open the shoot, tap On set and tick each shot as you film it (it works without a connection). More > Library: upload clips and cuts. Ideas: Inbox > Ideas. Results: More > Results.',
-          'المزيد > التصوير: افتح التصوير ودوس على On set وعلّم كل شوت وإنت بتصوّره (بيشتغل من غير نت). المزيد > المكتبة: ارفع الكليبات والنسخ. الأفكار: الوارد > الأفكار. النتايج: المزيد > النتايج.',
+          'More > Library: upload clips and cuts. Ideas: Inbox > Ideas.',
+          'المزيد > المكتبة: ارفع الكليبات والنسخ. الأفكار: الوارد > الأفكار.',
         ),
       ),
       WalkthroughCard(
         icon: Icons.lightbulb_outline,
         title: tr('Bring ideas', 'هات أفكار'),
         body: tr(
-          'Inbox > Ideas: tap New idea to send one to the founder, and My ideas to see what happened to each.',
-          'الوارد > الأفكار: دوس على «فكرة جديدة» وابعتها للمؤسس، وفي «أفكاري» تشوف حصل إيه في كل واحدة.',
+          'Inbox > Ideas: tap New idea to send one to the founder.',
+          'الوارد > الأفكار: دوس على «فكرة جديدة» وابعتها للمؤسس.',
         ),
       ),
       _help,

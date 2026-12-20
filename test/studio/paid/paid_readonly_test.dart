@@ -146,32 +146,13 @@ void main() {
       expect(find.byIcon(Icons.close), findsNothing);
     });
 
-    testWidgets('Today has one folded "Paid" line that opens on a tap', (
+    testWidgets('Today has no paid card: the Paid pages are parked', (
       tester,
     ) async {
       usePhone(tester, height: 1700);
       await pumpStudio(tester, role: 'founder');
-      final card = find.byKey(const ValueKey('paid-week-card'));
-      expect(card, findsOneWidget);
-      expect(find.textContaining('Paid this week: 7 ads ran'), findsOneWidget);
-      expect(find.textContaining('5,400'), findsOneWidget);
-      expect(find.byKey(const ValueKey('paid-week-open')), findsNothing);
-      await tester.tap(card);
-      await tester.pumpAndSettle();
-      // Opened: the 5 ads that spent most this week, and the link.
-      expect(find.byKey(const ValueKey('paid-week-open')), findsOneWidget);
-      expect(find.byKey(const ValueKey('paid-week-ad-W1')), findsOneWidget);
-      expect(
-        find.byWidgetPredicate(
-          (w) =>
-              w.key is ValueKey &&
-              (w.key! as ValueKey).value.toString().startsWith('paid-week-ad-'),
-        ),
-        findsNWidgets(5),
-      );
-      await tester.tap(card);
-      await tester.pumpAndSettle();
-      expect(find.byKey(const ValueKey('paid-week-open')), findsNothing);
+      expect(find.byKey(const ValueKey('paid-week-card')), findsNothing);
+      expect(find.textContaining('Paid this week'), findsNothing);
     });
 
     testWidgets('Today shows no paid action block to the founder', (

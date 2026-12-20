@@ -45,7 +45,17 @@ const _moreIcons = {
   MoreItem.jobs: Icons.checklist,
 };
 
-/// The route of the notification settings screen (built elsewhere).
+/// The More entries that are parked (founder's decision, 20 Dec 2026): Shoots
+/// (part of Make), Paid, Results and Reports are reached only from Parked.
+const _parkedMoreItems = {
+  MoreItem.shoots,
+  MoreItem.paid,
+  MoreItem.results,
+  MoreItem.reports,
+};
+
+/// The route of the notification settings screen (built elsewhere). Parked:
+/// no row of More leads to it.
 const notificationSettingsRoute = '/inbox/notifications/settings';
 
 /// The entries `session.me` says this person may open, in the server's order.
@@ -109,14 +119,13 @@ class StudioMoreScreen extends ConsumerWidget {
     final navState = ref.watch(moreNavKeysProvider);
     final nav = navState.valueOrNull;
     final version = ref.watch(moreAppVersionProvider).valueOrNull ?? '';
-    // The new frame: the old raw-material Library is "Raw", and on a phone
-    // the Library tab is reached from here (the bar has five items).
+    // The new frame: the old raw-material Library is "Raw".
     final frame = ref.watch(studioFrameOnProvider);
     final fs = FrameStrings.of(context);
 
-    final List<MoreItem> items;
+    final List<MoreItem> allItems;
     if (nav != null) {
-      items = [
+      allItems = [
         for (final k in nav) ?_itemOfNavKey(k),
         // The server's menu does not list Jobs; the role decides.
         if (rolesSeeJobs(role) && !nav.contains('jobs')) MoreItem.jobs,
@@ -124,23 +133,16 @@ class StudioMoreScreen extends ConsumerWidget {
     } else if (navState.isLoading) {
       // session.me is not in yet: no role-specific entry is shown (a role's
       // list could list a page the server does not give this person).
-      items = const <MoreItem>[];
+      allItems = const <MoreItem>[];
     } else {
-      items = role == null ? const <MoreItem>[] : moreOrder[role]!;
+      allItems = role == null ? const <MoreItem>[] : moreOrder[role]!;
     }
+    final items = [
+      for (final i in allItems)
+        if (!_parkedMoreItems.contains(i)) i,
+    ];
 
     final entries = <Widget>[
-      if (frame && !context.isWideScreen)
-        ListTile(
-          key: const ValueKey('more-library-tab'),
-          leading: const Icon(
-            Icons.photo_library_outlined,
-            color: StudioColors.deepPlum,
-          ),
-          title: Text(fs.library),
-          trailing: const _Chevron(),
-          onTap: () => context.go('/library'),
-        ),
       for (final item in items)
         ListTile(
           key: ValueKey('more-${item.name}'),
@@ -161,16 +163,6 @@ class StudioMoreScreen extends ConsumerWidget {
           trailing: const _Chevron(),
           onTap: () => context.push(studioAssistantRoute),
         ),
-      ListTile(
-        key: const ValueKey('more-notifications'),
-        leading: const Icon(
-          Icons.notifications_outlined,
-          color: StudioColors.deepPlum,
-        ),
-        title: Text(t.entryNotifications),
-        trailing: const _Chevron(),
-        onTap: () => context.go(notificationSettingsRoute),
-      ),
       if (role != null)
         ListTile(
           key: const ValueKey('more-help'),

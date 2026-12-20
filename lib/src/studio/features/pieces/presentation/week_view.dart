@@ -130,7 +130,6 @@ class _WeekGroupBlock extends StatelessWidget {
                   CairoFormat.dayMonth(d, ar),
               ].join(' · '),
             ),
-            onTap: () => context.push('/shoots/${shot.shootId}'),
           ),
         for (final task in group.tasks)
           ListTile(

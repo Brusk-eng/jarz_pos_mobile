@@ -24,12 +24,13 @@ String? studioAssistantResultRoute(
       // A comment: its piece is the screen.
       final piece = draft?['piece_id']?.toString() ?? '';
       return piece.isNotEmpty ? StudioRoutes.piece(piece) : null;
+    // Shoots and My ideas are parked: no link to them.
     case 'Studio Shoot':
-      return name == null ? null : StudioRoutes.shoot(name);
+      return null;
     case 'Studio Decision':
       return name == null ? null : '/inbox/decisions/$name';
     case 'Studio Idea':
-      return '/inbox/my-ideas';
+      return null;
     case 'Studio Task':
       return StudioRoutes.today;
     case 'Studio Reference':

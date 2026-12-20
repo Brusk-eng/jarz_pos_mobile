@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
 
 import '../../../core/theme/studio_tokens.dart';
 import '../../../data/models/studio_enums.dart';
@@ -50,15 +49,6 @@ class PiecesPaidView extends ConsumerWidget {
           key: const ValueKey('paid-view'),
           padding: const EdgeInsets.all(StudioSpacing.gutter),
           children: [
-            Align(
-              alignment: AlignmentDirectional.centerStart,
-              child: TextButton.icon(
-                key: const ValueKey('paid-view-open-results'),
-                onPressed: () => context.go('/more/paid'),
-                icon: const Icon(Icons.bar_chart, size: 18),
-                label: Text(s.paidOpenResults),
-              ),
-            ),
             _Group(
               keyName: 'ready',
               title: s.paidReady,

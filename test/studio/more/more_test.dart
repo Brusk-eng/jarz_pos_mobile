@@ -29,17 +29,16 @@ void main() {
       tester,
     ) async {
       await pumpMoreRouter(tester, api: FakeStudioApi(delay: Duration.zero));
+      // Shoots, Paid, Results, Reports and Notifications are parked (20 Dec
+      // 2026): they are in the session's list but More does not show them.
       expect(entryKeys(tester), [
-        'more-shoots',
         'more-assets',
         'more-references',
-        'more-paid',
-        'more-results',
-        'more-reports',
         'more-settings',
       ]);
       expect(find.text('Library'), findsOneWidget);
-      expect(find.text('Notification settings'), findsOneWidget);
+      expect(find.text('Notification settings'), findsNothing);
+      expect(find.byKey(const ValueKey('more-notifications')), findsNothing);
       expect(find.byKey(const ValueKey('more-language')), findsOneWidget);
     });
 
@@ -51,24 +50,17 @@ void main() {
         api: FakeStudioApi(role: 'lead', delay: Duration.zero),
       );
       final lead = entryKeys(tester);
-      expect(lead, contains('more-paid'));
+      expect(lead, isNot(contains('more-paid')));
       expect(lead, contains('more-settings'));
-      expect(lead.first, 'more-shoots');
+      expect(lead.first, 'more-assets');
     });
 
-    testWidgets('creator sees shoots, library, references and results only', (
-      tester,
-    ) async {
+    testWidgets('creator sees library and references only', (tester) async {
       await pumpMoreRouter(
         tester,
         api: FakeStudioApi(role: 'creator', delay: Duration.zero),
       );
-      expect(entryKeys(tester), [
-        'more-shoots',
-        'more-assets',
-        'more-references',
-        'more-results',
-      ]);
+      expect(entryKeys(tester), ['more-assets', 'more-references']);
     });
 
     testWidgets('story lead sees the library only', (tester) async {
@@ -95,17 +87,8 @@ void main() {
       expect(where(h.router), '/more/references');
       h.router.go('/more');
       await tester.pumpAndSettle();
-      await tapKey(tester, 'more-shoots');
-      expect(where(h.router), '/shoots');
-      expect(find.byKey(const ValueKey('stub-shoots')), findsOneWidget);
-      h.router.go('/more');
-      await tester.pumpAndSettle();
       await tapKey(tester, 'more-assets');
       expect(where(h.router), '/assets');
-      h.router.go('/more');
-      await tester.pumpAndSettle();
-      await tapKey(tester, 'more-notifications');
-      expect(where(h.router), '/inbox/notifications/settings');
     });
 
     testWidgets('the language row flips to Arabic and back', (tester) async {

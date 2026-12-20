@@ -1,3 +1,5 @@
+import 'package:jarz_pos/src/studio/core/router/studio_parked.dart'
+    show studioParkingOnProvider;
 import 'package:jarz_pos/src/studio/core/offline/kv_store.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -228,6 +230,7 @@ void main() {
         ProviderScope(
           overrides: [
             studioFakeProvider.overrideWithValue(true),
+            studioParkingOnProvider.overrideWithValue(false),
             studioFrameOverrideProvider.overrideWithValue(false),
             studioApiProvider.overrideWithValue(api),
             studioKvStoreProvider.overrideWithValue(MemoryKvStore()),
@@ -258,11 +261,12 @@ void main() {
   testWidgets('the Inbox tab carries the badge', (tester) async {
     usePhone(tester);
     await pumpStudio(tester);
-    // inbox.counts fixture: the founder's tiles add up to 3 + 2 + 1 + 7 + 4.
+    // inbox.counts fixture: the founder's tiles add up to 3 + 2 + 1 + 7
+    // (unread notifications are parked, so not counted).
     expect(
       find.descendant(
         of: find.byKey(const ValueKey('inbox-badge')),
-        matching: find.text('17'),
+        matching: find.text('13'),
       ),
       findsOneWidget,
     );

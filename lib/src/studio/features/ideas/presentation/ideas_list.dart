@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
 
 import '../../../core/roles/studio_role.dart' show StudioRole;
 import '../../../core/theme/studio_tokens.dart';
@@ -12,7 +11,6 @@ import '../../session/state/studio_session_notifier.dart';
 import '../data/ideas_repository.dart';
 import 'idea_card.dart';
 import 'idea_forms.dart';
-import 'my_ideas_screen.dart';
 import 'ideas_strings.dart';
 import '../../../core/l10n/studio_strings.dart';
 
@@ -81,13 +79,6 @@ class IdeasList extends ConsumerWidget {
                 icon: const Icon(Icons.add, size: 18),
                 label: Text(t.newIdea),
               ),
-              if (hasMine)
-                TextButton.icon(
-                  key: const ValueKey('ideas-mine'),
-                  onPressed: () => context.push(myIdeasPath),
-                  icon: const Icon(Icons.lightbulb_outline, size: 18),
-                  label: Text(t.myIdeas),
-                ),
             ],
           ),
         ),

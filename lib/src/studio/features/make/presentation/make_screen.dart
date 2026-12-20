@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../core/roles/studio_role.dart';
+import '../../../core/router/studio_parked.dart' show libraryAddVersionPath;
 import '../../../core/router/studio_screen.dart';
 import '../../../shared/layout/studio_layout.dart';
 import '../../../shared/layout/tab_workspace.dart';
@@ -20,7 +21,7 @@ import 'make_toolbar.dart';
 /// Where Make's panel links go: everything stays under `/make`.
 PanelHost makePanelHost(WidgetRef ref) => PanelHost(
   closePath: '/make',
-  addVersionPath: (id) => '/make/piece/$id/add-version',
+  addVersionPath: libraryAddVersionPath,
   onChanged: () {
     ref.invalidate(makeBoardProvider);
     ref.invalidate(makeListProvider);

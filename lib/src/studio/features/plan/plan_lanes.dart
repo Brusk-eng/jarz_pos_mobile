@@ -2,13 +2,11 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
-import '../../core/roles/studio_role.dart';
 import '../../core/theme/studio_tokens.dart';
 import '../../data/models/studio_enums.dart';
 import '../../data/models/studio_models.dart';
 import '../../shared/studio_chips.dart';
 import '../calendar/state/cairo_time.dart';
-import '../session/state/studio_session_notifier.dart';
 import 'plan_strings.dart';
 
 /// The two lanes of Plan: Organic (feed, trial, TikTok, stories) and Paid
@@ -17,12 +15,11 @@ enum PlanLane { organic, paid, both }
 
 final planLaneProvider = StateProvider<PlanLane>((ref) => PlanLane.both);
 
-/// Only the founder and the marketing lead see the Paid lane (decision 5, 11
-/// Dec 2026). The server leaves rounds and budget steps out for everyone else.
-final planCanSeePaidProvider = Provider<bool>((ref) {
-  final role = ref.watch(studioSessionProvider).valueOrNull?.primaryRole;
-  return role == StudioRole.founder || role == StudioRole.lead;
-});
+/// The Paid lane is parked (founder's decision, 20 Dec 2026): Plan shows the
+/// Organic lane only and the lane chips are not drawn. The paid-lane code
+/// stays; turning this back on (the founder and the marketing lead, decision
+/// 5, 11 Dec 2026) brings it back.
+final planCanSeePaidProvider = Provider<bool>((ref) => false);
 
 /// The lane in force: Both for a role that sees both, Organic for the rest.
 final planEffectiveLaneProvider = Provider<PlanLane>(

@@ -11,7 +11,7 @@ import 'ad_decision_widgets.dart' show showPaidCycleError;
 import 'paid_cycle_ask.dart';
 
 /// Where the new Idea is opened.
-String makePiecePath(String pieceId) => '/make/piece/$pieceId';
+String makePiecePath(String pieceId) => '/library/piece/$pieceId';
 
 /// "Make a variation": asks for the brief (what changes), makes a new Idea
 /// from this piece and opens it in Make. Drawn for the founder and the lead on

@@ -153,17 +153,16 @@ void main() {
       for (final m in MoreItem.values) 'more-${m.name}',
     ];
 
-    testWidgets('founder More has all seven and Jobs in design order', (tester) async {
+    testWidgets('founder More has what is not parked, and Jobs', (
+      tester,
+    ) async {
       usePhone(tester, height: 1000);
       final c = await pumpStudio(tester, role: 'founder');
       await goTo(tester, c, '/more');
+      // Shoots, Paid, Results and Reports are parked (20 Dec 2026).
       expect(orderOf(tester, moreKeys()), [
-        'more-shoots',
         'more-assets',
         'more-references',
-        'more-paid',
-        'more-results',
-        'more-reports',
         'more-settings',
         'more-jobs',
       ]);
@@ -173,22 +172,17 @@ void main() {
       usePhone(tester, height: 1000);
       final c = await pumpStudio(tester, role: 'creator');
       await goTo(tester, c, '/more');
-      expect(orderOf(tester, moreKeys()), [
-        'more-shoots',
-        'more-assets',
-        'more-references',
-        'more-results',
-      ]);
+      expect(orderOf(tester, moreKeys()), ['more-assets', 'more-references']);
     });
 
-    testWidgets('lead reads Paid and has Settings', (tester) async {
+    testWidgets('lead has Settings and no Paid (parked)', (tester) async {
       usePhone(tester, height: 1000);
       final c = await pumpStudio(tester, role: 'lead');
       await goTo(tester, c, '/more');
       final order = orderOf(tester, moreKeys());
-      expect(order, contains('more-paid'));
+      expect(order, isNot(contains('more-paid')));
       expect(order, contains('more-settings'));
-      expect(order.first, 'more-shoots');
+      expect(order.first, 'more-assets');
     });
   });
 
@@ -196,11 +190,10 @@ void main() {
     usePhone(tester);
     final c = await pumpStudio(tester);
     await goTo(tester, c, '/more');
-    await tester.tap(find.byKey(const ValueKey('more-shoots')));
+    await tester.tap(find.byKey(const ValueKey('more-references')));
     await tester.pumpAndSettle();
-    // Library and Shoots are other screens' routes: the list only links to
-    // them. Back from a More screen is tested in test/studio/more.
-    expect(currentLocation(c), '/shoots');
+    // Back from a More screen is tested in test/studio/more.
+    expect(currentLocation(c), '/more/references');
   });
 
   testWidgets('a user with no Studio role sees the no-access screen', (

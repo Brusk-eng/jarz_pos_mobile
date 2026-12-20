@@ -287,7 +287,7 @@ void main() {
     });
   });
 
-  group('12. The creator tour names Ideas and Results', () {
+  group('12. The creator tour names Ideas (Results is parked)', () {
     testWidgets('step 3 in English', (tester) async {
       usePhone(tester, height: 1800);
       await pumpStudioWith(
@@ -299,12 +299,13 @@ void main() {
           serverLang: 'en',
         ),
       );
-      final text = find.textContaining('Results: More > Results');
+      final text = find.textContaining('Ideas: Inbox > Ideas');
       for (var i = 0; i < 4 && text.evaluate().isEmpty; i++) {
         await tester.tap(find.byKey(const ValueKey('walkthrough-next')));
         await tester.pumpAndSettle();
       }
       expect(text, findsOneWidget);
+      expect(find.textContaining('More > Results'), findsNothing);
     });
   });
 

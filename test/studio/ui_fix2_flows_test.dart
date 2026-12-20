@@ -1,3 +1,5 @@
+import 'package:jarz_pos/src/studio/core/router/studio_parked.dart'
+    show studioParkingOnProvider;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -23,6 +25,7 @@ Future<ProviderContainer> _app(
     ProviderScope(
       overrides: [
         studioFakeProvider.overrideWithValue(true),
+        studioParkingOnProvider.overrideWithValue(false),
         studioFrameOverrideProvider.overrideWithValue(false),
         studioApiProvider.overrideWithValue(api),
         studioFakeRoleProvider.overrideWithValue(api.role),
@@ -205,8 +208,9 @@ void main() {
       final api = _api('creator');
       final c = await _app(tester, api);
       await goTo(tester, c, '/more');
-      expect(find.byKey(const ValueKey('more-results')), findsOneWidget);
-      await _tapKey(tester, 'more-results');
+      // Results is parked: no row in More; the screen itself still works.
+      expect(find.byKey(const ValueKey('more-results')), findsNothing);
+      await goTo(tester, c, '/more/results');
       expect(currentLocation(c), '/more/results');
       expect(find.byKey(const ValueKey('add-line')), findsOneWidget);
       expect(find.byKey(const ValueKey('mark-reviewed')), findsNothing);

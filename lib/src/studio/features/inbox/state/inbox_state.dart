@@ -40,10 +40,16 @@ const Map<StudioRole, List<InboxSection>> inboxSectionsByRole = {
   ],
 };
 
-/// The sections shown to the signed-in person.
+/// The sections shown to the signed-in person. Notifications is parked
+/// (founder's decision, 20 Dec 2026): no tile leads to it.
 final inboxSectionsProvider = Provider<List<InboxSection>>((ref) {
   final role = ref.watch(studioSessionProvider).valueOrNull?.primaryRole;
-  return role == null ? const [] : inboxSectionsByRole[role]!;
+  return role == null
+      ? const []
+      : [
+          for (final s in inboxSectionsByRole[role]!)
+            if (s != InboxSection.notifications) s,
+        ];
 });
 
 /// Number for the badge on the bottom bar's Inbox tab: exactly the sum of the

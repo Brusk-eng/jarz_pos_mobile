@@ -2,7 +2,6 @@ import 'package:go_router/go_router.dart';
 
 import '../../shared/layout/tab_workspace.dart';
 import '../ideas/presentation/my_ideas_screen.dart';
-import '../pieces/presentation/add_version_screen.dart';
 import '../shoots/presentation/shoot_edit_screen.dart';
 import '../shoots/presentation/shoot_screen.dart';
 import '../shoots/presentation/shoots_list_screen.dart';
@@ -32,13 +31,6 @@ List<RouteBase> makeRoutes() => [
       workspaceKey: 'make',
       child: MakeScreen(selectedId: state.pathParameters['id']),
     ),
-    routes: [
-      GoRoute(
-        path: 'add-version',
-        builder: (_, state) =>
-            AddVersionScreen(pieceId: state.pathParameters['id']!),
-      ),
-    ],
   ),
   GoRoute(
     path: '/make/ideas',

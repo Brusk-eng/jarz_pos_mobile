@@ -340,8 +340,7 @@ void main() {
               'status': 'Cancelled',
               // Inside the window the calendar asks for (the fake now cuts
               // the answer to it, as the server does).
-              'slot_time':
-                  '${CairoTime.date(CairoTime.now())}T20:00:00+02:00',
+              'slot_time': '${CairoTime.date(CairoTime.now())}T20:00:00+02:00',
             },
           ],
         },
@@ -459,8 +458,9 @@ void main() {
     testWidgets('the badge adds up the tiles the role has', (tester) async {
       usePhone(tester, height: 900);
       final c = await pumpStudioWith(tester, RecordingApi(role: 'creator'));
-      // to rate 2 + ideas 7 + unread 4 (no to approve or decisions tile)
-      expect(c.read(inboxBadgeProvider), 13);
+      // to rate 2 + ideas 7 (no to approve or decisions tile; unread
+      // notifications are parked, so not counted)
+      expect(c.read(inboxBadgeProvider), 9);
     });
 
     test('approve moves the piece out of In review', () async {

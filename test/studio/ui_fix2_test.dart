@@ -1,3 +1,5 @@
+import 'package:jarz_pos/src/studio/core/router/studio_parked.dart'
+    show studioParkingOnProvider;
 import 'package:flutter/material.dart';
 import 'package:jarz_pos/src/studio/core/offline/kv_store.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -37,6 +39,7 @@ Future<ProviderContainer> _app(
     ProviderScope(
       overrides: [
         studioFakeProvider.overrideWithValue(true),
+        studioParkingOnProvider.overrideWithValue(false),
         studioFrameOverrideProvider.overrideWithValue(false),
         studioApiProvider.overrideWithValue(fake),
         studioKvStoreProvider.overrideWithValue(MemoryKvStore()),

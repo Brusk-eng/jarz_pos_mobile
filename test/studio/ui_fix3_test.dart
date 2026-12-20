@@ -152,31 +152,35 @@ void main() {
       expect(find.text('السبب: We shot it last month'), findsOneWidget);
     });
 
-    testWidgets('reachable from Ideas and from Today; proposing refreshes it', (
-      tester,
-    ) async {
-      usePhone(tester, height: 1600);
-      final api = fakeApi(role: 'creator', edits: mine());
-      final c = await pumpStudioWith(tester, api);
-      expect(find.byKey(const ValueKey('today-my-ideas')), findsOneWidget);
-      await goTo(tester, c, '/inbox/ideas');
-      await tester.tap(find.byKey(const ValueKey('ideas-mine')));
-      await tester.pumpAndSettle();
-      expect(find.byKey(const ValueKey('my-ideas-list')), findsOneWidget);
-      final before = _count(api.calls, 'ideas.list');
-      await tester.tap(find.byKey(const ValueKey('my-ideas-new')));
-      await tester.pumpAndSettle();
-      await tester.enterText(
-        find.byKey(const ValueKey('idea-title')),
-        'Friday jar',
-      );
-      await tester.tap(find.byKey(const ValueKey('idea-submit')));
-      await tester.pumpAndSettle();
-      expect(api.calls, contains('ideas.propose'));
-      expect(_count(api.calls, 'ideas.list'), greaterThan(before));
-      // The toast outlived the sheet that asked for it.
-      expect(find.text('Idea sent. The founder will see it.'), findsOneWidget);
-    });
+    testWidgets(
+      'no link from Ideas or Today (parked); proposing refreshes it',
+      (tester) async {
+        usePhone(tester, height: 1600);
+        final api = fakeApi(role: 'creator', edits: mine());
+        final c = await pumpStudioWith(tester, api);
+        expect(find.byKey(const ValueKey('today-my-ideas')), findsNothing);
+        await goTo(tester, c, '/inbox/ideas');
+        expect(find.byKey(const ValueKey('ideas-mine')), findsNothing);
+        await goTo(tester, c, '/inbox/my-ideas');
+        expect(find.byKey(const ValueKey('my-ideas-list')), findsOneWidget);
+        final before = _count(api.calls, 'ideas.list');
+        await tester.tap(find.byKey(const ValueKey('my-ideas-new')));
+        await tester.pumpAndSettle();
+        await tester.enterText(
+          find.byKey(const ValueKey('idea-title')),
+          'Friday jar',
+        );
+        await tester.tap(find.byKey(const ValueKey('idea-submit')));
+        await tester.pumpAndSettle();
+        expect(api.calls, contains('ideas.propose'));
+        expect(_count(api.calls, 'ideas.list'), greaterThan(before));
+        // The toast outlived the sheet that asked for it.
+        expect(
+          find.text('Idea sent. The founder will see it.'),
+          findsOneWidget,
+        );
+      },
+    );
 
     testWidgets('the founder has no My ideas link', (tester) async {
       usePhone(tester, height: 1600);

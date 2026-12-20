@@ -202,8 +202,10 @@ void main() {
       useSize(tester, 1440, 900);
       final c = await pumpStudio(tester);
       await goTo(tester, c, '/more');
-      final a = tester.getTopLeft(find.byKey(const ValueKey('more-shoots')));
-      final b = tester.getTopLeft(find.byKey(const ValueKey('more-assets')));
+      final a = tester.getTopLeft(find.byKey(const ValueKey('more-assets')));
+      final b = tester.getTopLeft(
+        find.byKey(const ValueKey('more-references')),
+      );
       expect(a.dy, b.dy);
       expect(b.dx, greaterThan(a.dx));
     });

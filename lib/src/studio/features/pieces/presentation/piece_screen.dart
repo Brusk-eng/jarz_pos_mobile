@@ -103,11 +103,8 @@ class _PieceScreenState extends ConsumerState<PieceScreen> {
         widget.panel?.versionPath(version.id) ?? '/versions/${version.id}',
       );
     }
-    if (has(['shoot', 'shot'])) {
-      final shot = piece.shots.isEmpty ? null : piece.shots.first;
-      return () =>
-          context.push(shot == null ? '/shoots' : '/shoots/${shot.shootId}');
-    }
+    // Shoots are parked (no link to them): a refused shoot move has no fix
+    // button.
     if (piece.actions.contains('edit') &&
         has(['script', 'label', 'voice', 'title', 'copy', 'flavour', 'line'])) {
       return () => _edit(piece);
@@ -259,7 +256,7 @@ class _PieceScreenState extends ConsumerState<PieceScreen> {
               openPiece: (id) {
                 final base = host?.closePath ?? '/pieces';
                 if (base.startsWith('/library')) return '/library/piece/$id';
-                if (base.startsWith('/make')) return '/make/piece/$id';
+                if (base.startsWith('/make')) return '/library/piece/$id';
                 if (base.startsWith('/plan')) return '/library/piece/$id';
                 return '/pieces/$id';
               },
@@ -1015,8 +1012,7 @@ class _Shots extends StatelessWidget {
                   CairoFormat.dayMonth(d, ar),
               ].join(' · '),
             ),
-            trailing: Text(s.openShoot, style: StudioTextStyles.caption),
-            onTap: () => context.push('/shoots/${shot.shootId}'),
+            // Shoots are parked: the line is information, not a link.
           ),
       ],
     );

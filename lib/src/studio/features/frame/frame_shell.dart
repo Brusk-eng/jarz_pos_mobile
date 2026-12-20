@@ -29,8 +29,9 @@ final frameWaitingProvider = Provider<int>((ref) {
   return sum;
 });
 
-/// The first screen of each tab, by branch index (Today, Review, Plan, Make,
-/// Library, More).
+/// The first screen of each branch, by branch index (Today, Review, Plan, Make,
+/// Library, More). Make is parked: its branch stays registered, but the rail
+/// and the bar do not offer it.
 const frameTabRoots = [
   '/today',
   '/review',
@@ -48,8 +49,9 @@ bool frameTabIsAtRoot(int branch, Uri uri) =>
     uri.path == frameTabRoots[branch] &&
     !uri.hasQuery;
 
-/// The six-tab frame: a rail that is always there from 1024 px up, a bottom
-/// bar with five items under it (Library sits inside More there).
+/// The five-tab frame: a rail that is always there from 1024 px up and a bottom
+/// bar under it, both with Today, Review, Plan, Library and More (Make is
+/// parked).
 class FrameShellScaffold extends ConsumerStatefulWidget {
   const FrameShellScaffold({super.key, required this.navigationShell});
 
@@ -65,11 +67,10 @@ class FrameShellScaffold extends ConsumerStatefulWidget {
   ];
 
   static const _reviewIndex = 1;
-  static const _libraryIndex = 4;
-  static const _moreIndex = 5;
 
-  /// Branch index of each phone bar item.
-  static const _phoneBranches = [0, 1, 2, 3, 5];
+  /// Branch index of each rail and bar item. Make (3) is parked; with it gone
+  /// the five items, Library included, fit the phone bar.
+  static const visibleBranches = [0, 1, 2, 4, 5];
 
   @override
   ConsumerState<FrameShellScaffold> createState() => _FrameShellScaffoldState();
@@ -98,7 +99,7 @@ class _FrameShellScaffoldState extends ConsumerState<FrameShellScaffold> {
         ctx.findAncestorWidgetOfExactType<EditableText>() != null;
   }
 
-  /// `g r / p / m / l` jump to a tab, `/` focuses the search. Wide only, and
+  /// `g r / p / l` jump to a tab, `/` focuses the search. Wide only, and
   /// never while a text field has focus.
   bool _onKey(KeyEvent e) {
     if (e is! KeyDownEvent || !mounted) return false;
@@ -123,7 +124,6 @@ class _FrameShellScaffoldState extends ConsumerState<FrameShellScaffold> {
     final branch = switch (k) {
       LogicalKeyboardKey.keyR => 1,
       LogicalKeyboardKey.keyP => 2,
-      LogicalKeyboardKey.keyM => 3,
       LogicalKeyboardKey.keyL => 4,
       _ => null,
     };
@@ -194,6 +194,8 @@ class _FrameShellScaffoldState extends ConsumerState<FrameShellScaffold> {
       );
     }
 
+    // Make (3) is not an item: a founder who typed its address has no item lit.
+    final selected = FrameShellScaffold.visibleBranches.indexOf(current);
     final wide = context.isWideScreen;
     if (wide) {
       return FirstLoginWalkthrough(
@@ -202,11 +204,12 @@ class _FrameShellScaffoldState extends ConsumerState<FrameShellScaffold> {
             children: [
               NavigationRail(
                 key: const ValueKey('frame-rail'),
-                selectedIndex: current,
-                onDestinationSelected: _select,
+                selectedIndex: selected < 0 ? null : selected,
+                onDestinationSelected: (i) =>
+                    _select(FrameShellScaffold.visibleBranches[i]),
                 labelType: NavigationRailLabelType.all,
                 destinations: [
-                  for (var i = 0; i < 6; i++)
+                  for (final i in FrameShellScaffold.visibleBranches)
                     NavigationRailDestination(
                       icon: icon(i, selected: false),
                       selectedIcon: icon(i, selected: true),
@@ -222,22 +225,16 @@ class _FrameShellScaffoldState extends ConsumerState<FrameShellScaffold> {
       );
     }
 
-    // Phone: Library is not a bar item; while it is open More is lit.
-    final barIndex = current == FrameShellScaffold._libraryIndex
-        ? FrameShellScaffold._phoneBranches.indexOf(
-            FrameShellScaffold._moreIndex,
-          )
-        : FrameShellScaffold._phoneBranches.indexOf(current);
     return FirstLoginWalkthrough(
       child: Scaffold(
         body: widget.navigationShell,
         bottomNavigationBar: NavigationBar(
           key: const ValueKey('frame-bar'),
-          selectedIndex: barIndex < 0 ? 0 : barIndex,
+          selectedIndex: selected < 0 ? 0 : selected,
           onDestinationSelected: (i) =>
-              _select(FrameShellScaffold._phoneBranches[i]),
+              _select(FrameShellScaffold.visibleBranches[i]),
           destinations: [
-            for (final b in FrameShellScaffold._phoneBranches)
+            for (final b in FrameShellScaffold.visibleBranches)
               NavigationDestination(
                 icon: icon(b, selected: false),
                 selectedIcon: icon(b, selected: true),
