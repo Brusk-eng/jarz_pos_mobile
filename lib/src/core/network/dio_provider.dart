@@ -46,12 +46,19 @@ const kOfflineReplayExcludedPrefixes = <String>[
 @visibleForTesting
 bool shouldQueueForOfflineReplay(RequestOptions options) {
   if (options.method.toUpperCase() != 'POST') return false;
+  // A replay of a queued action already has its row in the queue; queueing
+  // it again wrapped the stored envelope inside a new one on every failed
+  // replay, so the server got `{endpoint, method, data, headers}` as the body.
+  if (options.extra[kOfflineReplayExtra] == true) return false;
   final path = options.path;
   for (final prefix in kOfflineReplayExcludedPrefixes) {
     if (path.contains(prefix)) return false;
   }
   return path.contains('create');
 }
+
+/// `RequestOptions.extra` flag set on a request that replays a queued action.
+const kOfflineReplayExtra = 'jarz_offline_replay';
 
 /// `RequestOptions.extra` key holding the session id a request was sent with
 /// (null when it went out with none).
