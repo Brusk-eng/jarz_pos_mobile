@@ -10,6 +10,23 @@ class ClassicPrinterChannel {
 
   static const _channel = MethodChannel(MethodChannels.classicPrinter);
 
+  /// Called with the printer's MAC when Android reports its link dropped
+  /// (printer switched off, out of range, battery died).
+  void setDisconnectHandler(void Function(String mac)? onDisconnected) {
+    if (onDisconnected == null) {
+      _channel.setMethodCallHandler(null);
+      return;
+    }
+    _channel.setMethodCallHandler((call) async {
+      if (call.method == 'onDisconnected') {
+        final args = call.arguments;
+        final mac = args is Map ? (args['mac']?.toString() ?? '') : '';
+        onDisconnected(mac);
+      }
+      return null;
+    });
+  }
+
   Future<List<ClassicBondedDevice>> getBondedDevices() async {
     final list = await _channel.invokeListMethod<dynamic>('getBondedDevices');
     if (list == null) return [];

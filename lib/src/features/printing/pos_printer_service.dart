@@ -51,7 +51,21 @@ class PosPrinterService extends ChangeNotifier {
       HiveKeys.printerCompatibilitySettings;
 
   Box? _prefsBox;
-  bool _connecting = false;
+  // Connection attempts run one at a time. A second caller (the user tapping
+  // Connect while a background reconnect is running) used to get an instant
+  // `false` from a bare `_connecting` flag and saw "failed"; now it waits for
+  // the attempt in flight and then gets its own.
+  int _connectsInFlight = 0;
+  bool get _connecting => _connectsInFlight > 0;
+  Future<void> _connectChain = Future<void>.value();
+
+  // Auto-reconnect after the printer drops (switched off, out of range).
+  Timer? _reconnectTimer;
+  int _reconnectAttempt = 0;
+  static const int _maxReconnectAttempts = 40; // ~20 min of backoff
+  bool _autoReconnect = true; // false after the user disconnects by hand
+  StreamSubscription<BluetoothConnectionState>? _bleStateSub;
+  bool _disposed = false;
   String? _lastError; // human-readable error for UI
   PrinterCompatibilitySettings _compatibilitySettings =
       PrinterCompatibilitySettings.defaults();
@@ -76,6 +90,100 @@ class PosPrinterService extends ChangeNotifier {
   void _setError(String? msg) {
     _lastError = msg;
     notifyListeners();
+  }
+
+  @override
+  void notifyListeners() {
+    if (_disposed) return;
+    super.notifyListeners();
+  }
+
+  @override
+  void dispose() {
+    _disposed = true;
+    _reconnectTimer?.cancel();
+    _bleStateSub?.cancel();
+    try {
+      ClassicPrinterChannel.instance.setDisconnectHandler(null);
+    } catch (_) {}
+    super.dispose();
+  }
+
+  Future<bool> _serializeConnect(Future<bool> Function() body) {
+    final done = Completer<bool>();
+    _connectChain = _connectChain.then((_) async {
+      _connectsInFlight++;
+      notifyListeners();
+      try {
+        done.complete(await body());
+      } catch (e) {
+        debugPrint('[PosPrinterService] connect error: $e');
+        done.complete(false);
+      } finally {
+        _connectsInFlight--;
+        notifyListeners();
+      }
+    });
+    return done.future;
+  }
+
+  void _onConnected() {
+    _autoReconnect = true;
+    _reconnectAttempt = 0;
+    _reconnectTimer?.cancel();
+    _reconnectTimer = null;
+  }
+
+  /// Retries the saved printer with backoff (2 s, 4 s, 8 s, 15 s, then every
+  /// 30 s) after it dropped, so switching the printer back on is enough —
+  /// nobody has to open the printer screen and tap Connect again.
+  void _scheduleReconnect() {
+    if (_disposed || !_autoReconnect) return;
+    if (lastPrinterId == null) return;
+    if (isConnected || isClassicConnected) return;
+    if (_reconnectTimer?.isActive ?? false) return;
+    if (_reconnectAttempt >= _maxReconnectAttempts) return;
+    const steps = [2, 4, 8, 15];
+    final secs = _reconnectAttempt < steps.length
+        ? steps[_reconnectAttempt]
+        : 30;
+    _reconnectTimer = Timer(Duration(seconds: secs), () async {
+      _reconnectTimer = null;
+      if (_disposed || !_autoReconnect) return;
+      if (isConnected || isClassicConnected) return;
+      final ok = await connectLastSaved();
+      if (!ok) {
+        _reconnectAttempt++;
+        _scheduleReconnect();
+      }
+    });
+  }
+
+  void _onClassicLinkLost(String mac) {
+    final current = _classicDevice?.mac;
+    if (current == null || current.toUpperCase() != mac.toUpperCase()) return;
+    if (!_classicConnected) return;
+    debugPrint('[PosPrinterService] classic printer link lost ($mac)');
+    _classicConnected = false;
+    notifyListeners();
+    _scheduleReconnect();
+  }
+
+  void _onBleLinkLost(BluetoothDevice device) {
+    if (_device?.remoteId != device.remoteId) return;
+    if (_writeChar == null) return;
+    debugPrint('[PosPrinterService] BLE printer link lost (${device.remoteId})');
+    _writeChar = null;
+    notifyListeners();
+    _scheduleReconnect();
+  }
+
+  /// Connects the saved printer if nothing is connected. Every print goes
+  /// through here, so a printer that was off and is back on just prints.
+  Future<bool> _ensureConnected() async {
+    if (isConnected || isClassicConnected) return true;
+    if (lastPrinterId == null) return false;
+    return connectLastSaved();
   }
 
   // BLE state
@@ -145,11 +253,7 @@ class PosPrinterService extends ChangeNotifier {
       // Attempt silent reconnect if nothing appeared
       final last = lastPrinterId;
       if (last != null && !isConnected && !isClassicConnected) {
-        if (lastPrinterType == 'ble') {
-          unawaited(connectLastSaved());
-        } else if (lastPrinterType == 'classic') {
-          unawaited(_attemptClassicReconnect(last));
-        }
+        unawaited(connectLastSaved());
       }
       // Always refresh classic bonded list at end
       await _loadClassicBonded();
@@ -193,7 +297,7 @@ class PosPrinterService extends ChangeNotifier {
     final id = lastPrinterId;
     if (id == null) return false;
     if (lastPrinterType == 'classic') {
-      return _attemptClassicReconnect(id).then((_) => isClassicConnected);
+      return _attemptClassicReconnect(id);
     }
     try {
       final dev = BluetoothDevice.fromId(id);
@@ -244,13 +348,20 @@ class PosPrinterService extends ChangeNotifier {
       } catch (e) {
         debugPrint('[PosPrinterService] Logo prepare failed: $e');
       }
+      try {
+        ClassicPrinterChannel.instance.setDisconnectHandler(_onClassicLinkLost);
+      } catch (_) {}
       final id = lastPrinterId;
       final type = lastPrinterType;
       if (id != null && id.isNotEmpty) {
         if (type == 'ble') {
           unawaited(_attemptReconnect(BluetoothDevice.fromId(id)));
         } else if (type == 'classic') {
-          unawaited(_attemptClassicReconnect(id));
+          unawaited(
+            _attemptClassicReconnect(id).then((ok) {
+              if (!ok) _scheduleReconnect();
+            }),
+          );
         }
       }
     } catch (_) {}
@@ -440,61 +551,89 @@ class PosPrinterService extends ChangeNotifier {
     return sb.toString().trimRight();
   }
 
+  // A failed reconnect no longer forgets the saved printer: the printer being
+  // off when the app starts is the normal case, not a reason to make the user
+  // pick it again.
   Future<void> _attemptReconnect(BluetoothDevice device) async {
     final ok = await connect(device);
-    if (!ok) {
-      try {
-        await _prefsBox?.delete(_lastPrinterKey);
-        await _prefsBox?.delete(_lastPrinterTypeKey);
-      } catch (_) {}
+    if (!ok) _scheduleReconnect();
+  }
+
+  Future<bool> _attemptClassicReconnect(String addr) async {
+    try {
+      final bonded = await ClassicPrinterChannel.instance.getBondedDevices();
+      ClassicBondedDevice? found;
+      for (final d in bonded) {
+        if (d.mac.toUpperCase() == addr.toUpperCase()) {
+          found = d;
+          break;
+        }
+      }
+      found ??= ClassicBondedDevice(name: _classicDevice?.name ?? '', mac: addr);
+      return await connectClassic(found, save: false);
+    } catch (e) {
+      debugPrint('[PosPrinterService] classic reconnect error: $e');
+      return false;
     }
   }
 
-  Future<void> _attemptClassicReconnect(String addr) async {
+  Future<bool> connect(BluetoothDevice device) =>
+      _serializeConnect(() => _connectBle(device));
+
+  Future<bool> _connectBle(BluetoothDevice device) async {
+    if (isConnected && _device?.remoteId == device.remoteId) return true;
+    await _bleStateSub?.cancel();
+    _bleStateSub = null;
+    _writeChar = null;
+    final previous = _device;
+    _device = device;
     try {
-      final bonded = await ClassicPrinterChannel.instance.getBondedDevices();
-      final found = bonded.firstWhere(
-        (d) => d.mac == addr,
-        orElse: () => throw 'nf',
-      );
-      final ok = await connectClassic(found, save: false);
-      if (!ok) {
+      if (previous != null && previous.remoteId != device.remoteId) {
         try {
-          await _prefsBox?.delete(_lastPrinterKey);
-          await _prefsBox?.delete(_lastPrinterTypeKey);
+          await previous.disconnect();
         } catch (_) {}
       }
-    } catch (_) {}
-  }
-
-  Future<bool> connect(BluetoothDevice device) async {
-    if (_connecting) return false;
-    _connecting = true;
-    try {
-      _device = device;
-      await device
-          .connect(autoConnect: false, license: License.free)
-          .timeout(
-            BluetoothTimeouts.connect,
-            onTimeout: () => device.disconnect(),
-          );
+      // After the printer is power-cycled Android can still hold the old link
+      // for ~20 s; connecting on top of it "succeeds" and then service
+      // discovery fails. Drop it first.
+      if (device.isConnected) {
+        try {
+          await device.disconnect();
+        } catch (_) {}
+        await Future.delayed(const Duration(milliseconds: 300));
+      }
+      await device.connect(
+        autoConnect: false,
+        license: License.free,
+        timeout: BluetoothTimeouts.connect,
+      );
       await _discoverWriteCharacteristic(device);
       if (_writeChar != null) {
         try {
           await _prefsBox?.put(_lastPrinterKey, device.remoteId.str);
           await _prefsBox?.put(_lastPrinterTypeKey, 'ble');
         } catch (_) {}
+        _bleStateSub = device.connectionState.listen((state) {
+          if (state == BluetoothConnectionState.disconnected) {
+            _onBleLinkLost(device);
+          }
+        });
+        _onConnected();
         _setError(null);
-        notifyListeners();
         return true;
       }
       _setError('BLE printer write characteristic not found');
+      try {
+        await device.disconnect();
+      } catch (_) {}
       return false;
     } catch (e) {
+      _writeChar = null;
+      try {
+        await device.disconnect();
+      } catch (_) {}
       _setError('BLE connect failed: $e');
       return false;
-    } finally {
-      _connecting = false;
     }
   }
 
@@ -510,8 +649,18 @@ class PosPrinterService extends ChangeNotifier {
       await _prefsBox?.delete(_lastPrinterKey);
       await _prefsBox?.delete(_lastPrinterTypeKey);
     } catch (_) {}
+    _reconnectTimer?.cancel();
+    _reconnectTimer = null;
+    await _bleStateSub?.cancel();
+    _bleStateSub = null;
+    final dev = _device;
     _device = null;
     _writeChar = null;
+    if (dev != null) {
+      try {
+        await dev.disconnect();
+      } catch (_) {}
+    }
     await disconnectClassic();
     notifyListeners();
   }
@@ -519,62 +668,58 @@ class PosPrinterService extends ChangeNotifier {
   Future<bool> connectClassic(
     ClassicBondedDevice dev, {
     bool save = true,
-  }) async {
-    if (_connecting) return false;
-    _connecting = true;
+  }) =>
+      _serializeConnect(() => _connectClassic(dev, save: save));
+
+  Future<bool> _connectClassic(ClassicBondedDevice dev, {required bool save}) async {
+    if (_classicConnected &&
+        _classicDevice?.mac.toUpperCase() == dev.mac.toUpperCase()) {
+      try {
+        if (await ClassicPrinterChannel.instance.isConnected()) return true;
+      } catch (_) {}
+    }
+    _classicConnected = false;
+    bool ok = false;
     try {
-      // Retry with exponential backoff up to 3 attempts
-      const maxAttempts = 3;
-      int attempt = 0;
-      bool ok = false;
-      while (attempt < maxAttempts && !(ok)) {
-        attempt++;
-        try {
-          ok = await ClassicPrinterChannel.instance.connect(dev.mac);
-          if (ok) break;
-        } catch (e) {
-          _setError('Classic connect error: $e');
-        }
-        if (!ok) {
-          final delay = Duration(
-            milliseconds: 200 * (1 << (attempt - 1)),
-          ); // 200,400,800
-          await Future.delayed(delay);
-        }
-      }
-      if (!ok) {
-        _setError('Failed to connect classic printer after $attempt attempts');
-        return false;
-      }
-      _classicDevice = dev;
-      _classicConnected = true;
-      if (save) {
-        try {
-          await _prefsBox?.put(_lastPrinterKey, dev.mac);
-          await _prefsBox?.put(_lastPrinterTypeKey, 'classic');
-        } catch (_) {}
-      }
-      _setError(null);
-      notifyListeners();
-      return true;
+      // The native side closes any stale socket, waits for the stack to let
+      // go of it, and tries every socket kind twice; one call is enough here.
+      ok = await ClassicPrinterChannel.instance.connect(dev.mac);
     } catch (e) {
       debugPrint('[PosPrinterService] Classic connect error: $e');
-      return false;
-    } finally {
-      _connecting = false;
     }
+    if (!ok) {
+      _setError('Failed to connect classic printer');
+      return false;
+    }
+    _classicDevice = dev;
+    _classicConnected = true;
+    if (save) {
+      try {
+        await _prefsBox?.put(_lastPrinterKey, dev.mac);
+        await _prefsBox?.put(_lastPrinterTypeKey, 'classic');
+      } catch (_) {}
+    }
+    _onConnected();
+    _setError(null);
+    return true;
   }
 
+  /// Disconnects by hand: also stops the background reconnect until the
+  /// next explicit connect or print.
   Future<void> disconnectClassic() async {
+    _autoReconnect = false;
+    _reconnectTimer?.cancel();
+    _reconnectTimer = null;
     try {
       await ClassicPrinterChannel.instance.disconnect();
     } catch (_) {}
     _classicConnected = false;
     _classicDevice = null;
+    notifyListeners();
   }
 
   Future<PrintResult> testPrint() async {
-    if (!isConnected && !isClassicConnected) return PrintResult.disconnected;
+    if (!await _ensureConnected()) return PrintResult.disconnected;
     final demo = PrintableInvoice(
       id: 'TEST-0001',
       date: DateTime.now(),
@@ -607,7 +752,7 @@ class PosPrinterService extends ChangeNotifier {
   }
 
   Future<PrintResult> printInvoice(PrintableInvoice inv) async {
-    if (!isConnected && !isClassicConnected) return PrintResult.disconnected;
+    if (!await _ensureConnected()) return PrintResult.disconnected;
     return _enqueuePrintJob(() async {
       try {
         await _loadReceiptConfig();
@@ -634,7 +779,7 @@ class PosPrinterService extends ChangeNotifier {
   /// Shares the transport and the queue with [printInvoice]; only the bytes
   /// differ.
   Future<PrintResult> printBatchSheet(PrintableBatchSheet sheet) async {
-    if (!isConnected && !isClassicConnected) return PrintResult.disconnected;
+    if (!await _ensureConnected()) return PrintResult.disconnected;
     return _enqueuePrintJob(() async {
       try {
         await _loadReceiptConfig();
@@ -661,7 +806,7 @@ class PosPrinterService extends ChangeNotifier {
   /// and transport as receipts, so a label run never interleaves with an
   /// order receipt.
   Future<PrintResult> printRawJob(Uint8List bytes) async {
-    if (!isConnected && !isClassicConnected) return PrintResult.disconnected;
+    if (!await _ensureConnected()) return PrintResult.disconnected;
     return _enqueuePrintJob(() async {
       try {
         await _writeBytes(bytes);
@@ -682,6 +827,21 @@ class PosPrinterService extends ChangeNotifier {
   /// a second copy is how one of them ends up missing the raster tail delay and
   /// truncating long prints on classic printers only.
   Future<void> _writeBytes(Uint8List bytes) async {
+    try {
+      await _writeBytesOnce(bytes);
+    } catch (e) {
+      // The link was dead (printer switched off and back on since the last
+      // job). Reconnect once and resend instead of failing the print.
+      debugPrint('[PosPrinterService] write failed, reconnecting: $e');
+      if (isClassicConnected) _classicConnected = false;
+      if (isConnected) _writeChar = null;
+      notifyListeners();
+      if (!await connectLastSaved()) rethrow;
+      await _writeBytesOnce(bytes);
+    }
+  }
+
+  Future<void> _writeBytesOnce(Uint8List bytes) async {
     if (isConnected) {
       final bleChunk = _compatibilitySettings.bleChunkSize;
       final bleChunkDelay = _compatibilitySettings.bleChunkDelayMs;
@@ -708,7 +868,9 @@ class PosPrinterService extends ChangeNotifier {
       if (!ok) {
         throw Exception('Classic printer write job failed');
       }
+      return;
     }
+    throw Exception('No printer connected');
   }
 
   /// Build receipt using the new canvas-based bitmap renderer (Approach C).
