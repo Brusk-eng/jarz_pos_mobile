@@ -146,6 +146,16 @@ class _ReviewWorkspaceState extends ConsumerState<ReviewWorkspace> {
       ref.read(studioSessionProvider).valueOrNull?.primaryRole ==
       StudioRole.founder;
 
+  /// The Marketing Lead approves statics (21 Dec 2026): the server lists only
+  /// statics in her Approve queue and decides every Approve button.
+  bool get _isLeadApprover =>
+      ref
+          .read(studioSessionProvider)
+          .valueOrNull
+          ?.roles
+          .contains('Studio Marketing Lead') ??
+      false;
+
   List<ReviewQueueKey> get _queues => _isFounder
       ? const [
           ReviewQueueKey.approve,
@@ -153,6 +163,8 @@ class _ReviewWorkspaceState extends ConsumerState<ReviewWorkspace> {
           ReviewQueueKey.ideas,
           ReviewQueueKey.rate,
         ]
+      : _isLeadApprover
+      ? const [ReviewQueueKey.approve, ReviewQueueKey.rate]
       : const [ReviewQueueKey.rate];
 
   ReviewQueueKey get _queue {
