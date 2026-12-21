@@ -147,11 +147,11 @@ List<_MatrixItem> _collectItems(ReplenishmentPlan plan) {
   return map.values.toList();
 }
 
-const double _nameW = 108;
-const double _factoryW = 58;
-const double _rowH = 70;
+const double _wideBreak = 600;
+const int _factoryFlex = 3;
+const int _branchFlex = 4;
+const double _gridPad = 4;
 const double _groupH = 40;
-const double _headH = 96;
 
 class _MatrixView extends ConsumerStatefulWidget {
   const _MatrixView({required this.plan});
@@ -163,29 +163,8 @@ class _MatrixView extends ConsumerStatefulWidget {
 }
 
 class _MatrixViewState extends ConsumerState<_MatrixView> {
-  final _headScroll = ScrollController();
-  final _bodyScroll = ScrollController();
   bool _showIdle = false;
   bool _showSmall = false;
-
-  @override
-  void initState() {
-    super.initState();
-    _headScroll.addListener(() => _sync(_headScroll, _bodyScroll));
-    _bodyScroll.addListener(() => _sync(_bodyScroll, _headScroll));
-  }
-
-  void _sync(ScrollController from, ScrollController to) {
-    if (!from.hasClients || !to.hasClients) return;
-    if ((to.offset - from.offset).abs() > 0.5) to.jumpTo(from.offset);
-  }
-
-  @override
-  void dispose() {
-    _headScroll.dispose();
-    _bodyScroll.dispose();
-    super.dispose();
-  }
 
   void _openBranch(ReplenishmentBranch branch) {
     ref.read(selectedBranchWarehouseProvider.notifier).state = branch.warehouse;
@@ -263,201 +242,204 @@ class _MatrixViewState extends ConsumerState<_MatrixView> {
 
     return LayoutBuilder(
       builder: (context, box) {
-        final n = plan.branches.length;
-        final free = box.maxWidth - _nameW - _factoryW;
-        final colW = (free / n).clamp(118.0, 220.0);
+        final wide = box.maxWidth >= _wideBreak;
+        final nameW = wide ? (box.maxWidth * 0.28).clamp(160.0, 300.0) : 0.0;
         final allTicked = plan.branches.every(
           (b) => selected.contains(b.warehouse),
         );
         final someTicked = selected.isNotEmpty;
 
-        Widget headerRow() => SizedBox(
-          height: _headH,
+        Widget grid({
+          required Widget name,
+          required Widget factory,
+          required Widget Function(ReplenishmentBranch b) branch,
+          CrossAxisAlignment align = CrossAxisAlignment.center,
+        }) => Padding(
+          padding: const EdgeInsets.symmetric(horizontal: _gridPad),
           child: Row(
+            crossAxisAlignment: align,
             children: [
-              SizedBox(
-                width: _nameW,
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 4),
-                  child: Row(
-                    children: [
-                      Checkbox(
-                        tristate: true,
-                        visualDensity: VisualDensity.compact,
-                        value: allTicked ? true : (someTicked ? null : false),
-                        onChanged: draft.sending
-                            ? null
-                            : (_) =>
-                                  ref
-                                      .read(
-                                        selectedSendWarehousesProvider.notifier,
-                                      )
-                                      .state = allTicked
-                                  ? <String>{}
-                                  : {
-                                      for (final b in plan.branches)
-                                        b.warehouse,
-                                    },
-                      ),
-                      Expanded(
-                        child: Text(
-                          ar ? 'الكل' : 'All',
-                          style: theme.textTheme.labelMedium,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-              SizedBox(
-                width: _factoryW,
-                child: Text(
-                  ar ? 'متبقي بالمصنع' : 'Factory left',
-                  textAlign: TextAlign.center,
-                  style: theme.textTheme.labelSmall?.copyWith(
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-              ),
-              Expanded(
-                child: SingleChildScrollView(
-                  controller: _headScroll,
-                  scrollDirection: Axis.horizontal,
-                  child: Row(
-                    children: [
-                      for (final b in plan.branches)
-                        SizedBox(
-                          width: colW,
-                          child: _BranchHeader(
-                            branch: b,
-                            ticked: selected.contains(b.warehouse),
-                            onTick: (v) {
-                              final next = {...selected};
-                              v
-                                  ? next.add(b.warehouse)
-                                  : next.remove(b.warehouse);
-                              ref
-                                      .read(
-                                        selectedSendWarehousesProvider.notifier,
-                                      )
-                                      .state =
-                                  next;
-                            },
-                            onOpen: () => _openBranch(b),
-                          ),
-                        ),
-                    ],
-                  ),
-                ),
-              ),
+              if (wide) SizedBox(width: nameW, child: name),
+              Expanded(flex: _factoryFlex, child: factory),
+              for (final b in plan.branches)
+                Expanded(flex: _branchFlex, child: branch(b)),
             ],
           ),
         );
 
-        Widget leftCell(_Entry e) {
-          if (e.item == null) {
-            return _GroupLabel(entry: e, height: _groupH);
-          }
-          final item = e.item!;
+        final allBox = Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            SizedBox(
+              width: 28,
+              height: 28,
+              child: Checkbox(
+                tristate: true,
+                visualDensity: VisualDensity.compact,
+                materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                value: allTicked ? true : (someTicked ? null : false),
+                onChanged: draft.sending
+                    ? null
+                    : (_) =>
+                          ref
+                              .read(selectedSendWarehousesProvider.notifier)
+                              .state = allTicked
+                          ? <String>{}
+                          : {for (final b in plan.branches) b.warehouse},
+              ),
+            ),
+            Flexible(
+              child: Text(
+                ar ? 'الكل' : 'All',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: theme.textTheme.labelMedium,
+              ),
+            ),
+          ],
+        );
+
+        final factoryHead = Text(
+          ar ? 'متبقي بالمصنع' : 'Factory left',
+          textAlign: TextAlign.center,
+          style: theme.textTheme.labelSmall?.copyWith(
+            fontWeight: FontWeight.w700,
+          ),
+        );
+
+        Widget headerRow() => Padding(
+          padding: const EdgeInsets.symmetric(vertical: 4),
+          child: grid(
+            align: CrossAxisAlignment.start,
+            name: Align(
+              alignment: AlignmentDirectional.centerStart,
+              child: allBox,
+            ),
+            factory: wide
+                ? Center(child: factoryHead)
+                : Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [factoryHead, allBox],
+                  ),
+            branch: (b) => _BranchHeader(
+              branch: b,
+              wide: wide,
+              ticked: selected.contains(b.warehouse),
+              onTick: (v) {
+                final next = {...selected};
+                v ? next.add(b.warehouse) : next.remove(b.warehouse);
+                ref.read(selectedSendWarehousesProvider.notifier).state = next;
+              },
+              onOpen: () => _openBranch(b),
+            ),
+          ),
+        );
+
+        Widget factoryCell(_MatrixItem item) {
+          final pool = factoryPoolFor(plan, item.code);
           final left =
-              factoryPoolFor(plan, item.code) -
+              pool -
               item.byWarehouse.entries.fold<double>(
                 0,
                 (s, en) => s + draft.qtyFor(en.key, en.value),
               );
-          return SizedBox(
-            height: _rowH,
-            child: DecoratedBox(
-              decoration: BoxDecoration(
-                border: Border(
-                  bottom: BorderSide(color: theme.dividerColor, width: 0.5),
+          return Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text(
+                  trimQty(left),
+                  style: theme.textTheme.titleSmall?.copyWith(
+                    color: left < 0
+                        ? theme.colorScheme.error
+                        : (left == 0
+                              ? theme.disabledColor
+                              : theme.colorScheme.primary),
+                    fontWeight: FontWeight.w700,
+                  ),
                 ),
               ),
-              child: Row(
-                children: [
-                  SizedBox(
-                    width: _nameW,
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 6),
-                      child: Text(
-                        item.name,
-                        maxLines: 3,
-                        overflow: TextOverflow.ellipsis,
-                        style: theme.textTheme.bodySmall?.copyWith(
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
-                    ),
-                  ),
-                  SizedBox(
-                    width: _factoryW,
-                    child: Column(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        Text(
-                          trimQty(left),
-                          style: theme.textTheme.titleSmall?.copyWith(
-                            color: left < 0
-                                ? theme.colorScheme.error
-                                : (left == 0
-                                      ? theme.disabledColor
-                                      : theme.colorScheme.primary),
-                            fontWeight: FontWeight.w700,
-                          ),
-                        ),
-                        Text(
-                          '/${trimQty(factoryPoolFor(plan, item.code))}',
-                          style: theme.textTheme.labelSmall,
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
+              FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text(
+                  '/${trimQty(pool)}',
+                  style: theme.textTheme.labelSmall,
+                ),
               ),
-            ),
+            ],
           );
         }
 
-        Widget rightCell(_Entry e) {
-          if (e.item == null) return SizedBox(height: _groupH);
+        Widget qtyCell(_MatrixItem item, ReplenishmentBranch b) {
+          final it = item.byWarehouse[b.warehouse];
+          return _QtyCell(
+            item: it,
+            qty: it == null ? 0 : draft.qtyFor(b.warehouse, it),
+            edited: it != null && draft.isEdited(b.warehouse, it),
+            flagged:
+                draft.result?.success == false &&
+                draft.result?.failedItemName == item.name &&
+                selected.contains(b.warehouse),
+            enabled: !draft.sending,
+            onSet: (qty) => ref
+                .read(replenishmentDraftProvider.notifier)
+                .setLinkedQty(plan, b.warehouse, item.code, qty),
+          );
+        }
+
+        Widget nameText(_MatrixItem item, {required int maxLines}) => Text(
+          item.name,
+          maxLines: maxLines,
+          overflow: TextOverflow.ellipsis,
+          style: theme.textTheme.bodySmall?.copyWith(
+            fontWeight: FontWeight.w600,
+          ),
+        );
+
+        Widget rowFor(_Entry e) {
+          if (e.item == null) return _GroupLabel(entry: e, height: _groupH);
           final item = e.item!;
-          return SizedBox(
-            height: _rowH,
-            child: DecoratedBox(
-              decoration: BoxDecoration(
-                border: Border(
-                  bottom: BorderSide(color: theme.dividerColor, width: 0.5),
+          final divider = BoxDecoration(
+            border: Border(
+              bottom: BorderSide(color: theme.dividerColor, width: 0.5),
+            ),
+          );
+          if (wide) {
+            return DecoratedBox(
+              decoration: divider,
+              child: Padding(
+                padding: const EdgeInsets.symmetric(vertical: 4),
+                child: grid(
+                  name: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 6),
+                    child: nameText(item, maxLines: 3),
+                  ),
+                  factory: factoryCell(item),
+                  branch: (b) => qtyCell(item, b),
                 ),
               ),
-              child: Row(
+            );
+          }
+          return DecoratedBox(
+            decoration: divider,
+            child: Padding(
+              padding: const EdgeInsets.only(top: 6, bottom: 4),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  for (final b in plan.branches)
-                    SizedBox(
-                      width: colW,
-                      child: _QtyCell(
-                        item: item.byWarehouse[b.warehouse],
-                        qty: item.byWarehouse[b.warehouse] == null
-                            ? 0
-                            : draft.qtyFor(
-                                b.warehouse,
-                                item.byWarehouse[b.warehouse]!,
-                              ),
-                        edited:
-                            item.byWarehouse[b.warehouse] != null &&
-                            draft.isEdited(
-                              b.warehouse,
-                              item.byWarehouse[b.warehouse]!,
-                            ),
-                        flagged:
-                            draft.result?.success == false &&
-                            draft.result?.failedItemName == item.name &&
-                            selected.contains(b.warehouse),
-                        enabled: !draft.sending,
-                        onSet: (qty) => ref
-                            .read(replenishmentDraftProvider.notifier)
-                            .setLinkedQty(plan, b.warehouse, item.code, qty),
-                      ),
+                  Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: _gridPad + 4,
                     ),
+                    child: nameText(item, maxLines: 2),
+                  ),
+                  const SizedBox(height: 2),
+                  grid(
+                    name: const SizedBox.shrink(),
+                    factory: factoryCell(item),
+                    branch: (b) => qtyCell(item, b),
+                  ),
                 ],
               ),
             ),
@@ -494,23 +476,7 @@ class _MatrixViewState extends ConsumerState<_MatrixView> {
             headerRow(),
             const Divider(height: 1),
             Expanded(
-              child: SingleChildScrollView(
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Column(children: [for (final e in entries) leftCell(e)]),
-                    Expanded(
-                      child: SingleChildScrollView(
-                        controller: _bodyScroll,
-                        scrollDirection: Axis.horizontal,
-                        child: Column(
-                          children: [for (final e in entries) rightCell(e)],
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
+              child: ListView(children: [for (final e in entries) rowFor(e)]),
             ),
             _MatrixSendBar(plan: plan),
           ],
@@ -558,7 +524,7 @@ class _GroupLabel extends StatelessWidget {
         ? theme.colorScheme.error
         : theme.colorScheme.onSurface;
     return SizedBox(
-      width: _nameW + _factoryW,
+      width: double.infinity,
       height: height,
       child: InkWell(
         onTap: entry.onTap,
@@ -595,12 +561,14 @@ class _GroupLabel extends StatelessWidget {
 class _BranchHeader extends ConsumerWidget {
   const _BranchHeader({
     required this.branch,
+    required this.wide,
     required this.ticked,
     required this.onTick,
     required this.onOpen,
   });
 
   final ReplenishmentBranch branch;
+  final bool wide;
   final bool ticked;
   final ValueChanged<bool> onTick;
   final VoidCallback onOpen;
@@ -622,6 +590,20 @@ class _BranchHeader extends ConsumerWidget {
         '${trimQty(totals.totalQty)} ${ar ? 'برطمان' : 'jars'}'
         '${cartons > 0 ? ' · 📦 $cartons' : ''}';
 
+    Widget fit(Widget child) => FittedBox(
+      fit: BoxFit.scaleDown,
+      alignment: AlignmentDirectional.centerStart,
+      child: child,
+    );
+
+    void reset() => _confirmReset(
+      context,
+      ref,
+      ar: ar,
+      warehouse: branch.warehouse,
+      name: branch.displayName,
+    );
+
     return Container(
       decoration: BoxDecoration(
         color: ticked
@@ -633,84 +615,99 @@ class _BranchHeader extends ConsumerWidget {
       ),
       padding: const EdgeInsets.symmetric(horizontal: 2),
       child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min,
         children: [
           Row(
             children: [
-              Checkbox(
-                visualDensity: VisualDensity.compact,
-                value: ticked,
-                onChanged: draft.sending ? null : (v) => onTick(v ?? false),
+              SizedBox(
+                width: wide ? 40 : 28,
+                height: wide ? 40 : 32,
+                child: Checkbox(
+                  visualDensity: VisualDensity.compact,
+                  materialTapTargetSize: wide
+                      ? MaterialTapTargetSize.padded
+                      : MaterialTapTargetSize.shrinkWrap,
+                  value: ticked,
+                  onChanged: draft.sending ? null : (v) => onTick(v ?? false),
+                ),
               ),
               Expanded(
                 child: InkWell(
                   onTap: onOpen,
-                  child: Row(
-                    children: [
-                      Expanded(
-                        child: Text(
-                          branch.displayName,
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
-                          style: theme.textTheme.labelLarge?.copyWith(
-                            fontWeight: FontWeight.w700,
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 6),
+                    child: Row(
+                      children: [
+                        Expanded(
+                          child: Text(
+                            branch.displayName,
+                            maxLines: wide ? 2 : 1,
+                            overflow: TextOverflow.ellipsis,
+                            style:
+                                (wide
+                                        ? theme.textTheme.labelLarge
+                                        : theme.textTheme.labelMedium)
+                                    ?.copyWith(fontWeight: FontWeight.w700),
                           ),
                         ),
-                      ),
-                      Tooltip(
-                        message: ar ? 'تفاصيل الفرع' : 'Branch details',
-                        child: Icon(
-                          Icons.open_in_new,
-                          size: 16,
-                          color: theme.colorScheme.primary,
-                        ),
-                      ),
-                      const SizedBox(width: 4),
-                    ],
+                        if (wide)
+                          Tooltip(
+                            message: ar ? 'تفاصيل الفرع' : 'Branch details',
+                            child: Icon(
+                              Icons.open_in_new,
+                              size: 16,
+                              color: theme.colorScheme.primary,
+                            ),
+                          ),
+                      ],
+                    ),
                   ),
                 ),
               ),
             ],
           ),
-          Text(
-            jars,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: theme.textTheme.labelMedium,
+          fit(
+            Text(
+              jars,
+              maxLines: 1,
+              style: wide
+                  ? theme.textTheme.labelMedium
+                  : theme.textTheme.labelSmall,
+            ),
           ),
           if (edited > 0)
             InkWell(
-              onTap: draft.sending
-                  ? null
-                  : () => _confirmReset(
-                      context,
-                      ref,
-                      ar: ar,
-                      warehouse: branch.warehouse,
-                      name: branch.displayName,
-                    ),
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Icon(
-                    Icons.restart_alt,
-                    size: 14,
-                    color: theme.colorScheme.primary,
-                  ),
-                  const SizedBox(width: 2),
-                  Flexible(
-                    child: Text(
-                      ar ? 'رجوع للمقترح ($edited)' : 'Reset ($edited edited)',
-                      overflow: TextOverflow.ellipsis,
-                      style: theme.textTheme.labelSmall?.copyWith(
+              onTap: draft.sending ? null : reset,
+              child: Padding(
+                padding: const EdgeInsets.symmetric(vertical: 2),
+                child: fit(
+                  Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(
+                        Icons.restart_alt,
+                        size: 14,
                         color: theme.colorScheme.primary,
                       ),
-                    ),
+                      const SizedBox(width: 2),
+                      Text(
+                        wide
+                            ? (ar
+                                  ? 'رجوع للمقترح ($edited)'
+                                  : 'Reset ($edited edited)')
+                            : (ar ? 'رجوع ($edited)' : 'Reset ($edited)'),
+                        maxLines: 1,
+                        style: theme.textTheme.labelSmall?.copyWith(
+                          color: theme.colorScheme.primary,
+                        ),
+                      ),
+                    ],
                   ),
-                ],
+                ),
               ),
             )
-          else
+          else if (wide)
             Text(
               ar
                   ? '${branch.summary.itemsBelowCover} تحت التغطية'
@@ -817,6 +814,8 @@ class _AllDraftBanner extends ConsumerWidget {
 }
 
 /// One item x one branch: -/qty/+ with the branch's Has and cover underneath.
+/// Sized from the width it is given: steppers shrink and the Has line goes
+/// away before anything could overflow.
 class _QtyCell extends StatelessWidget {
   const _QtyCell({
     required this.item,
@@ -888,82 +887,107 @@ class _QtyCell extends StatelessWidget {
         : '—';
     final has = '${ar ? 'عنده' : 'Has'} ${trimQty(it.onHand)} · $cover';
 
-    Widget stepButton(IconData icon, String tip, double delta) => SizedBox(
-      width: 30,
-      height: 34,
-      child: IconButton(
-        tooltip: tip,
-        padding: EdgeInsets.zero,
-        iconSize: 22,
-        visualDensity: VisualDensity.compact,
-        icon: Icon(icon),
-        onPressed: enabled ? () => onSet(qty + delta) : null,
-      ),
-    );
+    return LayoutBuilder(
+      builder: (context, box) {
+        final w = box.maxWidth;
+        // 30dp wide buttons when there is room (>= 40dp tall hit area),
+        // narrowing as the cell does.
+        final btn = w >= 90 ? 30.0 : (w >= 74 ? 26.0 : (w >= 60 ? 22.0 : 18.0));
+        final showHas = w >= 80;
+        final fs = w >= 90 ? 10.5 : 9.5;
 
-    return Container(
-      color: flagged
-          ? theme.colorScheme.errorContainer
-          : (edited
-                ? theme.colorScheme.primaryContainer.withValues(alpha: 0.35)
-                : null),
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              stepButton(
-                Icons.remove_circle_outline,
-                l10n.replenishmentQtyDecrease,
-                -1,
+        Widget stepButton(IconData icon, String tip, double delta) => Tooltip(
+          message: tip,
+          child: InkWell(
+            borderRadius: BorderRadius.circular(20),
+            onTap: enabled ? () => onSet(qty + delta) : null,
+            child: SizedBox(
+              width: btn,
+              height: 40,
+              child: Icon(
+                icon,
+                size: btn - 6,
+                color: enabled ? null : theme.disabledColor,
               ),
-              InkWell(
-                onTap: enabled ? () => _typeQty(context) : null,
-                child: Container(
-                  constraints: const BoxConstraints(minWidth: 32),
-                  padding: const EdgeInsets.symmetric(vertical: 4),
-                  alignment: Alignment.center,
-                  child: Text(
-                    trimQty(qty),
-                    style: theme.textTheme.titleSmall?.copyWith(
-                      fontWeight: FontWeight.w700,
-                      decoration: TextDecoration.underline,
-                      decorationStyle: TextDecorationStyle.dotted,
-                    ),
-                  ),
+            ),
+          ),
+        );
+
+        Widget tiny(String text, {Color? color, FontWeight? weight}) =>
+            FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Text(
+                text,
+                maxLines: 1,
+                style: theme.textTheme.labelSmall?.copyWith(
+                  fontSize: fs,
+                  color: color,
+                  fontWeight: weight,
                 ),
               ),
-              stepButton(
-                Icons.add_circle_outline,
-                l10n.replenishmentQtyIncrease,
-                1,
+            );
+
+        return Container(
+          margin: const EdgeInsets.symmetric(horizontal: 1),
+          color: flagged
+              ? theme.colorScheme.errorContainer
+              : (edited
+                    ? theme.colorScheme.primaryContainer.withValues(alpha: 0.35)
+                    : null),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Row(
+                children: [
+                  stepButton(
+                    Icons.remove_circle_outline,
+                    l10n.replenishmentQtyDecrease,
+                    -1,
+                  ),
+                  Expanded(
+                    child: InkWell(
+                      onTap: enabled ? () => _typeQty(context) : null,
+                      child: Container(
+                        height: 40,
+                        alignment: Alignment.center,
+                        child: FittedBox(
+                          fit: BoxFit.scaleDown,
+                          child: Text(
+                            trimQty(qty),
+                            style: theme.textTheme.titleSmall?.copyWith(
+                              fontWeight: FontWeight.w700,
+                              decoration: TextDecoration.underline,
+                              decorationStyle: TextDecorationStyle.dotted,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                  stepButton(
+                    Icons.add_circle_outline,
+                    l10n.replenishmentQtyIncrease,
+                    1,
+                  ),
+                ],
               ),
+              if (showHas)
+                tiny(
+                  has,
+                  color: it.stockIsNegative ? theme.colorScheme.error : null,
+                ),
+              if (edited)
+                tiny(
+                  ar
+                      ? 'مقترح ${trimQty(it.sendNow)}'
+                      : 'rec ${trimQty(it.sendNow)}',
+                  color: theme.colorScheme.primary,
+                  weight: FontWeight.w600,
+                ),
             ],
           ),
-          Text(
-            has,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: theme.textTheme.labelSmall?.copyWith(
-              fontSize: 10.5,
-              color: it.stockIsNegative ? theme.colorScheme.error : null,
-            ),
-          ),
-          if (edited)
-            Text(
-              ar
-                  ? 'مقترح ${trimQty(it.sendNow)}'
-                  : 'rec ${trimQty(it.sendNow)}',
-              maxLines: 1,
-              style: theme.textTheme.labelSmall?.copyWith(
-                fontSize: 10.5,
-                color: theme.colorScheme.primary,
-                fontWeight: FontWeight.w600,
-              ),
-            ),
-        ],
-      ),
+        );
+      },
     );
   }
 }
