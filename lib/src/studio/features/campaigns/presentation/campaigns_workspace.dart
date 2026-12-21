@@ -84,6 +84,13 @@ class CampaignsToolbar extends ConsumerWidget {
     final kinds =
         ref.watch(campaignTopicsProvider).valueOrNull?.kinds ?? campaignKinds;
     void go(LibraryQuery next) => context.go(next.toLocation());
+    final compact = MediaQuery.sizeOf(context).width < 600;
+    final newButton = FilledButton.icon(
+      key: const ValueKey('campaign-new'),
+      onPressed: () => showNewCampaignDialog(context),
+      icon: const Icon(Icons.add, size: 18),
+      label: Text(t.newCampaign),
+    );
     return Padding(
       padding: const EdgeInsets.fromLTRB(
         StudioSpacing.gutter,
@@ -94,30 +101,25 @@ class CampaignsToolbar extends ConsumerWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
-            children: [
-              Flexible(
-                child: SingleChildScrollView(
-                  scrollDirection: Axis.horizontal,
-                  child: const LibrarySectionSwitch(campaigns: true),
-                ),
-              ),
-              const Spacer(),
-              if (canManage)
-                FilledButton.icon(
-                  key: const ValueKey('campaign-new'),
-                  onPressed: () => showNewCampaignDialog(context),
-                  icon: const Icon(Icons.add, size: 18),
-                  label: Text(t.newCampaign),
-                ),
-            ],
-          ),
+          // The switch has its own row. On a phone it spans the width and New
+          // campaign joins the filter row; from 600 dp it sits beside it.
+          if (compact)
+            const LibrarySectionSwitch(campaigns: true)
+          else
+            Row(
+              children: [
+                const LibrarySectionSwitch(campaigns: true),
+                const Spacer(),
+                if (canManage) newButton,
+              ],
+            ),
           const SizedBox(height: StudioSpacing.sm),
           Wrap(
             spacing: StudioSpacing.sm,
             runSpacing: StudioSpacing.xs,
             crossAxisAlignment: WrapCrossAlignment.center,
             children: [
+              if (compact && canManage) newButton,
               StudioChoiceChip(
                 key: const ValueKey('campaigns-chip-active'),
                 label: Text(t.active),

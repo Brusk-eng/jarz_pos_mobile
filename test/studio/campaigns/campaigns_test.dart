@@ -671,4 +671,44 @@ void main() {
       expect(_k('piece-campaign-move'), findsNothing);
     });
   });
+
+  group('the Library section switch on a phone', () {
+    for (final size in [const Size(360, 800), const Size(412, 915)]) {
+      for (final lang in ['en', 'ar']) {
+        for (final view in ['campaigns', 'pieces']) {
+          testWidgets('${size.width.toInt()} $lang $view', (tester) async {
+            await _pump(
+              tester,
+              view == 'campaigns' ? '/library?view=campaigns' : '/library',
+              width: size.width,
+              height: size.height,
+              locale: lang,
+            );
+            expect(tester.takeException(), isNull);
+            for (final key in [
+              'library-section-pieces',
+              'library-section-campaigns',
+            ]) {
+              final f = _k(key);
+              expect(f, findsOneWidget);
+              expect(f.hitTestable(), findsOneWidget);
+              final r = tester.getRect(f);
+              expect(r.left, greaterThanOrEqualTo(0));
+              expect(r.right, lessThanOrEqualTo(size.width));
+            }
+            final seg = tester.getRect(_k('library-section'));
+            expect(seg.height, greaterThanOrEqualTo(44));
+            expect(seg.right, lessThanOrEqualTo(size.width));
+            expect(seg.left, greaterThanOrEqualTo(0));
+            if (view == 'campaigns') {
+              final n = _k('campaign-new');
+              expect(n, findsOneWidget);
+              expect(n.hitTestable(), findsOneWidget);
+              expect(tester.getRect(n).right, lessThanOrEqualTo(size.width));
+            }
+          });
+        }
+      }
+    }
+  });
 }

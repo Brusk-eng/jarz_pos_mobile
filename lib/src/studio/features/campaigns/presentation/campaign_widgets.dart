@@ -23,6 +23,9 @@ class LibrarySectionSwitch extends StatelessWidget {
     return SegmentedButton<bool>(
       key: const ValueKey('library-section'),
       showSelectedIcon: false,
+      style: const ButtonStyle(
+        minimumSize: WidgetStatePropertyAll(Size(0, 44)),
+      ),
       segments: [
         ButtonSegment(
           value: false,

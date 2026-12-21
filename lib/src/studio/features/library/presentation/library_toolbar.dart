@@ -96,10 +96,9 @@ class _LibraryToolbarState extends ConsumerState<LibraryToolbar> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const SingleChildScrollView(
-            scrollDirection: Axis.horizontal,
-            child: LibrarySectionSwitch(campaigns: false),
-          ),
+          // Its own row, never inside a scroller: a scroller clips the second
+          // segment on a phone.
+          const LibrarySectionSwitch(campaigns: false),
           const SizedBox(height: StudioSpacing.sm),
           SingleChildScrollView(
             scrollDirection: Axis.horizontal,
