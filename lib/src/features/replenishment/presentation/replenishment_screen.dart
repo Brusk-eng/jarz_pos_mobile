@@ -21,11 +21,18 @@ import 'widgets/replenishment_item_row.dart';
 /// What the factory should put on the van for one branch, and the button that
 /// puts it there.
 ///
+/// The per-branch detail view (packing guide, carton tick-off, branch moves,
+/// reset banner). The main screen is now the all-branches matrix in
+/// replenishment_matrix_screen.dart; this opens from a branch header.
+///
 /// One branch at a time on purpose. The decision this screen supports is "load
 /// this van, for this shop, now" — a combined board of all three branches reads
 /// as a report, and a report is what everybody had before and nobody acted on.
-class ReplenishmentScreen extends ConsumerWidget {
-  const ReplenishmentScreen({super.key});
+class ReplenishmentBranchScreen extends ConsumerWidget {
+  const ReplenishmentBranchScreen({super.key, this.embedded = false});
+
+  /// Pushed from the all-branches matrix: no drawer, so the back arrow shows.
+  final bool embedded;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -69,16 +76,16 @@ class ReplenishmentScreen extends ConsumerWidget {
           ),
         ],
       ),
-      drawer: const AppDrawer(),
+      drawer: embedded ? null : const AppDrawer(),
       body: roles.when(
         // While the roles are still in flight the answer is "not yet", not
         // "not permitted" — flashing a refusal at a manager is worse than a
         // spinner.
         loading: () => const Center(child: CircularProgressIndicator()),
-        error: (_, _) => _Message(text: l10n.replenishmentNotAllowed),
+        error: (_, _) => ReplenishmentMessage(text: l10n.replenishmentNotAllowed),
         data: (data) => data.canAccessStockTransfer
             ? const _ReplenishmentBody()
-            : _Message(text: l10n.replenishmentNotAllowed),
+            : ReplenishmentMessage(text: l10n.replenishmentNotAllowed),
       ),
     );
   }
@@ -97,7 +104,7 @@ class _ReplenishmentBody extends ConsumerWidget {
       return const Center(child: CircularProgressIndicator());
     }
     if (plan == null) {
-      return _Message(
+      return ReplenishmentMessage(
         text: l10n.replenishmentLoadFailed,
         detail: context.userErrorMessage(planAsync.error),
         onRetry: () =>
@@ -117,7 +124,7 @@ class _ReplenishmentBody extends ConsumerWidget {
                   ),
                   plan: plan,
                 )
-              : _Message(
+              : ReplenishmentMessage(
                   text: l10n.replenishmentEmptyTitle,
                   detail: (plan.notice ?? '').trim().isNotEmpty
                       ? plan.notice!.trim()
@@ -228,10 +235,10 @@ class _PlanViewState extends ConsumerState<_PlanView>
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          _PlanHeader(plan: plan),
+                          PlanHeader(plan: plan),
                           if (draft.editedCount(branch) > 0) ...[
                             const SizedBox(height: 8),
-                            _DraftBanner(
+                            DraftBanner(
                               branch: branch,
                               changed: draft.editedCount(branch),
                               enabled: !draft.sending,
@@ -239,7 +246,7 @@ class _PlanViewState extends ConsumerState<_PlanView>
                           ],
                           if (draft.result != null) ...[
                             const SizedBox(height: 8),
-                            _SendResultCard(result: draft.result!),
+                            SendResultCard(result: draft.result!),
                           ],
                           if (moves.isNotEmpty) ...[
                             const SizedBox(height: 8),
@@ -455,8 +462,8 @@ class _GroupHeader extends StatelessWidget {
   }
 }
 
-class _PlanHeader extends StatelessWidget {
-  const _PlanHeader({required this.plan});
+class PlanHeader extends StatelessWidget {
+  const PlanHeader({super.key, required this.plan});
 
   final ReplenishmentPlan plan;
 
@@ -575,8 +582,8 @@ class _WarnChip extends StatelessWidget {
   }
 }
 
-class _SendResultCard extends ConsumerWidget {
-  const _SendResultCard({required this.result});
+class SendResultCard extends ConsumerWidget {
+  const SendResultCard({super.key, required this.result});
 
   final ReplenishmentSendResult result;
 
@@ -830,8 +837,9 @@ class _SendBar extends ConsumerWidget {
 
 /// The one shape every non-list state on this screen takes: a headline and,
 /// always, the reason underneath it.
-class _Message extends StatelessWidget {
-  const _Message({
+class ReplenishmentMessage extends StatelessWidget {
+  const ReplenishmentMessage({
+    super.key,
     required this.text,
     this.detail,
     this.onRetry,
@@ -879,8 +887,9 @@ class _Message extends StatelessWidget {
 
 /// Says the branch's figures are a saved draft, not the recommendation, and
 /// offers the way back to the recommendation.
-class _DraftBanner extends ConsumerWidget {
-  const _DraftBanner({
+class DraftBanner extends ConsumerWidget {
+  const DraftBanner({
+    super.key,
     required this.branch,
     required this.changed,
     required this.enabled,

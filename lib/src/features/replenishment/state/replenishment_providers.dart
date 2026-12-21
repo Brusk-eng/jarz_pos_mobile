@@ -9,6 +9,7 @@ import '../data/models/branch_replenishment.dart';
 import '../data/replenishment_draft_store.dart';
 import '../data/replenishment_service.dart';
 import '../domain/carton_packing.dart';
+import '../domain/linked_allocation.dart';
 import '../domain/replenishment_draft.dart';
 
 /// What the factory should send today.
@@ -28,6 +29,28 @@ final replenishmentPlanProvider =
 /// worst does not yank the selection out from under someone mid-typing.
 final selectedBranchWarehouseProvider =
     StateProvider.autoDispose<String?>((ref) => null);
+
+/// Warehouses ticked in the all-branches matrix: the Send action goes to these
+/// and only these. Starts empty on purpose, so a send is always a deliberate
+/// tick and never "everything that happened to be on screen".
+final selectedSendWarehousesProvider =
+    StateProvider.autoDispose<Set<String>>((ref) => const <String>{});
+
+/// The factory's free stock of [itemCode]: what the plan says the source holds,
+/// falling back to the per-row figure on older payloads.
+double factoryPoolFor(ReplenishmentPlan plan, String itemCode) {
+  final listed = plan.source.available[itemCode];
+  if (listed != null) return listed;
+  var best = 0.0;
+  for (final branch in plan.branches) {
+    for (final item in branch.items) {
+      if (item.itemCode == itemCode && item.availableAtSource > best) {
+        best = item.availableAtSource;
+      }
+    }
+  }
+  return best;
+}
 
 /// Large cartons the preparer has in hand, per branch warehouse.
 ///
@@ -210,6 +233,57 @@ class ReplenishmentDraftNotifier extends AutoDisposeNotifier<ReplenishmentDraft>
     }
     _setEdits(next);
   }
+
+  /// Sets [warehouse]'s quantity of [itemCode] and moves the difference
+  /// to/from the factory pool or the other branches (see [applyLinkedQty]).
+  /// Every changed cell goes through the same override map the hand-typed
+  /// quantities use, so it persists the same way.
+  void setLinkedQty(
+    ReplenishmentPlan plan,
+    String warehouse,
+    String itemCode,
+    double desired,
+  ) {
+    final items = <String, ReplenishmentItem>{};
+    for (final branch in plan.branches) {
+      for (final item in branch.items) {
+        if (item.itemCode == itemCode) items[branch.warehouse] = item;
+      }
+    }
+    if (!items.containsKey(warehouse)) return;
+    final result = applyLinkedQty(
+      pool: factoryPoolFor(plan, itemCode),
+      branches: [
+        for (final entry in items.entries)
+          LinkedBranchQty(
+            warehouse: entry.key,
+            qty: state.qtyFor(entry.key, entry.value),
+            onHand: entry.value.onHand,
+            sellsPerDay: entry.value.sellsPerDay,
+          ),
+      ],
+      target: warehouse,
+      desired: desired,
+    );
+    final next = _copyEdits();
+    var changed = false;
+    result.forEach((wh, qty) {
+      final item = items[wh]!;
+      if (qty == state.qtyFor(wh, item)) return;
+      changed = true;
+      final row = next[wh] ??= <String, double>{};
+      if (qty == item.sendNow) {
+        row.remove(itemCode);
+        if (row.isEmpty) next.remove(wh);
+      } else {
+        row[itemCode] = qty;
+      }
+    });
+    if (changed) _setEdits(next);
+  }
+
+  /// Throws away every branch's draft.
+  void resetAll() => _setEdits(<String, Map<String, double>>{}, rekey: true);
 
   /// Throws away [warehouse]'s draft so every row shows the recommendation.
   void resetBranch(String warehouse) {

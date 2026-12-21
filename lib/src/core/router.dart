@@ -30,7 +30,7 @@ import '../features/stock_transfer/presentation/stock_transfer_screen.dart';
 import '../features/production_round/presentation/production_round_screen.dart';
 import '../features/recipe_book/presentation/recipe_book_list_screen.dart';
 import '../features/recipe_book/presentation/recipe_detail_screen.dart';
-import '../features/replenishment/presentation/replenishment_screen.dart';
+import '../features/replenishment/presentation/replenishment_matrix_screen.dart';
 import '../features/cash_transfer/presentation/cash_transfer_screen.dart';
 import '../features/cash_custody/presentation/cash_custody_screen.dart';
 import '../features/owner_loans/presentation/owner_loans_screen.dart';
@@ -597,7 +597,7 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: AppRoutes.replenishment,
         name: 'replenishment',
-        builder: (context, state) => const ReplenishmentScreen(),
+        builder: (context, state) => const ReplenishmentMatrixScreen(),
       ),
       // Ungated here for the same reason: the drawer offers it on the
       // production view gate, the screen re-checks it, and the read endpoint

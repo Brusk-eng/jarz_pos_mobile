@@ -139,7 +139,7 @@ Future<void> _pump(
         locale: locale,
         localizationsDelegates: AppLocalizations.localizationsDelegates,
         supportedLocales: AppLocalizations.supportedLocales,
-        home: const ReplenishmentScreen(),
+        home: const ReplenishmentBranchScreen(),
       ),
     ),
   );
