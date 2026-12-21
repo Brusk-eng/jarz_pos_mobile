@@ -1,0 +1,12 @@
+// staging / Debug: generated flavor config (see ios/config/README.md).
+#include? "Pods/Target Support Files/Pods-Runner/Pods-Runner.debug-staging.xcconfig"
+#include "Generated.xcconfig"
+
+PRODUCT_BUNDLE_IDENTIFIER = com.orderjarz.pos.staging
+APP_DISPLAY_NAME = Jarz POS Staging
+ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon-staging
+CODE_SIGN_ENTITLEMENTS = Runner/Runner-Debug.entitlements
+
+// TODO(apple-account): put the 10-character Apple Developer Team ID after the = below
+// (App Store Connect > Membership details), or pass DEVELOPMENT_TEAM=<id> to xcodebuild in CI.
+DEVELOPMENT_TEAM =

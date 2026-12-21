@@ -1,0 +1,178 @@
+# iOS build check (jarz_pos: POS, Studio, Staff)
+#
+# Purpose: prove the three iOS apps still COMPILE, so the day the Apple Developer account exists
+# we only add signing, not a backlog of broken pods or Swift errors.
+# This workflow signs NOTHING: `flutter build ios --no-codesign`, no certificates, no profiles,
+# no artifacts uploaded. The repo is public, so macOS minutes are free.
+#
+# Later: a signed TestFlight upload job is added once the Apple account exists, using the
+# App Store Connect API key secrets APP_STORE_CONNECT_KEY_ID / APP_STORE_CONNECT_ISSUER_ID /
+# APP_STORE_CONNECT_KEY_P8_BASE64 and fastlane match for certificates and profiles.
+#
+# Xcode schemes equal the Android flavor names. Optional secrets per flavor (missing is fine, the
+# Xcode build phase only warns): IOS_GOOGLE_SERVICE_INFO_<FLAVOR_UPPER_SNAKE>_BASE64, restored to
+# ios/config/<flavor>/GoogleService-Info.plist.
+name: iOS Build Check
+run-name: iOS Build Check / ${{ inputs.flavors || 'production flavors' }} / ${{ inputs.ref || github.ref_name }}
+
+on:
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: Branch, tag or SHA to build
+        required: false
+        default: main
+      flavors:
+        description: "'all' (6 flavors), 'production' (3 production flavors), or a comma list e.g. production,staffStaging"
+        required: false
+        default: all
+  push:
+    branches: [main]
+    paths:
+      - 'ios/**'
+      - 'pubspec.yaml'
+      - 'pubspec.lock'
+      - '.github/workflows/ios-build-check.yml'
+  schedule:
+    - cron: '0 3 * * 1' # Monday 03:00 UTC
+
+permissions:
+  contents: read
+
+env:
+  FLUTTER_VERSION: "3.44.6"
+
+concurrency:
+  group: ios-build-check-${{ github.ref }}-${{ inputs.ref || '' }}
+  cancel-in-progress: true
+
+jobs:
+  plan:
+    name: Plan flavors
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      matrix: ${{ steps.m.outputs.matrix }}
+    steps:
+      - id: m
+        shell: bash
+        env:
+          REQUESTED: ${{ inputs.flavors }}
+        run: |
+          set -euo pipefail
+          # name|entry|env_define|env_file|secret suffix
+          all='production|lib/main.dart|prod|.env.prod|PRODUCTION
+          staging|lib/main.dart|staging|.env.staging|STAGING
+          studioProduction|lib/main_studio.dart|prod|.env.prod|STUDIO_PRODUCTION
+          studioStaging|lib/main_studio.dart|staging|.env.staging|STUDIO_STAGING
+          staffProduction|lib/main_staff.dart|prod|.env.prod|STAFF_PRODUCTION
+          staffStaging|lib/main_staff.dart|staging|.env.staging|STAFF_STAGING'
+          req="${REQUESTED:-production}"   # push / schedule: production flavors only
+          case "$req" in
+            all) want="production staging studioProduction studioStaging staffProduction staffStaging" ;;
+            production) want="production studioProduction staffProduction" ;;
+            *) want="$(echo "$req" | tr ',' ' ')" ;;
+          esac
+          json='['
+          sep=''
+          for f in $want; do
+            line="$(printf '%s\n' "$all" | grep -E "^[[:space:]]*$f\|" || true)"
+            if [ -z "$line" ]; then echo "::error::unknown flavor '$f'"; exit 1; fi
+            IFS='|' read -r name entry envd envf sec <<< "$(echo "$line" | tr -d ' ')"
+            json="$json$sep{\"flavor\":\"$name\",\"entry\":\"$entry\",\"env\":\"$envd\",\"env_file\":\"$envf\",\"secret\":\"IOS_GOOGLE_SERVICE_INFO_${sec}_BASE64\"}"
+            sep=','
+          done
+          json="$json]"
+          echo "$json"
+          echo "matrix=$json" >> "$GITHUB_OUTPUT"
+
+  build:
+    name: iOS ${{ matrix.flavor }}
+    needs: plan
+    runs-on: macos-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        include: ${{ fromJSON(needs.plan.outputs.matrix) }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: ${{ inputs.ref || github.ref }}
+
+      - name: Select newest Xcode
+        shell: bash
+        run: |
+          latest="$(ls -d /Applications/Xcode_26*.app 2>/dev/null | sort -V | tail -1 || true)"
+          if [ -n "$latest" ]; then sudo xcode-select -s "$latest/Contents/Developer"; fi
+          xcodebuild -version
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          channel: stable
+          cache: true
+
+      - name: Restore pub cache
+        uses: actions/cache@v5
+        with:
+          path: ~/.pub-cache
+          key: ${{ runner.os }}-pub-${{ hashFiles('pubspec.lock') }}
+          restore-keys: |
+            ${{ runner.os }}-pub-
+
+      - name: Restore GoogleService-Info.plist (optional)
+        shell: bash
+        env:
+          PLIST: ${{ secrets[matrix.secret] }}
+          FLAVOR: ${{ matrix.flavor }}
+        run: |
+          if [ -n "$PLIST" ]; then
+            mkdir -p "ios/config/$FLAVOR"
+            echo "$PLIST" | base64 -d > "ios/config/$FLAVOR/GoogleService-Info.plist"
+            test -s "ios/config/$FLAVOR/GoogleService-Info.plist"
+          else
+            echo "No GoogleService-Info.plist secret for $FLAVOR; building without it (Xcode only warns)."
+          fi
+
+      - name: Install dependencies
+        run: flutter pub get
+
+      - name: Cache CocoaPods
+        if: hashFiles('ios/Podfile.lock') != ''
+        uses: actions/cache@v5
+        with:
+          path: ios/Pods
+          key: ${{ runner.os }}-pods-${{ hashFiles('ios/Podfile.lock') }}
+          restore-keys: |
+            ${{ runner.os }}-pods-
+
+      - name: Pod install
+        working-directory: ios
+        run: pod install --repo-update
+
+      # Same dart-defines as the Android release builds so iOS compiles the same code.
+      - name: Build iOS (no codesign)
+        shell: bash
+        env:
+          FLAVOR: ${{ matrix.flavor }}
+          ENTRY: ${{ matrix.entry }}
+          ENV_DEFINE: ${{ matrix.env }}
+          ENV_FILE: ${{ matrix.env_file }}
+        run: |
+          set -euo pipefail
+          defines=(
+            "--dart-define=ENV=$ENV_DEFINE"
+            "--dart-define=SENTRY_ENVIRONMENT=$([ "$ENV_DEFINE" = prod ] && echo production || echo staging)"
+            "--dart-define=SENTRY_RELEASE=ios-check-${GITHUB_SHA::8}"
+            "--dart-define=SENTRY_DIST=$GITHUB_RUN_NUMBER"
+            "--dart-define-from-file=$ENV_FILE"
+          )
+          case "$FLAVOR" in
+            staff*) defines+=("--dart-define=STAFF_VERSION=$(head -n1 staff_version.txt | tr -d '[:space:]')") ;;
+          esac
+          flutter build ios --no-codesign --release \
+            --flavor "$FLAVOR" \
+            -t "$ENTRY" \
+            "${defines[@]}"

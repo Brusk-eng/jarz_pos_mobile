@@ -32,3 +32,6 @@ Runner/GeneratedPluginRegistrant.*
 !default.mode2v3
 !default.pbxuser
 !default.perspectivev3
+
+# Per-flavor Firebase iOS config (restored by CI from IOS_GOOGLE_SERVICE_INFO_<FLAVOR>_BASE64)
+config/*/GoogleService-Info.plist

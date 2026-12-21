@@ -1,0 +1,12 @@
+// studioProduction / Release: generated flavor config (see ios/config/README.md).
+#include? "Pods/Target Support Files/Pods-Runner/Pods-Runner.release-studioproduction.xcconfig"
+#include "Generated.xcconfig"
+
+PRODUCT_BUNDLE_IDENTIFIER = com.orderjarz.studio
+APP_DISPLAY_NAME = Jarz Studio
+ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon-studioProduction
+CODE_SIGN_ENTITLEMENTS = Runner/Runner-Release.entitlements
+
+// TODO(apple-account): put the 10-character Apple Developer Team ID after the = below
+// (App Store Connect > Membership details), or pass DEVELOPMENT_TEAM=<id> to xcodebuild in CI.
+DEVELOPMENT_TEAM =
