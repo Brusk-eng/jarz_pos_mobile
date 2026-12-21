@@ -339,6 +339,8 @@ class ReplenishmentDraftNotifier extends AutoDisposeNotifier<ReplenishmentDraft>
   Future<bool> send({
     required ReplenishmentBranch branch,
     required String sourceWarehouse,
+    bool checkDuplicates = true,
+    Future<bool> Function(List<PossibleDuplicate> duplicates)? confirmDuplicates,
   }) async {
     if (state.sending) return false;
     final quantities = state.quantitiesFor(branch);
@@ -363,8 +365,23 @@ class ReplenishmentDraftNotifier extends AutoDisposeNotifier<ReplenishmentDraft>
             cartonPlan: packing.isEmpty
                 ? null
                 : jsonEncode(cartonPlanToJson(packing)),
+            checkDuplicates: checkDuplicates,
           );
       final outcome = TransferSubmitOutcome.fromJson(response);
+      if (outcome.needsConfirmation) {
+        // Nothing was posted. Ask; on "send anyway" re-send this one branch
+        // with the check off, otherwise leave it unsent (and ticked).
+        state = state.copyWith(sending: false);
+        final go = confirmDuplicates == null
+            ? false
+            : await confirmDuplicates(outcome.possibleDuplicates);
+        if (!go) return false;
+        return send(
+          branch: branch,
+          sourceWarehouse: sourceWarehouse,
+          checkDuplicates: false,
+        );
+      }
       state = state.copyWith(
         sending: false,
         edits: {

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../stock_transfer/presentation/widgets/possible_duplicate_dialog.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
@@ -827,6 +828,14 @@ class _SendBar extends ConsumerWidget {
     final sent = await notifier.send(
       branch: branch,
       sourceWarehouse: plan.source.warehouse,
+    confirmDuplicates: (dups) async {
+      if (!context.mounted) return false;
+      return showPossibleDuplicateDialog(
+        context,
+        duplicates: dups,
+        confirming: false,
+      );
+    },
     );
     if (!sent) return;
     messenger.showSnackBar(

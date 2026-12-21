@@ -1,3 +1,4 @@
+import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -7,6 +8,7 @@ import 'package:jarz_pos/src/core/constants/business_constants.dart';
 import 'package:jarz_pos/src/core/network/dio_provider.dart';
 import 'package:jarz_pos/src/core/network/user_service.dart';
 import 'package:jarz_pos/src/features/replenishment/presentation/replenishment_matrix_screen.dart';
+import 'package:jarz_pos/src/features/stock_transfer/presentation/widgets/possible_duplicate_dialog.dart';
 
 import '../../../helpers/mock_services.dart';
 
@@ -58,8 +60,53 @@ Map<String, dynamic> _plan() => {
 
 const _roles = UserRoles(user: 'm@jarz', roles: [RoleNames.jarzManager]);
 
-Future<MockDio> _pump(WidgetTester tester, {Size size = const Size(420, 900)}) async {
-  final dio = MockDio();
+/// Answers a submit_transfer that carries check_duplicates with
+/// needs_confirmation, and one without it with a posted entry.
+class _DupDio extends MockDio {
+  @override
+  Future<Response<T>> post<T>(
+    String path, {
+    Object? data,
+    Map<String, dynamic>? queryParameters,
+    Options? options,
+    CancelToken? cancelToken,
+    ProgressCallback? onSendProgress,
+    ProgressCallback? onReceiveProgress,
+  }) async {
+    if (path == ApiEndpoints.submitTransfer) {
+      final asked = data is Map && data['check_duplicates'] == 1;
+      setResponse(
+        path,
+        createSuccessResponse(
+          data: asked
+              ? {
+                  'ok': false,
+                  'needs_confirmation': true,
+                  'possible_duplicates': [
+                    {
+                      'reference': 'HND-0001',
+                      'state': 'pending',
+                      'by_name': 'Ahmed',
+                      'items': [
+                        {'item_code': 'JAR-LOTUS', 'item_name': 'Lotus Jar', 'qty': 18},
+                      ],
+                    },
+                  ],
+                }
+              : {'stock_entry': 'MAT-STE-1'},
+        ),
+      );
+    }
+    return super.post<T>(path, data: data, queryParameters: queryParameters);
+  }
+}
+
+Future<MockDio> _pump(
+  WidgetTester tester, {
+  Size size = const Size(420, 900),
+  MockDio? mock,
+}) async {
+  final dio = mock ?? MockDio();
   dio.setResponse(
     ApiEndpoints.getBranchReplenishment,
     createSuccessResponse(data: _plan()),
@@ -137,5 +184,50 @@ void main() {
       {'item_code': 'JAR-LOTUS', 'qty': 18.0},
       {'item_code': 'JAR-MANGO', 'qty': 2.0},
     ]);
+  });
+
+  Future<void> tickNasrAndSend(WidgetTester tester) async {
+    await tester.tap(find.byType(Checkbox).at(2));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byType(FilledButton).last);
+    await tester.pumpAndSettle();
+    await tester.tap(
+      find.descendant(
+        of: find.byType(AlertDialog),
+        matching: find.widgetWithText(FilledButton, 'Send'),
+      ),
+    );
+    await tester.pumpAndSettle();
+  }
+
+  List<Map<String, dynamic>> transfers(MockDio dio) => dio.requestLog
+      .where((c) => c['path'] == ApiEndpoints.submitTransfer)
+      .toList();
+
+  testWidgets('send asks for the duplicate check; confirm re-sends with it off', (
+    tester,
+  ) async {
+    final dio = await _pump(tester, mock: _DupDio());
+    await tickNasrAndSend(tester);
+    expect(find.byType(PossibleDuplicateDialog), findsOneWidget);
+    expect((transfers(dio).single['data'] as Map)['check_duplicates'], 1);
+
+    await tester.tap(find.text('Send anyway'));
+    await tester.pumpAndSettle();
+    final calls = transfers(dio);
+    expect(calls, hasLength(2));
+    expect((calls.last['data'] as Map).containsKey('check_duplicates'), isFalse);
+    expect(find.byType(PossibleDuplicateDialog), findsNothing);
+  });
+
+  testWidgets('cancelling the duplicate dialog sends nothing and keeps the tick', (
+    tester,
+  ) async {
+    final dio = await _pump(tester, mock: _DupDio());
+    await tickNasrAndSend(tester);
+    await tester.tap(find.text('Cancel'));
+    await tester.pumpAndSettle();
+    expect(transfers(dio), hasLength(1));
+    expect(tester.widget<Checkbox>(find.byType(Checkbox).at(2)).value, isTrue);
   });
 }
