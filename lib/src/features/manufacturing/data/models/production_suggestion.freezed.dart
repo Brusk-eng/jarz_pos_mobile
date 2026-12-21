@@ -37,6 +37,11 @@ mixin _$ProductionSuggestionsPage {
   List<ProductionSuggestion> get items => throw _privateConstructorUsedError;
   ProductionSummary get summary => throw _privateConstructorUsedError;
 
+  /// Last-14-days sold vs made per jar size. Additive: an older server sends
+  /// nothing, and the strip on the Daily tab then stays hidden.
+  @JsonKey(name: 'size_mix_14d', fromJson: sizeMixFromJson)
+  List<SizeMixEntry> get sizeMix14d => throw _privateConstructorUsedError;
+
   /// Serializes this ProductionSuggestionsPage to a JSON map.
   Map<String, dynamic> toJson() => throw _privateConstructorUsedError;
 
@@ -64,6 +69,8 @@ abstract class $ProductionSuggestionsPageCopyWith<$Res> {
     @JsonKey(name: 'capacity_included') bool capacityIncluded,
     List<ProductionSuggestion> items,
     ProductionSummary summary,
+    @JsonKey(name: 'size_mix_14d', fromJson: sizeMixFromJson)
+    List<SizeMixEntry> sizeMix14d,
   });
 
   $ProductionSeasonCopyWith<$Res> get season;
@@ -98,6 +105,7 @@ class _$ProductionSuggestionsPageCopyWithImpl<
     Object? capacityIncluded = null,
     Object? items = null,
     Object? summary = null,
+    Object? sizeMix14d = null,
   }) {
     return _then(
       _value.copyWith(
@@ -137,6 +145,10 @@ class _$ProductionSuggestionsPageCopyWithImpl<
                 ? _value.summary
                 : summary // ignore: cast_nullable_to_non_nullable
                       as ProductionSummary,
+            sizeMix14d: null == sizeMix14d
+                ? _value.sizeMix14d
+                : sizeMix14d // ignore: cast_nullable_to_non_nullable
+                      as List<SizeMixEntry>,
           )
           as $Val,
     );
@@ -192,6 +204,8 @@ abstract class _$$ProductionSuggestionsPageImplCopyWith<$Res>
     @JsonKey(name: 'capacity_included') bool capacityIncluded,
     List<ProductionSuggestion> items,
     ProductionSummary summary,
+    @JsonKey(name: 'size_mix_14d', fromJson: sizeMixFromJson)
+    List<SizeMixEntry> sizeMix14d,
   });
 
   @override
@@ -229,6 +243,7 @@ class __$$ProductionSuggestionsPageImplCopyWithImpl<$Res>
     Object? capacityIncluded = null,
     Object? items = null,
     Object? summary = null,
+    Object? sizeMix14d = null,
   }) {
     return _then(
       _$ProductionSuggestionsPageImpl(
@@ -268,6 +283,10 @@ class __$$ProductionSuggestionsPageImplCopyWithImpl<$Res>
             ? _value.summary
             : summary // ignore: cast_nullable_to_non_nullable
                   as ProductionSummary,
+        sizeMix14d: null == sizeMix14d
+            ? _value._sizeMix14d
+            : sizeMix14d // ignore: cast_nullable_to_non_nullable
+                  as List<SizeMixEntry>,
       ),
     );
   }
@@ -286,7 +305,10 @@ class _$ProductionSuggestionsPageImpl implements _ProductionSuggestionsPage {
     @JsonKey(name: 'capacity_included') this.capacityIncluded = true,
     final List<ProductionSuggestion> items = const <ProductionSuggestion>[],
     this.summary = const ProductionSummary(),
-  }) : _items = items;
+    @JsonKey(name: 'size_mix_14d', fromJson: sizeMixFromJson)
+    final List<SizeMixEntry> sizeMix14d = const <SizeMixEntry>[],
+  }) : _items = items,
+       _sizeMix14d = sizeMix14d;
 
   factory _$ProductionSuggestionsPageImpl.fromJson(Map<String, dynamic> json) =>
       _$$ProductionSuggestionsPageImplFromJson(json);
@@ -325,9 +347,23 @@ class _$ProductionSuggestionsPageImpl implements _ProductionSuggestionsPage {
   @JsonKey()
   final ProductionSummary summary;
 
+  /// Last-14-days sold vs made per jar size. Additive: an older server sends
+  /// nothing, and the strip on the Daily tab then stays hidden.
+  final List<SizeMixEntry> _sizeMix14d;
+
+  /// Last-14-days sold vs made per jar size. Additive: an older server sends
+  /// nothing, and the strip on the Daily tab then stays hidden.
+  @override
+  @JsonKey(name: 'size_mix_14d', fromJson: sizeMixFromJson)
+  List<SizeMixEntry> get sizeMix14d {
+    if (_sizeMix14d is EqualUnmodifiableListView) return _sizeMix14d;
+    // ignore: implicit_dynamic_type
+    return EqualUnmodifiableListView(_sizeMix14d);
+  }
+
   @override
   String toString() {
-    return 'ProductionSuggestionsPage(generatedOn: $generatedOn, company: $company, season: $season, defaultTargetDays: $defaultTargetDays, thresholds: $thresholds, velocityUpdatedOn: $velocityUpdatedOn, capacityIncluded: $capacityIncluded, items: $items, summary: $summary)';
+    return 'ProductionSuggestionsPage(generatedOn: $generatedOn, company: $company, season: $season, defaultTargetDays: $defaultTargetDays, thresholds: $thresholds, velocityUpdatedOn: $velocityUpdatedOn, capacityIncluded: $capacityIncluded, items: $items, summary: $summary, sizeMix14d: $sizeMix14d)';
   }
 
   @override
@@ -348,7 +384,11 @@ class _$ProductionSuggestionsPageImpl implements _ProductionSuggestionsPage {
             (identical(other.capacityIncluded, capacityIncluded) ||
                 other.capacityIncluded == capacityIncluded) &&
             const DeepCollectionEquality().equals(other._items, _items) &&
-            (identical(other.summary, summary) || other.summary == summary));
+            (identical(other.summary, summary) || other.summary == summary) &&
+            const DeepCollectionEquality().equals(
+              other._sizeMix14d,
+              _sizeMix14d,
+            ));
   }
 
   @JsonKey(includeFromJson: false, includeToJson: false)
@@ -364,6 +404,7 @@ class _$ProductionSuggestionsPageImpl implements _ProductionSuggestionsPage {
     capacityIncluded,
     const DeepCollectionEquality().hash(_items),
     summary,
+    const DeepCollectionEquality().hash(_sizeMix14d),
   );
 
   /// Create a copy of ProductionSuggestionsPage
@@ -394,6 +435,8 @@ abstract class _ProductionSuggestionsPage implements ProductionSuggestionsPage {
     @JsonKey(name: 'capacity_included') final bool capacityIncluded,
     final List<ProductionSuggestion> items,
     final ProductionSummary summary,
+    @JsonKey(name: 'size_mix_14d', fromJson: sizeMixFromJson)
+    final List<SizeMixEntry> sizeMix14d,
   }) = _$ProductionSuggestionsPageImpl;
 
   factory _ProductionSuggestionsPage.fromJson(Map<String, dynamic> json) =
@@ -421,6 +464,12 @@ abstract class _ProductionSuggestionsPage implements ProductionSuggestionsPage {
   List<ProductionSuggestion> get items;
   @override
   ProductionSummary get summary;
+
+  /// Last-14-days sold vs made per jar size. Additive: an older server sends
+  /// nothing, and the strip on the Daily tab then stays hidden.
+  @override
+  @JsonKey(name: 'size_mix_14d', fromJson: sizeMixFromJson)
+  List<SizeMixEntry> get sizeMix14d;
 
   /// Create a copy of ProductionSuggestionsPage
   /// with the given fields replaced by the non-null parameter values.

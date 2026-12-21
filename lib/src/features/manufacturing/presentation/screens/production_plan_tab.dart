@@ -32,6 +32,7 @@ import '../widgets/production_format.dart';
 import '../widgets/recipe_sheet_card.dart';
 import '../widgets/shortage_count_fix_dialog.dart';
 import '../widgets/shortage_fix_strings.dart';
+import '../widgets/size_mix_strip.dart';
 
 /// The day, in one list.
 ///
@@ -227,6 +228,7 @@ class _ProductionPlanTabState extends ConsumerState<ProductionPlanTab> {
                   policy: policy,
                   timeChosen: hasExplicitPostingTime(basket.postingDate),
                 ),
+                SizeMixStrip(entries: board.page?.sizeMix14d ?? const []),
                 const SizedBox(height: 4),
                 _PlanHeader(board: board),
                 if (rollupAsync.isLoading && rollup == null)

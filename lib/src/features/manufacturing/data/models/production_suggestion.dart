@@ -32,10 +32,63 @@ class ProductionSuggestionsPage with _$ProductionSuggestionsPage {
     @JsonKey(name: 'capacity_included') @Default(true) bool capacityIncluded,
     @Default(<ProductionSuggestion>[]) List<ProductionSuggestion> items,
     @Default(ProductionSummary()) ProductionSummary summary,
+
+    /// Last-14-days sold vs made per jar size. Additive: an older server sends
+    /// nothing, and the strip on the Daily tab then stays hidden.
+    @JsonKey(name: 'size_mix_14d', fromJson: sizeMixFromJson)
+    @Default(<SizeMixEntry>[])
+    List<SizeMixEntry> sizeMix14d,
   }) = _ProductionSuggestionsPage;
 
   factory ProductionSuggestionsPage.fromJson(Map<String, dynamic> json) =>
       _$ProductionSuggestionsPageFromJson(json);
+}
+
+/// One size's sold vs made line. Plain class, parsed defensively.
+class SizeMixEntry {
+  const SizeMixEntry({
+    required this.size,
+    required this.sold,
+    required this.made,
+  });
+
+  final String size;
+  final double sold;
+  final double made;
+
+  /// Made vs sold as a fraction: -0.15 means making 15% less than selling.
+  /// Null when nothing was sold (no meaningful ratio).
+  double? get gap => sold > 0 ? (made - sold) / sold : null;
+
+  /// Below -10% / above +10%; anything between is on target.
+  bool get isUnder => (gap ?? 0) < -0.10;
+  bool get isOver => (gap ?? 0) > 0.10;
+
+  static SizeMixEntry? tryParse(Object? raw) {
+    if (raw is! Map) return null;
+    final size = raw['size'];
+    final sold = raw['sold'];
+    final made = raw['made'];
+    if (size is! String || size.isEmpty || sold is! num || made is! num) {
+      return null;
+    }
+    return SizeMixEntry(
+      size: size,
+      sold: sold.toDouble(),
+      made: made.toDouble(),
+    );
+  }
+
+  Map<String, dynamic> toJson() => {'size': size, 'sold': sold, 'made': made};
+}
+
+/// Tolerant list parser: anything not a list is empty, bad entries are dropped.
+List<SizeMixEntry> sizeMixFromJson(Object? raw) {
+  if (raw is! List) return const <SizeMixEntry>[];
+  return [
+    for (final e in raw)
+      if (SizeMixEntry.tryParse(e) case final entry?) entry,
+  ];
 }
 
 @freezed

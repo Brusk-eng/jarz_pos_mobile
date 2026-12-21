@@ -30,6 +30,9 @@ _$ProductionSuggestionsPageImpl _$$ProductionSuggestionsPageImplFromJson(
   summary: json['summary'] == null
       ? const ProductionSummary()
       : ProductionSummary.fromJson(json['summary'] as Map<String, dynamic>),
+  sizeMix14d: json['size_mix_14d'] == null
+      ? const <SizeMixEntry>[]
+      : sizeMixFromJson(json['size_mix_14d']),
 );
 
 Map<String, dynamic> _$$ProductionSuggestionsPageImplToJson(
@@ -44,6 +47,7 @@ Map<String, dynamic> _$$ProductionSuggestionsPageImplToJson(
   'capacity_included': instance.capacityIncluded,
   'items': instance.items,
   'summary': instance.summary,
+  'size_mix_14d': instance.sizeMix14d,
 };
 
 _$ProductionSeasonImpl _$$ProductionSeasonImplFromJson(
