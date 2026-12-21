@@ -276,6 +276,39 @@ void main() {
       expect(_in(id, 'card-change-time'), findsOneWidget);
     });
 
+    testWidgets('an unjudged card says so and Approve is off with the reason', (
+      tester,
+    ) async {
+      usePhone(tester, height: 3000);
+      final api = fakeApi(
+        edits: {
+          'inbox.to_approve': (json) {
+            for (final it in json['items'] as List) {
+              if (it['version']['id'] == 'PC-00188-v1') {
+                it['judged'] = false;
+                it['approve_problems'] = [
+                  {
+                    'code': 'waiting_for_judge',
+                    'line': 'Waiting for the sell judge',
+                  },
+                ];
+              }
+            }
+          },
+        },
+      );
+      final c = await pumpStudioWith(tester, api, now: _fri9);
+      await goTo(tester, c, '/inbox/approve');
+      const id = 'PC-00188-v1';
+      expect(_in(id, 'card-not-judged'), findsOneWidget);
+      expect(_in(id, 'card-approve-problem'), findsOneWidget);
+      expect(
+        tester.widget<FilledButton>(_in(id, 'card-approve')).onPressed,
+        isNull,
+      );
+      expect(_in(id, 'card-send-back'), findsOneWidget);
+    });
+
     testWidgets(
       'by-hand posts name the person; badges show on the right cards',
       (tester) async {

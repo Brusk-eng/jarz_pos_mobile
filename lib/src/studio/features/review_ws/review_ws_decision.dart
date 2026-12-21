@@ -182,7 +182,9 @@ class _ReviewDecisionBodyState extends ConsumerState<ReviewDecisionBody> {
           )
         : PersonText(caps.joined!, key: const ValueKey('rv-caption'));
     final verdict = v.verdict;
-    final verdictLine = verdict == null
+    final verdictLine = d.judged == false
+        ? t.notJudgedYet
+        : verdict == null
         ? t.noVerdict
         : '${verdict.sell == null ? '' : '${verdict.sell!.toStringAsFixed(1)}  '}${verdict.verdict.wire}';
 
@@ -449,6 +451,7 @@ class ReviewActionBar extends StatelessWidget {
     required this.onSendBack,
     required this.onReject,
     required this.onSkip,
+    this.approveProblems = const [],
     this.sticky = false,
   });
 
@@ -460,6 +463,10 @@ class ReviewActionBar extends StatelessWidget {
   final VoidCallback onReject;
   final VoidCallback onSkip;
 
+  /// The server's reasons Approve is off; empty = allowed. Approve stays
+  /// shown but disabled, with the first reason under it (all on tap or hover).
+  final List<ApproveProblem> approveProblems;
+
   /// Phone: only Approve and Send back, on a bar fixed under the page.
   final bool sticky;
 
@@ -467,14 +474,36 @@ class ReviewActionBar extends StatelessWidget {
   Widget build(BuildContext context) {
     final t = ReviewWsStrings.of(context);
     final canApprove = can(version, 'approve');
+    final approveOff = approveProblems.isNotEmpty;
     final canFix = can(version, 'fix');
     final buttons = <Widget>[
       if (canApprove)
-        FilledButton.icon(
-          key: const ValueKey('rv-approve'),
-          onPressed: busy ? null : onApprove,
-          icon: const Icon(Icons.check),
-          label: Text(sticky ? t.approve : '${t.approve}  A'),
+        Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            FilledButton.icon(
+              key: const ValueKey('rv-approve'),
+              onPressed: busy || approveOff ? null : onApprove,
+              icon: const Icon(Icons.check),
+              label: Text(sticky ? t.approve : '${t.approve}  A'),
+            ),
+            if (approveOff)
+              Tooltip(
+                message: approveProblems.map((p) => p.line).join('\n'),
+                triggerMode: TooltipTriggerMode.tap,
+                child: Padding(
+                  padding: const EdgeInsets.only(top: StudioSpacing.xs),
+                  child: Text(
+                    approveProblems.first.line,
+                    key: const ValueKey('rv-approve-problem'),
+                    style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                      color: StudioColors.warning,
+                    ),
+                  ),
+                ),
+              ),
+          ],
         ),
       if (canFix)
         OutlinedButton.icon(

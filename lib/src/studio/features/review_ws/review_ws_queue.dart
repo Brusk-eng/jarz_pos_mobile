@@ -276,7 +276,14 @@ class ReviewQueueRow extends StatelessWidget {
                       runSpacing: 2,
                       crossAxisAlignment: WrapCrossAlignment.center,
                       children: [
-                        if (row.sell != null)
+                        if (row.queue == ReviewQueueKey.approve &&
+                            row.judged == false)
+                          Text(
+                            t.notJudgedYet,
+                            key: ValueKey('rv-not-judged-${row.id}'),
+                            style: theme.textTheme.labelSmall,
+                          )
+                        else if (row.sell != null)
                           Text(
                             t.sell(row.sell!.toStringAsFixed(1)),
                             style: theme.textTheme.labelSmall,

@@ -26,6 +26,7 @@ class ReviewTestApi extends FakeStudioApi {
     this.reviewSupported = true,
     this.postNeedsApproval = false,
     this.bothLangs = true,
+    this.unjudged = const {},
   }) : super(delay: Duration.zero, serverLang: 'en');
 
   final List<String> ids;
@@ -36,6 +37,14 @@ class ReviewTestApi extends FakeStudioApi {
   /// then goes through `calendar.post_approve_all`).
   final bool postNeedsApproval;
   final bool bothLangs;
+
+  /// Version ids that have no final sell verdict: the server lists the reason
+  /// Approve is off.
+  final Set<String> unjudged;
+
+  static const _waiting = [
+    {'code': 'waiting_for_judge', 'line': 'Waiting for the sell judge'},
+  ];
 
   final gone = <String>{};
   final deferred = <String>{};
@@ -54,6 +63,8 @@ class ReviewTestApi extends FakeStudioApi {
     row['title'] = 'Piece $id';
     (row['version'] as Map)['id'] = id;
     (row['piece'] as Map)['id'] = id.split('-v').first;
+    row['judged'] = !unjudged.contains(id);
+    row['approve_problems'] = unjudged.contains(id) ? _waiting : [];
     return row;
   }
 
@@ -137,6 +148,8 @@ class ReviewTestApi extends FakeStudioApi {
           }
         }
         item['queue'] = p['queue'] ?? 'approve';
+        item['judged'] = !unjudged.contains(id);
+        item['approve_problems'] = unjudged.contains(id) ? _waiting : [];
         return item;
       case 'versions.rate_defer':
         final id = '${p['version_id']}';

@@ -420,6 +420,7 @@ class _ReviewWorkspaceState extends ConsumerState<ReviewWorkspace> {
   Future<void> _approve() async {
     final d = _data;
     if (d == null || _busy || !can(d.version, 'approve')) return;
+    if (d.approveProblems.isNotEmpty) return;
     final t = ReviewWsStrings.of(context);
     setState(() => _busy = true);
     final out = await ref.read(reviewWsActionsProvider).approve(d);
@@ -1188,6 +1189,7 @@ class _ReviewWorkspaceState extends ConsumerState<ReviewWorkspace> {
             busy: _busy,
             canReject: _isFounder,
             onApprove: _approve,
+            approveProblems: d.approveProblems,
             onSendBack: _sendBack,
             onReject: _reject,
             onSkip: _skip,
@@ -1530,6 +1532,7 @@ class _ReviewWorkspaceState extends ConsumerState<ReviewWorkspace> {
                 busy: _busy,
                 canReject: false,
                 onApprove: _approve,
+                approveProblems: d.approveProblems,
                 onSendBack: _sendBack,
                 onReject: _reject,
                 onSkip: _skip,

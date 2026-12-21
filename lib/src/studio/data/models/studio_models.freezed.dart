@@ -13868,6 +13868,15 @@ mixin _$ApproveCard {
   @JsonKey(name: 'group_label', includeIfNull: false)
   String? get groupLabel => throw _privateConstructorUsedError;
 
+  /// additive 1.23
+  @JsonKey(name: 'approve_problems', includeIfNull: false)
+  List<ApproveProblem>? get approveProblems =>
+      throw _privateConstructorUsedError;
+
+  /// additive 1.23
+  @JsonKey(includeIfNull: false)
+  bool? get judged => throw _privateConstructorUsedError;
+
   /// Serializes this ApproveCard to a JSON map.
   Map<String, dynamic> toJson() => throw _privateConstructorUsedError;
 
@@ -13899,6 +13908,9 @@ abstract class $ApproveCardCopyWith<$Res> {
     @JsonKey(name: 'ran_as_trial') bool? ranAsTrial,
     @JsonKey(name: 'for_ads', includeIfNull: false) bool? forAds,
     @JsonKey(name: 'group_label', includeIfNull: false) String? groupLabel,
+    @JsonKey(name: 'approve_problems', includeIfNull: false)
+    List<ApproveProblem>? approveProblems,
+    @JsonKey(includeIfNull: false) bool? judged,
   });
 
   $PieceVersionCopyWith<$Res> get version;
@@ -13934,6 +13946,8 @@ class _$ApproveCardCopyWithImpl<$Res, $Val extends ApproveCard>
     Object? ranAsTrial = freezed,
     Object? forAds = freezed,
     Object? groupLabel = freezed,
+    Object? approveProblems = freezed,
+    Object? judged = freezed,
   }) {
     return _then(
       _value.copyWith(
@@ -13989,6 +14003,14 @@ class _$ApproveCardCopyWithImpl<$Res, $Val extends ApproveCard>
                 ? _value.groupLabel
                 : groupLabel // ignore: cast_nullable_to_non_nullable
                       as String?,
+            approveProblems: freezed == approveProblems
+                ? _value.approveProblems
+                : approveProblems // ignore: cast_nullable_to_non_nullable
+                      as List<ApproveProblem>?,
+            judged: freezed == judged
+                ? _value.judged
+                : judged // ignore: cast_nullable_to_non_nullable
+                      as bool?,
           )
           as $Val,
     );
@@ -14048,6 +14070,9 @@ abstract class _$$ApproveCardImplCopyWith<$Res>
     @JsonKey(name: 'ran_as_trial') bool? ranAsTrial,
     @JsonKey(name: 'for_ads', includeIfNull: false) bool? forAds,
     @JsonKey(name: 'group_label', includeIfNull: false) String? groupLabel,
+    @JsonKey(name: 'approve_problems', includeIfNull: false)
+    List<ApproveProblem>? approveProblems,
+    @JsonKey(includeIfNull: false) bool? judged,
   });
 
   @override
@@ -14085,6 +14110,8 @@ class __$$ApproveCardImplCopyWithImpl<$Res>
     Object? ranAsTrial = freezed,
     Object? forAds = freezed,
     Object? groupLabel = freezed,
+    Object? approveProblems = freezed,
+    Object? judged = freezed,
   }) {
     return _then(
       _$ApproveCardImpl(
@@ -14140,6 +14167,14 @@ class __$$ApproveCardImplCopyWithImpl<$Res>
             ? _value.groupLabel
             : groupLabel // ignore: cast_nullable_to_non_nullable
                   as String?,
+        approveProblems: freezed == approveProblems
+            ? _value._approveProblems
+            : approveProblems // ignore: cast_nullable_to_non_nullable
+                  as List<ApproveProblem>?,
+        judged: freezed == judged
+            ? _value.judged
+            : judged // ignore: cast_nullable_to_non_nullable
+                  as bool?,
       ),
     );
   }
@@ -14163,7 +14198,11 @@ class _$ApproveCardImpl implements _ApproveCard {
     @JsonKey(name: 'ran_as_trial') this.ranAsTrial,
     @JsonKey(name: 'for_ads', includeIfNull: false) this.forAds,
     @JsonKey(name: 'group_label', includeIfNull: false) this.groupLabel,
-  }) : _posts = posts;
+    @JsonKey(name: 'approve_problems', includeIfNull: false)
+    final List<ApproveProblem>? approveProblems,
+    @JsonKey(includeIfNull: false) this.judged,
+  }) : _posts = posts,
+       _approveProblems = approveProblems;
 
   factory _$ApproveCardImpl.fromJson(Map<String, dynamic> json) =>
       _$$ApproveCardImplFromJson(json);
@@ -14225,9 +14264,28 @@ class _$ApproveCardImpl implements _ApproveCard {
   @JsonKey(name: 'group_label', includeIfNull: false)
   final String? groupLabel;
 
+  /// additive 1.23
+  final List<ApproveProblem>? _approveProblems;
+
+  /// additive 1.23
+  @override
+  @JsonKey(name: 'approve_problems', includeIfNull: false)
+  List<ApproveProblem>? get approveProblems {
+    final value = _approveProblems;
+    if (value == null) return null;
+    if (_approveProblems is EqualUnmodifiableListView) return _approveProblems;
+    // ignore: implicit_dynamic_type
+    return EqualUnmodifiableListView(value);
+  }
+
+  /// additive 1.23
+  @override
+  @JsonKey(includeIfNull: false)
+  final bool? judged;
+
   @override
   String toString() {
-    return 'ApproveCard(version: $version, piece: $piece, posts: $posts, caption: $caption, gate: $gate, waitingSince: $waitingSince, position: $position, total: $total, needsHardYes: $needsHardYes, hardYesReason: $hardYesReason, ranAsTrial: $ranAsTrial, forAds: $forAds, groupLabel: $groupLabel)';
+    return 'ApproveCard(version: $version, piece: $piece, posts: $posts, caption: $caption, gate: $gate, waitingSince: $waitingSince, position: $position, total: $total, needsHardYes: $needsHardYes, hardYesReason: $hardYesReason, ranAsTrial: $ranAsTrial, forAds: $forAds, groupLabel: $groupLabel, approveProblems: $approveProblems, judged: $judged)';
   }
 
   @override
@@ -14253,7 +14311,12 @@ class _$ApproveCardImpl implements _ApproveCard {
                 other.ranAsTrial == ranAsTrial) &&
             (identical(other.forAds, forAds) || other.forAds == forAds) &&
             (identical(other.groupLabel, groupLabel) ||
-                other.groupLabel == groupLabel));
+                other.groupLabel == groupLabel) &&
+            const DeepCollectionEquality().equals(
+              other._approveProblems,
+              _approveProblems,
+            ) &&
+            (identical(other.judged, judged) || other.judged == judged));
   }
 
   @JsonKey(includeFromJson: false, includeToJson: false)
@@ -14273,6 +14336,8 @@ class _$ApproveCardImpl implements _ApproveCard {
     ranAsTrial,
     forAds,
     groupLabel,
+    const DeepCollectionEquality().hash(_approveProblems),
+    judged,
   );
 
   /// Create a copy of ApproveCard
@@ -14305,6 +14370,9 @@ abstract class _ApproveCard implements ApproveCard {
     @JsonKey(name: 'for_ads', includeIfNull: false) final bool? forAds,
     @JsonKey(name: 'group_label', includeIfNull: false)
     final String? groupLabel,
+    @JsonKey(name: 'approve_problems', includeIfNull: false)
+    final List<ApproveProblem>? approveProblems,
+    @JsonKey(includeIfNull: false) final bool? judged,
   }) = _$ApproveCardImpl;
 
   factory _ApproveCard.fromJson(Map<String, dynamic> json) =
@@ -14358,6 +14426,16 @@ abstract class _ApproveCard implements ApproveCard {
   @override
   @JsonKey(name: 'group_label', includeIfNull: false)
   String? get groupLabel;
+
+  /// additive 1.23
+  @override
+  @JsonKey(name: 'approve_problems', includeIfNull: false)
+  List<ApproveProblem>? get approveProblems;
+
+  /// additive 1.23
+  @override
+  @JsonKey(includeIfNull: false)
+  bool? get judged;
 
   /// Create a copy of ApproveCard
   /// with the given fields replaced by the non-null parameter values.
@@ -58491,6 +58569,15 @@ mixin _$ReviewRow {
   @JsonKey(name: 'for_ads', includeIfNull: false)
   bool get forAds => throw _privateConstructorUsedError;
 
+  /// additive 1.23: approve rows; empty = Approve is allowed
+  @JsonKey(name: 'approve_problems', includeIfNull: false)
+  List<ApproveProblem>? get approveProblems =>
+      throw _privateConstructorUsedError;
+
+  /// additive 1.23: a final, not stale verdict exists for the current version
+  @JsonKey(includeIfNull: false)
+  bool? get judged => throw _privateConstructorUsedError;
+
   /// Serializes this ReviewRow to a JSON map.
   Map<String, dynamic> toJson() => throw _privateConstructorUsedError;
 
@@ -58522,6 +58609,9 @@ abstract class $ReviewRowCopyWith<$Res> {
     @JsonKey(name: 'waiting_since') String? waitingSince,
     @JsonKey(name: 'wait_hours') int? waitHours,
     @JsonKey(name: 'for_ads', includeIfNull: false) bool forAds,
+    @JsonKey(name: 'approve_problems', includeIfNull: false)
+    List<ApproveProblem>? approveProblems,
+    @JsonKey(includeIfNull: false) bool? judged,
   });
 
   $PieceSummaryCopyWith<$Res>? get piece;
@@ -58558,6 +58648,8 @@ class _$ReviewRowCopyWithImpl<$Res, $Val extends ReviewRow>
     Object? waitingSince = freezed,
     Object? waitHours = freezed,
     Object? forAds = null,
+    Object? approveProblems = freezed,
+    Object? judged = freezed,
   }) {
     return _then(
       _value.copyWith(
@@ -58617,6 +58709,14 @@ class _$ReviewRowCopyWithImpl<$Res, $Val extends ReviewRow>
                 ? _value.forAds
                 : forAds // ignore: cast_nullable_to_non_nullable
                       as bool,
+            approveProblems: freezed == approveProblems
+                ? _value.approveProblems
+                : approveProblems // ignore: cast_nullable_to_non_nullable
+                      as List<ApproveProblem>?,
+            judged: freezed == judged
+                ? _value.judged
+                : judged // ignore: cast_nullable_to_non_nullable
+                      as bool?,
           )
           as $Val,
     );
@@ -58690,6 +58790,9 @@ abstract class _$$ReviewRowImplCopyWith<$Res>
     @JsonKey(name: 'waiting_since') String? waitingSince,
     @JsonKey(name: 'wait_hours') int? waitHours,
     @JsonKey(name: 'for_ads', includeIfNull: false) bool forAds,
+    @JsonKey(name: 'approve_problems', includeIfNull: false)
+    List<ApproveProblem>? approveProblems,
+    @JsonKey(includeIfNull: false) bool? judged,
   });
 
   @override
@@ -58728,6 +58831,8 @@ class __$$ReviewRowImplCopyWithImpl<$Res>
     Object? waitingSince = freezed,
     Object? waitHours = freezed,
     Object? forAds = null,
+    Object? approveProblems = freezed,
+    Object? judged = freezed,
   }) {
     return _then(
       _$ReviewRowImpl(
@@ -58787,6 +58892,14 @@ class __$$ReviewRowImplCopyWithImpl<$Res>
             ? _value.forAds
             : forAds // ignore: cast_nullable_to_non_nullable
                   as bool,
+        approveProblems: freezed == approveProblems
+            ? _value._approveProblems
+            : approveProblems // ignore: cast_nullable_to_non_nullable
+                  as List<ApproveProblem>?,
+        judged: freezed == judged
+            ? _value.judged
+            : judged // ignore: cast_nullable_to_non_nullable
+                  as bool?,
       ),
     );
   }
@@ -58812,7 +58925,10 @@ class _$ReviewRowImpl implements _ReviewRow {
     @JsonKey(name: 'waiting_since') this.waitingSince,
     @JsonKey(name: 'wait_hours') this.waitHours,
     @JsonKey(name: 'for_ads', includeIfNull: false) required this.forAds,
-  });
+    @JsonKey(name: 'approve_problems', includeIfNull: false)
+    final List<ApproveProblem>? approveProblems,
+    @JsonKey(includeIfNull: false) this.judged,
+  }) : _approveProblems = approveProblems;
 
   factory _$ReviewRowImpl.fromJson(Map<String, dynamic> json) =>
       _$$ReviewRowImplFromJson(json);
@@ -58868,9 +58984,28 @@ class _$ReviewRowImpl implements _ReviewRow {
   @JsonKey(name: 'for_ads', includeIfNull: false)
   final bool forAds;
 
+  /// additive 1.23: approve rows; empty = Approve is allowed
+  final List<ApproveProblem>? _approveProblems;
+
+  /// additive 1.23: approve rows; empty = Approve is allowed
+  @override
+  @JsonKey(name: 'approve_problems', includeIfNull: false)
+  List<ApproveProblem>? get approveProblems {
+    final value = _approveProblems;
+    if (value == null) return null;
+    if (_approveProblems is EqualUnmodifiableListView) return _approveProblems;
+    // ignore: implicit_dynamic_type
+    return EqualUnmodifiableListView(value);
+  }
+
+  /// additive 1.23: a final, not stale verdict exists for the current version
+  @override
+  @JsonKey(includeIfNull: false)
+  final bool? judged;
+
   @override
   String toString() {
-    return 'ReviewRow(queue: $queue, kind: $kind, id: $id, title: $title, piece: $piece, version: $version, asset: $asset, waitingFor: $waitingFor, sell: $sell, verdict: $verdict, nextSlot: $nextSlot, waitingSince: $waitingSince, waitHours: $waitHours, forAds: $forAds)';
+    return 'ReviewRow(queue: $queue, kind: $kind, id: $id, title: $title, piece: $piece, version: $version, asset: $asset, waitingFor: $waitingFor, sell: $sell, verdict: $verdict, nextSlot: $nextSlot, waitingSince: $waitingSince, waitHours: $waitHours, forAds: $forAds, approveProblems: $approveProblems, judged: $judged)';
   }
 
   @override
@@ -58895,7 +59030,12 @@ class _$ReviewRowImpl implements _ReviewRow {
                 other.waitingSince == waitingSince) &&
             (identical(other.waitHours, waitHours) ||
                 other.waitHours == waitHours) &&
-            (identical(other.forAds, forAds) || other.forAds == forAds));
+            (identical(other.forAds, forAds) || other.forAds == forAds) &&
+            const DeepCollectionEquality().equals(
+              other._approveProblems,
+              _approveProblems,
+            ) &&
+            (identical(other.judged, judged) || other.judged == judged));
   }
 
   @JsonKey(includeFromJson: false, includeToJson: false)
@@ -58916,6 +59056,8 @@ class _$ReviewRowImpl implements _ReviewRow {
     waitingSince,
     waitHours,
     forAds,
+    const DeepCollectionEquality().hash(_approveProblems),
+    judged,
   );
 
   /// Create a copy of ReviewRow
@@ -58952,6 +59094,9 @@ abstract class _ReviewRow implements ReviewRow {
     @JsonKey(name: 'waiting_since') final String? waitingSince,
     @JsonKey(name: 'wait_hours') final int? waitHours,
     @JsonKey(name: 'for_ads', includeIfNull: false) required final bool forAds,
+    @JsonKey(name: 'approve_problems', includeIfNull: false)
+    final List<ApproveProblem>? approveProblems,
+    @JsonKey(includeIfNull: false) final bool? judged,
   }) = _$ReviewRowImpl;
 
   factory _ReviewRow.fromJson(Map<String, dynamic> json) =
@@ -59007,6 +59152,16 @@ abstract class _ReviewRow implements ReviewRow {
   @override
   @JsonKey(name: 'for_ads', includeIfNull: false)
   bool get forAds;
+
+  /// additive 1.23: approve rows; empty = Approve is allowed
+  @override
+  @JsonKey(name: 'approve_problems', includeIfNull: false)
+  List<ApproveProblem>? get approveProblems;
+
+  /// additive 1.23: a final, not stale verdict exists for the current version
+  @override
+  @JsonKey(includeIfNull: false)
+  bool? get judged;
 
   /// Create a copy of ReviewRow
   /// with the given fields replaced by the non-null parameter values.
@@ -59317,6 +59472,15 @@ mixin _$ReviewItem {
   @JsonKey(name: 'next_id')
   String? get nextId => throw _privateConstructorUsedError;
 
+  /// additive 1.23: empty = Approve is allowed
+  @JsonKey(name: 'approve_problems', includeIfNull: false)
+  List<ApproveProblem>? get approveProblems =>
+      throw _privateConstructorUsedError;
+
+  /// additive 1.23
+  @JsonKey(includeIfNull: false)
+  bool? get judged => throw _privateConstructorUsedError;
+
   /// Serializes this ReviewItem to a JSON map.
   Map<String, dynamic> toJson() => throw _privateConstructorUsedError;
 
@@ -59355,6 +59519,9 @@ abstract class $ReviewItemCopyWith<$Res> {
     int total,
     @JsonKey(name: 'prev_id') String? prevId,
     @JsonKey(name: 'next_id') String? nextId,
+    @JsonKey(name: 'approve_problems', includeIfNull: false)
+    List<ApproveProblem>? approveProblems,
+    @JsonKey(includeIfNull: false) bool? judged,
   });
 
   $PieceVersionCopyWith<$Res> get version;
@@ -59397,6 +59564,8 @@ class _$ReviewItemCopyWithImpl<$Res, $Val extends ReviewItem>
     Object? total = null,
     Object? prevId = freezed,
     Object? nextId = freezed,
+    Object? approveProblems = freezed,
+    Object? judged = freezed,
   }) {
     return _then(
       _value.copyWith(
@@ -59476,6 +59645,14 @@ class _$ReviewItemCopyWithImpl<$Res, $Val extends ReviewItem>
                 ? _value.nextId
                 : nextId // ignore: cast_nullable_to_non_nullable
                       as String?,
+            approveProblems: freezed == approveProblems
+                ? _value.approveProblems
+                : approveProblems // ignore: cast_nullable_to_non_nullable
+                      as List<ApproveProblem>?,
+            judged: freezed == judged
+                ? _value.judged
+                : judged // ignore: cast_nullable_to_non_nullable
+                      as bool?,
           )
           as $Val,
     );
@@ -59560,6 +59737,9 @@ abstract class _$$ReviewItemImplCopyWith<$Res>
     int total,
     @JsonKey(name: 'prev_id') String? prevId,
     @JsonKey(name: 'next_id') String? nextId,
+    @JsonKey(name: 'approve_problems', includeIfNull: false)
+    List<ApproveProblem>? approveProblems,
+    @JsonKey(includeIfNull: false) bool? judged,
   });
 
   @override
@@ -59605,6 +59785,8 @@ class __$$ReviewItemImplCopyWithImpl<$Res>
     Object? total = null,
     Object? prevId = freezed,
     Object? nextId = freezed,
+    Object? approveProblems = freezed,
+    Object? judged = freezed,
   }) {
     return _then(
       _$ReviewItemImpl(
@@ -59684,6 +59866,14 @@ class __$$ReviewItemImplCopyWithImpl<$Res>
             ? _value.nextId
             : nextId // ignore: cast_nullable_to_non_nullable
                   as String?,
+        approveProblems: freezed == approveProblems
+            ? _value._approveProblems
+            : approveProblems // ignore: cast_nullable_to_non_nullable
+                  as List<ApproveProblem>?,
+        judged: freezed == judged
+            ? _value.judged
+            : judged // ignore: cast_nullable_to_non_nullable
+                  as bool?,
       ),
     );
   }
@@ -59714,7 +59904,11 @@ class _$ReviewItemImpl implements _ReviewItem {
     required this.total,
     @JsonKey(name: 'prev_id') this.prevId,
     @JsonKey(name: 'next_id') this.nextId,
-  }) : _posts = posts;
+    @JsonKey(name: 'approve_problems', includeIfNull: false)
+    final List<ApproveProblem>? approveProblems,
+    @JsonKey(includeIfNull: false) this.judged,
+  }) : _posts = posts,
+       _approveProblems = approveProblems;
 
   factory _$ReviewItemImpl.fromJson(Map<String, dynamic> json) =>
       _$$ReviewItemImplFromJson(json);
@@ -59786,9 +59980,28 @@ class _$ReviewItemImpl implements _ReviewItem {
   @JsonKey(name: 'next_id')
   final String? nextId;
 
+  /// additive 1.23: empty = Approve is allowed
+  final List<ApproveProblem>? _approveProblems;
+
+  /// additive 1.23: empty = Approve is allowed
+  @override
+  @JsonKey(name: 'approve_problems', includeIfNull: false)
+  List<ApproveProblem>? get approveProblems {
+    final value = _approveProblems;
+    if (value == null) return null;
+    if (_approveProblems is EqualUnmodifiableListView) return _approveProblems;
+    // ignore: implicit_dynamic_type
+    return EqualUnmodifiableListView(value);
+  }
+
+  /// additive 1.23
+  @override
+  @JsonKey(includeIfNull: false)
+  final bool? judged;
+
   @override
   String toString() {
-    return 'ReviewItem(queue: $queue, version: $version, piece: $piece, posts: $posts, caption: $caption, verdict: $verdict, gate: $gate, commentsCount: $commentsCount, waitingFor: $waitingFor, waitingSince: $waitingSince, waitHours: $waitHours, nextSlot: $nextSlot, needsHardYes: $needsHardYes, hardYesReason: $hardYesReason, forAds: $forAds, position: $position, total: $total, prevId: $prevId, nextId: $nextId)';
+    return 'ReviewItem(queue: $queue, version: $version, piece: $piece, posts: $posts, caption: $caption, verdict: $verdict, gate: $gate, commentsCount: $commentsCount, waitingFor: $waitingFor, waitingSince: $waitingSince, waitHours: $waitHours, nextSlot: $nextSlot, needsHardYes: $needsHardYes, hardYesReason: $hardYesReason, forAds: $forAds, position: $position, total: $total, prevId: $prevId, nextId: $nextId, approveProblems: $approveProblems, judged: $judged)';
   }
 
   @override
@@ -59822,7 +60035,12 @@ class _$ReviewItemImpl implements _ReviewItem {
                 other.position == position) &&
             (identical(other.total, total) || other.total == total) &&
             (identical(other.prevId, prevId) || other.prevId == prevId) &&
-            (identical(other.nextId, nextId) || other.nextId == nextId));
+            (identical(other.nextId, nextId) || other.nextId == nextId) &&
+            const DeepCollectionEquality().equals(
+              other._approveProblems,
+              _approveProblems,
+            ) &&
+            (identical(other.judged, judged) || other.judged == judged));
   }
 
   @JsonKey(includeFromJson: false, includeToJson: false)
@@ -59848,6 +60066,8 @@ class _$ReviewItemImpl implements _ReviewItem {
     total,
     prevId,
     nextId,
+    const DeepCollectionEquality().hash(_approveProblems),
+    judged,
   ]);
 
   /// Create a copy of ReviewItem
@@ -59887,6 +60107,9 @@ abstract class _ReviewItem implements ReviewItem {
     required final int total,
     @JsonKey(name: 'prev_id') final String? prevId,
     @JsonKey(name: 'next_id') final String? nextId,
+    @JsonKey(name: 'approve_problems', includeIfNull: false)
+    final List<ApproveProblem>? approveProblems,
+    @JsonKey(includeIfNull: false) final bool? judged,
   }) = _$ReviewItemImpl;
 
   factory _ReviewItem.fromJson(Map<String, dynamic> json) =
@@ -59950,6 +60173,16 @@ abstract class _ReviewItem implements ReviewItem {
   @override
   @JsonKey(name: 'next_id')
   String? get nextId;
+
+  /// additive 1.23: empty = Approve is allowed
+  @override
+  @JsonKey(name: 'approve_problems', includeIfNull: false)
+  List<ApproveProblem>? get approveProblems;
+
+  /// additive 1.23
+  @override
+  @JsonKey(includeIfNull: false)
+  bool? get judged;
 
   /// Create a copy of ReviewItem
   /// with the given fields replaced by the non-null parameter values.
@@ -65674,6 +65907,187 @@ abstract class _CampaignSimilar implements CampaignSimilar {
   @override
   @JsonKey(includeFromJson: false, includeToJson: false)
   _$$CampaignSimilarImplCopyWith<_$CampaignSimilarImpl> get copyWith =>
+      throw _privateConstructorUsedError;
+}
+
+ApproveProblem _$ApproveProblemFromJson(Map<String, dynamic> json) {
+  return _ApproveProblem.fromJson(json);
+}
+
+/// @nodoc
+mixin _$ApproveProblem {
+  /// waiting_for_judge | gate_sell | gate_<key> | not_in_review | not_current | archived | parked
+  String get code => throw _privateConstructorUsedError;
+
+  /// the reason in the caller's language (EN or AR)
+  String get line => throw _privateConstructorUsedError;
+
+  /// Serializes this ApproveProblem to a JSON map.
+  Map<String, dynamic> toJson() => throw _privateConstructorUsedError;
+
+  /// Create a copy of ApproveProblem
+  /// with the given fields replaced by the non-null parameter values.
+  @JsonKey(includeFromJson: false, includeToJson: false)
+  $ApproveProblemCopyWith<ApproveProblem> get copyWith =>
+      throw _privateConstructorUsedError;
+}
+
+/// @nodoc
+abstract class $ApproveProblemCopyWith<$Res> {
+  factory $ApproveProblemCopyWith(
+    ApproveProblem value,
+    $Res Function(ApproveProblem) then,
+  ) = _$ApproveProblemCopyWithImpl<$Res, ApproveProblem>;
+  @useResult
+  $Res call({String code, String line});
+}
+
+/// @nodoc
+class _$ApproveProblemCopyWithImpl<$Res, $Val extends ApproveProblem>
+    implements $ApproveProblemCopyWith<$Res> {
+  _$ApproveProblemCopyWithImpl(this._value, this._then);
+
+  // ignore: unused_field
+  final $Val _value;
+  // ignore: unused_field
+  final $Res Function($Val) _then;
+
+  /// Create a copy of ApproveProblem
+  /// with the given fields replaced by the non-null parameter values.
+  @pragma('vm:prefer-inline')
+  @override
+  $Res call({Object? code = null, Object? line = null}) {
+    return _then(
+      _value.copyWith(
+            code: null == code
+                ? _value.code
+                : code // ignore: cast_nullable_to_non_nullable
+                      as String,
+            line: null == line
+                ? _value.line
+                : line // ignore: cast_nullable_to_non_nullable
+                      as String,
+          )
+          as $Val,
+    );
+  }
+}
+
+/// @nodoc
+abstract class _$$ApproveProblemImplCopyWith<$Res>
+    implements $ApproveProblemCopyWith<$Res> {
+  factory _$$ApproveProblemImplCopyWith(
+    _$ApproveProblemImpl value,
+    $Res Function(_$ApproveProblemImpl) then,
+  ) = __$$ApproveProblemImplCopyWithImpl<$Res>;
+  @override
+  @useResult
+  $Res call({String code, String line});
+}
+
+/// @nodoc
+class __$$ApproveProblemImplCopyWithImpl<$Res>
+    extends _$ApproveProblemCopyWithImpl<$Res, _$ApproveProblemImpl>
+    implements _$$ApproveProblemImplCopyWith<$Res> {
+  __$$ApproveProblemImplCopyWithImpl(
+    _$ApproveProblemImpl _value,
+    $Res Function(_$ApproveProblemImpl) _then,
+  ) : super(_value, _then);
+
+  /// Create a copy of ApproveProblem
+  /// with the given fields replaced by the non-null parameter values.
+  @pragma('vm:prefer-inline')
+  @override
+  $Res call({Object? code = null, Object? line = null}) {
+    return _then(
+      _$ApproveProblemImpl(
+        code: null == code
+            ? _value.code
+            : code // ignore: cast_nullable_to_non_nullable
+                  as String,
+        line: null == line
+            ? _value.line
+            : line // ignore: cast_nullable_to_non_nullable
+                  as String,
+      ),
+    );
+  }
+}
+
+/// @nodoc
+
+@JsonSerializable(explicitToJson: true)
+class _$ApproveProblemImpl implements _ApproveProblem {
+  const _$ApproveProblemImpl({required this.code, required this.line});
+
+  factory _$ApproveProblemImpl.fromJson(Map<String, dynamic> json) =>
+      _$$ApproveProblemImplFromJson(json);
+
+  /// waiting_for_judge | gate_sell | gate_<key> | not_in_review | not_current | archived | parked
+  @override
+  final String code;
+
+  /// the reason in the caller's language (EN or AR)
+  @override
+  final String line;
+
+  @override
+  String toString() {
+    return 'ApproveProblem(code: $code, line: $line)';
+  }
+
+  @override
+  bool operator ==(Object other) {
+    return identical(this, other) ||
+        (other.runtimeType == runtimeType &&
+            other is _$ApproveProblemImpl &&
+            (identical(other.code, code) || other.code == code) &&
+            (identical(other.line, line) || other.line == line));
+  }
+
+  @JsonKey(includeFromJson: false, includeToJson: false)
+  @override
+  int get hashCode => Object.hash(runtimeType, code, line);
+
+  /// Create a copy of ApproveProblem
+  /// with the given fields replaced by the non-null parameter values.
+  @JsonKey(includeFromJson: false, includeToJson: false)
+  @override
+  @pragma('vm:prefer-inline')
+  _$$ApproveProblemImplCopyWith<_$ApproveProblemImpl> get copyWith =>
+      __$$ApproveProblemImplCopyWithImpl<_$ApproveProblemImpl>(
+        this,
+        _$identity,
+      );
+
+  @override
+  Map<String, dynamic> toJson() {
+    return _$$ApproveProblemImplToJson(this);
+  }
+}
+
+abstract class _ApproveProblem implements ApproveProblem {
+  const factory _ApproveProblem({
+    required final String code,
+    required final String line,
+  }) = _$ApproveProblemImpl;
+
+  factory _ApproveProblem.fromJson(Map<String, dynamic> json) =
+      _$ApproveProblemImpl.fromJson;
+
+  /// waiting_for_judge | gate_sell | gate_<key> | not_in_review | not_current | archived | parked
+  @override
+  String get code;
+
+  /// the reason in the caller's language (EN or AR)
+  @override
+  String get line;
+
+  /// Create a copy of ApproveProblem
+  /// with the given fields replaced by the non-null parameter values.
+  @override
+  @JsonKey(includeFromJson: false, includeToJson: false)
+  _$$ApproveProblemImplCopyWith<_$ApproveProblemImpl> get copyWith =>
       throw _privateConstructorUsedError;
 }
 

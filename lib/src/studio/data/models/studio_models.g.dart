@@ -1518,6 +1518,10 @@ _$ApproveCardImpl _$$ApproveCardImplFromJson(Map<String, dynamic> json) =>
       ranAsTrial: json['ran_as_trial'] as bool?,
       forAds: json['for_ads'] as bool?,
       groupLabel: json['group_label'] as String?,
+      approveProblems: (json['approve_problems'] as List<dynamic>?)
+          ?.map((e) => ApproveProblem.fromJson(e as Map<String, dynamic>))
+          .toList(),
+      judged: json['judged'] as bool?,
     );
 
 Map<String, dynamic> _$$ApproveCardImplToJson(_$ApproveCardImpl instance) =>
@@ -1535,6 +1539,10 @@ Map<String, dynamic> _$$ApproveCardImplToJson(_$ApproveCardImpl instance) =>
       'ran_as_trial': instance.ranAsTrial,
       if (instance.forAds case final value?) 'for_ads': value,
       if (instance.groupLabel case final value?) 'group_label': value,
+      if (instance.approveProblems?.map((e) => e.toJson()).toList()
+          case final value?)
+        'approve_problems': value,
+      if (instance.judged case final value?) 'judged': value,
     };
 
 _$RateCardImpl _$$RateCardImplFromJson(Map<String, dynamic> json) =>
@@ -5856,6 +5864,10 @@ _$ReviewRowImpl _$$ReviewRowImplFromJson(Map<String, dynamic> json) =>
       waitingSince: json['waiting_since'] as String?,
       waitHours: (json['wait_hours'] as num?)?.toInt(),
       forAds: json['for_ads'] as bool,
+      approveProblems: (json['approve_problems'] as List<dynamic>?)
+          ?.map((e) => ApproveProblem.fromJson(e as Map<String, dynamic>))
+          .toList(),
+      judged: json['judged'] as bool?,
     );
 
 Map<String, dynamic> _$$ReviewRowImplToJson(_$ReviewRowImpl instance) =>
@@ -5874,6 +5886,10 @@ Map<String, dynamic> _$$ReviewRowImplToJson(_$ReviewRowImpl instance) =>
       'waiting_since': instance.waitingSince,
       'wait_hours': instance.waitHours,
       'for_ads': instance.forAds,
+      if (instance.approveProblems?.map((e) => e.toJson()).toList()
+          case final value?)
+        'approve_problems': value,
+      if (instance.judged case final value?) 'judged': value,
     };
 
 const _$ReviewQueueKeyEnumMap = {
@@ -5949,6 +5965,10 @@ _$ReviewItemImpl _$$ReviewItemImplFromJson(Map<String, dynamic> json) =>
       total: (json['total'] as num).toInt(),
       prevId: json['prev_id'] as String?,
       nextId: json['next_id'] as String?,
+      approveProblems: (json['approve_problems'] as List<dynamic>?)
+          ?.map((e) => ApproveProblem.fromJson(e as Map<String, dynamic>))
+          .toList(),
+      judged: json['judged'] as bool?,
     );
 
 Map<String, dynamic> _$$ReviewItemImplToJson(_$ReviewItemImpl instance) =>
@@ -5972,6 +5992,10 @@ Map<String, dynamic> _$$ReviewItemImplToJson(_$ReviewItemImpl instance) =>
       'total': instance.total,
       'prev_id': instance.prevId,
       'next_id': instance.nextId,
+      if (instance.approveProblems?.map((e) => e.toJson()).toList()
+          case final value?)
+        'approve_problems': value,
+      if (instance.judged case final value?) 'judged': value,
     };
 
 _$RateDeferredImpl _$$RateDeferredImplFromJson(Map<String, dynamic> json) =>
@@ -6507,6 +6531,16 @@ Map<String, dynamic> _$$CampaignSimilarImplToJson(
 ) => <String, dynamic>{
   'similar': instance.similar.map((e) => e.toJson()).toList(),
 };
+
+_$ApproveProblemImpl _$$ApproveProblemImplFromJson(Map<String, dynamic> json) =>
+    _$ApproveProblemImpl(
+      code: json['code'] as String,
+      line: json['line'] as String,
+    );
+
+Map<String, dynamic> _$$ApproveProblemImplToJson(
+  _$ApproveProblemImpl instance,
+) => <String, dynamic>{'code': instance.code, 'line': instance.line};
 
 _$ApproveCardPageImpl _$$ApproveCardPageImplFromJson(
   Map<String, dynamic> json,

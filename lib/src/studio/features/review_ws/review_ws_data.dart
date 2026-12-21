@@ -200,6 +200,8 @@ class ReviewWsRepository {
       waitingFor: WaitingFor.founder,
       sell: c.piece.verdict?.sell,
       verdict: c.piece.verdict?.label,
+      approveProblems: c.approveProblems,
+      judged: c.judged,
       nextSlot: slot,
       waitingSince: c.waitingSince,
       forAds: c.forAds ?? false,
@@ -334,6 +336,8 @@ class ReviewItemData {
     this.needsHardYes = false,
     this.hardYesReason,
     this.siblings = const [],
+    this.approveProblems = const [],
+    this.judged,
   });
 
   final PieceVersion version;
@@ -351,6 +355,12 @@ class ReviewItemData {
   final bool forAds;
   final bool needsHardYes;
   final String? hardYesReason;
+
+  /// The server's reasons Approve is off; empty = allowed.
+  final List<ApproveProblem> approveProblems;
+
+  /// A final, non-stale sell verdict exists for this version.
+  final bool? judged; // null: an older server, no word on it
 
   /// Other versions of the same variant group (language data), ids only.
   final List<String> siblings;
@@ -370,6 +380,8 @@ class ReviewItemData {
     needsHardYes: r.needsHardYes,
     hardYesReason: r.hardYesReason,
     siblings: r.version.siblings ?? const [],
+    approveProblems: r.approveProblems ?? const [],
+    judged: r.judged,
   );
 
   factory ReviewItemData.fromVersion(PieceVersion v, PieceSummary? piece) =>

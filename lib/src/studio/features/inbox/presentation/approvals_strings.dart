@@ -53,7 +53,7 @@ class ApprovalsStrings {
 
   // Card.
   String get noSlot => _t('No time set yet', 'لسه من غير معاد');
-  String get notJudged => _t('Not judged yet', 'لسه متحكمش عليها');
+  String get notJudged => _t('Not judged yet', 'لسه متقيمش');
   String get judgeStale =>
       _t('(judged before the last change)', '(اتقيّمت قبل آخر تعديل)');
   String judgeLine(String verdict, String? reason) =>

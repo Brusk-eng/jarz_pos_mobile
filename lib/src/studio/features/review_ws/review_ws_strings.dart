@@ -64,6 +64,7 @@ class ReviewWsStrings {
   // ---- Queue rows ------------------------------------------------------
   String waited(String how) => tr('waiting $how', 'مستني من $how');
   String sell(String score) => tr('Sell $score', 'بيع $score');
+  String get notJudgedYet => tr('Not judged yet', 'لسه متقيمش');
   String versionShort(int n) => 'v$n';
   String get thumbMissing => tr('No picture', 'مفيش صورة');
 

@@ -973,6 +973,13 @@ abstract class ApproveCard with _$ApproveCard {
 
     /// the group heading the app shows it under when for_ads (words, en or ar), else null
     @JsonKey(name: 'group_label', includeIfNull: false) String? groupLabel,
+
+    /// additive 1.23
+    @JsonKey(name: 'approve_problems', includeIfNull: false)
+    List<ApproveProblem>? approveProblems,
+
+    /// additive 1.23
+    @JsonKey(includeIfNull: false) bool? judged,
   }) = _ApproveCard;
 
   factory ApproveCard.fromJson(Map<String, dynamic> json) =>
@@ -3835,6 +3842,13 @@ abstract class ReviewRow with _$ReviewRow {
 
     /// a Paid only piece: no organic post
     @JsonKey(name: 'for_ads', includeIfNull: false) required bool forAds,
+
+    /// additive 1.23: approve rows; empty = Approve is allowed
+    @JsonKey(name: 'approve_problems', includeIfNull: false)
+    List<ApproveProblem>? approveProblems,
+
+    /// additive 1.23: a final, not stale verdict exists for the current version
+    @JsonKey(includeIfNull: false) bool? judged,
   }) = _ReviewRow;
 
   factory ReviewRow.fromJson(Map<String, dynamic> json) =>
@@ -3892,6 +3906,13 @@ abstract class ReviewItem with _$ReviewItem {
     required int total,
     @JsonKey(name: 'prev_id') String? prevId,
     @JsonKey(name: 'next_id') String? nextId,
+
+    /// additive 1.23: empty = Approve is allowed
+    @JsonKey(name: 'approve_problems', includeIfNull: false)
+    List<ApproveProblem>? approveProblems,
+
+    /// additive 1.23
+    @JsonKey(includeIfNull: false) bool? judged,
   }) = _ReviewItem;
 
   factory ReviewItem.fromJson(Map<String, dynamic> json) =>
@@ -4289,6 +4310,22 @@ abstract class CampaignSimilar with _$CampaignSimilar {
 
   factory CampaignSimilar.fromJson(Map<String, dynamic> json) =>
       _$CampaignSimilarFromJson(json);
+}
+
+/// Contract shape `ApproveProblem`.
+@freezed
+abstract class ApproveProblem with _$ApproveProblem {
+  @JsonSerializable(explicitToJson: true)
+  const factory ApproveProblem({
+    /// waiting_for_judge | gate_sell | gate_<key> | not_in_review | not_current | archived | parked
+    required String code,
+
+    /// the reason in the caller's language (EN or AR)
+    required String line,
+  }) = _ApproveProblem;
+
+  factory ApproveProblem.fromJson(Map<String, dynamic> json) =>
+      _$ApproveProblemFromJson(json);
 }
 
 /// `Page<ApproveCard>` from the contract (cursor paging).

@@ -337,8 +337,12 @@ class _ApprovalCardState extends State<ApprovalCard> {
           ),
         ),
         const SizedBox(height: StudioSpacing.xs),
-        if (label == null)
-          Text(s.notJudged, style: theme.textTheme.bodyMedium)
+        if (label == null || c.judged == false)
+          Text(
+            s.notJudged,
+            key: const ValueKey('card-not-judged'),
+            style: theme.textTheme.bodyMedium,
+          )
         else
           Row(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -474,6 +478,7 @@ class _ApprovalCardState extends State<ApprovalCard> {
     DateTime? slot,
   ) {
     final busy = widget.busy;
+    final problems = widget.card.approveProblems ?? const <ApproveProblem>[];
     final changeTime = OutlinedButton.icon(
       key: const ValueKey('card-change-time'),
       onPressed: busy ? null : widget.onChangeTime,
@@ -526,7 +531,9 @@ class _ApprovalCardState extends State<ApprovalCard> {
             Expanded(
               child: FilledButton(
                 key: const ValueKey('card-approve'),
-                onPressed: busy ? null : widget.onApprove,
+                onPressed: busy || problems.isNotEmpty
+                    ? null
+                    : widget.onApprove,
                 child: Text(s.approve),
               ),
             ),
@@ -540,6 +547,21 @@ class _ApprovalCardState extends State<ApprovalCard> {
             ),
           ],
         ),
+        if (problems.isNotEmpty)
+          Tooltip(
+            message: problems.map((p) => p.line).join('\n'),
+            triggerMode: TooltipTriggerMode.tap,
+            child: Padding(
+              padding: const EdgeInsets.only(top: StudioSpacing.xs),
+              child: Text(
+                problems.first.line,
+                key: const ValueKey('card-approve-problem'),
+                style: Theme.of(
+                  context,
+                ).textTheme.bodySmall?.copyWith(color: StudioColors.warning),
+              ),
+            ),
+          ),
         const SizedBox(height: StudioSpacing.sm),
         Wrap(
           spacing: StudioSpacing.sm,

@@ -42,6 +42,9 @@ FakeStudioApi fakeApi({
       final states = ['by hand', 'planned', 'failed'];
       var i = 0;
       for (final it in json['items'] as List) {
+        // These suites test the approve flows: every card is judged.
+        it['judged'] = true;
+        it['approve_problems'] = [];
         for (final post in (it['posts'] as List? ?? const [])) {
           if ((post['platforms'] as List).isNotEmpty) continue;
           post['platforms'] = ['Instagram', 'TikTok'];
