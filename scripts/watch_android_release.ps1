@@ -245,7 +245,7 @@ function Invoke-PrebuiltPatchPromotion([string]$Sha, [string]$BaseVersion) {
     while ((Get-Date) -lt $deadline) {
         Start-Sleep -Seconds 5
         $list = @(Invoke-GhJson -Arguments @('run', 'list', '--workflow', $promoteWorkflow, '--event', 'workflow_dispatch', '--limit', '10', '--json', 'databaseId,displayTitle,status,conclusion,url,createdAt'))
-        $promote = $list | Where-Object { $_.displayTitle -like "*$Sha*" -and ([datetime]$_.createdAt).ToUniversalTime() -ge $dispatchedAt } |
+        $promote = $list | Where-Object { $_.displayTitle -like "*$Sha*" -and $_.displayTitle -notlike '*(dry run)*' -and ([datetime]$_.createdAt).ToUniversalTime() -ge $dispatchedAt } |
             Sort-Object -Property databaseId -Descending | Select-Object -First 1
         if ($promote -and $promote.status -eq 'completed') { break }
     }

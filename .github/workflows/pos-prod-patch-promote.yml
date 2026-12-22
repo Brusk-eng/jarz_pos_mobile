@@ -6,7 +6,7 @@ name: POS Production Patch Promote
 # dispatches the full build in firebase-app-distribution.yml instead.
 
 run-name: >-
-  POS prod patch promote / ${{ inputs.sha }}
+  POS prod patch promote${{ inputs.dry_run && ' (dry run)' || '' }} / ${{ inputs.sha }}
 
 on:
   workflow_dispatch:
@@ -19,6 +19,11 @@ on:
         description: Production release the patches target; empty = the build /pos/download/ serves
         required: false
         type: string
+      dry_run:
+        description: Find and check the prebuilt patches, publish nothing
+        required: false
+        default: false
+        type: boolean
 
 permissions:
   actions: read
@@ -35,11 +40,12 @@ jobs:
     if: github.ref == 'refs/heads/main'
 
     steps:
+      # The tooling comes from main, not from inputs.sha: that commit only names the patch
+      # tracks, and checking it out would run whatever version of these scripts it carried.
       - name: Checkout
         uses: actions/checkout@v6
         with:
           fetch-depth: 1
-          ref: ${{ inputs.sha }}
 
       - name: Set up Shorebird CLI
         uses: shorebirdtech/setup-shorebird@v1
@@ -60,5 +66,5 @@ jobs:
           SHOREBIRD_TOKEN: ${{ secrets.SHOREBIRD_TOKEN }}
         run: |
           if ([string]::IsNullOrWhiteSpace($env:SHOREBIRD_TOKEN)) { throw 'SHOREBIRD_TOKEN is missing.' }
-          .\scripts\promote_prod_patch.ps1 -Sha '${{ inputs.sha }}' -ReleaseVersion '${{ steps.base.outputs.release_version }}'
+          .\scripts\promote_prod_patch.ps1 -Sha '${{ inputs.sha }}' -ReleaseVersion '${{ steps.base.outputs.release_version }}' -DryRun:$${{ inputs.dry_run }}
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }

@@ -12,22 +12,22 @@
   (beta first, then stable; managers read beta, everyone else stable).
 
   Exit codes (the caller falls back to the full build on any non-zero):
-    0  promoted and verified
+    0  promoted and verified (with -DryRun: ready to promote)
+    1  the patch list could not be read (nothing changed)
     3  no prebuilt patch pair for this commit on this release (nothing changed)
     4  refused: a patch with a higher number is already live on beta/stable (nothing changed)
     5  set-track or the verification failed (state may be partial; read the log)
 
 .NOTES
-  `shorebird patches list` text format and the set-track flags were read from the CLI help
-  (Shorebird 1.6.105); the list line format is
-      <id>  #<number>  track: <track>  [rolled back]
-  and is parsed with a regex, so a format change fails closed (exit 3, full build instead).
+  -DryRun does every check and stops before set-track: nothing reaches a phone.
+  Test: scripts/tests/promote_prod_patch_test.ps1 (fake CLI, no network).
 #>
 param(
     [Parameter(Mandatory = $true)] [string]$Sha,
     [Parameter(Mandatory = $true)] [string]$ReleaseVersion,
     [string]$Flavor = 'production',
-    [switch]$ListOnly
+    [switch]$ListOnly,
+    [switch]$DryRun
 )
 
 $ErrorActionPreference = 'Stop'
@@ -36,20 +36,29 @@ Set-Location $repoRoot
 
 function Write-Note([string]$m) { Write-Host "[promote-prod-patch] $m" }
 
+# Reads `--json`, never the text table: CI always runs the newest Shorebird CLI, and a new
+# platform column in the table made every patch invisible (run of 2026-12-22).
+# Output that cannot be read is an error, so it can never be mistaken for "no patches".
 function Get-PatchList {
-    $raw = & shorebird patches list --release-version $ReleaseVersion --flavor $Flavor 2>&1 | Out-String
-    if ($LASTEXITCODE -ne 0) { throw "shorebird patches list failed ($LASTEXITCODE): $raw" }
-    $items = @()
-    foreach ($line in ($raw -split "`r?`n")) {
-        if ($line -match '#(?<n>\d+)\s+(?:track:\s*(?<t>\S+)|\[no track\])(?<rest>.*)$') {
-            $items += [pscustomobject]@{
-                Number = [int]$Matches['n']
-                Track = "$($Matches['t'])"
-                RolledBack = ($Matches['rest'] -match 'rolled back')
-            }
+    # stdout only. Progress lines may surround the envelope, which is a single line.
+    $lines = @(& shorebird patches list --release-version $ReleaseVersion --flavor $Flavor --json | ForEach-Object { "$_" })
+    $code = $LASTEXITCODE
+    if ($code -ne 0) { throw "shorebird patches list failed ($code): $($lines -join ' ')" }
+    $json = $lines | Where-Object { $_ -match '^\s*\{.*\}\s*$' } | Select-Object -Last 1
+    if (-not $json) { throw "shorebird patches list returned no JSON: $($lines -join ' ')" }
+    $envelope = $json | ConvertFrom-Json
+    if ($envelope.status -ne 'success' -or -not $envelope.data -or $envelope.data.PSObject.Properties.Name -notcontains 'patches') {
+        throw "shorebird patches list returned an unexpected answer: $json"
+    }
+    foreach ($p in @($envelope.data.patches)) {
+        # One entry per platform. `platform` is absent on patches older than the field (Android only).
+        if ($null -eq $p -or ($p.platform -and $p.platform -ne 'android')) { continue }
+        [pscustomobject]@{
+            Number = [int]$p.number
+            Track = "$($p.channel)"
+            RolledBack = [bool]$p.is_rolled_back
         }
     }
-    return $items
 }
 
 if ($Sha.Length -lt 12) { throw "Sha must be at least 12 characters (got '$Sha')." }
@@ -74,6 +83,11 @@ $newerStable = @($patches | Where-Object { $_.Track -eq 'stable' -and -not $_.Ro
 if ($newerBeta.Count -gt 0 -or $newerStable.Count -gt 0) {
     Write-Note "Refusing: a newer patch is already live (beta: $(($newerBeta | ForEach-Object Number) -join ',') stable: $(($newerStable | ForEach-Object Number) -join ',')). The full build produces a higher number."
     exit 4
+}
+
+if ($DryRun) {
+    Write-Note "Dry run: would promote beta=#$($pb.Number) stable=#$($ps.Number). Nothing changed."
+    exit 0
 }
 
 # beta first, then stable: the same order as the full-build path ("beta >= stable").
