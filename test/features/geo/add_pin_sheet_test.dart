@@ -43,11 +43,17 @@ class _WriteCall {
 }
 
 class _FakeAddressPinRepository extends AddressPinRepository {
-  _FakeAddressPinRepository({this.accepted = true, this.error})
-    : super(Dio());
+  _FakeAddressPinRepository({
+    this.accepted = true,
+    this.error,
+    this.replies = const [],
+  }) : super(Dio());
 
   final bool accepted;
   final Object? error;
+
+  /// Scripted answers, one per write; falls back to [accepted] after the last.
+  final List<PinWriteDecision> replies;
   final List<_WriteCall> writes = [];
 
   @override
@@ -62,6 +68,7 @@ class _FakeAddressPinRepository extends AddressPinRepository {
   }) async {
     writes.add(_WriteCall(address, link, latitude, longitude, source));
     if (error != null) throw error!;
+    if (writes.length <= replies.length) return replies[writes.length - 1];
     return PinWriteDecision(success: true, accepted: accepted);
   }
 }
@@ -204,6 +211,87 @@ void main() {
       expect(saved, 0);
       expect(find.byType(SnackBar), findsOneWidget);
       // Still usable: the cashier can retry.
+      expect(_saveButton(tester).onPressed, isNotNull);
+    });
+  });
+
+  group('AddPinForm with a short link', () {
+    const shortLink = 'https://maps.app.goo.gl/aBcDeF123';
+    const kept = 'The address already has a more reliable pin, so it was kept.';
+    const pending = PinWriteDecision(
+      success: true,
+      accepted: false,
+      reason: 'short_link_pending',
+    );
+
+    Future<(_FakeAddressPinRepository, int)> save(
+      WidgetTester tester,
+      List<PinWriteDecision> replies,
+    ) async {
+      final repo = _FakeAddressPinRepository(replies: replies);
+      var saved = 0;
+      await _pump(
+        tester,
+        pinRepository: repo,
+        child: AddPinForm(
+          addressName: 'CUST-ADDR-1',
+          onSaved: () => saved++,
+          previewBuilder: (context, point) => const Text('MAP'),
+        ),
+      );
+      await _paste(tester, shortLink);
+      await tester.tap(find.byKey(AddPinForm.saveKey));
+      await tester.pump();
+      await tester.pump();
+      return (repo, saved);
+    }
+
+    testWidgets('saves the confirmed point instead of trusting "pending"', (
+      tester,
+    ) async {
+      final (repo, saved) = await save(tester, const [
+        pending,
+        PinWriteDecision(success: true, accepted: true, reason: 'accepted'),
+      ]);
+      expect(repo.writes, hasLength(2));
+      expect(repo.writes.first.link, shortLink);
+      expect(repo.writes.last.link, isNull);
+      expect(repo.writes.last.latitude, 30.0444);
+      expect(repo.writes.last.longitude, 31.2357);
+      expect(repo.writes.last.source, 'pos_link');
+      expect(saved, 1);
+      expect(find.text('Pin saved.'), findsOneWidget);
+      expect(find.text(kept), findsNothing);
+    });
+
+    testWidgets('says "kept" only when a more reliable pin really stood', (
+      tester,
+    ) async {
+      final (_, saved) = await save(tester, const [
+        pending,
+        PinWriteDecision(
+          success: true,
+          accepted: false,
+          reason: 'lower_confidence',
+        ),
+      ]);
+      expect(saved, 1);
+      expect(find.text(kept), findsOneWidget);
+    });
+
+    testWidgets('any other refusal is an error and keeps the form open', (
+      tester,
+    ) async {
+      final (_, saved) = await save(tester, const [
+        PinWriteDecision(
+          success: true,
+          accepted: false,
+          reason: 'outside_service_area',
+        ),
+      ]);
+      expect(saved, 0);
+      expect(find.text('Could not save the pin.'), findsOneWidget);
+      expect(find.text(kept), findsNothing);
       expect(_saveButton(tester).onPressed, isNotNull);
     });
   });

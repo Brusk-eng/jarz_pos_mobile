@@ -85,6 +85,11 @@ class PinWriteDecision {
   bool get isPending =>
       reason == 'short_link_pending' || reason == 'short_link_unqueued';
 
+  /// Refused for a reason other than "the stored pin is more reliable", so the
+  /// address may still have no usable pin and staff must be told.
+  bool get isFailure =>
+      accepted == false && reason != null && reason != 'lower_confidence';
+
   factory PinWriteDecision.fromJson(Map<String, dynamic> json) =>
       PinWriteDecision(
         success: _toBool(json['success']),

@@ -145,16 +145,37 @@ class _AddPinFormState extends ConsumerState<AddPinForm> {
     try {
       // A dropped pin wins over whatever is in the link box; with only a link
       // the server re-resolves it and keeps the pasted text.
-      final decision = await ref
-          .read(addressPinRepositoryProvider)
-          .setPin(
-            address: widget.addressName,
-            link: picked == null ? _value.link : null,
-            latitude: picked?.latitude,
-            longitude: picked?.longitude,
-            source: GeoPinSource.posLink,
-          );
+      final repository = ref.read(addressPinRepositoryProvider);
+      final value = _value;
+      var decision = await repository.setPin(
+        address: widget.addressName,
+        link: picked == null ? value.link : null,
+        latitude: picked?.latitude,
+        longitude: picked?.longitude,
+        source: GeoPinSource.posLink,
+      );
+      // A short link is only queued by the server, so that reply says nothing
+      // about the pin. Save the point staff already confirmed in the preview:
+      // the answer is then final, and the card refreshes with the pin on it.
+      if (decision.isPending && picked == null && value.isConfirmed) {
+        decision = await repository.setPin(
+          address: widget.addressName,
+          latitude: value.latitude,
+          longitude: value.longitude,
+          source: GeoPinSource.posLink,
+        );
+      }
       if (!mounted) return;
+      if (decision.isFailure) {
+        // Keep the form open so staff can pick the point on the map instead.
+        messenger.showSnackBar(
+          SnackBar(
+            content: Text(l10n.courierLaunchPinSaveFailed),
+            backgroundColor: Theme.of(context).colorScheme.error,
+          ),
+        );
+        return;
+      }
       messenger.showSnackBar(
         SnackBar(
           content: Text(
