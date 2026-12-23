@@ -185,7 +185,18 @@ class PlanBoard {
   bool get isEmpty => groups.every((g) => g.rows.isEmpty);
 
   Iterable<PlanRow> get rows => groups.expand((g) => g.rows);
+
+  /// Jars typed for the day. A bowl uses mix but is not counted as a jar.
+  int totalJars(DailyPlanDraft draft) {
+    final bowls = rows
+        .where((r) => r.itemGroup == kBowlItemGroup)
+        .fold(0, (sum, r) => sum + (draft.quantities[r.itemCode] ?? 0));
+    return draft.totalJars - bowls;
+  }
 }
+
+/// The B2B Tiramisu Bowl's item group: planned here like a jar, but not a jar.
+const kBowlItemGroup = 'Bowl';
 
 /// The joined board.
 final planBoardProvider = Provider<PlanBoard>((ref) {
@@ -238,8 +249,12 @@ final planBoardProvider = Provider<PlanBoard>((ref) {
   }
 
   // Named groups in alphabetical order, the way the morning list has always
-  // read; an unnamed group last.
-  final names = grouped.keys.where((k) => k.isNotEmpty).toList()..sort();
+  // read, with the bowl under the jar sizes; an unnamed group last.
+  final names = grouped.keys
+      .where((k) => k.isNotEmpty && k != kBowlItemGroup)
+      .toList()
+    ..sort();
+  if (grouped.containsKey(kBowlItemGroup)) names.add(kBowlItemGroup);
   if (grouped.containsKey('')) names.add('');
 
   return PlanBoard(

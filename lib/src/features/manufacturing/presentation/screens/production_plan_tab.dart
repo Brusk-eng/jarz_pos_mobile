@@ -330,7 +330,7 @@ class _ProductionPlanTabState extends ConsumerState<ProductionPlanTab> {
           preview: draft.preview,
           calculating: draft.calculating,
           mixUom: board.mix.uom,
-          totalJars: draft.totalJars,
+          totalJars: board.totalJars(draft),
           showActions: false,
         ),
         _PlanActions(

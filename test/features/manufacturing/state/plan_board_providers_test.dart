@@ -99,6 +99,30 @@ Future<void> _settle(ProviderContainer container) async {
 }
 
 void main() {
+  test('the bowl sits under the jar sizes and is not counted as a jar', () async {
+    final container = _container(
+      page: const ProductionSuggestionsPage(items: []),
+      template: DailyPlanTemplate(
+        items: [
+          _templateItem('BOWL', group: 'Bowl', bom: 'BOM-BOWL'),
+          _templateItem('TIR-L', group: 'Large', bom: 'BOM-L'),
+          _templateItem('TIR-S', group: 'Small', bom: 'BOM-S'),
+        ],
+      ),
+    );
+    await _settle(container);
+
+    final board = container.read(planBoardProvider);
+    expect(board.groups.map((g) => g.name), ['Large', 'Small', 'Bowl']);
+    expect(
+      board.totalJars(
+        const DailyPlanDraft(quantities: {'BOWL': 2, 'TIR-L': 30}),
+      ),
+      30,
+    );
+    expect(board.rows.last.canQueue, isTrue);
+  });
+
   test('the board joins the flavour list to the ranked figures', () async {
     final container = _container(
       page: ProductionSuggestionsPage(items: [_suggestion(itemCode: 'CAKE-A')]),
