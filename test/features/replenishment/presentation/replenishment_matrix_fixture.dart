@@ -21,7 +21,7 @@ Map<String, dynamic> _item(
   'item_code': code,
   'item_name': name,
   'stock_uom': 'Nos',
-  'jar_size': size,
+  'jar_size': size.toLowerCase(),
   'on_hand': onHand,
   'stock_is_negative': negative,
   'sells_per_day': 3.0,

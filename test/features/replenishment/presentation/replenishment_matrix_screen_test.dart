@@ -8,6 +8,7 @@ import 'package:jarz_pos/src/core/constants/business_constants.dart';
 import 'package:jarz_pos/src/core/network/dio_provider.dart';
 import 'package:jarz_pos/src/core/network/user_service.dart';
 import 'package:jarz_pos/src/features/replenishment/presentation/replenishment_matrix_screen.dart';
+import 'package:jarz_pos/src/features/replenishment/presentation/widgets/packing_guide_sheet.dart';
 import 'package:jarz_pos/src/features/stock_transfer/presentation/widgets/possible_duplicate_dialog.dart';
 
 import '../../../helpers/mock_services.dart';
@@ -16,6 +17,7 @@ Map<String, dynamic> _item(String code, String name, num onHand, num send) => {
   'item_code': code,
   'item_name': name,
   'stock_uom': 'Nos',
+  'jar_size': 'medium',
   'on_hand': onHand,
   'stock_is_negative': false,
   'sells_per_day': 3.0,
@@ -229,5 +231,59 @@ void main() {
     await tester.pumpAndSettle();
     expect(transfers(dio), hasLength(1));
     expect(tester.widget<Checkbox>(find.byType(Checkbox).at(2)).value, isTrue);
+  });
+
+  testWidgets('each branch column opens its own cartons without ticking it', (
+    tester,
+  ) async {
+    await _pump(tester);
+    for (final (warehouse, name) in [
+      ('Dokki - J', 'Dokki'),
+      ('Nasr - J', 'Nasr City'),
+    ]) {
+      await tester.tap(find.byKey(ValueKey('branch-cartons-$warehouse')));
+      await tester.pumpAndSettle();
+      final sheet = find.byType(PackingGuideSheet);
+      expect(sheet, findsOneWidget);
+      expect(
+        find.descendant(of: sheet, matching: find.textContaining('· $name')),
+        findsOneWidget,
+      );
+      await tester.tap(find.byTooltip('Close'));
+      await tester.pumpAndSettle();
+      expect(sheet, findsNothing);
+    }
+    expect(tester.widget<Checkbox>(find.byType(Checkbox).at(1)).value, isFalse);
+  });
+
+  testWidgets('the open guide switches branch and shows that branch', (
+    tester,
+  ) async {
+    await _pump(tester);
+    await tester.tap(find.byKey(const ValueKey('branch-cartons-Dokki - J')));
+    await tester.pumpAndSettle();
+    final sheet = find.byType(PackingGuideSheet);
+    Finder inSheet(String text) =>
+        find.descendant(of: sheet, matching: find.textContaining(text));
+    expect(inSheet('16 jars'), findsOneWidget); // Dokki 12 + 4
+    await tester.tap(find.byKey(const ValueKey('guide-branch-Nasr - J')));
+    await tester.pumpAndSettle();
+    expect(inSheet('· Nasr City'), findsOneWidget);
+    expect(inSheet('20 jars'), findsOneWidget); // Nasr 18 + 2
+  });
+
+  testWidgets('a typed quantity shows in the cartons at once', (tester) async {
+    await _pump(tester);
+    await tester.tap(find.byTooltip('One more').first); // Dokki 16 -> 17
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('branch-cartons-Dokki - J')));
+    await tester.pumpAndSettle();
+    expect(
+      find.descendant(
+        of: find.byType(PackingGuideSheet),
+        matching: find.textContaining('17 jars'),
+      ),
+      findsOneWidget,
+    );
   });
 }

@@ -75,15 +75,20 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.byType(Checkbox).at(2));
     await tester.pumpAndSettle();
-    await tester.runAsync(() async {
+    Future<void> save(String file) => tester.runAsync(() async {
       final boundary =
           key.currentContext!.findRenderObject()! as RenderRepaintBoundary;
       final image = await boundary.toImage();
       final bytes = await image.toByteData(format: ui.ImageByteFormat.png);
-      File('$dir/$name.png')
+      File('$dir/$file.png')
         ..createSync(recursive: true)
         ..writeAsBytesSync(bytes!.buffer.asUint8List());
     });
+    await save(name);
+    // The carton pop-up of the second branch, opened from its column.
+    await tester.tap(find.byKey(const ValueKey('branch-cartons-WH1 - J')));
+    await tester.pumpAndSettle();
+    await save('${name}_cartons');
   }
 
   testWidgets('phone en', (t) => shot(t, '360x800_en', const Size(360, 800), const Locale('en')),

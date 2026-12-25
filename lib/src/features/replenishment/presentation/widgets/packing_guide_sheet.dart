@@ -22,6 +22,14 @@ String cartonCountText(AppLocalizations l10n, PackingResult result) {
   return parts.join(' + ');
 }
 
+/// Short button text, "📦 3 cartons"; "By hand" when nothing fits a carton.
+String cartonBadgeText(PackingResult result, {required bool ar}) {
+  final n = result.cartons.length;
+  if (n == 0) return ar ? '📦 يدوي' : '📦 By hand';
+  if (ar) return '📦 $n ${n >= 2 && n <= 10 ? 'كراتين' : 'كرتونة'}';
+  return '📦 $n ${n == 1 ? 'carton' : 'cartons'}';
+}
+
 String _typeLabel(AppLocalizations l10n, CartonType type) =>
     type == CartonType.large
     ? l10n.replenishmentCartonTypeLarge
@@ -99,26 +107,44 @@ String packingGuideText(
   return out.toString().trimRight();
 }
 
-/// Opens the packing guide for [branch] as a tall bottom sheet.
+/// Opens the packing guide for [branch] as a tall bottom sheet. With more than
+/// one of [branches], chips on top switch between them without closing it.
 Future<void> showPackingGuide(
   BuildContext context,
-  ReplenishmentBranch branch,
-) {
+  ReplenishmentBranch branch, {
+  List<ReplenishmentBranch> branches = const [],
+}) {
   return showModalBottomSheet<void>(
     context: context,
     isScrollControlled: true,
     useSafeArea: true,
-    builder: (_) => PackingGuideSheet(branch: branch),
+    builder: (_) => PackingGuideSheet(branch: branch, branches: branches),
   );
 }
 
-class PackingGuideSheet extends ConsumerWidget {
-  const PackingGuideSheet({super.key, required this.branch});
+class PackingGuideSheet extends ConsumerStatefulWidget {
+  const PackingGuideSheet({
+    super.key,
+    required this.branch,
+    this.branches = const [],
+  });
 
+  /// The branch shown first.
   final ReplenishmentBranch branch;
 
+  /// Branches to switch between; no switcher with fewer than two.
+  final List<ReplenishmentBranch> branches;
+
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<PackingGuideSheet> createState() => _PackingGuideSheetState();
+}
+
+class _PackingGuideSheetState extends ConsumerState<PackingGuideSheet> {
+  late ReplenishmentBranch _branch = widget.branch;
+
+  @override
+  Widget build(BuildContext context) {
+    final branch = _branch;
     final l10n = context.l10n;
     final theme = Theme.of(context);
     final handProvider = largeCartonsInHandProvider(branch.warehouse);
@@ -177,6 +203,30 @@ class PackingGuideSheet extends ConsumerWidget {
               ],
             ),
           ),
+          if (widget.branches.length > 1)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 0, 16, 4),
+              child: Align(
+                alignment: AlignmentDirectional.centerStart,
+                child: Wrap(
+                  spacing: 8,
+                  children: [
+                    for (final b in widget.branches)
+                      ChoiceChip(
+                        key: ValueKey('guide-branch-${b.warehouse}'),
+                        showCheckmark: false,
+                        selected: b.warehouse == branch.warehouse,
+                        label: Text('${b.displayName} · 📦 ${_cartonsOf(b)}'),
+                        onSelected: (_) {
+                          if (b.warehouse == branch.warehouse) return;
+                          if (controller.hasClients) controller.jumpTo(0);
+                          setState(() => _branch = b);
+                        },
+                      ),
+                  ],
+                ),
+              ),
+            ),
           Expanded(
             child: ListView(
               controller: controller,
@@ -304,6 +354,11 @@ class PackingGuideSheet extends ConsumerWidget {
       ),
     );
   }
+
+  int _cartonsOf(ReplenishmentBranch b) => packCartons(
+    packLinesFor(b, ref.watch(replenishmentDraftProvider).quantitiesFor(b)),
+    largeInHand: ref.watch(largeCartonsInHandProvider(b.warehouse)),
+  ).cartons.length;
 }
 
 bool _allTicked(List<Carton> group, Set<String> ticked) =>

@@ -25,8 +25,9 @@ import 'widgets/replenishment_format.dart';
 /// Factory left, or failing that from the other branch that can best spare it.
 /// Branches are ticked in their header and the Send action goes to the ticked
 /// ones only, one `submit_transfer` per branch exactly as the per-branch view
-/// does. Tapping a header opens that per-branch view (packing guide, cartons,
-/// branch moves, reset banner).
+/// does. The carton button under a branch name opens its packing guide right
+/// here; tapping the name opens the per-branch view (branch moves, reset
+/// banner).
 class ReplenishmentMatrixScreen extends ConsumerWidget {
   const ReplenishmentMatrixScreen({super.key});
 
@@ -331,6 +332,8 @@ class _MatrixViewState extends ConsumerState<_MatrixView> {
                 ref.read(selectedSendWarehousesProvider.notifier).state = next;
               },
               onOpen: () => _openBranch(b),
+              onCartons: () =>
+                  showPackingGuide(context, b, branches: plan.branches),
             ),
           ),
         );
@@ -565,6 +568,7 @@ class _BranchHeader extends ConsumerWidget {
     required this.ticked,
     required this.onTick,
     required this.onOpen,
+    required this.onCartons,
   });
 
   final ReplenishmentBranch branch;
@@ -572,6 +576,7 @@ class _BranchHeader extends ConsumerWidget {
   final bool ticked;
   final ValueChanged<bool> onTick;
   final VoidCallback onOpen;
+  final VoidCallback onCartons;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -584,11 +589,8 @@ class _BranchHeader extends ConsumerWidget {
       packLinesFor(branch, quantities),
       largeInHand: ref.watch(largeCartonsInHandProvider(branch.warehouse)),
     );
-    final cartons = packing.cartons.length;
     final edited = draft.editedCount(branch);
-    final jars =
-        '${trimQty(totals.totalQty)} ${ar ? 'برطمان' : 'jars'}'
-        '${cartons > 0 ? ' · 📦 $cartons' : ''}';
+    final jars = '${trimQty(totals.totalQty)} ${ar ? 'برطمان' : 'jars'}';
 
     Widget fit(Widget child) => FittedBox(
       fit: BoxFit.scaleDown,
@@ -676,6 +678,38 @@ class _BranchHeader extends ConsumerWidget {
                   : theme.textTheme.labelSmall,
             ),
           ),
+          if (!packing.isEmpty)
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 2),
+              child: Tooltip(
+                message: context.l10n.replenishmentPackingGuide,
+                child: Material(
+                  color: theme.colorScheme.secondaryContainer,
+                  borderRadius: BorderRadius.circular(8),
+                  clipBehavior: Clip.antiAlias,
+                  child: InkWell(
+                    key: ValueKey('branch-cartons-${branch.warehouse}'),
+                    onTap: onCartons,
+                    child: Container(
+                      height: wide ? 40 : 36,
+                      alignment: Alignment.center,
+                      padding: const EdgeInsets.symmetric(horizontal: 4),
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: Text(
+                          cartonBadgeText(packing, ar: ar),
+                          maxLines: 1,
+                          style: theme.textTheme.labelLarge?.copyWith(
+                            color: theme.colorScheme.onSecondaryContainer,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
           if (edited > 0)
             InkWell(
               onTap: draft.sending ? null : reset,
@@ -1053,10 +1087,17 @@ class _MatrixSendBar extends ConsumerWidget {
               Expanded(
                 child: InkWell(
                   borderRadius: BorderRadius.circular(8),
-                  // One branch ticked: the summary opens its packing guide,
-                  // as the per-branch bar does.
-                  onTap: ready == 1
-                      ? () => showPackingGuide(context, _targets(ref).first)
+                  // The summary opens the packing guide of the ticked
+                  // branches; with several, the guide switches between them.
+                  onTap: ready > 0
+                      ? () {
+                          final targets = _targets(ref);
+                          showPackingGuide(
+                            context,
+                            targets.first,
+                            branches: targets,
+                          );
+                        }
                       : null,
                   child: Padding(
                     padding: const EdgeInsets.symmetric(vertical: 6),
@@ -1077,7 +1118,7 @@ class _MatrixSendBar extends ConsumerWidget {
                             style: theme.textTheme.bodyMedium,
                           ),
                         ],
-                        if (ready == 1)
+                        if (ready > 0)
                           Icon(
                             Icons.chevron_right,
                             size: 18,
