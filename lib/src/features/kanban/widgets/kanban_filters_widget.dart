@@ -156,12 +156,17 @@ class _KanbanFiltersWidgetState extends State<KanbanFiltersWidget> {
                       prefixIcon: const Icon(Icons.search),
                       suffixIcon: SuffixIconRow(
                         children: [
+                          // One tap = a new search: the pasted number or name
+                          // replaces the old term and runs without the typing
+                          // delay.
                           PasteIconButton(
                             controller: _searchController,
+                            replace: true,
                             inputFormatters: const [
                               SearchQueryInputFormatter(),
                             ],
                             onChanged: _onSearchChanged,
+                            onPasted: (_) => _submitSearch(),
                           ),
                           if (_currentFilters.searchTerm.isNotEmpty)
                             IconButton(
@@ -617,15 +622,23 @@ class _CustomerPickerDialogState extends State<_CustomerPickerDialog> {
                 labelText: l10n.kanbanFilterCustomerName,
                 hintText: l10n.kanbanFilterCustomerHint,
                 prefixIcon: const Icon(Icons.search),
-                suffixIcon: _searchController.text.isNotEmpty
-                    ? IconButton(
+                suffixIcon: SuffixIconRow(
+                  children: [
+                    PasteIconButton(
+                      controller: _searchController,
+                      replace: true,
+                      onChanged: (_) => setState(() {}),
+                    ),
+                    if (_searchController.text.isNotEmpty)
+                      IconButton(
                         icon: const Icon(Icons.clear),
                         onPressed: () {
                           _searchController.clear();
                           setState(() {});
                         },
-                      )
-                    : null,
+                      ),
+                  ],
+                ),
               ),
               onChanged: (_) => setState(() {}),
             ),

@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:jarz_pos/l10n/app_localizations.dart';
+import 'package:jarz_pos/src/core/widgets/paste_icon_button.dart';
 import 'package:jarz_pos/src/features/kanban/models/kanban_models.dart';
 import 'package:jarz_pos/src/features/kanban/widgets/kanban_filters_widget.dart';
 
@@ -42,6 +44,18 @@ Finder _chipDeleteIcon() => find.descendant(
       of: find.byType(InputChip),
       matching: find.byIcon(Icons.close),
     );
+
+void _clipboardHolds(String text) {
+  final messenger =
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+  messenger.setMockMethodCallHandler(SystemChannels.platform, (call) async {
+    if (call.method == 'Clipboard.getData') return {'text': text};
+    return null;
+  });
+  addTearDown(
+    () => messenger.setMockMethodCallHandler(SystemChannels.platform, null),
+  );
+}
 
 void main() {
   group('KanbanFiltersWidget', () {
@@ -89,6 +103,51 @@ void main() {
 
       await tester.pump(const Duration(milliseconds: 400));
       expect(emitted.single.searchTerm, 'Ali');
+    });
+
+    testWidgets('paste replaces the old search and runs it at once',
+        (tester) async {
+      _clipboardHolds('24534');
+      final sent = <KanbanFilters>[];
+      await _pumpKanbanFilters(
+        tester,
+        const KanbanFilters(searchTerm: 'Ali'),
+        onFiltersChanged: sent.add,
+      );
+
+      await tester.tap(find.byKey(PasteIconButton.buttonKey));
+      await tester.pump();
+      expect(sent.map((f) => f.searchTerm), ['24534']);
+
+      // The typing delay must not fire the same search a second time.
+      await tester.pump(const Duration(seconds: 1));
+      expect(sent, hasLength(1));
+    });
+
+    testWidgets('the customer picker can be searched by pasting',
+        (tester) async {
+      _clipboardHolds('Mona');
+      await _pumpKanbanFilters(
+        tester,
+        const KanbanFilters(),
+        customers: [
+          CustomerOption(customer: 'CUST-AHMED', customerName: 'Ahmed'),
+          CustomerOption(customer: 'CUST-MONA', customerName: 'Mona'),
+        ],
+      );
+      await tester.tap(find.byIcon(Icons.person_outline));
+      await tester.pumpAndSettle();
+      expect(find.text('Ahmed'), findsOneWidget);
+
+      await tester.tap(
+        find.descendant(
+          of: find.byType(AlertDialog),
+          matching: find.byKey(PasteIconButton.buttonKey),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('Ahmed'), findsNothing);
+      expect(find.text('CUST-MONA'), findsOneWidget);
     });
 
     testWidgets('search clear button resets the search filter', (tester) async {
