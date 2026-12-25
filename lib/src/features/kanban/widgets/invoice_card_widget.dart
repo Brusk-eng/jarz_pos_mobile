@@ -16,6 +16,7 @@ import '../providers/kanban_clock_provider.dart';
 import 'delivery_urgency_strip.dart';
 import 'courier_contact_sheet.dart';
 import 'indrive_handoff_sheet.dart';
+import 'order_actions_sheet.dart';
 import '../../pos/state/pos_notifier.dart';
 import '../../pos/domain/models/delivery_slot.dart';
 import '../../pos/presentation/utils/amendment_refusal_message.dart';
@@ -420,6 +421,189 @@ class _InvoiceCardWidgetState extends ConsumerState<InvoiceCardWidget>
     );
   }
 
+  /// Opens the card's action sheet and runs what was picked. Which actions an
+  /// order offers is decided here; the sheet only lays them out.
+  Future<void> _openOrderActions(
+    BuildContext context, {
+    required bool canActAsLineManager,
+    required bool canShowCollectionChange,
+  }) async {
+    final l10n = context.l10n;
+    final invoice = widget.invoice;
+    final arabic = Localizations.localeOf(context).languageCode == 'ar';
+    String tr(String en, String ar) => arabic ? ar : en;
+
+    final address = OrderActionItem(
+      OrderAction.editAddress,
+      Icons.edit_location,
+      tr('Customer address', 'عنوان العميل'),
+      extra: invoice.needsLocationPin
+          ? OrderActionItem(
+              OrderAction.addPin,
+              Icons.pin_drop_outlined,
+              tr('Add location', 'إضافة الموقع'),
+            )
+          : null,
+    );
+    // Straight to the customer's own chat, for a number the phone has no chat
+    // with yet. Android only: a browser cannot attach the image to a chosen
+    // number, so there (and with no number) WhatsApp's own chat list opens.
+    // With the customer tile showing, that list is still one tap away in the
+    // share sheet.
+    final toCustomer = !kIsWeb && whatsappMsisdn(_customerPhone()).isNotEmpty;
+
+    final picked = await showOrderActionsSheet(
+      context,
+      title: '${tr('Order', 'طلب')} #${invoice.displayId}',
+      subtitle: [
+        invoice.customerName.trim(),
+        localizedKanbanState(context, invoice.status),
+      ].where((part) => part.isNotEmpty).join(' · '),
+      quick: [
+        OrderActionItem(OrderAction.print, Icons.print, l10n.commonPrint),
+        if (toCustomer)
+          OrderActionItem(
+            OrderAction.whatsappReceiptCustomer,
+            Icons.person_outline,
+            tr('WhatsApp customer', 'واتساب العميل'),
+          )
+        else
+          OrderActionItem(
+            OrderAction.whatsappReceipt,
+            Icons.chat_outlined,
+            tr('WhatsApp receipt', 'الفاتورة واتساب'),
+          ),
+        OrderActionItem(
+          OrderAction.shareReceipt,
+          Icons.share,
+          tr('Share receipt', 'مشاركة الفاتورة'),
+        ),
+        OrderActionItem(
+          OrderAction.addNote,
+          Icons.comment_outlined,
+          tr('Add note', 'ملاحظة'),
+        ),
+      ],
+      groups: [
+        OrderActionGroup(tr('Order', 'الطلب'), [
+          if (invoice.canTransferOrder)
+            OrderActionItem(
+              OrderAction.transferOrder,
+              Icons.swap_horiz,
+              tr('Move to another branch', 'تحويل لفرع تاني'),
+            ),
+          if (invoice.canChangeDeliverySlot)
+            OrderActionItem(
+              OrderAction.changeDeliverySlot,
+              Icons.schedule,
+              tr('Change delivery time', 'تغيير ميعاد التوصيل'),
+            ),
+          if (invoice.canAmend)
+            OrderActionItem(
+              OrderAction.editInvoice,
+              Icons.edit_note,
+              tr('Edit order', 'تعديل الطلب'),
+            ),
+          if (invoice.isPickup) address,
+        ]),
+        OrderActionGroup(tr('Delivery', 'التوصيل'), [
+          if (canSendWithInDrive(invoice))
+            OrderActionItem(
+              OrderAction.sendInDrive,
+              Icons.delivery_dining,
+              inDriveActionLabel(context),
+            ),
+          if (!invoice.isPickup) address,
+          if (_canShareTrackingLink)
+            OrderActionItem(
+              OrderAction.shareTrackingLink,
+              Icons.share_location,
+              tr('Share tracking link', 'مشاركة لينك التتبع'),
+            ),
+          if (!invoice.isPickup)
+            OrderActionItem(
+              OrderAction.requestCustomShipping,
+              Icons.local_shipping,
+              tr('Request special delivery cost', 'طلب تكلفة توصيل خاصة'),
+            ),
+        ]),
+        OrderActionGroup(tr('Money', 'الحساب'), [
+          if (invoice.canAmend)
+            OrderActionItem(
+              OrderAction.setDeliveryIncome,
+              Icons.local_shipping_outlined,
+              tr('Delivery income', 'إيراد التوصيل'),
+            ),
+          if (canShowCollectionChange)
+            OrderActionItem(
+              OrderAction.changeCollectionMethod,
+              Icons.sync_alt,
+              tr('Change how the customer pays', 'تغيير طريقة الدفع'),
+            ),
+        ]),
+      ],
+      danger: [
+        if (canActAsLineManager && invoice.canReturn)
+          OrderActionItem(
+            OrderAction.returnOrder,
+            Icons.assignment_return_outlined,
+            tr('Return', 'مرتجع'),
+          ),
+        if (canActAsLineManager && invoice.canCancel)
+          OrderActionItem(
+            OrderAction.cancelOrder,
+            Icons.cancel_presentation,
+            l10n.cancelOrderTitle,
+            enabled: !invoice.hasPartialPayment,
+            disabledReason: l10n.invoiceCancelOrderSettleFirst,
+          ),
+      ],
+    );
+    // The board may have rebuilt without this card while the sheet was open.
+    if (picked == null || !context.mounted) return;
+
+    switch (picked) {
+      case OrderAction.addNote:
+        await _openInvoiceNotes(context);
+      case OrderAction.editAddress:
+        await _editCustomerAddress(context);
+      case OrderAction.addPin:
+        await _addPin(context);
+      case OrderAction.sendInDrive:
+        await showInDriveHandoffSheet(
+          context,
+          invoice: widget.invoice,
+          customerPhone: _customerPhone(),
+        );
+      case OrderAction.shareTrackingLink:
+        await _shareTrackingLink(context);
+      case OrderAction.print:
+        await _printInvoice(context);
+      case OrderAction.shareReceipt:
+        await _sendReceipt(context, toWhatsApp: false);
+      case OrderAction.whatsappReceipt:
+        await _sendReceipt(context, toWhatsApp: true);
+      case OrderAction.whatsappReceiptCustomer:
+        await _sendReceipt(context, toWhatsApp: true, toCustomer: true);
+      case OrderAction.transferOrder:
+        await _transferOrder(context);
+      case OrderAction.changeDeliverySlot:
+        await _changeDeliverySlot(context);
+      case OrderAction.editInvoice:
+        await _openAmendmentDraft(context);
+      case OrderAction.setDeliveryIncome:
+        await _setDeliveryIncome(context);
+      case OrderAction.cancelOrder:
+        await _cancelOrder(context);
+      case OrderAction.returnOrder:
+        await _returnOrder(context);
+      case OrderAction.changeCollectionMethod:
+        await _changeCollectionMethod(context);
+      case OrderAction.requestCustomShipping:
+        await _requestCustomShipping(context);
+    }
+  }
+
   String? _customerPhone([PrintableInvoice? inv]) =>
       (inv?.customerPhone ?? '').trim().isNotEmpty ? inv!.customerPhone : widget.invoice.customerPhone;
 
@@ -808,245 +992,22 @@ class _InvoiceCardWidgetState extends ConsumerState<InvoiceCardWidget>
     trailingWidgets.add(
       Tooltip(
         message: l10n.invoiceMoreOptions,
-        child: PopupMenuButton<String>(
+        child: IconButton(
           icon: Icon(Icons.more_vert, size: iconSize),
+          color: IconTheme.of(context).color,
           padding: EdgeInsets.all(ResponsiveUtils.getSpacing(context, small: 4, medium: 5, large: 6)),
           constraints: BoxConstraints(
             minWidth: ResponsiveUtils.getIconSize(context, small: 32, medium: 34, large: 36),
             minHeight: ResponsiveUtils.getIconSize(context, small: 32, medium: 34, large: 36),
           ),
           splashRadius: ResponsiveUtils.getIconSize(context, small: 16, medium: 18, large: 20),
-          enabled: !transitioning,
-          onSelected: (value) async {
-            if (value == 'add_note') {
-              await _openInvoiceNotes(context);
-            } else if (value == 'edit_address') {
-              await _editCustomerAddress(context);
-            } else if (value == 'add_pin') {
-              await _addPin(context);
-            } else if (value == 'send_indrive') {
-              await showInDriveHandoffSheet(
-                context,
-                invoice: widget.invoice,
-                customerPhone: _customerPhone(),
-              );
-            } else if (value == 'share_tracking_link') {
-              await _shareTrackingLink(context);
-            } else if (value == 'print') {
-              await _printInvoice(context);
-            } else if (value == 'share_receipt') {
-              await _sendReceipt(context, toWhatsApp: false);
-            } else if (value == 'whatsapp_receipt') {
-              await _sendReceipt(context, toWhatsApp: true);
-            } else if (value == 'whatsapp_receipt_customer') {
-              await _sendReceipt(context, toWhatsApp: true, toCustomer: true);
-            } else if (value == 'transfer_order') {
-              await _transferOrder(context);
-            } else if (value == 'change_delivery_slot') {
-              await _changeDeliverySlot(context);
-            } else if (value == 'edit_invoice') {
-              await _openAmendmentDraft(context);
-            } else if (value == 'set_delivery_income') {
-              await _setDeliveryIncome(context);
-            } else if (value == 'cancel_order') {
-              await _cancelOrder(context);
-            } else if (value == 'return_order') {
-              await _returnOrder(context);
-            } else if (value == 'change_collection_method') {
-              await _changeCollectionMethod(context);
-            } else if (value == 'request_custom_shipping') {
-              await _requestCustomShipping(context);
-            }
-          },
-          itemBuilder: (context) => [
-            PopupMenuItem(
-              value: 'add_note',
-              child: Row(
-                children: [
-                  const Icon(Icons.comment_outlined, size: 18),
-                  const SizedBox(width: 8),
-                  Text(l10n.invoiceAddNote),
-                ],
-              ),
-            ),
-            PopupMenuItem(
-              value: 'edit_address',
-              child: Row(
-                children: [
-                  const Icon(Icons.edit_location, size: 18),
-                  const SizedBox(width: 8),
-                  Text(l10n.invoiceEditCustomerAddress),
-                ],
-              ),
-            ),
-            if (widget.invoice.needsLocationPin)
-              PopupMenuItem(
-                value: 'add_pin',
-                child: Row(
-                  children: [
-                    const Icon(Icons.pin_drop_outlined, size: 18),
-                    const SizedBox(width: 8),
-                    Text(l10n.courierLaunchPinAddAction),
-                  ],
-                ),
-              ),
-            if (canSendWithInDrive(widget.invoice))
-              PopupMenuItem(
-                value: 'send_indrive',
-                child: Row(
-                  children: [
-                    const Icon(Icons.delivery_dining, size: 18),
-                    const SizedBox(width: 8),
-                    Text(inDriveActionLabel(context)),
-                  ],
-                ),
-              ),
-            if (_canShareTrackingLink)
-              PopupMenuItem(
-                value: 'share_tracking_link',
-                child: Row(
-                  children: [
-                    const Icon(Icons.share_location, size: 18),
-                    const SizedBox(width: 8),
-                    Text(l10n.courierLaunchTrackingShare),
-                  ],
-                ),
-              ),
-            if (widget.invoice.canChangeDeliverySlot)
-              PopupMenuItem(
-                value: 'change_delivery_slot',
-                child: Row(
-                  children: [
-                    const Icon(Icons.schedule, size: 18),
-                    const SizedBox(width: 8),
-                    Text(l10n.invoiceChangeDeliverySlot),
-                  ],
-                ),
-              ),
-            if (widget.invoice.canAmend)
-              PopupMenuItem(
-                value: 'edit_invoice',
-                child: Row(
-                  children: [
-                    const Icon(Icons.edit_note, size: 18),
-                    const SizedBox(width: 8),
-                    Text(l10n.invoiceEditInvoice),
-                  ],
-                ),
-              ),
-            if (widget.invoice.canAmend)
-              PopupMenuItem(
-                value: 'set_delivery_income',
-                child: Row(
-                  children: [
-                    const Icon(Icons.local_shipping_outlined, size: 18),
-                    const SizedBox(width: 8),
-                    Text(context.l10n.kanbanSetDeliveryIncome),
-                  ],
-                ),
-              ),
-            if (canShowCollectionChange)
-              PopupMenuItem(
-                value: 'change_collection_method',
-                child: Row(
-                  children: [
-                    const Icon(Icons.sync_alt, size: 18),
-                    const SizedBox(width: 8),
-                    Text(l10n.invoiceChangeCollectionMethod),
-                  ],
-                ),
-              ),
-            PopupMenuItem(
-              value: 'print',
-              child: Row(
-                children: [
-                  const Icon(Icons.print, size: 18),
-                  const SizedBox(width: 8),
-                  Text(l10n.commonPrint),
-                ],
-              ),
-            ),
-            PopupMenuItem(
-              value: 'whatsapp_receipt',
-              child: Row(
-                children: [
-                  const Icon(Icons.chat_outlined, size: 18),
-                  const SizedBox(width: 8),
-                  Text(l10n.invoiceSendReceiptWhatsApp),
-                ],
-              ),
-            ),
-            // Straight to the customer's own chat, for a number the phone has
-            // no chat with yet. Android only: a browser cannot attach the
-            // image to a chosen number, so web keeps the other two entries.
-            if (!kIsWeb && whatsappMsisdn(_customerPhone()).isNotEmpty)
-              PopupMenuItem(
-                value: 'whatsapp_receipt_customer',
-                child: Row(
-                  children: [
-                    const Icon(Icons.person_outline, size: 18),
-                    const SizedBox(width: 8),
-                    Text(l10n.invoiceSendReceiptWhatsAppCustomer),
-                  ],
-                ),
-              ),
-            PopupMenuItem(
-              value: 'share_receipt',
-              child: Row(
-                children: [
-                  const Icon(Icons.share, size: 18),
-                  const SizedBox(width: 8),
-                  Text(l10n.invoiceShareReceipt),
-                ],
-              ),
-            ),
-            if (widget.invoice.canTransferOrder)
-              PopupMenuItem(
-                value: 'transfer_order',
-                child: Row(
-                  children: [
-                    const Icon(Icons.swap_horiz, size: 18),
-                    const SizedBox(width: 8),
-                    Text(l10n.invoiceTransferOrder),
-                  ],
-                ),
-              ),
-            if (canActAsLineManager && widget.invoice.canReturn)
-                PopupMenuItem(
-                  value: 'return_order',
-                  child: Row(
-                    children: [
-                      const Icon(Icons.assignment_return_outlined,
-                          size: 18, color: Colors.deepOrange),
-                      const SizedBox(width: 8),
-                      Text(l10n.returnOrderTitle),
-                    ],
+          onPressed: transitioning
+              ? null
+              : () => _openOrderActions(
+                    context,
+                    canActAsLineManager: canActAsLineManager,
+                    canShowCollectionChange: canShowCollectionChange,
                   ),
-                ),
-            if (canActAsLineManager && widget.invoice.canCancel)
-                PopupMenuItem(
-                  value: 'cancel_order',
-                  enabled: !widget.invoice.hasPartialPayment,
-                  child: Row(
-                    children: [
-                      Icon(Icons.cancel_presentation, size: 18, color: widget.invoice.hasPartialPayment ? Colors.grey : Colors.redAccent),
-                      const SizedBox(width: 8),
-                      Text(widget.invoice.hasPartialPayment ? l10n.invoiceCancelOrderSettleFirst : l10n.cancelOrderTitle),
-                    ],
-                  ),
-                ),
-              if (!widget.invoice.isPickup)
-                PopupMenuItem(
-                  value: 'request_custom_shipping',
-                  child: Row(
-                    children: [
-                      Icon(Icons.local_shipping, size: 18, color: Colors.deepOrange[700]),
-                      const SizedBox(width: 8),
-                      Text(l10n.kanbanRequestCustomShipping),
-                    ],
-                  ),
-                ),
-          ],
         ),
       ),
     );
