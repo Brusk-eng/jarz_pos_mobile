@@ -15,6 +15,7 @@ import '../providers/kanban_provider.dart';
 import '../providers/kanban_clock_provider.dart';
 import 'delivery_urgency_strip.dart';
 import 'courier_contact_sheet.dart';
+import 'indrive_handoff_sheet.dart';
 import '../../pos/state/pos_notifier.dart';
 import '../../pos/domain/models/delivery_slot.dart';
 import '../../pos/presentation/utils/amendment_refusal_message.dart';
@@ -823,6 +824,12 @@ class _InvoiceCardWidgetState extends ConsumerState<InvoiceCardWidget>
               await _editCustomerAddress(context);
             } else if (value == 'add_pin') {
               await _addPin(context);
+            } else if (value == 'send_indrive') {
+              await showInDriveHandoffSheet(
+                context,
+                invoice: widget.invoice,
+                customerPhone: _customerPhone(),
+              );
             } else if (value == 'share_tracking_link') {
               await _shareTrackingLink(context);
             } else if (value == 'print') {
@@ -880,6 +887,17 @@ class _InvoiceCardWidgetState extends ConsumerState<InvoiceCardWidget>
                     const Icon(Icons.pin_drop_outlined, size: 18),
                     const SizedBox(width: 8),
                     Text(l10n.courierLaunchPinAddAction),
+                  ],
+                ),
+              ),
+            if (canSendWithInDrive(widget.invoice))
+              PopupMenuItem(
+                value: 'send_indrive',
+                child: Row(
+                  children: [
+                    const Icon(Icons.delivery_dining, size: 18),
+                    const SizedBox(width: 8),
+                    Text(inDriveActionLabel(context)),
                   ],
                 ),
               ),
