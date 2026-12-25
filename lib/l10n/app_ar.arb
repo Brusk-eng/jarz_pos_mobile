@@ -1699,6 +1699,8 @@
   "invoiceSendReceiptWhatsAppCustomer": "واتساب على رقم العميل",
   "invoiceReceiptImageReady": "صورة الإيصال جاهزة — دوس إرسال عشان تشاركها",
   "invoiceReceiptSendAction": "إرسال",
+  "invoiceReceiptImageFailed": "مقدرناش نعمل الصورة، فمفيش حاجة اتبعتت. جرّب تاني، أو ابعتها كنص عادي.",
+  "invoiceReceiptSendAsText": "إرسال كنص",
   "invoiceReceiptShareFailed": "تعذّر مشاركة الإيصال",
   "invoiceWhatsAppOpenFailed": "تعذّر فتح واتساب",
   "invoicePrintedSuccessfully": "تمت الطباعة بنجاح",

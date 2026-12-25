@@ -137,6 +137,23 @@ flutter:
     - assets/images/logo.png
     - assets/fonts/
     - shorebird.yaml
+  # Must stay under `flutter:`. Under any other section Flutter ignores it
+  # silently: phones fall back to their own fonts and the web app draws Arabic
+  # receipts as boxes (test/core/bundled_fonts_test.dart).
+  fonts:
+    - family: DMSerifDisplay
+      fonts:
+        - asset: assets/fonts/DMSerifDisplay-Regular.ttf
+    - family: Inter
+      fonts:
+        - asset: assets/fonts/Inter-Regular.ttf
+        - asset: assets/fonts/Inter-Bold.ttf
+          weight: 700
+    - family: Tajawal
+      fonts:
+        - asset: assets/fonts/Tajawal-Regular.ttf
+        - asset: assets/fonts/Tajawal-Bold.ttf
+          weight: 700
 
 # Launcher icon configuration
 flutter_launcher_icons:
@@ -166,18 +183,3 @@ flutter_native_splash:
 
   # For details regarding adding assets from package dependencies, see
   # https://flutter.dev/to/asset-from-package
-
-  fonts:
-    - family: DMSerifDisplay
-      fonts:
-        - asset: assets/fonts/DMSerifDisplay-Regular.ttf
-    - family: Inter
-      fonts:
-        - asset: assets/fonts/Inter-Regular.ttf
-        - asset: assets/fonts/Inter-Bold.ttf
-          weight: 700
-    - family: Tajawal
-      fonts:
-        - asset: assets/fonts/Tajawal-Regular.ttf
-        - asset: assets/fonts/Tajawal-Bold.ttf
-          weight: 700

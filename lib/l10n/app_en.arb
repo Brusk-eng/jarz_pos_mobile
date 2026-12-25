@@ -1699,6 +1699,8 @@
   "invoiceSendReceiptWhatsAppCustomer": "WhatsApp to the customer’s number",
   "invoiceReceiptImageReady": "Receipt image ready — tap Send to share it",
   "invoiceReceiptSendAction": "Send",
+  "invoiceReceiptImageFailed": "The image could not be made, so nothing was sent. Try again, or send it as plain text.",
+  "invoiceReceiptSendAsText": "Send as text",
   "invoiceReceiptShareFailed": "Could not share the receipt",
   "invoiceWhatsAppOpenFailed": "Could not open WhatsApp",
   "invoicePrintedSuccessfully": "Printed successfully",

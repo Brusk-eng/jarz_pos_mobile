@@ -7,7 +7,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:uuid/uuid.dart';
 import 'package:url_launcher/url_launcher.dart';
-import 'package:flutter/foundation.dart' show kIsWeb, debugPrint;
+import 'package:flutter/foundation.dart' show kIsWeb;
 import '../models/courier_run_progress.dart';
 import '../models/kanban_models.dart';
 import '../providers/courier_run_progress_provider.dart';
@@ -388,7 +388,8 @@ class _InvoiceCardWidgetState extends ConsumerState<InvoiceCardWidget>
   /// sees and what the courier hands over agree. [toWhatsApp] opens WhatsApp's
   /// own chat list so the cashier picks the chat or group; with [toCustomer]
   /// it opens the customer's number instead. Otherwise the OS share sheet.
-  /// Only a failed render falls back to the text receipt.
+  /// When the image cannot be made the cashier is told, and the text receipt
+  /// goes out only if they choose it.
   Future<void> _sendReceipt(
     BuildContext context, {
     required bool toWhatsApp,
@@ -401,15 +402,10 @@ class _InvoiceCardWidgetState extends ConsumerState<InvoiceCardWidget>
     final inv = await _buildPrintableInvoice(context);
     final branding = await printer.receiptBranding();
 
-    final files = <ReceiptImage>[];
-    try {
-      files.add(receiptImageFile(await printer.renderReceiptPng(inv), 'receipt-${receiptOrderLabel(inv)}'));
-    } catch (e) {
-      debugPrint('[InvoiceCard] receipt image render failed, sending text: $e');
-    }
+    final image = await renderReceiptImage('receipt-${receiptOrderLabel(inv)}', () => printer.renderReceiptPng(inv));
     await deliverReceipt(
       messenger: messenger,
-      files: files,
+      files: [if (image != null) image],
       caption: receiptShareCaption(inv, branding),
       text: buildReceiptShareText(inv, branding),
       toWhatsApp: toWhatsApp,
@@ -418,6 +414,8 @@ class _InvoiceCardWidgetState extends ConsumerState<InvoiceCardWidget>
       retryLabel: l10n.commonRetry,
       imageReadyMessage: l10n.invoiceReceiptImageReady,
       sendLabel: l10n.invoiceReceiptSendAction,
+      imageFailedMessage: l10n.invoiceReceiptImageFailed,
+      sendAsTextLabel: l10n.invoiceReceiptSendAsText,
     );
   }
 

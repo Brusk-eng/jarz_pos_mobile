@@ -1491,11 +1491,12 @@ class PosPrinterService extends ChangeNotifier {
     final targetW = _compatibilitySettings.effectiveRasterWidthPx;
     // Prepare text painter
     final hasArabic = RegExp(r'[\u0600-\u06FF]').hasMatch(s);
-    // Font selection: explicit fontFamily > Tajawal for Arabic > Inter for content
-    final effectiveFamily = fontFamily ?? (hasArabic ? 'Tajawal' : 'Inter');
+    // Font selection: explicit fontFamily > Tajawal for Arabic > Roboto for content
+    // (Roboto, not the wider Inter: see ReceiptCanvasRenderer).
+    final effectiveFamily = fontFamily ?? (hasArabic ? 'Tajawal' : 'Roboto');
     final fallbacks = hasArabic
-        ? const ['Tajawal', 'Noto Naskh Arabic', 'Inter', 'Roboto']
-        : const ['Inter', 'Tajawal', 'Roboto'];
+        ? const ['Tajawal', 'Noto Naskh Arabic', 'Roboto', 'Inter']
+        : const ['Roboto', 'Inter', 'Tajawal'];
     final tp = TextPainter(
       text: TextSpan(
         text: s,

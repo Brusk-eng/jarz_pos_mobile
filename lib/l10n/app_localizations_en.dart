@@ -3268,6 +3268,13 @@ class AppLocalizationsEn extends AppLocalizations {
   String get invoiceReceiptSendAction => 'Send';
 
   @override
+  String get invoiceReceiptImageFailed =>
+      'The image could not be made, so nothing was sent. Try again, or send it as plain text.';
+
+  @override
+  String get invoiceReceiptSendAsText => 'Send as text';
+
+  @override
   String get invoiceReceiptShareFailed => 'Could not share the receipt';
 
   @override

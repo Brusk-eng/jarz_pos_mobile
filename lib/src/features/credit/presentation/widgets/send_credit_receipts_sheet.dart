@@ -272,13 +272,14 @@ class _SendCreditReceiptsSheetState extends ConsumerState<SendCreditReceiptsShee
       caption = printables.length == 1
           ? receiptShareCaption(printables.first, branding)
           : '${branding.header} — $customer (${printables.length})';
-      try {
-        for (final inv in printables) {
-          files.add(receiptImageFile(await printer.renderReceiptPng(inv), 'receipt-${receiptOrderLabel(inv)}'));
+      for (final inv in printables) {
+        final image = await renderReceiptImage('receipt-${receiptOrderLabel(inv)}', () => printer.renderReceiptPng(inv));
+        if (image == null) {
+          // All of them or none: a pile with one receipt missing looks complete.
+          files.clear();
+          break;
         }
-      } catch (e) {
-        debugPrint('[SendCreditReceipts] receipt render failed, sending text: $e');
-        files.clear();
+        files.add(image);
       }
     } else {
       // A shop with several branches gets its statement grouped by branch.
@@ -299,11 +300,11 @@ class _SendCreditReceiptsSheetState extends ConsumerState<SendCreditReceiptsShee
       );
       text = buildStatementShareText(statement, branding);
       caption = '$statementTitle — $customer';
-      try {
-        files.add(receiptImageFile(await printer.renderStatementPng(statement), 'statement-${statement.dateLabel.replaceAll('/', '-')}'));
-      } catch (e) {
-        debugPrint('[SendCreditReceipts] statement render failed, sending text: $e');
-      }
+      final image = await renderReceiptImage(
+        'statement-${statement.dateLabel.replaceAll('/', '-')}',
+        () => printer.renderStatementPng(statement),
+      );
+      if (image != null) files.add(image);
     }
 
     // Rendering is awaited too, so the same check again right before sending.
@@ -321,6 +322,8 @@ class _SendCreditReceiptsSheetState extends ConsumerState<SendCreditReceiptsShee
       retryLabel: l10n.commonRetry,
       imageReadyMessage: l10n.invoiceReceiptImageReady,
       sendLabel: l10n.invoiceReceiptSendAction,
+      imageFailedMessage: l10n.invoiceReceiptImageFailed,
+      sendAsTextLabel: l10n.invoiceReceiptSendAsText,
     );
   }
 

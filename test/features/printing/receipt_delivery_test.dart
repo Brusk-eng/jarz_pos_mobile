@@ -1,3 +1,4 @@
+import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:jarz_pos/src/features/printing/receipt/receipt_delivery.dart';
@@ -18,6 +19,70 @@ void main() {
   }
 
   tearDown(() => messenger.setMockMethodCallHandler(channel, null));
+
+  group('renderReceiptImage', () {
+    test('a render that fails once is tried again', () async {
+      var tries = 0;
+      final image = await renderReceiptImage('r', () async {
+        if (++tries == 1) throw StateError('no surface');
+        return png;
+      }, retryDelay: Duration.zero);
+      expect(tries, 2);
+      expect(image?.fileName, 'r.png');
+      expect(image?.png, png);
+    });
+
+    test('two failures give no image, after exactly two tries', () async {
+      var tries = 0;
+      final image = await renderReceiptImage('r', () async {
+        tries++;
+        throw StateError('no surface');
+      }, retryDelay: Duration.zero);
+      expect(tries, 2);
+      expect(image, isNull);
+    });
+  });
+
+  for (final toWhatsApp in [true, false]) {
+    testWidgets('with no image nothing goes out until the cashier chooses text (whatsapp: $toWhatsApp)', (tester) async {
+      final sent = <String>[];
+      const share = MethodChannel('dev.fluttercommunity.plus/share');
+      const launcher = MethodChannel('plugins.flutter.io/url_launcher');
+      messenger.setMockMethodCallHandler(share, (call) async {
+        sent.add('share ${call.arguments}');
+        return 'com.whatsapp';
+      });
+      messenger.setMockMethodCallHandler(launcher, (call) async {
+        sent.add('launch ${Uri.decodeFull('${(call.arguments as Map)['url']}')}');
+        return true;
+      });
+      addTearDown(() => messenger.setMockMethodCallHandler(share, null));
+      addTearDown(() => messenger.setMockMethodCallHandler(launcher, null));
+      final key = GlobalKey<ScaffoldMessengerState>();
+      await tester.pumpWidget(MaterialApp(scaffoldMessengerKey: key, home: const Scaffold()));
+      await deliverReceipt(
+        messenger: key.currentState!,
+        files: const [],
+        caption: 'c',
+        text: 'THE TEXT',
+        toWhatsApp: toWhatsApp,
+        failureMessage: 'could not open',
+        retryLabel: 'Retry',
+        imageReadyMessage: 'ready',
+        sendLabel: 'Send',
+        imageFailedMessage: 'no image',
+        sendAsTextLabel: 'Send as text',
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('no image'), findsOneWidget);
+      expect(sent, isEmpty);
+
+      await tester.tap(find.text('Send as text'));
+      await tester.pumpAndSettle();
+      expect(sent.single, startsWith(toWhatsApp ? 'launch https://wa.me/' : 'share '));
+      expect(sent.single, contains('THE TEXT'));
+    });
+  }
 
   group('sendImagesToWhatsApp', () {
     test('with no number, WhatsApp opens its own chat list: no jid is sent', () async {

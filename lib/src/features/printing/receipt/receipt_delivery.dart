@@ -1,12 +1,15 @@
 // Getting a receipt or statement off the device: the image handed to WhatsApp
 // or the OS share sheet, shared by the order card and the credit account
 // screen.
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../../../core/monitoring/sentry_service.dart';
 import 'receipt_share.dart';
 
 /// A rendered receipt or statement and the file name it travels under.
@@ -24,6 +27,39 @@ class ReceiptImage {
 /// [png] as `<name>.png`.
 ReceiptImage receiptImageFile(Uint8List png, String name) => ReceiptImage(png, '$name.png');
 
+/// Runs [render] and, when it throws, once more after [retryDelay].
+///
+/// A browser can fail to draw a receipt and manage it moments later (iPhone
+/// Safari, 2026-12-25: a shop got its statement as plain text, and the same
+/// send worked 20 seconds after). Null when the second try fails too; that
+/// failure is reported, because the cashier only sees that it did not work.
+Future<ReceiptImage?> renderReceiptImage(
+  String name,
+  Future<Uint8List> Function() render, {
+  Duration retryDelay = const Duration(milliseconds: 400),
+}) async {
+  try {
+    return receiptImageFile(await render(), name);
+  } catch (e) {
+    debugPrint('[ReceiptDelivery] image render failed, trying again: $e');
+  }
+  await Future<void>.delayed(retryDelay);
+  try {
+    return receiptImageFile(await render(), name);
+  } catch (e, st) {
+    debugPrint('[ReceiptDelivery] image render failed twice: $e');
+    unawaited(
+      SentryService.instance.captureException(
+        source: 'receipt_image_render',
+        error: e,
+        stackTrace: st,
+        summary: 'Receipt image could not be drawn',
+      ),
+    );
+    return null;
+  }
+}
+
 const MethodChannel _whatsAppChannel = MethodChannel('jarz/whatsapp_share');
 
 /// Sends a receipt or statement as images, to WhatsApp or the share sheet.
@@ -35,8 +71,10 @@ const MethodChannel _whatsAppChannel = MethodChannel('jarz/whatsapp_share');
 /// predates the native channel) the images go to the OS share sheet, where
 /// WhatsApp is one of the targets and the same "Send to" list follows.
 ///
-/// [text] is only for when there are no images to send (the render failed):
-/// WhatsApp then gets it composed through wa.me, the share sheet as text.
+/// [text] is only for when there are no images to send (the render failed),
+/// and it never goes out by itself: a snackbar says the image could not be
+/// made ([imageFailedMessage]) and only its [sendAsTextLabel] action sends the
+/// text, composed through wa.me for WhatsApp or as text on the share sheet.
 ///
 /// When the share sheet cannot open — a browser refuses once the tap that
 /// started the send has been spent loading and drawing the receipt, which on
@@ -55,23 +93,26 @@ Future<void> deliverReceipt({
   required String retryLabel,
   required String imageReadyMessage,
   required String sendLabel,
+  required String imageFailedMessage,
+  required String sendAsTextLabel,
 }) async {
   if (files.isEmpty) {
-    if (toWhatsApp) {
+    Future<void> sendText() async {
+      if (!toWhatsApp && await shareReceiptContent(text: text)) return;
       await openWhatsAppOrOfferRetry(
         messenger: messenger,
-        uri: whatsappReceiptUri(whatsappPhone, text),
+        uri: whatsappReceiptUri(toWhatsApp ? whatsappPhone : null, text),
         failureMessage: failureMessage,
         retryLabel: retryLabel,
       );
-      return;
     }
-    if (await shareReceiptContent(text: text)) return;
-    await openWhatsAppOrOfferRetry(
-      messenger: messenger,
-      uri: whatsappReceiptUri(null, text),
-      failureMessage: failureMessage,
-      retryLabel: retryLabel,
+
+    messenger.showSnackBar(
+      SnackBar(
+        content: Text(imageFailedMessage),
+        duration: const Duration(seconds: 15),
+        action: SnackBarAction(label: sendAsTextLabel, onPressed: sendText),
+      ),
     );
     return;
   }

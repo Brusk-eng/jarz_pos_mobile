@@ -103,8 +103,13 @@ String buildReceiptShareText(PrintableInvoice inv, ReceiptBranding branding) {
 }
 
 /// Order number the customer knows the order by; the invoice id otherwise.
-String receiptOrderLabel(PrintableInvoice inv) =>
-    (inv.orderNo ?? '').trim().isNotEmpty ? inv.orderNo!.trim() : inv.id;
+///
+/// Without a `#`: a website order's [PrintableInvoice.orderNo] already starts
+/// with one, and every caller writes its own ("Order #…").
+String receiptOrderLabel(PrintableInvoice inv) {
+  final no = (inv.orderNo ?? '').trim().replaceFirst(RegExp(r'^#+\s*'), '');
+  return no.isNotEmpty ? no : inv.id;
+}
 
 String receiptMoney(double v) => 'EGP ${v.toStringAsFixed(2)}';
 

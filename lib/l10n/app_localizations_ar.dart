@@ -3252,6 +3252,13 @@ class AppLocalizationsAr extends AppLocalizations {
   String get invoiceReceiptSendAction => 'إرسال';
 
   @override
+  String get invoiceReceiptImageFailed =>
+      'مقدرناش نعمل الصورة، فمفيش حاجة اتبعتت. جرّب تاني، أو ابعتها كنص عادي.';
+
+  @override
+  String get invoiceReceiptSendAsText => 'إرسال كنص';
+
+  @override
   String get invoiceReceiptShareFailed => 'تعذّر مشاركة الإيصال';
 
   @override

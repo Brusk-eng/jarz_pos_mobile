@@ -5526,6 +5526,18 @@ abstract class AppLocalizations {
   /// **'Send'**
   String get invoiceReceiptSendAction;
 
+  /// No description provided for @invoiceReceiptImageFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'The image could not be made, so nothing was sent. Try again, or send it as plain text.'**
+  String get invoiceReceiptImageFailed;
+
+  /// No description provided for @invoiceReceiptSendAsText.
+  ///
+  /// In en, this message translates to:
+  /// **'Send as text'**
+  String get invoiceReceiptSendAsText;
+
   /// No description provided for @invoiceReceiptShareFailed.
   ///
   /// In en, this message translates to:

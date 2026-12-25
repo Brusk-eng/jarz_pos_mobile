@@ -32,6 +32,11 @@ class ReceiptCanvasRenderer {
   static const double _tAmtX = _tUnitX + _tUnitW;
   static const double _tAmtW = _receiptW - _tAmtX; // = 123 px
 
+  /// Latin text on receipts. Roboto is what phones really printed while the
+  /// app's own fonts were not registered, so it keeps the paper receipt as it
+  /// was; Inter is wider and crowds the item table's narrow columns.
+  static const String _latinFont = 'Roboto';
+
   static final RegExp _arabicRe = RegExp(r'[\u0600-\u06FF]');
 
   // ── Public entry point ─────────────────────────────────────────────────────
@@ -172,10 +177,10 @@ class ReceiptCanvasRenderer {
           color: const ui.Color(0xFF000000),
           fontSize: fontSize,
           fontWeight: bold ? FontWeight.w700 : FontWeight.w400,
-          fontFamily: hasArabic ? 'Tajawal' : 'Inter',
+          fontFamily: hasArabic ? 'Tajawal' : _latinFont,
           fontFamilyFallback: hasArabic
-              ? const ['Tajawal', 'Noto Naskh Arabic', 'Inter', 'Roboto']
-              : const ['Inter', 'Tajawal', 'Roboto'],
+              ? const ['Tajawal', 'Noto Naskh Arabic', _latinFont, 'Inter']
+              : const [_latinFont, 'Inter', 'Tajawal'],
           height: 1.25,
         ),
       ),
@@ -358,10 +363,10 @@ class ReceiptCanvasRenderer {
       TextAlign align = TextAlign.start,
     }) {
       final hasArabic = _arabicRe.hasMatch(text);
-      final family = fontFamily ?? (hasArabic ? 'Tajawal' : 'Inter');
+      final family = fontFamily ?? (hasArabic ? 'Tajawal' : _latinFont);
       final fallbacks = hasArabic
-          ? const ['Tajawal', 'Noto Naskh Arabic', 'Inter', 'Roboto']
-          : const ['Inter', 'Tajawal', 'Roboto'];
+          ? const ['Tajawal', 'Noto Naskh Arabic', _latinFont, 'Inter']
+          : const [_latinFont, 'Inter', 'Tajawal'];
       final painter = TextPainter(
         text: TextSpan(
           text: text,
@@ -641,8 +646,8 @@ class ReceiptCanvasRenderer {
               color: ui.Color(0xFF000000),
               fontSize: 22,
               fontWeight: FontWeight.w700,
-              fontFamily: 'Inter',
-              fontFamilyFallback: ['Tajawal', 'Roboto'],
+              fontFamily: _latinFont,
+              fontFamilyFallback: ['Inter', 'Tajawal'],
               height: 1.25,
             ),
           ),
@@ -652,8 +657,8 @@ class ReceiptCanvasRenderer {
               color: ui.Color(0xFF000000),
               fontSize: 22,
               fontWeight: FontWeight.w400,
-              fontFamily: 'Inter',
-              fontFamilyFallback: ['Tajawal', 'Roboto'],
+              fontFamily: _latinFont,
+              fontFamilyFallback: ['Inter', 'Tajawal'],
               height: 1.25,
             ),
           ),

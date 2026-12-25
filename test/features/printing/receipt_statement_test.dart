@@ -2,6 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:jarz_pos/src/features/printing/pos_printer_service.dart';
 import 'package:jarz_pos/src/features/printing/receipt/receipt_branding.dart';
 import 'package:jarz_pos/src/features/printing/receipt/receipt_canvas_renderer.dart';
+import 'package:jarz_pos/src/features/printing/receipt/receipt_share.dart';
 import 'package:jarz_pos/src/features/printing/receipt/receipt_statement.dart';
 
 PrintableInvoice _order(
@@ -49,6 +50,22 @@ void main() {
     expect(text, contains('Order total: EGP 300.00\nPaid: EGP 100.00\nDue: EGP 200.00'));
     expect(text, contains('*Total due: EGP 770.00*\n2 orders'));
     expect(text, endsWith('www.orderjarz.com'));
+  });
+
+  test("a website order's number is written with one #", () {
+    final order = _order('#24054', 570);
+    expect(receiptOrderLabel(order), '24054');
+    final text = buildStatementShareText(
+      PrintableStatement(
+        customer: 'Cafe Nour',
+        date: DateTime(2026, 9, 30),
+        entries: [StatementEntry(invoice: order, outstanding: 570)],
+      ),
+      branding,
+    );
+    expect(text, contains('*Order #24054*'));
+    expect(text, isNot(contains('##')));
+    expect(buildReceiptShareText(order, branding), contains('Order #24054\n'));
   });
 
   test('a fully unpaid order carries no paid line', () {
