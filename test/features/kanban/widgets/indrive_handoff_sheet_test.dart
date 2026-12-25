@@ -14,11 +14,22 @@ import 'package:jarz_pos/src/features/kanban/providers/kanban_provider.dart';
 import 'package:jarz_pos/src/features/kanban/widgets/indrive_handoff_sheet.dart';
 import 'package:jarz_pos/src/features/kanban/widgets/invoice_card_widget.dart';
 import 'package:jarz_pos/src/features/manager/state/manager_providers.dart';
+import 'package:jarz_pos/src/features/pos/state/pos_notifier.dart';
 
 class _FakeKanbanNotifier extends StateNotifier<KanbanState>
     implements KanbanNotifier {
   _FakeKanbanNotifier(Map<String, List<InvoiceCard>> invoices)
       : super(KanbanState(invoices: invoices));
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
+class _FakePosNotifier extends StateNotifier<PosState> implements PosNotifier {
+  _FakePosNotifier()
+      : super(PosState(profiles: const [
+          {'name': 'Dokki', 'latitude': 30.0465478, 'longitude': 31.2149796},
+        ]));
 
   @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
@@ -50,6 +61,7 @@ InvoiceCard _order({
     requiresAcceptanceFlag: false,
     outstandingAmount: 0,
     isPickup: isPickup,
+    posProfile: 'Dokki',
     isReturn: isReturn,
     addressLatitude: lat,
     addressLongitude: lng,
@@ -85,6 +97,7 @@ Future<void> _pumpCard(
         kanbanProvider.overrideWith(
           (ref) => _FakeKanbanNotifier({'board': [subject]}),
         ),
+        posNotifierProvider.overrideWith((ref) => _FakePosNotifier()),
         isLineManagerProvider.overrideWithValue(false),
         canActAsLineManagerProvider.overrideWithValue(false),
         managerAccessProvider.overrideWith((ref) => false),
@@ -127,6 +140,7 @@ List<String> _recordClipboard() {
 Future<List<Uri>> _pumpSheet(
   WidgetTester tester, {
   required InvoiceCard invoice,
+  InDrivePlace? pickup,
   bool Function(Uri uri)? opens,
   bool isWeb = false,
   Locale locale = const Locale('en'),
@@ -142,6 +156,7 @@ Future<List<Uri>> _pumpSheet(
       Scaffold(
         body: InDriveHandoffSheet(
           invoice: invoice,
+          pickup: pickup,
           isWeb: isWeb,
           launcher: (uri) async {
             launched.add(uri);
@@ -196,9 +211,67 @@ void main() {
     ]);
     expect(
       launched.map((u) => u.toString()),
-      ['indriver://open/client/city?action=courier'],
+      [
+        'indriver://open/client/city?action=courier'
+            '&end_latitude=30.044420&end_longitude=31.235712'
+            '&end_name=12%20Nile%20St%2C%20Maadi%2C%20Cairo'
+            '&source=super_app',
+      ],
     );
     expect(find.byKey(const ValueKey('indrive_failed')), findsNothing);
+  });
+
+  test('the ride link matches the one another site opens inDrive with', () {
+    expect(
+      inDriveUri(
+        courier: false,
+        destination: (latitude: 30.059257, longitude: 31.053505, name: 'ش ٢'),
+      ).toString(),
+      'indrive://open/client/city?end_latitude=30.059257'
+      '&end_longitude=31.053505&end_name=%D8%B4%20%D9%A2&source=super_app',
+    );
+  });
+
+  test('branch pickup comes from the branch list', () {
+    final profiles = [
+      {'name': 'Dokki', 'latitude': 30.0465478, 'longitude': 31.2149796},
+      {'name': 'Factory Desk', 'latitude': null, 'longitude': null},
+      {'name': 'Old server'},
+    ];
+    expect(inDriveBranchPlace(profiles, 'Dokki'), (
+      latitude: 30.0465478,
+      longitude: 31.2149796,
+      name: 'Jarz Dokki',
+    ));
+    for (final name in ['Factory Desk', 'Old server', 'Nowhere', '', null]) {
+      expect(inDriveBranchPlace(profiles, name), isNull, reason: '$name');
+    }
+  });
+
+  testWidgets('sends the branch as pickup, in both ways of opening',
+      (tester) async {
+    _recordClipboard();
+    final launched = await _pumpSheet(
+      tester,
+      invoice: _order(),
+      pickup: (latitude: 30.0465478, longitude: 31.2149796, name: 'Jarz Dokki'),
+    );
+    await _tapOpen(tester);
+    await tester.tap(find.byKey(const ValueKey('indrive_open_ride')));
+    await tester.pump(const Duration(seconds: 1));
+    await tester.pump(const Duration(seconds: 1));
+
+    expect(launched.map((u) => u.scheme), ['indriver', 'indrive']);
+    expect(
+      launched.map((u) => u.queryParameters['action']),
+      ['courier', null],
+    );
+    for (final uri in launched) {
+      expect(uri.queryParameters['start_latitude'], '30.046548');
+      expect(uri.queryParameters['start_longitude'], '31.214980');
+      expect(uri.queryParameters['start_name'], 'Jarz Dokki');
+      expect(uri.queryParameters['end_latitude'], '30.044420');
+    }
   });
 
   testWidgets('falls back to the web link when the app does not open',
@@ -210,7 +283,8 @@ void main() {
       opens: (uri) => uri.scheme == 'https',
     );
     await _tapOpen(tester);
-    expect(launched, [inDriveCourierUri, inDriveCourierWebUri]);
+    expect(launched, hasLength(2));
+    expect(launched.last, inDriveCourierWebUri);
     expect(find.byKey(const ValueKey('indrive_failed')), findsNothing);
   });
 
@@ -251,6 +325,8 @@ void main() {
     expect(find.byKey(const ValueKey('indrive_copy_phone')), findsNothing);
     await _tapOpen(tester);
     expect(copied, ['12 Nile St, Maadi, Cairo']);
+    expect(launched.single.queryParameters, isNot(contains('end_latitude')));
+    expect(find.byKey(const ValueKey('indrive_open_ride')), findsNothing);
     expect(launched, hasLength(1));
   });
 
@@ -273,6 +349,10 @@ void main() {
     await tester.tap(find.text('Send with inDrive'));
     await tester.pumpAndSettle();
     expect(find.byKey(const ValueKey('indrive_sheet')), findsOneWidget);
+    // The card hands over its own branch as the pickup point.
+    final sheet = tester
+        .widget<InDriveHandoffSheet>(find.byType(InDriveHandoffSheet));
+    expect(sheet.pickup?.name, 'Jarz Dokki');
   });
 
   testWidgets('card menu hides it on a pickup', (tester) async {

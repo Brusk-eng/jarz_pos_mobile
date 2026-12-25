@@ -574,6 +574,10 @@ class _InvoiceCardWidgetState extends ConsumerState<InvoiceCardWidget>
           context,
           invoice: widget.invoice,
           customerPhone: _customerPhone(),
+          pickup: inDriveBranchPlace(
+            ref.read(posNotifierProvider).profiles,
+            widget.invoice.posProfile,
+          ),
         );
       case OrderAction.shareTrackingLink:
         await _shareTrackingLink(context);

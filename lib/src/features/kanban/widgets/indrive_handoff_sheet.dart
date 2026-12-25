@@ -1,9 +1,13 @@
 // "Send with inDrive": hand a delivery order over to the inDrive app.
 //
 // inDrive has no public API, so nothing is booked from here. The sheet opens
-// inDrive in courier mode and gives staff the customer's location, address and
-// phone to paste. The pickup point is the phone's own location (the branch),
-// which inDrive fills in itself. Nothing comes back from inDrive.
+// inDrive in courier mode with the branch as pickup and the customer as
+// destination, and keeps the details ready to paste for what the link cannot
+// carry (the phones). Nothing comes back from inDrive.
+//
+// The link format is not documented. `action=courier` is from inDrive's own
+// site; `end_*` is from a link another site opens inDrive with; `start_*` is
+// its counterpart, assumed. inDrive may ignore any of them, hence the copies.
 //
 // Strings are inline Arabic/English and the icons are glyphs the app already
 // ships, so this can go out as a Shorebird patch (see courier_contact_sheet).
@@ -19,13 +23,56 @@ import '../models/kanban_models.dart';
 /// Opens [uri] outside the app. Returns whether something handled it.
 typedef InDriveLauncher = Future<bool> Function(Uri uri);
 
-/// inDrive's own address for its courier mode. It is where the "Courier
-/// Delivery" button on indrive.com/en-eg/delivery leads.
-final Uri inDriveCourierUri =
-    Uri.parse('indriver://open/client/city?action=courier');
+/// A point on the map with the text inDrive shows for it.
+typedef InDrivePlace = ({double latitude, double longitude, String name});
 
-/// The same button as a web link: opens the app when it is installed, the
-/// store page when it is not. The only one a browser can open.
+/// Opens inDrive with [pickup] and [destination] filled in; a missing one is
+/// left out. [courier] false is the plain ride link, for when courier mode
+/// ignores the locations.
+Uri inDriveUri({
+  InDrivePlace? pickup,
+  InDrivePlace? destination,
+  bool courier = true,
+}) {
+  List<String> point(String prefix, InDrivePlace? place) => [
+        if (place != null) ...[
+          '${prefix}_latitude=${place.latitude.toStringAsFixed(6)}',
+          '${prefix}_longitude=${place.longitude.toStringAsFixed(6)}',
+          if (place.name.isNotEmpty)
+            // Not Uri(queryParameters:), which writes a space as "+".
+            '${prefix}_name=${Uri.encodeComponent(place.name)}',
+        ],
+      ];
+  final query = [
+    if (courier) 'action=courier',
+    ...point('start', pickup),
+    ...point('end', destination),
+    'source=super_app',
+  ].join('&');
+  return Uri.parse('${courier ? 'indriver' : 'indrive'}://open/client/city?$query');
+}
+
+/// The branch [profileName] as a pickup point, from the `get_pos_profiles`
+/// rows. Null when the branch has no saved location or the server predates it.
+InDrivePlace? inDriveBranchPlace(
+  List<Map<String, dynamic>> profiles,
+  String? profileName,
+) {
+  final wanted = profileName?.trim() ?? '';
+  if (wanted.isEmpty) return null;
+  for (final profile in profiles) {
+    if (profile['name']?.toString() != wanted) continue;
+    final lat = double.tryParse('${profile['latitude']}');
+    final lng = double.tryParse('${profile['longitude']}');
+    if (lat == null || lng == null || (lat == 0 && lng == 0)) return null;
+    return (latitude: lat, longitude: lng, name: 'Jarz $wanted');
+  }
+  return null;
+}
+
+/// inDrive's own "Courier Delivery" web link: opens the app when it is
+/// installed, the store page when it is not. The only one a browser can open;
+/// it carries no locations.
 final Uri inDriveCourierWebUri =
     Uri.parse('https://indriver.onelink.me/5uWP/a6azt8e6');
 
@@ -72,6 +119,7 @@ Future<void> showInDriveHandoffSheet(
   BuildContext context, {
   required InvoiceCard invoice,
   String? customerPhone,
+  InDrivePlace? pickup,
   InDriveLauncher launcher = defaultInDriveLauncher,
 }) {
   return showModalBottomSheet<void>(
@@ -81,6 +129,7 @@ Future<void> showInDriveHandoffSheet(
     builder: (_) => InDriveHandoffSheet(
       invoice: invoice,
       customerPhone: customerPhone,
+      pickup: pickup,
       launcher: launcher,
     ),
   );
@@ -91,6 +140,7 @@ class InDriveHandoffSheet extends StatefulWidget {
     super.key,
     required this.invoice,
     this.customerPhone,
+    this.pickup,
     this.launcher = defaultInDriveLauncher,
     this.isWeb = kIsWeb,
   });
@@ -99,6 +149,9 @@ class InDriveHandoffSheet extends StatefulWidget {
 
   /// Falls back to the phone on [invoice].
   final String? customerPhone;
+
+  /// The branch the order leaves from, when its location is known.
+  final InDrivePlace? pickup;
   final InDriveLauncher launcher;
   final bool isWeb;
 
@@ -122,12 +175,23 @@ class _InDriveHandoffSheetState extends State<InDriveHandoffSheet> {
     return text.isEmpty ? null : text;
   }
 
+  InDrivePlace? get _destination {
+    final lat = widget.invoice.addressLatitude;
+    final lng = widget.invoice.addressLongitude;
+    if (_pin == null || lat == null || lng == null) return null;
+    return (
+      latitude: lat,
+      longitude: lng,
+      name: _address ?? widget.invoice.customerName.trim(),
+    );
+  }
+
   Future<void> _copy(String key, String text) async {
     await Clipboard.setData(ClipboardData(text: text));
     if (mounted) setState(() => _copied = key);
   }
 
-  Future<void> _open() async {
+  Future<void> _open({bool courier = true}) async {
     setState(() {
       _opening = true;
       _failed = false;
@@ -148,7 +212,13 @@ class _InDriveHandoffSheetState extends State<InDriveHandoffSheet> {
         debugPrint('indrive_handoff: copy failed: $e');
       }
     }
-    var ok = !widget.isWeb && await widget.launcher(inDriveCourierUri);
+    var ok = !widget.isWeb && await widget.launcher(
+          inDriveUri(
+            pickup: widget.pickup,
+            destination: _destination,
+            courier: courier,
+          ),
+        );
     if (!ok) ok = await widget.launcher(inDriveCourierWebUri);
     if (!mounted) return;
     setState(() {
@@ -244,8 +314,9 @@ class _InDriveHandoffSheetState extends State<InDriveHandoffSheet> {
             Text(
               _tr(
                 context,
-                'inDrive opens in courier mode. Paste these details there.',
-                'سيفتح إن درايف على وضع التوصيل. الصق هذه البيانات هناك.',
+                'Check the pickup and destination in inDrive, then paste the '
+                    'phone.',
+                'راجع مكان الاستلام والتسليم في إن درايف، ثم الصق رقم الهاتف.',
               ),
               style: theme.textTheme.bodySmall?.copyWith(
                 color: Colors.grey[700],
@@ -272,6 +343,18 @@ class _InDriveHandoffSheetState extends State<InDriveHandoffSheet> {
               icon: const Icon(Icons.open_in_new, size: 18),
               label: Text(_tr(context, 'Open inDrive', 'فتح إن درايف')),
             ),
+            if (!widget.isWeb && _destination != null)
+              TextButton(
+                key: const ValueKey('indrive_open_ride'),
+                onPressed: _opening ? null : () => _open(courier: false),
+                child: Text(
+                  _tr(
+                    context,
+                    'Locations empty? Open it this way',
+                    'الأماكن فاضية؟ افتحه من هنا',
+                  ),
+                ),
+              ),
           ],
         ),
       ),
