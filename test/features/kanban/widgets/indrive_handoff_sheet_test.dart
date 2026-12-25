@@ -1,6 +1,8 @@
 // "Send with inDrive": which orders offer it, what it copies, and where it goes.
 library;
 
+import 'dart:io';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
@@ -209,27 +211,33 @@ void main() {
       '12 Nile St, Maadi, Cairo',
       '30.044420,31.235712',
     ]);
-    expect(
-      launched.map((u) => u.toString()),
-      [
-        'indriver://open/client/city?action=courier'
-            '&end_latitude=30.044420&end_longitude=31.235712'
-            '&end_name=12%20Nile%20St%2C%20Maadi%2C%20Cairo'
-            '&source=super_app',
-      ],
-    );
+    expect('${launched.single}', startsWith('indrive://open/client/courier?'));
+    final sent = launched.single.queryParameters;
+    expect(sent['end_latitude'], '30.044420');
+    expect(sent['end_longitude'], '31.235712');
+    expect(sent['end_name'], '12 Nile St, Maadi, Cairo');
+    expect(sent, isNot(contains('start_latitude')));
     expect(find.byKey(const ValueKey('indrive_failed')), findsNothing);
   });
 
-  test('the ride link matches the one another site opens inDrive with', () {
-    expect(
-      inDriveUri(
-        courier: false,
-        destination: (latitude: 30.059257, longitude: 31.053505, name: 'ش ٢'),
-      ).toString(),
-      'indrive://open/client/city?end_latitude=30.059257'
-      '&end_longitude=31.053505&end_name=%D8%B4%20%D9%A2&source=super_app',
+  // The exact link that filled in both places on a phone (2026-12-25).
+  test('the link is the one that passed the phone test', () {
+    final uri = inDriveUri(
+      pickup: (latitude: 30.0459, longitude: 31.2243, name: 'Cairo Tower'),
+      destination: (latitude: 30.073, longitude: 31.3456, name: 'Citystars Mall'),
     );
+    expect(
+      '$uri',
+      File('test/fixtures/indrive_courier_link.txt').readAsStringSync().trim(),
+    );
+  });
+
+  test('a long Arabic address is cut and stays readable', () {
+    final uri = inDriveUri(
+      destination: (latitude: 30, longitude: 31, name: 'شارع ٢ ' * 50),
+    );
+    expect(uri.queryParameters['end_name']!.runes, hasLength(100));
+    expect('$uri'.length, lessThan(60000));
   });
 
   test('branch pickup comes from the branch list', () {
@@ -248,8 +256,7 @@ void main() {
     }
   });
 
-  testWidgets('sends the branch as pickup, in both ways of opening',
-      (tester) async {
+  testWidgets('sends the branch as pickup', (tester) async {
     _recordClipboard();
     final launched = await _pumpSheet(
       tester,
@@ -257,21 +264,12 @@ void main() {
       pickup: (latitude: 30.0465478, longitude: 31.2149796, name: 'Jarz Dokki'),
     );
     await _tapOpen(tester);
-    await tester.tap(find.byKey(const ValueKey('indrive_open_ride')));
-    await tester.pump(const Duration(seconds: 1));
-    await tester.pump(const Duration(seconds: 1));
 
-    expect(launched.map((u) => u.scheme), ['indriver', 'indrive']);
-    expect(
-      launched.map((u) => u.queryParameters['action']),
-      ['courier', null],
-    );
-    for (final uri in launched) {
-      expect(uri.queryParameters['start_latitude'], '30.046548');
-      expect(uri.queryParameters['start_longitude'], '31.214980');
-      expect(uri.queryParameters['start_name'], 'Jarz Dokki');
-      expect(uri.queryParameters['end_latitude'], '30.044420');
-    }
+    final sent = launched.single.queryParameters;
+    expect(sent['start_latitude'], '30.046548');
+    expect(sent['start_longitude'], '31.214980');
+    expect(sent['start_name'], 'Jarz Dokki');
+    expect(sent['end_latitude'], '30.044420');
   });
 
   testWidgets('falls back to the web link when the app does not open',
@@ -326,7 +324,6 @@ void main() {
     await _tapOpen(tester);
     expect(copied, ['12 Nile St, Maadi, Cairo']);
     expect(launched.single.queryParameters, isNot(contains('end_latitude')));
-    expect(find.byKey(const ValueKey('indrive_open_ride')), findsNothing);
     expect(launched, hasLength(1));
   });
 

@@ -5,9 +5,11 @@
 // destination, and keeps the details ready to paste for what the link cannot
 // carry (the phones). Nothing comes back from inDrive.
 //
-// The link format is not documented. `action=courier` is from inDrive's own
-// site; `end_*` is from a link another site opens inDrive with; `start_*` is
-// its counterpart, assumed. inDrive may ignore any of them, hence the copies.
+// The link format is not documented. The owner's phone tests of 2026-12-25 found
+// that `open/client/courier` takes both locations when they are sent under many
+// possible names at once ("test B"), while `open/client/city?action=courier`
+// opens courier mode but drops them. Which names count is not known, so the
+// link that passed goes out whole: do not trim it without a new phone test.
 //
 // Strings are inline Arabic/English and the icons are glyphs the app already
 // ships, so this can go out as a Shorebird patch (see courier_contact_sheet).
@@ -26,30 +28,66 @@ typedef InDriveLauncher = Future<bool> Function(Uri uri);
 /// A point on the map with the text inDrive shows for it.
 typedef InDrivePlace = ({double latitude, double longitude, String name});
 
-/// Opens inDrive with [pickup] and [destination] filled in; a missing one is
-/// left out. [courier] false is the plain ride link, for when courier mode
-/// ignores the locations.
-Uri inDriveUri({
-  InDrivePlace? pickup,
-  InDrivePlace? destination,
-  bool courier = true,
-}) {
-  List<String> point(String prefix, InDrivePlace? place) => [
-        if (place != null) ...[
-          '${prefix}_latitude=${place.latitude.toStringAsFixed(6)}',
-          '${prefix}_longitude=${place.longitude.toStringAsFixed(6)}',
-          if (place.name.isNotEmpty)
-            // Not Uri(queryParameters:), which writes a space as "+".
-            '${prefix}_name=${Uri.encodeComponent(place.name)}',
-        ],
-      ];
-  final query = [
-    if (courier) 'action=courier',
-    ...point('start', pickup),
-    ...point('end', destination),
-    'source=super_app',
-  ].join('&');
-  return Uri.parse('${courier ? 'indriver' : 'indrive'}://open/client/city?$query');
+const _pickupNames = [
+  'start', 'from', 'pickup', 'pick_up', 'origin', 'departure', 'begin', //
+  'source', 'src', 'sender', 'point_a', 'a',
+];
+const _destinationNames = [
+  'end', 'to', 'destination', 'dest', 'dropoff', 'drop_off', 'arrival', //
+  'finish', 'target', 'recipient', 'receiver', 'point_b', 'b',
+];
+
+/// Longest place name sent: it is repeated under every name.
+const _maxPlaceName = 100;
+
+/// `pick_up_lat` -> `pickUpLat`.
+String _camel(String key) => key.replaceAllMapped(
+      RegExp('_([a-z])'),
+      (m) => m[1]!.toUpperCase(),
+    );
+
+Map<String, String> _placeQuery(List<String> prefixes, InDrivePlace? place) {
+  if (place == null) return const {};
+  final lat = place.latitude.toStringAsFixed(6);
+  final lng = place.longitude.toStringAsFixed(6);
+  // By runes, so a character is never cut in half.
+  final name = String.fromCharCodes(place.name.runes.take(_maxPlaceName));
+  final query = <String, String>{};
+  for (final prefix in prefixes) {
+    for (final (latKey, lngKey) in const [
+      ('latitude', 'longitude'),
+      ('lat', 'lng'),
+      ('lat', 'lon'),
+      ('lat', 'long'),
+    ]) {
+      final keys = ('${prefix}_$latKey', '${prefix}_$lngKey');
+      query[keys.$1] = lat;
+      query[keys.$2] = lng;
+      query[_camel(keys.$1)] = lat;
+      query[_camel(keys.$2)] = lng;
+    }
+    if (name.isEmpty) continue;
+    for (final key in ['${prefix}_name', '${prefix}_address']) {
+      query[key] = name;
+      query[_camel(key)] = name;
+    }
+  }
+  return query;
+}
+
+/// Opens inDrive in courier mode with [pickup] and [destination] filled in; a
+/// missing one is left out.
+Uri inDriveUri({InDrivePlace? pickup, InDrivePlace? destination}) {
+  final query = {
+    ..._placeQuery(_pickupNames, pickup),
+    ..._placeQuery(_destinationNames, destination),
+    'source': 'super_app',
+  };
+  // Not Uri(queryParameters:), which writes a space as "+".
+  final text = query.entries
+      .map((e) => '${e.key}=${Uri.encodeComponent(e.value)}')
+      .join('&');
+  return Uri.parse('indrive://open/client/courier?$text');
 }
 
 /// The branch [profileName] as a pickup point, from the `get_pos_profiles`
@@ -191,7 +229,7 @@ class _InDriveHandoffSheetState extends State<InDriveHandoffSheet> {
     if (mounted) setState(() => _copied = key);
   }
 
-  Future<void> _open({bool courier = true}) async {
+  Future<void> _open() async {
     setState(() {
       _opening = true;
       _failed = false;
@@ -216,7 +254,6 @@ class _InDriveHandoffSheetState extends State<InDriveHandoffSheet> {
           inDriveUri(
             pickup: widget.pickup,
             destination: _destination,
-            courier: courier,
           ),
         );
     if (!ok) ok = await widget.launcher(inDriveCourierWebUri);
@@ -343,18 +380,6 @@ class _InDriveHandoffSheetState extends State<InDriveHandoffSheet> {
               icon: const Icon(Icons.open_in_new, size: 18),
               label: Text(_tr(context, 'Open inDrive', 'فتح إن درايف')),
             ),
-            if (!widget.isWeb && _destination != null)
-              TextButton(
-                key: const ValueKey('indrive_open_ride'),
-                onPressed: _opening ? null : () => _open(courier: false),
-                child: Text(
-                  _tr(
-                    context,
-                    'Locations empty? Open it this way',
-                    'الأماكن فاضية؟ افتحه من هنا',
-                  ),
-                ),
-              ),
           ],
         ),
       ),
