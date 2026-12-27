@@ -19,6 +19,7 @@ import '../../../core/roles/studio_role.dart';
 import '../campaigns_data.dart';
 import '../campaigns_strings.dart';
 import 'campaign_forms.dart';
+import 'campaign_quick_look.dart';
 import 'campaign_widgets.dart';
 
 /// The campaign page (`/library/campaign/:id`): facts, the step strip, round
@@ -76,6 +77,39 @@ class _CampaignDetailState extends ConsumerState<CampaignDetail> {
       ref.invalidate(campaignProvider(c.id));
       ref.invalidate(campaignListProvider);
     }, CampaignsStrings.of(context).reopenedDone);
+  }
+
+  /// The piece page. Wide: the panel swaps in place. Narrow: a push, so Back
+  /// returns here; true when it did.
+  Future<bool> _details(String pieceId) async {
+    final loc = LibraryQuery(
+      campaignId: widget.campaignId,
+    ).toLocation(pieceId: pieceId);
+    if (MediaQuery.sizeOf(context).width >= 1024) {
+      context.go(loc);
+      return false;
+    }
+    final router = GoRouter.of(context);
+    await router.push<void>(loc);
+    return mounted &&
+        router.state.uri.path == '/library/campaign/${widget.campaignId}';
+  }
+
+  /// The quick look, over [pieces] in the order they are on the page. Details
+  /// closes it and opens the piece page; Back from there returns to the video.
+  Future<void> _look(List<CampaignPiece> pieces, String pieceId) async {
+    String? at = pieceId;
+    while (at != null) {
+      if (!mounted) return;
+      final details = await openCampaignLook(
+        context,
+        campaignId: widget.campaignId,
+        pieces: pieces,
+        pieceId: at,
+      );
+      if (details == null || !mounted) return;
+      at = await _details(details) ? details : null;
+    }
   }
 
   @override
@@ -239,7 +273,12 @@ class _CampaignDetailState extends ConsumerState<CampaignDetail> {
                   for (final p in g.pieces)
                     SizedBox(
                       width: w,
-                      child: _PieceCard(campaignId: c.id, piece: p),
+                      child: _PieceCard(
+                        piece: p,
+                        onLook: () =>
+                            _look([for (final g in groups) ...g.pieces], p.id),
+                        onDetails: () => _details(p.id),
+                      ),
                     ),
                 ],
               );
@@ -374,90 +413,113 @@ class _Facts extends StatelessWidget {
   }
 }
 
+/// A piece on the campaign page: the picture plays it at once (the quick look),
+/// the text under it opens the piece page.
 class _PieceCard extends StatelessWidget {
-  const _PieceCard({required this.campaignId, required this.piece});
+  const _PieceCard({
+    required this.piece,
+    required this.onLook,
+    required this.onDetails,
+  });
 
-  final String campaignId;
   final CampaignPiece piece;
+  final VoidCallback onLook;
+  final VoidCallback onDetails;
 
   @override
   Widget build(BuildContext context) {
     final t = CampaignsStrings.of(context);
-    final state = campaignPieceState(piece);
-    final (label, color) = switch (state) {
-      CampaignPieceState.waiting => (t.pieceWaiting, StudioColors.warning),
-      CampaignPieceState.sentBack => (t.pieceSentBack, StudioColors.danger),
-      CampaignPieceState.inAds => (t.pieceInAds, StudioColors.success),
-      CampaignPieceState.posted => (t.piecePosted, StudioColors.success),
-      CampaignPieceState.approved => (t.pieceApproved, StudioColors.success),
-      CampaignPieceState.parked => (t.pieceParked, StudioColors.plumMuted),
-      CampaignPieceState.inProgress => (
-        t.pieceInProgress,
-        StudioColors.plumMuted,
-      ),
-    };
-    void open() {
-      final loc = LibraryQuery(
-        campaignId: campaignId,
-      ).toLocation(pieceId: piece.id);
-      // Wide: the panel swaps in place. Narrow: push, so Back returns here.
-      if (MediaQuery.sizeOf(context).width >= 1024) {
-        context.go(loc);
-      } else {
-        context.push(loc);
-      }
-    }
-
+    final (label, color) = campaignPieceStateLine(t, piece);
+    final thumb = piece.currentVersion?.thumb;
     return Card(
       key: ValueKey('campaign-piece-${piece.id}'),
       margin: EdgeInsets.zero,
-      child: InkWell(
-        key: ValueKey('campaign-piece-open-${piece.id}'),
-        borderRadius: BorderRadius.circular(StudioRadii.md),
-        onTap: open,
-        child: Padding(
-          padding: const EdgeInsets.all(StudioSpacing.sm),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              AspectRatio(
-                aspectRatio: 4 / 5,
-                child: StudioThumb(
-                  media: piece.currentVersion?.thumb,
-                  width: double.infinity,
-                  height: double.infinity,
-                  radius: BorderRadius.circular(StudioRadii.sm),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Semantics(
+            button: true,
+            label: t.playPiece(piece.title),
+            child: InkWell(
+              key: ValueKey('campaign-piece-play-${piece.id}'),
+              borderRadius: BorderRadius.circular(StudioRadii.md),
+              // Nothing to look at yet: the piece page says what is next.
+              onTap: thumb == null ? onDetails : onLook,
+              child: Padding(
+                padding: const EdgeInsets.all(StudioSpacing.sm),
+                child: AspectRatio(
+                  aspectRatio: 4 / 5,
+                  child: StudioThumb(
+                    media: thumb,
+                    width: double.infinity,
+                    height: double.infinity,
+                    radius: BorderRadius.circular(StudioRadii.sm),
+                  ),
                 ),
               ),
-              const SizedBox(height: StudioSpacing.sm),
-              Text(
-                piece.title,
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
-                style: Theme.of(context).textTheme.titleSmall,
+            ),
+          ),
+          InkWell(
+            key: ValueKey('campaign-piece-open-${piece.id}'),
+            borderRadius: BorderRadius.circular(StudioRadii.md),
+            onTap: onDetails,
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(
+                StudioSpacing.sm,
+                0,
+                StudioSpacing.sm,
+                StudioSpacing.sm,
               ),
-              const SizedBox(height: StudioSpacing.xs),
-              Wrap(
-                spacing: StudioSpacing.xs,
-                runSpacing: StudioSpacing.xs,
-                crossAxisAlignment: WrapCrossAlignment.center,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  if (piece.hook != null && piece.hook!.isNotEmpty)
-                    CampaignPill(
-                      key: ValueKey('campaign-piece-hook-${piece.id}'),
-                      label: piece.hook!,
-                    ),
                   Text(
-                    label,
-                    key: ValueKey('campaign-piece-status-${piece.id}'),
-                    style: StudioTextStyles.caption.copyWith(color: color),
+                    piece.title,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: Theme.of(context).textTheme.titleSmall,
+                  ),
+                  const SizedBox(height: StudioSpacing.xs),
+                  Wrap(
+                    spacing: StudioSpacing.xs,
+                    runSpacing: StudioSpacing.xs,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    children: [
+                      if (piece.hook != null && piece.hook!.isNotEmpty)
+                        CampaignPill(
+                          key: ValueKey('campaign-piece-hook-${piece.id}'),
+                          label: piece.hook!,
+                        ),
+                      Text(
+                        label,
+                        key: ValueKey('campaign-piece-status-${piece.id}'),
+                        style: StudioTextStyles.caption.copyWith(color: color),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: StudioSpacing.sm),
+                  Row(
+                    children: [
+                      Text(
+                        t.details,
+                        style: StudioTextStyles.caption.copyWith(
+                          color: StudioColors.berryPink,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                      const Icon(
+                        Icons.chevron_right,
+                        size: 16,
+                        color: StudioColors.berryPink,
+                      ),
+                    ],
                   ),
                 ],
               ),
-            ],
+            ),
           ),
-        ),
+        ],
       ),
     );
   }

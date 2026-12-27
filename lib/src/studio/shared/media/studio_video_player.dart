@@ -33,6 +33,7 @@ class StudioVideoPlayer extends ConsumerStatefulWidget {
     this.onTap,
     this.playing,
     this.onPlayingChanged,
+    this.onMutedChanged,
   });
 
   final StudioMedia media;
@@ -51,6 +52,10 @@ class StudioVideoPlayer extends ConsumerStatefulWidget {
   final bool prefetch;
   final bool autoplay;
   final bool muted;
+
+  /// The person turned the sound on or off (a viewer keeps it for the next
+  /// video).
+  final ValueChanged<bool>? onMutedChanged;
 
   /// Scrub bar, time and sound button along the bottom.
   final bool showControls;
@@ -269,6 +274,7 @@ class _StudioVideoPlayerState extends ConsumerState<StudioVideoPlayer>
   void _toggleMute() {
     setState(() => _muted = !_muted);
     _applyPlayback();
+    widget.onMutedChanged?.call(_muted);
   }
 
   void _retry() {

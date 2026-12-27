@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../features/campaigns/presentation/campaign_quick_look.dart';
 import '../../features/assistant/assistant_routes.dart';
 import '../../features/frame/frame_routes.dart';
 import '../../features/calendar/calendar_routes.dart';
@@ -156,6 +157,7 @@ final studioRouterProvider = Provider<GoRouter>((ref) {
         builder: (_, _) => const StudioNoAccessScreen(),
       ),
       studioMediaViewerRoute(),
+      campaignLookRoute(),
       if (frameOn) ...frameRoutes() else ...oldFrameRoutes(),
     ],
   );

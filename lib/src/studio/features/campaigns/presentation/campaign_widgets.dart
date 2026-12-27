@@ -132,6 +132,21 @@ class CampaignPills extends StatelessWidget {
   }
 }
 
+/// The status line of a piece and its colour.
+(String, Color) campaignPieceStateLine(CampaignsStrings t, CampaignPiece p) =>
+    switch (campaignPieceState(p)) {
+      CampaignPieceState.waiting => (t.pieceWaiting, StudioColors.warning),
+      CampaignPieceState.sentBack => (t.pieceSentBack, StudioColors.danger),
+      CampaignPieceState.inAds => (t.pieceInAds, StudioColors.success),
+      CampaignPieceState.posted => (t.piecePosted, StudioColors.success),
+      CampaignPieceState.approved => (t.pieceApproved, StudioColors.success),
+      CampaignPieceState.parked => (t.pieceParked, StudioColors.plumMuted),
+      CampaignPieceState.inProgress => (
+        t.pieceInProgress,
+        StudioColors.plumMuted,
+      ),
+    };
+
 /// One campaign in the list: cover, title, kind, pieces, round, a progress
 /// bar (approved of pieces), the status pill and how many wait for you.
 class CampaignCard extends StatelessWidget {

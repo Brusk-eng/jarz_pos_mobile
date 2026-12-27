@@ -8,15 +8,18 @@ import 'package:jarz_pos/src/studio/core/frame/studio_frame.dart';
 import 'package:jarz_pos/src/studio/core/l10n/studio_locale.dart';
 import 'package:jarz_pos/src/studio/core/network/studio_api.dart';
 import 'package:jarz_pos/src/studio/core/offline/kv_store.dart';
+import 'package:jarz_pos/src/studio/core/router/studio_router.dart';
 import 'package:jarz_pos/src/studio/data/fake/fake_studio_api.dart';
 import 'package:jarz_pos/src/studio/data/fake/studio_fixtures.g.dart';
 import 'package:jarz_pos/src/studio/data/models/studio_enums.dart';
 import 'package:jarz_pos/src/studio/data/models/studio_models.dart';
 import 'package:jarz_pos/src/studio/features/campaigns/campaigns_data.dart';
 import 'package:jarz_pos/src/studio/features/library/library_query.dart';
+import 'package:jarz_pos/src/studio/shared/media/studio_media_widgets.dart';
 import 'package:jarz_pos/src/studio/studio_app.dart';
 
 import '../helpers.dart';
+import '../review/review_test_utils.dart' show VideoLog;
 
 Finder _k(String key) => find.byKey(ValueKey(key));
 
@@ -27,9 +30,12 @@ Future<({ProviderContainer c, FakeStudioApi api})> _pump(
   double height = 2400,
   String role = 'founder',
   String locale = 'en',
+  FakeStudioApi? fake,
+  VideoLog? videos,
 }) async {
   usePhone(tester, width: width, height: height);
-  final api = FakeStudioApi(role: role, delay: Duration.zero, serverLang: 'en');
+  final api =
+      fake ?? FakeStudioApi(role: role, delay: Duration.zero, serverLang: 'en');
   await tester.pumpWidget(
     ProviderScope(
       overrides: [
@@ -41,6 +47,10 @@ Future<({ProviderContainer c, FakeStudioApi api})> _pump(
         studioFakeRoleProvider.overrideWithValue(role),
         studioLocaleProvider.overrideWith((ref) => Locale(locale)),
         studioFrameOverrideProvider.overrideWithValue(true),
+        if (videos != null)
+          studioVideoControllerFactoryProvider.overrideWithValue(
+            videos.factory,
+          ),
       ],
       child: const StudioApp(),
     ),
@@ -80,6 +90,91 @@ CampaignPiece _p(
     outcome: outcome,
   ),
 );
+
+Map<String, dynamic> _media(String id, {bool video = true}) => {
+  'id': id,
+  'kind': video ? 'video' : 'image',
+  'thumb_url': null,
+  'poster_url': null,
+  'feed_url': null,
+  'url': 'https://cdn.example.test/$id.${video ? 'mp4' : 'jpg'}',
+  'width': 1080,
+  'height': 1920,
+  'duration_s': video ? 14.0 : null,
+};
+
+/// The Carrot tease shape: T1 with three hooks, T2 with one cut, and one
+/// carousel of three slides that belongs to no idea.
+class _LookApi extends FakeStudioApi {
+  _LookApi() : super(role: 'founder', delay: Duration.zero, serverLang: 'en');
+
+  Map<String, dynamic> _piece(
+    String id, {
+    String? idea,
+    String? hook,
+    String format = 'reel',
+  }) => {
+    'id': id,
+    'title': 'Cut $id',
+    'format': format,
+    'flavour': null,
+    'idea_group': idea,
+    'hook': hook,
+    'stage': 'In review',
+    'use': 'Feed + paid',
+    'parked': null,
+    'rejected': null,
+    'current_version': {
+      'id': '$id-v1',
+      'number': 1,
+      'round': 1,
+      'thumb': _media('M-$id', video: format == 'reel'),
+      'outcome': null,
+    },
+    'waiting': true,
+    'posted': false,
+    'in_ads': false,
+    'sell': null,
+  };
+
+  @override
+  Future<dynamic> call(
+    String method, {
+    Map<String, dynamic>? params,
+    bool get = false,
+  }) async {
+    final d = await super.call(method, params: params, get: get);
+    if (method.endsWith('campaigns.get')) {
+      return {
+        ...Map<String, dynamic>.from(d as Map),
+        'rounds': [1],
+        'pieces': [
+          _piece('A1', idea: 'T1', hook: 'h1'),
+          _piece('A2', idea: 'T1', hook: 'h2'),
+          _piece('A3', idea: 'T1', hook: 'h3'),
+          _piece('B1', idea: 'T2', hook: 'h1'),
+          _piece('C1', format: 'carousel'),
+        ],
+      };
+    }
+    if (method.endsWith('versions.get') && params?['version_id'] == 'C1-v1') {
+      return {
+        ...Map<String, dynamic>.from(d as Map),
+        'id': 'C1-v1',
+        'frames': <dynamic>[],
+        'files': [
+          for (var i = 1; i <= 3; i++)
+            {
+              ...Map<String, dynamic>.from((d['files'] as List).first as Map),
+              'position': i,
+              'media': _media(i == 1 ? 'M-C1' : 'M-C1-$i', video: false),
+            },
+        ],
+      };
+    }
+    return d;
+  }
+}
 
 void main() {
   group('logic', () {
@@ -491,6 +586,174 @@ void main() {
       expect(_k('campaign-detail-title'), findsNothing);
       expect(_k('campaign-card-CMP-00002'), findsOneWidget);
     });
+  });
+
+  group('the quick look', () {
+    const page = '/library/campaign/CMP-00001?view=campaigns';
+    String counter(WidgetTester tester) =>
+        tester.widget<Text>(_k('viewer-counter')).data!;
+    String title(WidgetTester tester) =>
+        tester.widget<Text>(_k('look-title')).data!;
+    List<String> playing(VideoLog v) => [
+      for (final c in v.live)
+        if (c.playing) Uri.parse(c.dataSource).pathSegments.last,
+    ];
+
+    Future<({ProviderContainer c, VideoLog v})> open(
+      WidgetTester tester,
+      String piece, {
+      double width = 390,
+      double height = 2400,
+      String locale = 'en',
+    }) async {
+      final v = VideoLog();
+      final r = await _pump(
+        tester,
+        page,
+        width: width,
+        height: height,
+        locale: locale,
+        fake: _LookApi(),
+        videos: v,
+      );
+      await tester.scrollUntilVisible(
+        _k('campaign-piece-play-$piece'),
+        200,
+        scrollable: find
+            .descendant(
+              of: _k('campaign-body'),
+              matching: find.byType(Scrollable),
+            )
+            .first,
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(_k('campaign-piece-play-$piece'));
+      await tester.pumpAndSettle();
+      return (c: r.c, v: v);
+    }
+
+    testWidgets('one press on the picture plays the video', (tester) async {
+      final r = await open(tester, 'A2');
+      expect(playing(r.v), ['M-A2.mp4']);
+      expect(title(tester), 'Cut A2');
+      expect(counter(tester), '2 of 5');
+      await tester.tap(_k('viewer-close'));
+      await tester.pumpAndSettle();
+      expect(_k('campaign-detail-title'), findsOneWidget);
+      expect(currentLocation(r.c), page);
+    });
+
+    testWidgets('a swipe goes to the next cut, across ideas', (tester) async {
+      final r = await open(tester, 'A3');
+      expect(_k('look-hooks'), findsOneWidget);
+      await tester.fling(_k('viewer-pages'), const Offset(-300, 0), 1500);
+      await tester.pumpAndSettle();
+      expect(title(tester), 'Cut B1');
+      expect(playing(r.v), ['M-B1.mp4']);
+      // Alone in its idea: no hooks to pick from.
+      expect(_k('look-hooks'), findsNothing);
+      await tester.fling(_k('viewer-pages'), const Offset(300, 0), 1500);
+      await tester.pumpAndSettle();
+      expect(title(tester), 'Cut A3');
+      expect(playing(r.v), ['M-A3.mp4']);
+    });
+
+    testWidgets('the hooks of the idea switch in one press', (tester) async {
+      final r = await open(tester, 'A1');
+      for (final id in ['A1', 'A2', 'A3']) {
+        expect(_k('look-hook-$id'), findsOneWidget);
+      }
+      expect(_k('look-hook-B1'), findsNothing);
+      await tester.tap(_k('look-hook-A3'));
+      await tester.pumpAndSettle();
+      expect(title(tester), 'Cut A3');
+      expect(playing(r.v), ['M-A3.mp4']);
+      await tester.tap(_k('look-hook-A2'));
+      await tester.pumpAndSettle();
+      expect(playing(r.v), ['M-A2.mp4']);
+    });
+
+    testWidgets('sound off stays off on the next video', (tester) async {
+      final r = await open(tester, 'A1');
+      expect(r.v.live.firstWhere((c) => c.playing).volume, 1);
+      await tester.tap(_k('video-mute').hitTestable());
+      await tester.pumpAndSettle();
+      await tester.tap(_k('look-hook-A2'));
+      await tester.pumpAndSettle();
+      expect(r.v.live.firstWhere((c) => c.playing).volume, 0);
+    });
+
+    testWidgets('Details opens the piece; Back returns to the video', (
+      tester,
+    ) async {
+      final r = await open(tester, 'A1');
+      await tester.tap(_k('look-hook-A2'));
+      await tester.pumpAndSettle();
+      await tester.tap(_k('look-details'));
+      await tester.pumpAndSettle();
+      // A push: the pushed page's own address.
+      expect(
+        r.c.read(studioRouterProvider).state.uri.toString(),
+        '/library/piece/A2?campaign=CMP-00001',
+      );
+      expect(_k('viewer-pages'), findsNothing);
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      expect(title(tester), 'Cut A2');
+      // And closing it is the campaign page, not the piece again.
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      expect(_k('viewer-pages'), findsNothing);
+      expect(currentLocation(r.c), page);
+    });
+
+    testWidgets('leaving Details for another tab does not reopen the look', (
+      tester,
+    ) async {
+      final r = await open(tester, 'A1');
+      await tester.tap(_k('look-details'));
+      await tester.pumpAndSettle();
+      await goTo(tester, r.c, '/today');
+      expect(_k('viewer-pages'), findsNothing);
+      expect(currentLocation(r.c), '/today');
+    });
+
+    testWidgets('a carousel swipes through all its slides', (tester) async {
+      final r = await open(tester, 'B1');
+      expect(counter(tester), '4 of 5');
+      final seen = <String>[];
+      for (var i = 0; i < 3; i++) {
+        await tester.fling(_k('viewer-pages'), const Offset(-300, 0), 1500);
+        await tester.pumpAndSettle();
+        seen.add(counter(tester));
+      }
+      expect(seen, [
+        '5 of 5 · slide 1 of 3',
+        '5 of 5 · slide 2 of 3',
+        '5 of 5 · slide 3 of 3',
+      ]);
+      expect(playing(r.v), isEmpty);
+    });
+
+    testWidgets('wide: Details opens the panel beside the list', (
+      tester,
+    ) async {
+      final r = await open(tester, 'A1', width: 1536);
+      await tester.tap(_k('look-details'));
+      await tester.pumpAndSettle();
+      expect(currentLocation(r.c), '/library/piece/A1?campaign=CMP-00001');
+      expect(_k('tab-workspace-panel'), findsOneWidget);
+    });
+
+    for (final lang in ['en', 'ar']) {
+      testWidgets('fits a small phone in $lang', (tester) async {
+        await open(tester, 'A1', width: 360, height: 740, locale: lang);
+        expect(tester.takeException(), isNull);
+        for (final k in ['look-details', 'look-hook-A3', 'viewer-close']) {
+          expect(_k(k).hitTestable(), findsOneWidget);
+        }
+      });
+    }
   });
 
   group('a new campaign', () {

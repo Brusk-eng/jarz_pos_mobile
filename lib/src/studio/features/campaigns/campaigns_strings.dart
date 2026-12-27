@@ -101,6 +101,11 @@ class CampaignsStrings {
   String get pieceParked => tr('Not used', 'متستخدمش');
   String get pieceInProgress => tr('In progress', 'بتتعمل');
 
+  // Quick look.
+  String get details => tr('Details', 'التفاصيل');
+  String playPiece(String title) => tr('Open $title', 'افتح $title');
+  String slideOf(int i, int n) => tr('slide $i of $n', 'صورة $i من $n');
+
   // Close dialog.
   String get closeTitle => tr('Close this campaign?', 'تقفل الحملة دي؟');
   String get closeBody => tr(
