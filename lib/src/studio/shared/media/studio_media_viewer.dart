@@ -170,6 +170,8 @@ class _StudioMediaViewerState extends ConsumerState<StudioMediaViewer> {
     final n = widget.items.length;
     return Scaffold(
       backgroundColor: Colors.black,
+      // A sheet with a text field over the viewer must not squeeze it.
+      resizeToAvoidBottomInset: false,
       body: StudioVideoPoolScope(
         pool: pool,
         child: StudioPagerNav(

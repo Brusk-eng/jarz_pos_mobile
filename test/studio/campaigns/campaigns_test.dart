@@ -106,7 +106,19 @@ Map<String, dynamic> _media(String id, {bool video = true}) => {
 /// The Carrot tease shape: T1 with three hooks, T2 with one cut, and one
 /// carousel of three slides that belongs to no idea.
 class _LookApi extends FakeStudioApi {
-  _LookApi() : super(role: 'founder', delay: Duration.zero, serverLang: 'en');
+  _LookApi({super.role = 'founder', this.decided = const {}, this.problem})
+    : super(delay: Duration.zero, serverLang: 'en');
+
+  /// Pieces that no longer wait when the page opens.
+  final Set<String> decided;
+
+  /// Why Approve is off, on every version.
+  final String? problem;
+
+  /// The review writes as sent: `approve A1-v1`, `fix A1-v1 <reason>`.
+  final List<String> sent = [];
+  final Set<String> _done = {};
+  bool failOnce = false;
 
   Map<String, dynamic> _piece(
     String id, {
@@ -131,7 +143,7 @@ class _LookApi extends FakeStudioApi {
       'thumb': _media('M-$id', video: format == 'reel'),
       'outcome': null,
     },
-    'waiting': true,
+    'waiting': !decided.contains(id) && !_done.contains('$id-v1'),
     'posted': false,
     'in_ads': false,
     'sell': null,
@@ -143,7 +155,40 @@ class _LookApi extends FakeStudioApi {
     Map<String, dynamic>? params,
     bool get = false,
   }) async {
+    final version = '${params?['version_id']}';
+    for (final w in ['approve', 'fix', 'clear_review']) {
+      if (!method.endsWith('versions.$w')) continue;
+      if (failOnce) {
+        failOnce = false;
+        throw const StudioUnknownError('failed');
+      }
+      sent.add([w, version, ?params?['reason']].join(' '));
+      w == 'clear_review' ? _done.remove(version) : _done.add(version);
+      return super.call(
+        'jarz_social.api.studio.versions.get',
+        params: {'version_id': version},
+        get: true,
+      );
+    }
     final d = await super.call(method, params: params, get: get);
+    if (method.endsWith('review.item')) {
+      final m = Map<String, dynamic>.from(d as Map);
+      final v = Map<String, dynamic>.from(m['version'] as Map);
+      return {
+        ...m,
+        'posts': <dynamic>[],
+        'needs_hard_yes': false,
+        'hard_yes_reason': null,
+        'approve_problems': [
+          if (problem != null) {'code': 'waiting_for_judge', 'line': problem},
+        ],
+        'version': {
+          ...v,
+          'id': version,
+          'actions': ['approve', 'fix', 'comment'],
+        },
+      };
+    }
     if (method.endsWith('campaigns.get')) {
       return {
         ...Map<String, dynamic>.from(d as Map),
@@ -605,6 +650,8 @@ void main() {
       double width = 390,
       double height = 2400,
       String locale = 'en',
+      _LookApi? api,
+      String role = 'founder',
     }) async {
       final v = VideoLog();
       final r = await _pump(
@@ -613,7 +660,8 @@ void main() {
         width: width,
         height: height,
         locale: locale,
-        fake: _LookApi(),
+        role: role,
+        fake: api ?? _LookApi(),
         videos: v,
       );
       await tester.scrollUntilVisible(
@@ -745,11 +793,112 @@ void main() {
       expect(_k('tab-workspace-panel'), findsOneWidget);
     });
 
+    testWidgets('Approve is one press, then the next waiting cut plays', (
+      tester,
+    ) async {
+      final api = _LookApi(decided: {'A2'});
+      final r = await open(tester, 'A1', api: api);
+      await tester.tap(_k('look-approve'));
+      await tester.pumpAndSettle();
+      expect(api.sent, ['approve A1-v1']);
+      // A2 is decided already: on to A3.
+      expect(title(tester), 'Cut A3');
+      expect(playing(r.v), ['M-A3.mp4']);
+      // The toast floats above the buttons.
+      expect(_k('look-approve').hitTestable(), findsOneWidget);
+      // A decided piece has no buttons.
+      await tester.tap(_k('look-hook-A1'));
+      await tester.pumpAndSettle();
+      expect(_k('look-approve'), findsNothing);
+      expect(_k('look-send-back'), findsNothing);
+    });
+
+    testWidgets('Undo puts it back and returns to it', (tester) async {
+      final api = _LookApi();
+      await open(tester, 'A1', api: api);
+      await tester.tap(_k('look-approve'));
+      await tester.pumpAndSettle();
+      expect(title(tester), 'Cut A2');
+      await tester.tap(find.text('Undo'));
+      await tester.pumpAndSettle();
+      expect(api.sent, ['approve A1-v1', 'clear_review A1-v1']);
+      expect(title(tester), 'Cut A1');
+      expect(_k('look-approve'), findsOneWidget);
+    });
+
+    testWidgets('Send back asks for the reason first', (tester) async {
+      final api = _LookApi();
+      await open(tester, 'A1', api: api);
+      await tester.tap(_k('look-send-back'));
+      await tester.pumpAndSettle();
+      await tester.tap(_k('send-back-confirm'));
+      await tester.pumpAndSettle();
+      expect(api.sent, isEmpty);
+      await tester.enterText(_k('send-back-reason'), 'Shorter hook');
+      await tester.tap(_k('send-back-confirm'));
+      await tester.pumpAndSettle();
+      expect(api.sent, ['fix A1-v1 Shorter hook']);
+      expect(title(tester), 'Cut A2');
+    });
+
+    testWidgets('a failed Approve stays on the video and can be retried', (
+      tester,
+    ) async {
+      final api = _LookApi()..failOnce = true;
+      await open(tester, 'A1', api: api);
+      await tester.tap(_k('look-approve'));
+      await tester.pumpAndSettle();
+      expect(api.sent, isEmpty);
+      expect(title(tester), 'Cut A1');
+      await tester.tap(_k('look-approve'));
+      await tester.pumpAndSettle();
+      expect(api.sent, ['approve A1-v1']);
+    });
+
+    testWidgets('Approve is off with the reason; Send back still works', (
+      tester,
+    ) async {
+      final api = _LookApi(problem: 'Waiting for the sell judge');
+      await open(tester, 'A1', api: api);
+      expect(find.text('Waiting for the sell judge'), findsOneWidget);
+      await tester.tap(_k('look-approve'), warnIfMissed: false);
+      await tester.pumpAndSettle();
+      expect(api.sent, isEmpty);
+      expect(
+        tester.widget<ButtonStyleButton>(_k('look-send-back')).enabled,
+        isTrue,
+      );
+    });
+
+    testWidgets('the last one stays put', (tester) async {
+      final api = _LookApi(decided: {'A2', 'A3', 'B1', 'C1'});
+      await open(tester, 'A1', api: api);
+      await tester.tap(_k('look-approve'));
+      await tester.pumpAndSettle();
+      expect(title(tester), 'Cut A1');
+      expect(_k('look-approve'), findsNothing);
+    });
+
+    testWidgets('a creator gets no decision buttons', (tester) async {
+      final api = _LookApi(role: 'creator');
+      await open(tester, 'A1', api: api, role: 'creator');
+      expect(title(tester), 'Cut A1');
+      expect(_k('look-approve'), findsNothing);
+      expect(_k('look-send-back'), findsNothing);
+      expect(api.calls, isNot(contains('review.item')));
+    });
+
     for (final lang in ['en', 'ar']) {
       testWidgets('fits a small phone in $lang', (tester) async {
         await open(tester, 'A1', width: 360, height: 740, locale: lang);
         expect(tester.takeException(), isNull);
-        for (final k in ['look-details', 'look-hook-A3', 'viewer-close']) {
+        for (final k in [
+          'look-details',
+          'look-hook-A3',
+          'viewer-close',
+          'look-approve',
+          'look-send-back',
+        ]) {
           expect(_k(k).hitTestable(), findsOneWidget);
         }
       });
