@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
@@ -120,6 +121,15 @@ class _LookApi extends FakeStudioApi {
   final Set<String> _done = {};
   bool failOnce = false;
 
+  /// How many reads of the carousel's slides fail first.
+  int slidesFail = 0;
+
+  /// Holds the next review write until completed.
+  Completer<void>? hold;
+
+  /// The version A1 is on.
+  String a1 = 'A1-v1';
+
   Map<String, dynamic> _piece(
     String id, {
     String? idea,
@@ -137,10 +147,13 @@ class _LookApi extends FakeStudioApi {
     'parked': null,
     'rejected': null,
     'current_version': {
-      'id': '$id-v1',
+      'id': id == 'A1' ? a1 : '$id-v1',
       'number': 1,
       'round': 1,
-      'thumb': _media('M-$id', video: format == 'reel'),
+      'thumb': _media(
+        id == 'A1' && a1 != 'A1-v1' ? 'M-$a1' : 'M-$id',
+        video: format == 'reel',
+      ),
       'outcome': null,
     },
     'waiting': !decided.contains(id) && !_done.contains('$id-v1'),
@@ -158,6 +171,7 @@ class _LookApi extends FakeStudioApi {
     final version = '${params?['version_id']}';
     for (final w in ['approve', 'fix', 'clear_review']) {
       if (!method.endsWith('versions.$w')) continue;
+      await hold?.future;
       if (failOnce) {
         failOnce = false;
         throw const StudioUnknownError('failed');
@@ -169,6 +183,12 @@ class _LookApi extends FakeStudioApi {
         params: {'version_id': version},
         get: true,
       );
+    }
+    if (method.endsWith('versions.get') && version == 'C1-v1') {
+      if (slidesFail > 0) {
+        slidesFail--;
+        throw const StudioUnknownError('failed');
+      }
     }
     final d = await super.call(method, params: params, get: get);
     if (method.endsWith('review.item')) {
@@ -877,6 +897,68 @@ void main() {
       await tester.pumpAndSettle();
       expect(title(tester), 'Cut A1');
       expect(_k('look-approve'), findsNothing);
+    });
+
+    testWidgets('a carousel is approved only once every slide is there', (
+      tester,
+    ) async {
+      final api = _LookApi()..slidesFail = 1;
+      await open(tester, 'C1', api: api);
+      expect(counter(tester), '5 of 5');
+      expect(_k('look-approve'), findsNothing);
+      await tester.tap(_k('look-decision-retry'));
+      await tester.pumpAndSettle();
+      expect(counter(tester), '5 of 5 · slide 1 of 3');
+      await tester.tap(_k('look-approve'));
+      await tester.pumpAndSettle();
+      expect(api.sent, ['approve C1-v1']);
+    });
+
+    testWidgets('the Undo toast goes away by itself', (tester) async {
+      await open(tester, 'A1');
+      await tester.tap(_k('look-approve'));
+      await tester.pumpAndSettle();
+      expect(find.text('Undo'), findsOneWidget);
+      await tester.pump(const Duration(seconds: 9));
+      await tester.pumpAndSettle();
+      expect(find.text('Undo'), findsNothing);
+    });
+
+    testWidgets('closed before the answer: it still says how it went', (
+      tester,
+    ) async {
+      for (final fail in [false, true]) {
+        final api = _LookApi()
+          ..hold = Completer<void>()
+          ..failOnce = fail;
+        await open(tester, 'A1', api: api);
+        await tester.tap(_k('look-approve'));
+        await tester.pump();
+        await tester.tap(_k('viewer-close'));
+        await tester.pump(const Duration(seconds: 1));
+        api.hold!.complete();
+        await tester.pumpAndSettle();
+        expect(_k('viewer-pages'), findsNothing);
+        expect(find.text('Undo'), fail ? findsNothing : findsOneWidget);
+        expect(find.byType(SnackBar), findsOneWidget);
+        await tester.pumpWidget(const SizedBox());
+        await tester.pumpAndSettle();
+      }
+    });
+
+    testWidgets('Back from Details shows the new version', (tester) async {
+      final api = _LookApi();
+      final r = await open(tester, 'A1', api: api);
+      await tester.tap(_k('look-details'));
+      await tester.pumpAndSettle();
+      api.a1 = 'A1-v2';
+      r.c.invalidate(campaignProvider);
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      expect(playing(r.v), ['M-A1-v2.mp4']);
+      await tester.tap(_k('look-approve'));
+      await tester.pumpAndSettle();
+      expect(api.sent, ['approve A1-v2']);
     });
 
     testWidgets('a creator gets no decision buttons', (tester) async {

@@ -98,17 +98,30 @@ class _CampaignDetailState extends ConsumerState<CampaignDetail> {
   /// The quick look, over [pieces] in the order they are on the page. Details
   /// closes it and opens the piece page; Back from there returns to the video.
   Future<void> _look(List<CampaignPiece> pieces, String pieceId) async {
+    var shown = pieces;
     String? at = pieceId;
     while (at != null) {
       if (!mounted) return;
       final details = await openCampaignLook(
         context,
         campaignId: widget.campaignId,
-        pieces: pieces,
+        pieces: shown,
         pieceId: at,
       );
       if (details == null || !mounted) return;
-      at = await _details(details) ? details : null;
+      if (!await _details(details)) return;
+      // The piece may have a new version by now: same order, fresh pictures.
+      try {
+        final now = await ref.read(campaignProvider(widget.campaignId).future);
+        final byId = {for (final p in now.pieces) p.id: p};
+        shown = [
+          for (final p in shown)
+            if (byId[p.id]?.currentVersion?.thumb != null) byId[p.id]!,
+        ];
+      } catch (_) {
+        return; // The campaign page under it says what went wrong.
+      }
+      at = shown.any((p) => p.id == details) ? details : null;
     }
   }
 

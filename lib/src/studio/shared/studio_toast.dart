@@ -58,6 +58,8 @@ void showStudioToast(
     SnackBar(
       content: Text(text),
       action: action,
+      // Flutter keeps a toast with an action up for good unless told not to.
+      persist: false,
       behavior: SnackBarBehavior.floating,
       margin: studioToastMargin(
         width,

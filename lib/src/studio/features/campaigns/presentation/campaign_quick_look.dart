@@ -7,13 +7,15 @@ import '../../../core/theme/studio_theme.dart';
 import '../../../core/theme/studio_tokens.dart';
 import '../../../data/models/studio_enums.dart';
 import '../../../data/models/studio_models.dart';
+import '../../../data/studio_error.dart';
 import '../../../shared/media/media_strings.dart';
 import '../../../shared/media/studio_media_viewer.dart';
 import '../../../shared/media/studio_media_widgets.dart' show StudioThumb;
+import '../../../shared/studio_error_text.dart';
 import '../../../shared/studio_toast.dart';
 import '../../review/data/review_repository.dart' show versionProvider;
 import '../../review/presentation/review_helpers.dart'
-    show can, failureText, showGateProblems, versionMedia;
+    show can, showGateProblems, versionMedia;
 import '../../review/presentation/review_sheets.dart' show showSendBackSheet;
 import '../../review/review_strings.dart';
 import '../../review/state/action_outcome.dart';
@@ -103,6 +105,7 @@ class _CampaignQuickLookState extends ConsumerState<CampaignQuickLook> {
   /// itself only carries the first one.
   final Map<String, List<StudioMedia>> _slides = {};
   final Set<String> _loading = {};
+  final Set<String> _slidesFailed = {};
 
   @override
   void initState() {
@@ -122,23 +125,34 @@ class _CampaignQuickLookState extends ConsumerState<CampaignQuickLook> {
     if (piece + 1 < _pieces.length) _loadSlides(piece + 1);
   }
 
+  bool _hasSlides(CampaignPiece p) =>
+      p.format == PieceFormat.carousel || p.format == PieceFormat.story;
+
+  /// Everything there is to see of [p] can be swiped through. Until then it is
+  /// not approved from here: only its first slide is on screen.
+  bool _allShown(CampaignPiece p) =>
+      !_hasSlides(p) || _slides.containsKey(p.id);
+
   Future<void> _loadSlides(int piece) async {
     final p = _pieces[piece];
-    if (p.format != PieceFormat.carousel && p.format != PieceFormat.story) {
-      return;
-    }
+    if (!_hasSlides(p)) return;
     if (_slides.containsKey(p.id) || !_loading.add(p.id)) return;
+    final version = versionProvider(p.currentVersion!.id);
+    if (_slidesFailed.contains(p.id)) {
+      // The provider keeps its error until it is asked to read again.
+      ref.invalidate(version);
+      _slidesFailed.remove(p.id);
+    }
     try {
-      final media = versionMedia(
-        await ref.read(versionProvider(p.currentVersion!.id).future),
-      );
+      final media = versionMedia(await ref.read(version.future));
       // Only ever added at or after the piece on screen, so the page under the
       // finger does not move. Swiped past already: read again on the way back.
-      if (mounted && media.length > 1 && piece >= _items[_index].piece) {
+      if (mounted && media.isNotEmpty && piece >= _items[_index].piece) {
         setState(() => _slides[p.id] = media);
       }
     } catch (_) {
-      // The first slide stays; Details still opens the whole piece.
+      // The first slide stays, with "Try again" in place of the decision.
+      if (mounted) setState(() => _slidesFailed.add(p.id));
     } finally {
       _loading.remove(p.id);
     }
@@ -181,17 +195,20 @@ class _CampaignQuickLookState extends ConsumerState<CampaignQuickLook> {
         !_decided.contains(p.currentVersion?.id);
   }
 
-  /// Floated above the bar, so it never covers the buttons.
+  /// Floated above the bar, so it never covers the buttons. Works after this
+  /// page is closed too: a decision never fails, or lands, in silence.
   void _toast(String text, {Duration? duration, SnackBarAction? action}) =>
       showStudioToast(
         text,
         duration: duration,
         action: action,
-        bottomInset:
-            MediaQuery.sizeOf(context).width < studioToastWideBreakpoint
-            ? _barKey.currentContext?.size?.height ?? 0
-            : 0,
+        bottomInset: mounted ? _barKey.currentContext?.size?.height ?? 0 : 0,
       );
+
+  void _toastFailure(ActionOutcome out, {required bool ar}) => _toast(
+    studioErrorMessage(out.error ?? const StudioUnknownError('failed'), ar: ar),
+    duration: studioErrorToastDuration,
+  );
 
   Future<void> _approve(
     CampaignPiece p,
@@ -235,22 +252,23 @@ class _CampaignQuickLookState extends ConsumerState<CampaignQuickLook> {
     setState(() => _busy = id);
     final out = await send();
     if (out.ok) container.invalidate(campaign);
-    if (!mounted) return;
-    setState(() {
-      _busy = null;
-      if (out.ok) _decided.add(id);
-    });
+    if (mounted) {
+      setState(() {
+        _busy = null;
+        if (out.ok) _decided.add(id);
+      });
+    }
     if (!out.ok) {
       // It may have changed under us: read it again before the next try.
-      ref.invalidate(reviewItemProvider(_itemArgs(p)));
-      if (out.failure == ActionFailure.gateFailed) {
+      container.invalidate(reviewItemProvider(_itemArgs(p)));
+      if (mounted && out.failure == ActionFailure.gateFailed) {
         await showGateProblems(
           context,
           ReviewStrings.of(context),
           out.problems,
         );
       } else {
-        _toast(failureText(context, out), duration: studioErrorToastDuration);
+        _toastFailure(out, ar: t.ar);
       }
       return;
     }
@@ -259,16 +277,16 @@ class _CampaignQuickLookState extends ConsumerState<CampaignQuickLook> {
       duration: const Duration(seconds: 8),
       action: SnackBarAction(
         label: t.undo,
-        onPressed: () => _undo(container, p, t.undone, goTo),
+        onPressed: () => _undo(container, p, t, goTo),
       ),
     );
-    _toNextWaiting(p, goTo);
+    if (mounted) _toNextWaiting(p, goTo);
   }
 
   Future<void> _undo(
     ProviderContainer container,
     CampaignPiece p,
-    String doneText,
+    ReviewWsStrings t,
     ValueChanged<int> goTo,
   ) async {
     final id = p.currentVersion!.id;
@@ -277,17 +295,15 @@ class _CampaignQuickLookState extends ConsumerState<CampaignQuickLook> {
       container.invalidate(campaignProvider(widget.args.campaignId));
       container.invalidate(reviewItemProvider);
     }
-    if (!mounted) {
-      if (out.ok) showStudioToast(doneText);
-      return;
-    }
     if (!out.ok) {
-      _toast(failureText(context, out), duration: studioErrorToastDuration);
+      _toastFailure(out, ar: t.ar);
       return;
     }
-    setState(() => _decided.remove(id));
-    goTo(_firstItemOf(p));
-    _toast(doneText);
+    if (mounted) {
+      setState(() => _decided.remove(id));
+      goTo(_firstItemOf(p));
+    }
+    _toast(t.undone);
   }
 
   int _firstItemOf(CampaignPiece p) =>
@@ -340,11 +356,17 @@ class _CampaignQuickLookState extends ConsumerState<CampaignQuickLook> {
             ? null
             : _DecisionRow(
                 item: decision,
+                allShown: _allShown(shown),
+                slidesFailed: _slidesFailed.contains(shown.id),
                 busy: _busy != null,
                 onApprove: (d) => _approve(shown, d, goTo),
                 onSendBack: (d) => _sendBack(shown, d, goTo),
-                onRetry: () =>
-                    ref.invalidate(reviewItemProvider(_itemArgs(shown))),
+                onRetry: () {
+                  if (decision.hasError) {
+                    ref.invalidate(reviewItemProvider(_itemArgs(shown)));
+                  }
+                  _loadSlides(at.piece);
+                },
               ),
       ),
     );
@@ -474,6 +496,8 @@ class _LookBar extends StatelessWidget {
 class _DecisionRow extends StatelessWidget {
   const _DecisionRow({
     required this.item,
+    required this.allShown,
+    required this.slidesFailed,
     required this.busy,
     required this.onApprove,
     required this.onSendBack,
@@ -481,6 +505,10 @@ class _DecisionRow extends StatelessWidget {
   });
 
   final AsyncValue<ReviewItemData> item;
+
+  /// False while only the first slide of a carousel or story is there.
+  final bool allShown;
+  final bool slidesFailed;
   final bool busy;
   final ValueChanged<ReviewItemData> onApprove;
   final ValueChanged<ReviewItemData> onSendBack;
@@ -490,7 +518,7 @@ class _DecisionRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final t = ReviewWsStrings.of(context);
     final d = item.valueOrNull;
-    if (d == null && item.hasError) {
+    if (slidesFailed || (d == null && item.hasError)) {
       return Align(
         alignment: AlignmentDirectional.centerStart,
         child: TextButton.icon(
@@ -555,7 +583,7 @@ class _DecisionRow extends StatelessWidget {
                     disabledBackgroundColor: const Color(0xFF3A3A3A),
                     disabledForegroundColor: Colors.white38,
                   ),
-                  onPressed: off || problems.isNotEmpty
+                  onPressed: off || !allShown || problems.isNotEmpty
                       ? null
                       : () => onApprove(d),
                   icon: const Icon(Icons.check),
