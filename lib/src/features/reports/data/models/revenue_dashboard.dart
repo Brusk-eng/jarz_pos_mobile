@@ -436,6 +436,10 @@ class RevenuePrevious {
 class RevenueAttentionItem {
   static const kindCancelled = 'cancelled';
   static const kindReturns = 'returns';
+
+  /// Returns made in the range for orders of earlier days. They lower the day
+  /// of their own order, so they are in none of the range's totals.
+  static const kindLateReturns = 'late_returns';
   static const kindBranchDrop = 'branch_drop';
   static const kindSourceDrop = 'source_drop';
   static const kindDiscountHigh = 'discount_high';
@@ -443,6 +447,7 @@ class RevenueAttentionItem {
   static const knownKinds = {
     kindCancelled,
     kindReturns,
+    kindLateReturns,
     kindBranchDrop,
     kindSourceDrop,
     kindDiscountHigh,

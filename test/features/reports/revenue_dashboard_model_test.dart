@@ -500,6 +500,28 @@ void main() {
       expect(find.byKey(const ValueKey('revenue-attention-2')), findsNothing);
     });
 
+    for (final (locale, text) in [
+      (const Locale('en'), '3 returns from earlier days'),
+      (const Locale('ar'), '3 مرتجعات من أيام سابقة'),
+    ]) {
+      testWidgets('returns of earlier orders get their own line, $locale', (
+        tester,
+      ) async {
+        final json = _json()
+          ..['attention'] = [
+            {
+              'kind': 'late_returns',
+              'severity': 'medium',
+              'count': 3,
+              'value': 1290.0,
+            },
+          ];
+        await pump(tester, RevenueDashboard.fromJson(json), locale);
+        expect(find.textContaining(text), findsOneWidget);
+        expect(tester.takeException(), isNull);
+      });
+    }
+
     testWidgets('an empty attention list shows one subtle line', (
       tester,
     ) async {

@@ -948,6 +948,11 @@ String _attentionText(BuildContext context, RevenueAttentionItem a) {
       a.count ?? 0,
       money(a.value),
     ),
+    RevenueAttentionItem.kindLateReturns => _lateReturnsText(
+      context,
+      a.count ?? 0,
+      money(a.value),
+    ),
     RevenueAttentionItem.kindBranchDrop => l10n.rptRevAttnBranchDrop(
       _branchLabel(context, a.name ?? ''),
       drop(a.changePct),
@@ -966,6 +971,21 @@ String _attentionText(BuildContext context, RevenueAttentionItem a) {
       _pct(a.compareDiscountPct ?? 0),
     ),
   };
+}
+
+/// Kept out of the ARB files so this ships as a patch, not a reinstall.
+String _lateReturnsText(BuildContext context, int count, String amount) {
+  if (Localizations.localeOf(context).languageCode == 'ar') {
+    final what = switch (count) {
+      1 => 'مرتجع واحد',
+      2 => 'مرتجعان',
+      >= 3 && <= 10 => '$count مرتجعات',
+      _ => '$count مرتجع',
+    };
+    return '$what من أيام سابقة · $amount (مخصومة من يوم الطلب)';
+  }
+  final what = count == 1 ? '1 return' : '$count returns';
+  return '$what from earlier days · $amount (taken off the order day)';
 }
 
 // ─────────────────────────────────────────────────────────────────────────
