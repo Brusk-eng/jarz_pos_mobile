@@ -771,6 +771,7 @@ Write-Info "mobile_release_type=$effectiveMobileType"
 Write-Info "android_release_action=$(if ($androidReleaseShouldRun) { 'watch-or-trigger' } else { 'skip' })"
 Write-Host ''
 
+$androidReleaseError = $null
 $releaseJobs = @()
 if ($backendDeployRequired) {
     Write-Step 'Starting backend deploy in parallel...'
@@ -854,9 +855,17 @@ if ($androidReleaseShouldRun) {
     }
 
     Write-Step 'Watching Android release workflow...'
-    $androidReleaseOutput = Invoke-PowerShellScript -ScriptPath $androidReleaseScriptPath -Arguments $androidReleaseArgs
-    if ($androidReleaseOutput) {
-        Write-Host $androidReleaseOutput
+    try {
+        $androidReleaseOutput = Invoke-PowerShellScript -ScriptPath $androidReleaseScriptPath -Arguments $androidReleaseArgs
+        if ($androidReleaseOutput) {
+            Write-Host $androidReleaseOutput
+        }
+    }
+    catch {
+        # Exiting here would kill the backend/web jobs mid-deploy (2026-12-28). Report it after them.
+        $androidReleaseError = "$($_.Exception.Message)"
+        Write-Host "[ERROR] Android release step failed: $androidReleaseError" -ForegroundColor Red
+        if ($releaseJobs.Count -gt 0) { Write-Info 'The backend/web deploys keep running; waiting for them before failing.' }
     }
 }
 else {
@@ -908,8 +917,13 @@ if ($releaseJobs.Count -gt 0) {
         foreach ($failure in $jobFailures) {
             Write-Host "[ERROR] $failure" -ForegroundColor Red
         }
+        if ($androidReleaseError) { $jobFailures += "Android release on $Environment FAILED:`n  $androidReleaseError" }
         throw ($jobFailures -join "`n`n")
     }
+}
+if ($androidReleaseError) {
+    $jobsNote = if ($releaseJobs.Count -gt 0) { ' (the backend/web deploys above finished OK)' } else { '' }
+    throw "Android release on $Environment FAILED${jobsNote}:`n  $androidReleaseError"
 }
 
 # Studio / Staff / Courier: dispatched LAST, after the backend job above has finished, so the

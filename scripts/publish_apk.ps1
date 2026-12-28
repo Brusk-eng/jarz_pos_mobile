@@ -248,7 +248,10 @@ else {
             '--branch', 'main', '--limit', '40',
             '--json', 'databaseId,displayTitle,conclusion,createdAt'
         )
-        $runs = $runsRaw | ConvertFrom-Json |
+        # Assign first: PowerShell 5.1 emits a JSON array as one object, so the filter saw
+        # the whole list at once and let every run through.
+        $allRuns = $runsRaw | ConvertFrom-Json
+        $runs = $allRuns |
             Where-Object { $_.conclusion -eq 'success' -and $_.displayTitle -like "* / $Environment / *" }
 
         foreach ($run in $runs) {

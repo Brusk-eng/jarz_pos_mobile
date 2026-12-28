@@ -98,7 +98,10 @@ function Invoke-GhJson {
         return $null
     }
 
-    return $raw | ConvertFrom-Json
+    # Windows PowerShell 5.1 emits a JSON array as ONE object; going through a variable makes
+    # the function return its items, so @(Invoke-GhJson ...) is a flat list (2026-12-28 crash).
+    $parsed = $raw | ConvertFrom-Json
+    return $parsed
 }
 
 function Get-OriginMainHead {

@@ -388,7 +388,9 @@ function Get-PrebuiltWeb([string]$AppName, [string]$Sha, [string]$DestRoot) {
             if ($AppName -ne 'staff') {
                 $recentJson = & gh run list --repo $prebuildRepo --workflow web-prebuild.yml --branch main --status success --json databaseId,headSha --limit 30
                 if ($LASTEXITCODE -eq 0) {
-                    foreach ($candidate in @(($recentJson -join "`n") | ConvertFrom-Json)) {
+                    # Assign first: PowerShell 5.1 emits a JSON array as one object.
+                    $recentRuns = ($recentJson -join "`n") | ConvertFrom-Json
+                    foreach ($candidate in $recentRuns) {
                         if (-not $candidate.headSha) { continue }
                         & git -C $repoRoot merge-base --is-ancestor $candidate.headSha $Sha 2>$null
                         if ($LASTEXITCODE -ne 0) { continue }
