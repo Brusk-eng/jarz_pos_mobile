@@ -11,6 +11,7 @@ import '../../../../core/repositories/customer_address_repository.dart';
 import '../../../../core/widgets/customer_shipping_address_flow.dart';
 import '../../../../core/widgets/paste_icon_button.dart';
 import '../../state/pos_notifier.dart';
+import '../dialogs/large_reduction_dialog.dart';
 import '../dialogs/payment_method_dialog.dart';
 import '../dialogs/territory_profile_mismatch_dialog.dart';
 import '../utils/amendment_refusal_message.dart';
@@ -1980,7 +1981,8 @@ class CartWidget extends ConsumerWidget {
       // the carried payment settles it, so it keeps its method (see
       // [PosState.amendmentLockedPaymentMethod]). A dearer edit asks below.
       paymentMethod = lockedPaymentMethod;
-    } else if (state.selectedSalesPartner == null && !state.skipsPaymentMethod) {
+    } else if (state.selectedSalesPartner == null &&
+        !state.skipsPaymentMethod) {
       if (!context.mounted) return;
       // Credit ("on account") is offered per order, and only for the customer
       // the order is actually on: the dialog resolves that customer's credit
@@ -2027,12 +2029,24 @@ class CartWidget extends ConsumerWidget {
     );
     if (profileResolution == null) return; // user cancelled
 
+    // The POS screen swaps this cart for a spinner while checkout runs, so the
+    // question is asked on the root navigator, not on this widget's context.
+    if (!context.mounted) return;
+    final rootNavigator = Navigator.of(context, rootNavigator: true);
     await posNotifier.checkout(
       paymentType: paymentType,
       overridePosProfileName: profileResolution.profileName,
       paymentMethod: paymentMethod,
       posProfileOverride: profileResolution.override,
+      confirmLargeReduction: (refusal) async =>
+          rootNavigator.mounted &&
+          await confirmLargeReductionDialog(
+            rootNavigator.context,
+            refusal: refusal,
+            cartItems: state.cartItems,
+          ),
     );
+    if (posNotifier.editNotConfirmed) return;
 
     // The checkout itself is already committed; the snackbar is best-effort, so
     // bail out instead of touching a disposed `ref`/context.

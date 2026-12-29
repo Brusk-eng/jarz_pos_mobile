@@ -31,6 +31,8 @@ class _FakePosRepository extends PosRepository {
   int submitInvoiceAmendmentCalls = 0;
   /// When set, submitInvoiceAmendment throws it (e.g. a server refusal).
   Object? amendmentError;
+  bool acceptConfirmedEdit = false;
+  final List<bool> amendmentConfirmations = [];
   /// custom_delivery_income sent with each createInvoice call, in order.
   final List<double?> createInvoiceDeliveryIncomes = [];
   /// required_delivery_datetime sent with each createInvoice call, in order.
@@ -165,14 +167,18 @@ class _FakePosRepository extends PosRepository {
     List<String>? promoCodes,
     bool keepSourcePromoCodes = false,
     bool? fulfilFromFactory,
+    bool confirmLargeReduction = false,
   }) async {
     submitInvoiceAmendmentCalls += 1;
+    amendmentConfirmations.add(confirmLargeReduction);
     lastAmendmentSourceInvoiceId = sourceInvoiceId;
     lastAmendmentItems = items;
     lastAmendmentPromoCodes = promoCodes;
     lastAmendmentKeepSourcePromoCodes = keepSourcePromoCodes;
     final error = amendmentError;
-    if (error != null) throw error;
+    if (error != null && !(confirmLargeReduction && acceptConfirmedEdit)) {
+      throw error;
+    }
     return {'replacement_invoice_id': 'INV-AMD-001'};
   }
 
@@ -1094,6 +1100,83 @@ void main() {
         expect(notifier.amendmentRejection, isNull);
       },
     );
+
+    // Order 24853 (2026-12-29): one of two identical boxes could not be removed.
+    group('cut by more than half', () {
+      const refusal = AmendmentRejectedException(
+        'This edit cuts the order.',
+        blockCode: 'suspicious_diff',
+        canConfirm: true,
+        sourceGrandTotal: 1320,
+        submittedTotal: 600,
+      );
+
+      Future<PosNotifier> editing() async {
+        final notifier = PosNotifier(repository, _FakeDraftCartRepository());
+        await Future<void>.delayed(Duration.zero);
+        notifier.state = notifier.state.copyWith(
+          selectedProfile: const {'name': 'Main POS'},
+          cartItems: const [
+            {'item_code': 'BOX', 'rate': 600.0, 'quantity': 1, 'type': 'item'},
+          ],
+          isPickup: true,
+          isAmendmentDraft: true,
+          amendmentSourceInvoiceId: 'INV-24853',
+        );
+        return notifier;
+      }
+
+      test('yes sends the edit once more, confirmed', () async {
+        repository
+          ..amendmentError = refusal
+          ..acceptConfirmedEdit = true;
+        final notifier = await editing();
+        final asked = <AmendmentRejectedException>[];
+
+        await notifier.checkout(
+          confirmLargeReduction: (r) async {
+            asked.add(r);
+            return true;
+          },
+        );
+
+        expect(asked, [refusal]);
+        expect(repository.amendmentConfirmations, [false, true]);
+        expect(notifier.state.error, isNull);
+        expect(notifier.state.cartItems, isEmpty);
+        expect(notifier.editNotConfirmed, isFalse);
+      });
+
+      test('no keeps the cart and shows no error', () async {
+        repository.amendmentError = refusal;
+        final notifier = await editing();
+
+        await notifier.checkout(confirmLargeReduction: (_) async => false);
+
+        expect(repository.amendmentConfirmations, [false]);
+        expect(notifier.editNotConfirmed, isTrue);
+        expect(notifier.state.error, isNull);
+        expect(notifier.state.isLoading, isFalse);
+        expect(notifier.state.cartItems, hasLength(1));
+        expect(notifier.state.isAmendmentDraft, isTrue);
+      });
+
+      test('a refusal that cannot be confirmed is never asked about', () async {
+        repository.amendmentError = const AmendmentRejectedException(
+          'Locked.',
+          blockCode: 'invoice_locked',
+        );
+        final notifier = await editing();
+        var asked = false;
+
+        await notifier.checkout(
+          confirmLargeReduction: (_) async => asked = true,
+        );
+
+        expect(asked, isFalse);
+        expect(notifier.amendmentRejection?.blockCode, 'invoice_locked');
+      });
+    });
 
     test('a generic amendment failure is not reported as a refusal', () async {
       repository.amendmentError = Exception('Network connection failed.');

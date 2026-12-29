@@ -89,6 +89,8 @@ class _CheckoutOutcomeStub extends _PosNotifierStub {
     String? overridePosProfileName,
     String? paymentMethod,
     bool posProfileOverride = false,
+    Future<bool> Function(AmendmentRejectedException refusal)?
+    confirmLargeReduction,
   }) async {
     checkoutCalls += 1;
     lastPaymentMethod = paymentMethod;

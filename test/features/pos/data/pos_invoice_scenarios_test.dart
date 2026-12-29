@@ -288,6 +288,25 @@ void main() {
         );
       });
 
+      test('submitInvoiceAmendment - a big cut can be confirmed, with its totals', () {
+        expect(
+          () => requireCompletedAmendment({
+            'success': false,
+            'error': 'This edit cuts the order.',
+            'amendment_block_code': 'suspicious_diff',
+            'can_confirm': true,
+            'source_grand_total': 1320,
+            'submitted_total': 600.0,
+          }),
+          throwsA(
+            isA<AmendmentRejectedException>()
+                .having((e) => e.canConfirm, 'canConfirm', isTrue)
+                .having((e) => e.sourceGrandTotal, 'source', 1320)
+                .having((e) => e.submittedTotal, 'submitted', 600),
+          ),
+        );
+      });
+
       test('submitInvoiceAmendment - success:false with no reason uses the fallback', () async {
         mockDio.setResponse(
           '/api/method/jarz_pos.api.manager.submit_invoice_amendment',

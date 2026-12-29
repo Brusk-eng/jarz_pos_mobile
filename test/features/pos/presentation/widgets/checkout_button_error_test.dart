@@ -35,6 +35,8 @@ class _Checkout extends PosNotifier {
     String? overridePosProfileName,
     String? paymentMethod,
     bool posProfileOverride = false,
+    Future<bool> Function(AmendmentRejectedException refusal)?
+    confirmLargeReduction,
   }) async {
     // The real notifier returns normally after recording a failed submission.
     state = state.copyWith(

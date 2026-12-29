@@ -680,6 +680,12 @@ class PosNotifier extends StateNotifier<PosState> {
     return rejection;
   }
 
+  bool _editNotConfirmed = false;
+
+  /// The last [checkout] stopped because the operator said no to a big price
+  /// drop: nothing was sent, the cart is intact, and there is no error to show.
+  bool get editNotConfirmed => _editNotConfirmed;
+
   AddressPinRequiredException? _lastAddressPinRequired;
 
   /// The server's `AddressPinRequired` refusal behind the current
@@ -1798,7 +1804,9 @@ class PosNotifier extends StateNotifier<PosState> {
           overStock.add(add.line.displayName);
         }
       } else {
-        skipped.add(ChatOrderSkippedLine(add.line, ChatOrderSkipReason.refused));
+        skipped.add(
+          ChatOrderSkippedLine(add.line, ChatOrderSkipReason.refused),
+        );
       }
     }
     for (final add in plan.bundles) {
@@ -1839,10 +1847,12 @@ class PosNotifier extends StateNotifier<PosState> {
       }
       final previousError = state.error;
       await applyPromoCode(code);
-      final result = state.promoResults.cast<Map<String, dynamic>?>().firstWhere(
-        (r) => r?['code']?.toString().trim().toUpperCase() == code,
-        orElse: () => null,
-      );
+      final result = state.promoResults
+          .cast<Map<String, dynamic>?>()
+          .firstWhere(
+            (r) => r?['code']?.toString().trim().toUpperCase() == code,
+            orElse: () => null,
+          );
       if (result != null) {
         final reason = result['reason']?.toString().trim();
         outcomes.add(
@@ -3144,8 +3154,9 @@ class PosNotifier extends StateNotifier<PosState> {
   /// fail with "manager pricing access required" on an undiscounted order.
   @visibleForTesting
   static Map<String, double> amendmentLineDiscounts(Map<String, dynamic> item) {
-    double read(dynamic value) =>
-        value is num ? value.toDouble() : double.tryParse('${value ?? ''}') ?? 0.0;
+    double read(dynamic value) => value is num
+        ? value.toDouble()
+        : double.tryParse('${value ?? ''}') ?? 0.0;
     final amount = read(item['discount_amount']);
     final percentage = read(item['discount_percentage']);
     return {
@@ -4343,7 +4354,8 @@ class PosNotifier extends StateNotifier<PosState> {
         ? (invoiceData['shipping_income'] as num).toDouble()
         : double.tryParse(invoiceData['shipping_income']?.toString() ?? '') ??
               0.0;
-    final territoryDeliveryIncome = invoiceData['territory_delivery_income'] is num
+    final territoryDeliveryIncome =
+        invoiceData['territory_delivery_income'] is num
         ? (invoiceData['territory_delivery_income'] as num).toDouble()
         : double.tryParse(
             invoiceData['territory_delivery_income']?.toString() ?? '',
@@ -4388,7 +4400,8 @@ class PosNotifier extends StateNotifier<PosState> {
       // payment dialog then keeps Credit for this order. See
       // [PaymentMethodDialog.alreadyOnCredit].
       'amendment_on_credit':
-          (invoiceData['payment_method'] ?? invoiceData['custom_payment_method'])
+          (invoiceData['payment_method'] ??
+                  invoiceData['custom_payment_method'])
               ?.toString()
               .trim()
               .toLowerCase() ==
@@ -4898,7 +4911,12 @@ class PosNotifier extends StateNotifier<PosState> {
     String? overridePosProfileName,
     String? paymentMethod,
     bool posProfileOverride = false,
+    // Asked when the server says the edit cuts the order by more than half;
+    // true sends it again as confirmed. Without it the refusal stands.
+    Future<bool> Function(AmendmentRejectedException refusal)?
+    confirmLargeReduction,
   }) async {
+    _editNotConfirmed = false;
     _lastEmployeeCashOutcome = EmployeeCashOutcome.none;
     _lastAmendmentRejection = null;
     if (state.cartItems.isEmpty) {
@@ -5108,71 +5126,92 @@ class PosNotifier extends StateNotifier<PosState> {
       final promoCodesAuthoritative =
           _promoCodesLoadedFor != null &&
           _promoCodesLoadedFor == state.amendmentSourceInvoiceId;
-      final invoice = state.isAmendmentDraft
-          ? await _repository.submitInvoiceAmendment(
-              sourceInvoiceId: state.amendmentSourceInvoiceId ?? '',
-              posProfile: effectivePosProfile,
-              items: state.cartItems,
-              customer: state.selectedCustomer,
-              requiredDeliveryDatetime: state.isPickup
-                  ? null
-                  : state.selectedDeliverySlot?.datetime,
-              deliveryEndDatetime: state.isPickup
-                  ? null
-                  : state.selectedDeliverySlot?.endDatetime,
-              deliverySlotExplicit: deliverySlotExplicit,
-              isPickup: state.isPickup,
-              salesPartner: state.selectedSalesPartner?['name'],
-              paymentType: paymentType,
-              paymentMethod: paymentMethod,
-              priceList: state.selectedPriceListName,
-              zeroShippingOverride: state.zeroShippingOverride,
-              posProfileOverride: posProfileOverride,
-              expectedSourceGrandTotal: state.amendmentSourceGrandTotal,
-              customDeliveryIncome: state.customDeliveryIncome,
-              orderPurpose: state.selectedCommercialPolicy?.orderPurpose,
-              commercialPolicy: state.selectedCommercialPolicy?.name,
-              policyReason: state.policyReason,
-              employeePayment: requestedEmployeePayment,
-              // With the order's own codes loaded, the list is authoritative:
-              // codes added here are applied, codes removed here are dropped
-              // (order 20029). Without them (an older backend, a restored
-              // draft) it may only add, and an empty list is left out.
-              promoCodes: promoCodesAuthoritative ||
-                      state.appliedPromoCodes.isNotEmpty
-                  ? state.appliedPromoCodes
-                  : null,
-              keepSourcePromoCodes: !promoCodesAuthoritative,
-              // The card's current factory value, so the server keeps it.
-              fulfilFromFactory: state.amendmentSourceFromFactory,
-            )
-          : await _repository.createInvoice(
-              posProfile: effectivePosProfile,
-              items: state.cartItems,
-              customer: state.selectedCustomer,
-              requiredDeliveryDatetime: state.isPickup
-                  ? null
-                  : state.selectedDeliverySlot?.datetime,
-              deliveryEndDatetime: state.isPickup
-                  ? null
-                  : state.selectedDeliverySlot?.endDatetime,
-              deliverySlotExplicit: deliverySlotExplicit,
-              isPickup: state.isPickup,
-              salesPartner: state.selectedSalesPartner?['name'],
-              paymentType: paymentType,
-              paymentMethod: paymentMethod,
-              priceList: state.selectedPriceListName,
-              zeroShippingOverride: state.zeroShippingOverride,
-              posProfileOverride: posProfileOverride,
-              customDeliveryIncome: state.customDeliveryIncome,
-              orderPurpose: state.selectedCommercialPolicy?.orderPurpose,
-              commercialPolicy: state.selectedCommercialPolicy?.name,
-              policyReason: state.policyReason,
-              employeePayment: requestedEmployeePayment,
-              // Pass every applied code; the server re-validates authoritatively.
-              promoCodes: state.appliedPromoCodes,
-              fulfilFromFactory: state.shipsFromFactory,
-            );
+      Future<Map<String, dynamic>> submitEdit({bool confirmed = false}) =>
+          _repository.submitInvoiceAmendment(
+            sourceInvoiceId: state.amendmentSourceInvoiceId ?? '',
+            posProfile: effectivePosProfile,
+            items: state.cartItems,
+            customer: state.selectedCustomer,
+            requiredDeliveryDatetime: state.isPickup
+                ? null
+                : state.selectedDeliverySlot?.datetime,
+            deliveryEndDatetime: state.isPickup
+                ? null
+                : state.selectedDeliverySlot?.endDatetime,
+            deliverySlotExplicit: deliverySlotExplicit,
+            isPickup: state.isPickup,
+            salesPartner: state.selectedSalesPartner?['name'],
+            paymentType: paymentType,
+            paymentMethod: paymentMethod,
+            priceList: state.selectedPriceListName,
+            zeroShippingOverride: state.zeroShippingOverride,
+            posProfileOverride: posProfileOverride,
+            expectedSourceGrandTotal: state.amendmentSourceGrandTotal,
+            customDeliveryIncome: state.customDeliveryIncome,
+            orderPurpose: state.selectedCommercialPolicy?.orderPurpose,
+            commercialPolicy: state.selectedCommercialPolicy?.name,
+            policyReason: state.policyReason,
+            employeePayment: requestedEmployeePayment,
+            // With the order's own codes loaded, the list is authoritative:
+            // codes added here are applied, codes removed here are dropped
+            // (order 20029). Without them (an older backend, a restored
+            // draft) it may only add, and an empty list is left out.
+            promoCodes:
+                promoCodesAuthoritative || state.appliedPromoCodes.isNotEmpty
+                ? state.appliedPromoCodes
+                : null,
+            keepSourcePromoCodes: !promoCodesAuthoritative,
+            // The card's current factory value, so the server keeps it.
+            fulfilFromFactory: state.amendmentSourceFromFactory,
+            confirmLargeReduction: confirmed,
+          );
+
+      final Map<String, dynamic> invoice;
+      if (state.isAmendmentDraft) {
+        Map<String, dynamic>? edited;
+        try {
+          edited = await submitEdit();
+        } on AmendmentRejectedException catch (refusal) {
+          if (!refusal.canConfirm || confirmLargeReduction == null) rethrow;
+          if (await confirmLargeReduction(refusal)) {
+            edited = await submitEdit(confirmed: true);
+          }
+        }
+        if (edited == null) {
+          _editNotConfirmed = true;
+          state = state.copyWith(isLoading: false, clearError: true);
+          return;
+        }
+        invoice = edited;
+      } else {
+        invoice = await _repository.createInvoice(
+          posProfile: effectivePosProfile,
+          items: state.cartItems,
+          customer: state.selectedCustomer,
+          requiredDeliveryDatetime: state.isPickup
+              ? null
+              : state.selectedDeliverySlot?.datetime,
+          deliveryEndDatetime: state.isPickup
+              ? null
+              : state.selectedDeliverySlot?.endDatetime,
+          deliverySlotExplicit: deliverySlotExplicit,
+          isPickup: state.isPickup,
+          salesPartner: state.selectedSalesPartner?['name'],
+          paymentType: paymentType,
+          paymentMethod: paymentMethod,
+          priceList: state.selectedPriceListName,
+          zeroShippingOverride: state.zeroShippingOverride,
+          posProfileOverride: posProfileOverride,
+          customDeliveryIncome: state.customDeliveryIncome,
+          orderPurpose: state.selectedCommercialPolicy?.orderPurpose,
+          commercialPolicy: state.selectedCommercialPolicy?.name,
+          policyReason: state.policyReason,
+          employeePayment: requestedEmployeePayment,
+          // Pass every applied code; the server re-validates authoritatively.
+          promoCodes: state.appliedPromoCodes,
+          fulfilFromFactory: state.shipsFromFactory,
+        );
+      }
 
       if (kDebugMode) {
         debugPrint('✅ CHECKOUT SUCCESS (no auto-print):');
@@ -5266,7 +5305,8 @@ class PosNotifier extends StateNotifier<PosState> {
         final sentryContext = <String, Object?>{
           'amendment_source_invoice_id': state.amendmentSourceInvoiceId ?? '',
           'cart_items_count': state.cartItems.length,
-          'amendment_source_grand_total': state.amendmentSourceGrandTotal ?? 0.0,
+          'amendment_source_grand_total':
+              state.amendmentSourceGrandTotal ?? 0.0,
           'server_refused': rejection != null,
           if (rejection != null)
             'amendment_block_code': rejection.blockCode ?? '',

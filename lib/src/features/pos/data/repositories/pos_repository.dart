@@ -33,6 +33,9 @@ class AmendmentRejectedException implements Exception {
     this.blockCode,
     this.requestId,
     this.hasServerReason = true,
+    this.canConfirm = false,
+    this.sourceGrandTotal,
+    this.submittedTotal,
   });
 
   /// Fallback text when the server gave no reason.
@@ -50,6 +53,16 @@ class AmendmentRejectedException implements Exception {
   /// False when [message] is the client-side [defaultMessage].
   final bool hasServerReason;
 
+  /// The server refused only because the edit cuts the order by more than half,
+  /// and accepts it once the operator confirms (order 24853).
+  final bool canConfirm;
+
+  /// The order's total before the edit, delivery included, if sent.
+  final double? sourceGrandTotal;
+
+  /// The edited cart's total, before delivery, if sent.
+  final double? submittedTotal;
+
   @override
   String toString() => message;
 }
@@ -65,7 +78,8 @@ class AddressPinRequiredException implements Exception {
   /// `exc_type` the backend raises.
   static const excType = 'AddressPinRequired';
 
-  static const defaultMessage = 'Delivery orders need a map pin on the address.';
+  static const defaultMessage =
+      'Delivery orders need a map pin on the address.';
 
   final String message;
 
@@ -108,6 +122,9 @@ Map<String, dynamic> requireCompletedAmendment(Object? reply) {
     blockCode: text(map['amendment_block_code']),
     requestId: text(map['request_id']),
     hasServerReason: reason != null,
+    canConfirm: map['can_confirm'] == true,
+    sourceGrandTotal: double.tryParse('${map['source_grand_total']}'),
+    submittedTotal: double.tryParse('${map['submitted_total']}'),
   );
 }
 
@@ -398,8 +415,9 @@ class PosRepository {
               'name': name,
               'title': name,
               'allow_delivery_partner': item['allow_delivery_partner'] == true,
-              'default_delivery_partner':
-                  _normalizedOptionalString(item['default_delivery_partner']),
+              'default_delivery_partner': _normalizedOptionalString(
+                item['default_delivery_partner'],
+              ),
               // Branch or Factory Desk; an older server sends nothing, and
               // every profile then reads as the branch it always was.
               PosProfileType.key: PosProfileType.parse(item['profile_type']),
@@ -605,9 +623,7 @@ class PosRepository {
   /// [FactoryFulfilmentConfig.unavailable], which simply hides the switch.
   Future<FactoryFulfilmentConfig> getFactoryFulfilmentConfig() async {
     try {
-      final response = await _dio.post(
-        ApiEndpoints.getFactoryFulfilmentConfig,
-      );
+      final response = await _dio.post(ApiEndpoints.getFactoryFulfilmentConfig);
       final message = response.data is Map ? response.data['message'] : null;
       if (response.statusCode == 200 && message is Map) {
         return FactoryFulfilmentConfig.fromJson(
@@ -644,7 +660,10 @@ class PosRepository {
       throw Exception('Failed to set the factory store');
     } catch (e) {
       throw Exception(
-        extractFrappeErrorMessage(e, fallback: 'Failed to set the factory store'),
+        extractFrappeErrorMessage(
+          e,
+          fallback: 'Failed to set the factory store',
+        ),
       );
     }
   }
@@ -1359,6 +1378,8 @@ class PosRepository {
     // as 1/0 so the server keeps it (or drops it) explicitly. Null leaves the
     // key out and the server carries the source invoice's own value.
     bool? fulfilFromFactory,
+    // The operator saw the "more than half" question and said yes.
+    bool confirmLargeReduction = false,
   }) async {
     try {
       final amendmentEmployeePayment =
@@ -1392,6 +1413,7 @@ class PosRepository {
       if (fulfilFromFactory != null) {
         requestData['fulfil_from_factory'] = fulfilFromFactory ? 1 : 0;
       }
+      if (confirmLargeReduction) requestData['confirm_large_reduction'] = 1;
       if (promoCodes != null) {
         requestData['promo_codes'] = jsonEncode(promoCodes);
         if (keepSourcePromoCodes) requestData['keep_source_promo_codes'] = 1;

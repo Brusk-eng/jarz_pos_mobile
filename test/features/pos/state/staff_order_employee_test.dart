@@ -131,6 +131,7 @@ class _FakePosRepository extends PosRepository {
     List<String>? promoCodes,
     bool keepSourcePromoCodes = false,
     bool? fulfilFromFactory,
+    bool confirmLargeReduction = false,
   }) async {
     submitInvoiceAmendmentCalls += 1;
     lastAmendmentEmployeePayment = employeePayment;

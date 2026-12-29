@@ -196,6 +196,7 @@ class _FactoryPosRepository extends PosRepository {
     List<String>? promoCodes,
     bool keepSourcePromoCodes = false,
     bool? fulfilFromFactory,
+    bool confirmLargeReduction = false,
   }) async {
     amendFulfil.add(fulfilFromFactory);
     return {'success': true, 'name': 'INV-1-1'};
