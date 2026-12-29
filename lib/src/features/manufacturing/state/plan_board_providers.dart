@@ -186,17 +186,21 @@ class PlanBoard {
 
   Iterable<PlanRow> get rows => groups.expand((g) => g.rows);
 
-  /// Jars typed for the day. A bowl uses mix but is not counted as a jar.
+  /// Jars typed for the day. Bowls and hot chocolate cups are not jars.
   int totalJars(DailyPlanDraft draft) {
-    final bowls = rows
-        .where((r) => r.itemGroup == kBowlItemGroup)
+    final notJars = rows
+        .where((r) => kNonJarPlanGroups.contains(r.itemGroup))
         .fold(0, (sum, r) => sum + (draft.quantities[r.itemCode] ?? 0));
-    return draft.totalJars - bowls;
+    return draft.totalJars - notJars;
   }
 }
 
 /// The B2B Tiramisu Bowl's item group: planned here like a jar, but not a jar.
 const kBowlItemGroup = 'Bowl';
+
+/// Planned like a jar, but listed under the jar sizes and left out of the jar
+/// total. Mirrors `daily_plan.NON_JAR_PLAN_GROUPS` on the server.
+const kNonJarPlanGroups = [kBowlItemGroup, 'Hot Chocolate'];
 
 /// The joined board.
 final planBoardProvider = Provider<PlanBoard>((ref) {
@@ -249,12 +253,12 @@ final planBoardProvider = Provider<PlanBoard>((ref) {
   }
 
   // Named groups in alphabetical order, the way the morning list has always
-  // read, with the bowl under the jar sizes; an unnamed group last.
+  // read, with the non-jars under the jar sizes; an unnamed group last.
   final names = grouped.keys
-      .where((k) => k.isNotEmpty && k != kBowlItemGroup)
+      .where((k) => k.isNotEmpty && !kNonJarPlanGroups.contains(k))
       .toList()
     ..sort();
-  if (grouped.containsKey(kBowlItemGroup)) names.add(kBowlItemGroup);
+  names.addAll(kNonJarPlanGroups.where(grouped.containsKey));
   if (grouped.containsKey('')) names.add('');
 
   return PlanBoard(
