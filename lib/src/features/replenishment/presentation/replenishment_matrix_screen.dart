@@ -14,6 +14,7 @@ import '../domain/replenishment_draft.dart';
 import '../state/replenishment_providers.dart';
 import 'replenishment_screen.dart';
 import 'send_history_page.dart';
+import 'widgets/factory_order_holds.dart';
 import 'widgets/packing_guide_sheet.dart';
 import 'widgets/replenishment_format.dart';
 
@@ -459,6 +460,7 @@ class _MatrixViewState extends ConsumerState<_MatrixView> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     PlanHeader(plan: plan),
+                    const FactoryOrderHoldsBanner(),
                     if (editedAll > 0) ...[
                       const SizedBox(height: 6),
                       _AllDraftBanner(
