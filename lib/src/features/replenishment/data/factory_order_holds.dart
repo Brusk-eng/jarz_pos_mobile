@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -18,7 +20,7 @@ class FactoryHoldLine {
     required this.itemName,
     required this.qty,
     required this.atFactory,
-    required this.keep,
+    required this.keepQty,
   });
 
   factory FactoryHoldLine.fromJson(Map<String, dynamic> json) =>
@@ -28,7 +30,11 @@ class FactoryHoldLine {
         qty: _num(json['qty']),
         atFactory: _num(json['at_factory']),
         // Anything unclear reads as kept: never offer a customer's jars.
-        keep: json['keep'] != false && json['keep'] != 0,
+        keepQty: json['keep_qty'] is num
+            ? _num(json['keep_qty'])
+            : (json['keep'] != false && json['keep'] != 0
+                  ? _num(json['qty'])
+                  : 0),
       );
 
   final String itemCode;
@@ -36,9 +42,51 @@ class FactoryHoldLine {
   final double qty;
   final double atFactory;
 
-  /// True: the jars wait at the factory for the order. False: the branches may
-  /// have them now and the order takes the next batch.
-  final bool keep;
+  /// Jars the order holds at the factory, out of [qty]. It can be more than the
+  /// factory has: a fully held order also claims the jars still to be made.
+  final double keepQty;
+}
+
+/// What one line shows: [kept] of at most [max] jars standing in the factory,
+/// and [toBranches], what is left of the flavour after every waiting order.
+class FactoryHoldSplit {
+  const FactoryHoldSplit(this.kept, this.max, this.toBranches);
+
+  final double kept;
+  final double max;
+  final double toBranches;
+}
+
+String factoryHoldKey(FactoryHoldOrder order, FactoryHoldLine line) =>
+    '${order.invoice}|${line.itemCode}';
+
+/// Shares the jars standing in the factory between [orders], first delivery
+/// first, with the unsaved choices in [edits] (by [factoryHoldKey]) applied.
+Map<String, FactoryHoldSplit> splitFactoryHolds(
+  List<FactoryHoldOrder> orders, [
+  Map<String, double> edits = const {},
+]) {
+  final left = <String, double>{};
+  final kept = <String, (double, double)>{};
+  for (final order in orders) {
+    for (final line in order.lines) {
+      final key = factoryHoldKey(order, line);
+      final available = left[line.itemCode] ?? line.atFactory;
+      final max = math.min(line.qty, available);
+      final keep = math.min(edits[key] ?? line.keepQty, max);
+      kept[key] = (keep, max);
+      left[line.itemCode] = available - keep;
+    }
+  }
+  return {
+    for (final order in orders)
+      for (final line in order.lines)
+        factoryHoldKey(order, line): FactoryHoldSplit(
+          kept[factoryHoldKey(order, line)]!.$1,
+          kept[factoryHoldKey(order, line)]!.$2,
+          left[line.itemCode]!,
+        ),
+  };
 }
 
 /// A booked order that ships from the factory and has not left yet.
@@ -91,10 +139,11 @@ class FactoryOrderHoldsService {
     }
   }
 
+  /// [keepQty] null holds the whole line, jars still to be made included.
   Future<List<FactoryHoldOrder>> setKeep({
     required String invoice,
     required String itemCode,
-    required bool keep,
+    required double? keepQty,
   }) async {
     try {
       final resp = await _dio.post(
@@ -102,7 +151,8 @@ class FactoryOrderHoldsService {
         data: {
           'invoice': invoice,
           'item_code': itemCode,
-          'keep': keep ? 1 : 0,
+          'keep': keepQty == null ? 1 : 0,
+          if (keepQty != null) 'keep_qty': keepQty,
         },
       );
       return _orders(resp.data);

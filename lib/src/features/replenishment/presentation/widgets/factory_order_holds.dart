@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart' hide TextDirection;
 
@@ -23,12 +24,10 @@ class FactoryOrderHoldsBanner extends ConsumerWidget {
         const <FactoryHoldOrder>[];
     if (orders.isEmpty) return const SizedBox.shrink();
     final ar = _isAr(context);
-    final lines = [for (final o in orders) ...o.lines];
-    double sum(bool keep) =>
-        lines.where((l) => l.keep == keep).fold(0.0, (s, l) => s + l.qty);
+    final splits = splitFactoryHolds(orders).values;
     final names = {for (final o in orders) o.customer}.join(ar ? '، ' : ', ');
-    final kept = trimQty(sum(true));
-    final sent = sum(false);
+    final kept = trimQty(splits.fold(0.0, (s, l) => s + l.kept));
+    final sent = splits.fold(0.0, (s, l) => s + l.max - l.kept);
     return Padding(
       padding: const EdgeInsets.only(top: 6),
       child: Material(
@@ -76,19 +75,22 @@ class _HoldsSheetState extends ConsumerState<_HoldsSheet> {
   bool _saving = false;
   Object? _error;
 
-  Future<void> _set(
-    FactoryHoldOrder order,
-    FactoryHoldLine line,
-    bool keep,
-  ) async {
+  /// Jars to keep, by [factoryHoldKey], not saved yet.
+  final Map<String, double> _edits = {};
+
+  Future<void> _save() async {
     setState(() {
       _saving = true;
       _error = null;
     });
     final error = await ref
         .read(factoryOrderHoldsProvider.notifier)
-        .setKeep(order, line, keep);
+        .save(_edits);
     if (!mounted) return;
+    if (error == null) {
+      Navigator.of(context).pop();
+      return;
+    }
     setState(() {
       _saving = false;
       _error = error;
@@ -102,25 +104,31 @@ class _HoldsSheetState extends ConsumerState<_HoldsSheet> {
     final orders =
         ref.watch(factoryOrderHoldsProvider).valueOrNull ??
         const <FactoryHoldOrder>[];
+    final splits = splitFactoryHolds(orders, _edits);
     return ConstrainedBox(
       constraints: BoxConstraints(
         maxHeight: MediaQuery.sizeOf(context).height * 0.85,
       ),
       child: ListView(
         shrinkWrap: true,
-        padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
+        padding: EdgeInsets.fromLTRB(
+          16,
+          0,
+          16,
+          24 + MediaQuery.viewInsetsOf(context).bottom,
+        ),
         children: [
           Text(
             ar
-                ? 'إيه يفضل في المصنع وإيه يروح للفروع؟'
-                : 'What stays and what goes to the branches?',
+                ? 'كام يفضل في المصنع وكام يروح للفروع؟'
+                : 'How many stay and how many go to the branches?',
             style: theme.textTheme.titleMedium,
           ),
           const SizedBox(height: 4),
           Text(
             ar
-                ? 'للفروع: البرطمانات تتبعت دلوقتي، والطلب ياخد من الإنتاج الجاي، وبيتحجز له تلقائيًا.'
-                : 'To branches: these jars can be sent now. The order takes the next batch, which is held for it automatically.',
+                ? 'حدد عدد البرطمانات اللي تفضل للطلب، والباقي يروح للفروع. اللي ينقص الطلب ياخده من الإنتاج الجاي، وبيتحجز له تلقائيًا.'
+                : 'Set how many jars to keep for the order; the rest can go to the branches. What the order is missing comes from the next batch, which is held for it automatically.',
             style: theme.textTheme.bodySmall,
           ),
           SizedBox(
@@ -151,54 +159,179 @@ class _HoldsSheetState extends ConsumerState<_HoldsSheet> {
               style: theme.textTheme.titleSmall,
             ),
             for (final line in order.lines)
-              Padding(
-                padding: const EdgeInsets.symmetric(vertical: 6),
-                child: Wrap(
-                  alignment: WrapAlignment.spaceBetween,
-                  crossAxisAlignment: WrapCrossAlignment.center,
-                  spacing: 12,
-                  runSpacing: 4,
-                  children: [
-                    Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(line.itemName),
-                        Text(
-                          ar
-                              ? 'الطلب ${trimQty(line.qty)} · في المصنع ${trimQty(line.atFactory)}'
-                              : 'Needs ${trimQty(line.qty)} · factory has ${trimQty(line.atFactory)}',
-                          style: theme.textTheme.bodySmall,
-                        ),
-                      ],
-                    ),
-                    SegmentedButton<bool>(
-                      key: ValueKey('hold-${order.invoice}-${line.itemCode}'),
-                      showSelectedIcon: false,
-                      style: const ButtonStyle(
-                        visualDensity: VisualDensity.compact,
+              _HoldLine(
+                key: ValueKey('hold-${order.invoice}-${line.itemCode}'),
+                line: line,
+                split: splits[factoryHoldKey(order, line)]!,
+                onChanged: _saving
+                    ? null
+                    : (v) => setState(
+                        () => _edits[factoryHoldKey(order, line)] = v,
                       ),
-                      segments: [
-                        ButtonSegment(
-                          value: true,
-                          label: Text(ar ? 'يفضل' : 'Keep'),
-                        ),
-                        ButtonSegment(
-                          value: false,
-                          label: Text(ar ? 'للفروع' : 'To branches'),
-                        ),
-                      ],
-                      selected: {line.keep},
-                      onSelectionChanged: _saving
-                          ? null
-                          : (v) => _set(order, line, v.first),
-                    ),
-                  ],
-                ),
               ),
             const Divider(),
           ],
+          const SizedBox(height: 8),
+          FilledButton(
+            onPressed: _saving || _edits.isEmpty ? null : _save,
+            child: Text(ar ? 'حفظ' : 'Save'),
+          ),
         ],
       ),
+    );
+  }
+}
+
+/// One flavour: how many jars stay for the order, and what that leaves.
+class _HoldLine extends StatefulWidget {
+  const _HoldLine({
+    super.key,
+    required this.line,
+    required this.split,
+    required this.onChanged,
+  });
+
+  final FactoryHoldLine line;
+  final FactoryHoldSplit split;
+  final ValueChanged<double>? onChanged;
+
+  @override
+  State<_HoldLine> createState() => _HoldLineState();
+}
+
+class _HoldLineState extends State<_HoldLine> {
+  late final _text = TextEditingController(text: trimQty(widget.split.kept));
+  final _focus = FocusNode();
+
+  @override
+  void initState() {
+    super.initState();
+    // An empty or too large number goes back to what is really kept.
+    _focus.addListener(() {
+      if (!_focus.hasFocus) _show(widget.split.kept);
+    });
+  }
+
+  @override
+  void didUpdateWidget(_HoldLine old) {
+    super.didUpdateWidget(old);
+    // Never rewrite the box while someone is typing in it.
+    if (!_focus.hasFocus) _show(widget.split.kept);
+  }
+
+  @override
+  void dispose() {
+    _text.dispose();
+    _focus.dispose();
+    super.dispose();
+  }
+
+  void _show(double kept) {
+    final text = trimQty(kept);
+    if (_text.text != text) _text.text = text;
+  }
+
+  void _step(double by) {
+    final next = (widget.split.kept + by).clamp(0.0, widget.split.max);
+    _show(next);
+    widget.onChanged!(next);
+  }
+
+  void _typed(String text) {
+    final value = double.tryParse(text);
+    if (value == null) return;
+    final kept = value.clamp(0.0, widget.split.max);
+    if (kept != value) _show(kept);
+    widget.onChanged!(kept);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final ar = _isAr(context);
+    final theme = Theme.of(context);
+    final line = widget.line;
+    final split = widget.split;
+    final on = widget.onChanged != null;
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 8),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(line.itemName),
+          Text(
+            ar
+                ? 'الطلب ${trimQty(line.qty)} · في المصنع ${trimQty(line.atFactory)}'
+                : 'Needs ${trimQty(line.qty)} · factory has ${trimQty(line.atFactory)}',
+            style: theme.textTheme.bodySmall,
+          ),
+          const SizedBox(height: 4),
+          Row(
+            children: [
+              Text(ar ? 'يفضل' : 'Keep'),
+              IconButton(
+                tooltip: ar ? 'أقل' : 'Fewer',
+                icon: const Icon(Icons.remove_circle_outline),
+                onPressed: on && split.kept > 0 ? () => _step(-1) : null,
+              ),
+              SizedBox(
+                width: 56,
+                child: TextField(
+                  controller: _text,
+                  focusNode: _focus,
+                  enabled: on && split.max > 0,
+                  textAlign: TextAlign.center,
+                  keyboardType: TextInputType.number,
+                  inputFormatters: const [_WholeNumber()],
+                  decoration: const InputDecoration(
+                    isDense: true,
+                    border: OutlineInputBorder(),
+                    contentPadding: EdgeInsets.symmetric(vertical: 10),
+                  ),
+                  onChanged: _typed,
+                ),
+              ),
+              IconButton(
+                tooltip: ar ? 'أكتر' : 'More',
+                icon: const Icon(Icons.add_circle_outline),
+                onPressed: on && split.kept < split.max ? () => _step(1) : null,
+              ),
+              Expanded(
+                child: Text(
+                  ar
+                      ? 'للفروع ${trimQty(split.toBranches)}'
+                      : 'To branches ${trimQty(split.toBranches)}',
+                  textAlign: TextAlign.end,
+                  style: theme.textTheme.titleSmall,
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Digits only, with an Arabic keyboard's ٠-٩ and ۰-۹ turned into 0-9.
+class _WholeNumber extends TextInputFormatter {
+  const _WholeNumber();
+
+  @override
+  TextEditingValue formatEditUpdate(
+    TextEditingValue oldValue,
+    TextEditingValue newValue,
+  ) {
+    final digits = StringBuffer();
+    for (final c in newValue.text.runes) {
+      if (c >= 0x30 && c <= 0x39) digits.writeCharCode(c);
+      if (c >= 0x660 && c <= 0x669) digits.write(c - 0x660);
+      if (c >= 0x6F0 && c <= 0x6F9) digits.write(c - 0x6F0);
+    }
+    final text = digits.toString();
+    if (text == newValue.text) return newValue;
+    return TextEditingValue(
+      text: text,
+      selection: TextSelection.collapsed(offset: text.length),
     );
   }
 }

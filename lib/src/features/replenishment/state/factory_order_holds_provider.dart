@@ -18,26 +18,40 @@ class FactoryOrderHoldsNotifier
     return ref.watch(factoryOrderHoldsServiceProvider).getOrders();
   }
 
-  /// Saves one choice, then reloads the plan so the free jars change with it.
-  /// Returns null on success, the raw error otherwise.
-  Future<Object?> setKeep(
-    FactoryHoldOrder order,
-    FactoryHoldLine line,
-    bool keep,
-  ) async {
+  /// Saves the [edits] (jars kept, by [factoryHoldKey]), then reloads the plan
+  /// once so the free jars change with them. A choice that saved leaves [edits];
+  /// after an error the rest stay in it. Returns null on success.
+  Future<Object?> save(Map<String, double> edits) async {
+    final orders = state.valueOrNull ?? const <FactoryHoldOrder>[];
+    final splits = splitFactoryHolds(orders, edits);
+    final service = ref.read(factoryOrderHoldsServiceProvider);
+    // Autodispose: closing the page mid-save must not drop the later posts.
+    final link = ref.keepAlive();
+    List<FactoryHoldOrder>? latest;
+    Object? failure;
     try {
-      final orders = await ref
-          .read(factoryOrderHoldsServiceProvider)
-          .setKeep(
+      for (final order in orders) {
+        for (final line in order.lines) {
+          final key = factoryHoldKey(order, line);
+          if (!edits.containsKey(key)) continue;
+          final split = splits[key]!;
+          latest = await service.setKeep(
             invoice: order.invoice,
             itemCode: line.itemCode,
-            keep: keep,
+            keepQty: split.kept >= split.max ? null : split.kept,
           );
-      state = AsyncData(orders);
-      ref.read(replenishmentDraftProvider.notifier).refreshPlan();
-      return null;
+          edits.remove(key);
+        }
+      }
     } catch (error) {
-      return error;
+      failure = error;
+    } finally {
+      link.close();
     }
+    if (latest != null) {
+      state = AsyncData(latest);
+      ref.read(replenishmentDraftProvider.notifier).refreshPlan();
+    }
+    return failure;
   }
 }
