@@ -71,6 +71,7 @@ if (-not $SshKeyPath) {
 }
 
 $remoteDir = '/home/ubuntu/erpnext_docker'
+# Placeholder only: Resolve-RemoteAppsDir replaces it with the volume the backend really mounts.
 $remoteAppsDir = '/var/lib/docker/volumes/erp_apps/_data'
 $serviceNames = @('backend', 'queue-short', 'queue-long', 'scheduler')
 $gitSshCommand = "ssh -i /home/ubuntu/.ssh/id_ed25519 -o UserKnownHostsFile=/home/ubuntu/.ssh/known_hosts -o StrictHostKeyChecking=accept-new"
@@ -269,6 +270,23 @@ function Resolve-ContainerName([string]$ServiceName) {
     }
 
     return $containerName
+}
+
+# The apps volume is not always `erp_apps`: an ERPNext image upgrade fills a NEW volume and
+# keeps the old one as the way back. On 2027-01-02 the fixed path pulled every commit into the
+# retired volume on staging while the running site kept its old code, and reported success.
+function Resolve-RemoteAppsDir([string]$BackendContainer) {
+    # No double quotes in the template: PowerShell 5.1 strips them on the way to ssh.
+    $mounts = (Invoke-Remote "docker inspect -f '{{range .Mounts}}{{.Destination}}={{.Source}}{{println}}{{end}}' $BackendContainer") -split '\r?\n'
+    $source = ''
+    foreach ($mount in $mounts) {
+        if ($mount.Trim() -match '^/home/frappe/frappe-bench/apps=(.+)$') { $source = $Matches[1].Trim() }
+    }
+    if ($source -notmatch '^/var/lib/docker/volumes/[A-Za-z0-9_.-]+/_data$') {
+        throw "Could not resolve the live apps volume of $BackendContainer (got '$source')"
+    }
+
+    return $source
 }
 
 function Resolve-GitTarget([string]$AppName) {
@@ -985,6 +1003,7 @@ Write-Info 'SSH connected'
 Write-Host ''
 
 $backendContainer = Resolve-ContainerName 'backend'
+$remoteAppsDir = Resolve-RemoteAppsDir $backendContainer
 
 if ($BackupOnly) {
     Write-Step 'Taking production backup (-BackupOnly: no pull, migrate or restart)...'
@@ -1001,6 +1020,7 @@ foreach ($serviceName in $serviceNames) {
 }
 
 Write-Info "Backend container: $backendContainer"
+Write-Info "Apps volume: $remoteAppsDir"
 Write-Info "Frontend container: $frontendContainer"
 Write-Host ''
 
@@ -1436,13 +1456,13 @@ Write-Host ''
 
 Write-Step 'Running health check...'
 $httpCode = '000'
-for ($attempt = 1; $attempt -le 3; $attempt++) {
+for ($attempt = 1; $attempt -le 12; $attempt++) {
     $httpCode = Get-RemoteHttpCode
     if ($httpCode -in @('200', '301', '302')) {
         break
     }
 
-    if ($attempt -lt 3) {
+    if ($attempt -lt 12) {
         Write-Warn "Health check returned HTTP $httpCode on attempt $attempt. Retrying..."
         Start-Sleep -Seconds 5
     }
@@ -1456,7 +1476,7 @@ if ($httpCode -in @('200', '301', '302')) {
     Write-Info "HTTP Status: $httpCode"
 }
 else {
-    Write-Warn "Site returned HTTP $httpCode after restart. Containers may still be warming up."
+    Write-Warn "Site still returns HTTP $httpCode a minute after restart. This deploy is NOT healthy."
     $containerStatus = Invoke-Remote "docker ps --format 'table {{.Names}}`t{{.Status}}' | grep -E 'erp-(backend|queue-short|queue-long|scheduler)-1|erp_(backend|queue-short|queue-long|scheduler)_1'" -IgnoreExitCode
     if ($containerStatus) {
         Write-Host $containerStatus
@@ -1464,3 +1484,7 @@ else {
 }
 Write-Info '============================================'
 Write-Host ''
+
+if ($httpCode -notin @('200', '301', '302')) {
+    exit 1
+}
